@@ -31,7 +31,7 @@
 ;;;;     port signals RG-NOT-FOUND-ERROR when `rg' is absent from PATH, naming the
 ;;;;     binary in the report; that is the one refusal with no upstream counterpart.
 
-(in-package #:eikonal.harness.fs.tool-fs-search)
+(in-package #:eikonal.harness.native.tool-fs-search)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The search failure family
@@ -109,9 +109,9 @@ code, so the refusal is routable through the tool result's `:info'."))
 (define-harness-error invalid-config-value-error (harness.error)
     (:code "TOOL_FS_SEARCH_CONFIG_ERROR"
      :documentation
-     "A search cap in the plugin configuration is not a positive integer.
+     "A search cap in the service configuration is not a positive integer.
 
 Upstream's `assertPositiveInteger' throws a bare `Error' at load; this is the
-class the plugin's body signals instead.  NAME keeps the offending field so a
+class the service's body signals instead.  NAME keeps the offending field so a
 caller can report it without parsing the sentence, which the throw site builds.")
   (name :initarg :name :reader invalid-config-value-error-name))

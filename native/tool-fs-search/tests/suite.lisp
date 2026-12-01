@@ -5,12 +5,12 @@
 ;;;; (spawn failure, truncated stdout, abort kills, signal kills, ripgrep exit
 ;;;; codes).  The second is the deployment: a context carrying the prompt
 ;;;; registry, the tool registry, the fake subprocess provider, and — optionally —
-;;;; the fake spill backend and the plugin under test.
+;;;; the fake spill backend and the native service under test.
 
-(in-package #:eikonal.harness.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.native.tool-fs-search/tests)
 
 (def-suite fs-search-suite
-  :description "The filesystem discovery tools: the search core, the presentation layer, the two tool definitions, and the plugin.")
+  :description "The filesystem discovery tools: the search core, the presentation layer, the two tool definitions, and the native service.")
 
 (in-suite fs-search-suite)
 (defun mount-native-executor (ctx)
@@ -153,6 +153,61 @@ atoms."
   (cordis:context-get (cordis:context-root ctx) 'spill-store))
 
 ;;; ---------------------------------------------------------------------------
+;;; Mounting the native service
+;;; ---------------------------------------------------------------------------
+
+(defun optional-host-service (ctx name)
+  "The service NAME as CTX sees it, or NIL when this composition mounts none.
+
+HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
+performs.  The spill store is the one optional member of the native service's
+plist: the source resolved it per call, so a deployment without one keeps the
+inline result."
+  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+    (error () nil)))
+
+(defun tool-fs-search-services (ctx)
+  "The service instances the native discovery tools are constructed from.
+
+CTX is the context the registrations land in.  The tool registry, the prompt
+registry, and the subprocess provider are required; the spill store is optional,
+which is how the source treated a `context-get' that could answer nothing.
+
+HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
+in a scope where a root-provided sibling is not visible without an inject
+declaration — the same read the tree's hosted rule performs.  A required service
+that is missing signals here, so a composition missing its subprocess provider
+fails before the service registers anything."
+  (flet ((service (name)
+           (eikonal.harness.native.compat:host-service ctx name)))
+    (list :tools (service +tool-runtime-service-name+)
+          :prompts (service +system-prompt-service-name+)
+          :subprocess (service +subprocess-service-name+)
+          :spill (optional-host-service ctx 'spill-store))))
+
+(defun mount-tool-fs-search (ctx &optional config)
+  "Mount the native discovery tools over CTX's services, as the tree's row does.
+
+The bridge constructs the service from the instances TOOL-FS-SEARCH-SERVICES reads
+and provides nothing to the surrounding tree: both tools register themselves into
+the tool registry and their guidance into the prompt registry, so a scoped mount
+behaves like the plugin's.  Answers the plugin's fiber, whose disposal stops the
+service and withdraws the registrations.  A refused configuration or composition
+is re-signalled here, as PLUG does for a failed plugin load."
+  (let ((fiber
+          (cordis:context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (make-tool-fs-search-service
+                        :context ctx
+                        :services (tool-fs-search-services ctx)
+                        :configuration config))
+                 :provide nil))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
+
+;;; ---------------------------------------------------------------------------
 ;;; Agents over real sessions
 ;;; ---------------------------------------------------------------------------
 
@@ -288,7 +343,7 @@ scripted by the armed HANDLER, and executable resolution answers RESOLVED.")
 ;;; ---------------------------------------------------------------------------
 
 (defun merge-config (&optional (overrides '()))
-  "OVERRIDES layered over the cases' default plugin config, later wins."
+  "OVERRIDES layered over the cases' default service config, later wins."
   (let ((result (list :sample-over-cap-glob-results t)))
     (loop for (key value) on overrides by #'cddr
           do (setf (getf result key) value))
@@ -305,7 +360,7 @@ Answers (VALUES CTX SUBPROCESS SPILL FIBER)."
     (plug ctx 'fake-subprocess-runtime)
     (when spill
       (plug ctx 'fake-spill-store))
-    (let ((fiber (plug ctx 'tool-fs-search (merge-config config))))
+    (let ((fiber (mount-tool-fs-search ctx (merge-config config))))
       (values ctx (subprocess-of ctx) (and spill (spill-of ctx)) fiber))))
 
 ;;; ---------------------------------------------------------------------------

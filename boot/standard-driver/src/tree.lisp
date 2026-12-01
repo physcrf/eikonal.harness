@@ -330,7 +330,11 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "ptc-runtime" "ptc-runtime")
      (row "web" "web-runtime"
           (list :search-provider "deepseek-official" :fetch-provider "http"))
-     (row "web-search-deepseek" "web-search-deepseek" (list :api-key-env api-key-env))
+     (row "web-search-deepseek" "native-context-plugin"
+          (list :services (vector :web-search-deepseek-service)
+                :provide nil
+                :config (list :api-key-env api-key-env))
+          :inject (list eikonal.harness.web.web:+web-service-name+))
      (row "web-fetch-http" "native-context-plugin"
           (list :services (vector :web-fetch-http-service) :provide nil)
           :inject (list eikonal.harness.web.web:+web-service-name+))
@@ -444,6 +448,19 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.web-search-deepseek:web-search-deepseek-service (host config)
+  :context host
+  :web (eikonal.harness.native.compat:host-service
+        host eikonal.harness.web.web:+web-service-name+)
+  :credentials (handler-case
+                   (eikonal.harness.native.compat:host-service
+                    host 'eikonal.harness.credentials.credentials:credentials)
+                 (error () nil))
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.web-fetch-http:web-fetch-http-service (host config)
   :context host
   :web (eikonal.harness.native.compat:host-service
@@ -499,6 +516,22 @@ row, which is what shadows the deployment default inside the preset's scope."
   :warn (let ((logger (cordis:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'cordis:logger-warn logger control arguments))))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-fs-search:tool-fs-search-service (host config)
+  :context host
+  :services
+  (list :tools (eikonal.harness.native.compat:host-service
+                host eikonal.harness.core.tools:+tool-runtime-service-name+)
+        :prompts (eikonal.harness.native.compat:host-service
+                  host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+        :subprocess (eikonal.harness.native.compat:host-service
+                     host eikonal.harness.subprocess.subprocess:+subprocess-service-name+)
+        :spill (handler-case
+                   (eikonal.harness.native.compat:host-service
+                    host 'eikonal.harness.spill.spill:spill-store)
+                 (error () nil)))
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-fs:tool-fs-service (host config)
@@ -816,7 +849,10 @@ one; every row of the standard preset is the same for every deployment."
    (row "tool-fs" "native-context-plugin"
         (list :services (vector :tool-fs-service) :provide nil)
         :inject eikonal.harness.native.tool-fs:+tool-fs-inject+)
-   (row "tool-fs-search" "tool-fs-search" (list :sample-over-cap-glob-results nil))
+   (row "tool-fs-search" "native-context-plugin"
+        (list :services (vector :tool-fs-search-service) :provide nil
+              :config (list :sample-over-cap-glob-results nil))
+        :inject eikonal.harness.native.tool-fs-search:+tool-fs-search-inject+)
    (row "tool-jobs" "native-context-plugin"
         (list :services (vector :tool-jobs-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+

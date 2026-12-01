@@ -6,12 +6,15 @@
 ;;;; subprocess seam and its local provider, the spill seam, and the shared
 ;;;; harness.error vocabulary.
 
-(defpackage #:eikonal.harness.fs.tool-fs-search/tests
+(defpackage #:eikonal.harness.native.tool-fs-search/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.fs.tool-fs-search
-                #:tool-fs-search
+  (:import-from #:eikonal.harness.native.tool-fs-search
+                #:tool-fs-search-service
+                #:make-tool-fs-search-service
+                #:+tool-fs-search-inject+
                 #:+config-schema+
                 #:check-config
+                #:resolve-tool-fs-search-config
                 #:register-tool-fs-search
                 #:search-error
                 #:search-error-code

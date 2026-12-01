@@ -17,10 +17,10 @@
 ;;;;     `data.lines.text' is read by key presence, because a stated JSON null and
 ;;;;     an absent key both read as NIL otherwise.
 ;;;;   `apply' is APPLY-GREP-TOOL
-;;;;     `applyGrepTool' is the entry point; the plugin's plugin function is
-;;;;     REGISTER-TOOL-FS-SEARCH (see index.lisp).
+;;;;     `applyGrepTool' is APPLY-GREP-TOOL; the service's registration entry
+;;;;     point is REGISTER-TOOL-FS-SEARCH (see index.lisp).
 
-(in-package #:eikonal.harness.fs.tool-fs-search)
+(in-package #:eikonal.harness.native.tool-fs-search)
 
 (alexandria:define-constant +grep-max-matches+ 250
   :test #'equalp
@@ -258,10 +258,10 @@ by file, then — when the result was capped — a footer with the recovery path
 ;;; The body and the definition
 ;;; ---------------------------------------------------------------------------
 
-(defun %grep-execute (ctx caps args exec)
-  "The `grep' body: validate, spawn ripgrep, and return the canonical match list."
+(defun %grep-execute (subprocess caps args exec)
+  "The `grep' body: validate, spawn ripgrep through SUBPROCESS, and return matches."
   (let* ((input (parse-grep-args args))
-         (run (run-ripgrep ctx exec "grep" (build-grep-command input)
+         (run (run-ripgrep subprocess exec "grep" (build-grep-command input)
                            (getf caps :raw-output-max-bytes)
                            (getf caps :grace-ms)
                            (getf caps :stderr-max-bytes))))
@@ -319,7 +319,7 @@ The spill artifact holds the COMPLETE result, so no inline cap applies here."
 
 (define-tool grep
     (:name "grep"
-     :slots ((ctx) (caps)))
+     :slots ((ctx) (caps) (subprocess)))
   ((pattern string :required t
             :description +grep-pattern-description+)
    (path string
@@ -332,87 +332,96 @@ The spill artifact holds the COMPLETE result, so no inline cap applies here."
                  (list "path" (grep-args-path args)))
                (when (grep-args-include-present-p args)
                  (list "include" (grep-args-include args))))))
-    (%grep-execute (grep-tool-ctx tool) (grep-tool-caps tool) wire exec)))
+    (%grep-execute (grep-tool-subprocess tool) (grep-tool-caps tool) wire exec)))
 
-(defun apply-grep-tool (ctx caps)
+(defun apply-grep-tool (ctx services caps)
   "Register the `grep' tool and its scope-aware system-prompt guidance.
 
-Answers the definition, which the plugin's fiber owns."
-  (let* ((registry (cordis:context-get ctx +tool-runtime-service-name+))
-         (prompts (cordis:context-get ctx +system-prompt-service-name+)))
-    (system-prompt-section
-     prompts ctx
-     (list :name +grep-section-name+
-           :order (system-prompt-get-section-order prompts :tool-grep)
-           :text (lambda (context)
-                   (let ((scope (getf context :scope)))
-                     (if (null (tool-runtime-get registry "grep" scope))
-                         ""
-                         (concatenate
-                          'string
-                          "Use the grep tool — not shell grep or rg — to search file contents."
-                          (if (null (tool-runtime-get registry "read" scope))
-                              ""
-                              " Use read on a matched file when you need surrounding context.")))))))
-    (let ((tool
-            (make-grep-tool
-             :ctx ctx
-             :caps caps
-             :description (grep-description caps)
-             :parameters (%grep-parameters)
-             :timeout-ms (getf caps :timeout-ms)
-             :output
-             (list
-              :schema (%grep-output-schema)
-              :render
-              (lambda (args value)
-                (declare (ignore args))
-                (vector (list :type :text
-                              :text (format-retained-grep
-                                     (retain-grep-matches (%wire value "matches")
-                                                          (getf caps :max-matches)
-                                                          (getf caps :max-line-bytes))))))
-              :presentation-meta
-              (lambda (args value)
-                (declare (ignore args))
-                (grep-search-meta
-                 (retain-grep-matches (%wire value "matches")
-                                      (getf caps :max-matches)
-                                      (getf caps :max-line-bytes))
-                 (getf caps :max-meta-bytes))))
-             :present-call #'present-grep-call
-             :present-result #'present-grep-result)))
-      (let ((definition (tool-definition-plist tool)))
-        (tool-runtime-register registry ctx definition)
-        (cordis:context-on
-         ctx 'tools/post-execute
-         (lambda (exec result next)
-           (let* ((decision (funcall next))
-                  (value (accepted-direct-call-value
-                          ctx definition exec result decision)))
-             (if (null value)
-                 decision
-                 (let ((matches (%wire value "matches")))
-                   (if (<= (length matches) (getf caps :max-matches))
-                       decision
-                       (let* ((previewed (%previewed-matches
-                                          matches (getf caps :max-line-bytes)))
-                              (spill-ref (try-save-formatted-result
-                                          ctx exec "grep-results.txt"
-                                          (format nil "Found ~d ~a~%~%~a"
-                                                  (length matches)
-                                                  (%match-noun (length matches))
-                                                  (format-grep-matches previewed)))))
-                         (list* :kind :accept
-                                :content (vector
-                                          (list :type :text
-                                                :text (format-retained-grep
-                                                       (retain-grep-matches
-                                                        matches
-                                                        (getf caps :max-matches)
-                                                        (getf caps :max-line-bytes))
-                                                       spill-ref)))
-                                (when (member :additional-contexts decision)
-                                  (list :additional-contexts
-                                        (getf decision :additional-contexts)))))))))))
-        tool))))
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+prompt registry, the subprocess provider, and the optional spill store the
+composition supplies.  Answers the disposers, in registration order, that withdraw
+the section, the tool definition, and the post-execute listener."
+  (let* ((registry (getf services :tools))
+         (prompts (getf services :prompts))
+         (subprocess (getf services :subprocess))
+         (spill (getf services :spill))
+         (section
+           (system-prompt-section
+            prompts ctx
+            (list :name +grep-section-name+
+                  :order (system-prompt-get-section-order prompts :tool-grep)
+                  :text (lambda (context)
+                          (let ((scope (getf context :scope)))
+                            (if (null (tool-runtime-get registry "grep" scope))
+                                ""
+                                (concatenate
+                                 'string
+                                 "Use the grep tool — not shell grep or rg — to search file contents."
+                                 (if (null (tool-runtime-get registry "read" scope))
+                                     ""
+                                     " Use read on a matched file when you need surrounding context."))))))))
+         (tool
+           (make-grep-tool
+            :ctx ctx
+            :caps caps
+            :subprocess subprocess
+            :description (grep-description caps)
+            :parameters (%grep-parameters)
+            :timeout-ms (getf caps :timeout-ms)
+            :output
+            (list
+             :schema (%grep-output-schema)
+             :render
+             (lambda (args value)
+               (declare (ignore args))
+               (vector (list :type :text
+                             :text (format-retained-grep
+                                    (retain-grep-matches (%wire value "matches")
+                                                         (getf caps :max-matches)
+                                                         (getf caps :max-line-bytes))))))
+             :presentation-meta
+             (lambda (args value)
+               (declare (ignore args))
+               (grep-search-meta
+                (retain-grep-matches (%wire value "matches")
+                                     (getf caps :max-matches)
+                                     (getf caps :max-line-bytes))
+                (getf caps :max-meta-bytes))))
+            :present-call #'present-grep-call
+            :present-result #'present-grep-result))
+         (definition (tool-definition-plist tool))
+         (registration (tool-runtime-register registry ctx definition))
+         (listener
+           (cordis:context-on
+            ctx 'tools/post-execute
+            (lambda (exec result next)
+              (let* ((decision (funcall next))
+                     (value (accepted-direct-call-value
+                             registry definition exec result decision)))
+                (if (null value)
+                    decision
+                    (let ((matches (%wire value "matches")))
+                      (if (<= (length matches) (getf caps :max-matches))
+                          decision
+                          (let* ((previewed (%previewed-matches
+                                             matches (getf caps :max-line-bytes)))
+                                 (spill-ref (try-save-formatted-result
+                                             ctx spill exec "grep-results.txt"
+                                             (format nil "Found ~d ~a~%~%~a"
+                                                     (length matches)
+                                                     (%match-noun (length matches))
+                                                     (format-grep-matches previewed)))))
+                            (list* :kind :accept
+                                   :content (vector
+                                             (list :type :text
+                                                   :text (format-retained-grep
+                                                          (retain-grep-matches
+                                                           matches
+                                                           (getf caps :max-matches)
+                                                           (getf caps :max-line-bytes))
+                                                          spill-ref)))
+                                   (when (member :additional-contexts decision)
+                                     (list :additional-contexts
+                                           (getf decision :additional-contexts))))))))))))
+    )
+    (list section registration listener)))

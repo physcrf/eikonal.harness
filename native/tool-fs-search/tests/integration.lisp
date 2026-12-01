@@ -13,17 +13,17 @@
 ;;;;     creation instead; the case pins that synchronous classification, the same
 ;;;;     divergence `shell/bash-local/tests/executor.lisp' records.
 
-(in-package #:eikonal.harness.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.native.tool-fs-search/tests)
 
 (in-suite fs-search-suite)
 
 (defun integration-boot (&key config)
-  "Mount the real local subprocess provider, the registries, and the plugin."
+  "Mount the real local subprocess provider, the registries, and the native service."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
-    (plug ctx 'tool-fs-search (merge-config config))
+    (mount-tool-fs-search ctx (merge-config config))
     ctx))
 
 (defun make-workspace ()

@@ -1,12 +1,12 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
 ;;;; Port of the four specs beside `web-search-deepseek': `deepseek.spec.ts',
-;;;; `egress.spec.ts', `redirect.spec.ts', and `settings.spec.ts'.  The cases
-;;;; follow the original's groups: response mapping, availability, request
-;;;; mapping, settings changes mid-search, error handling, and plugin
-;;;; registration.
+;;;; `egress.spec.ts', `redirect.spec.ts', and `settings.spec.ts', by way of the
+;;;; source port's suite.  The cases follow the original's groups: response
+;;;; mapping, availability, request mapping, settings changes mid-search, error
+;;;; handling, and provider registration.
 ;;;;
-;;;; Differences from the original:
+;;;; Differences from the original, and from the source port:
 ;;;;
 ;;;;   The transport is a fixture, not a stubbed global
 ;;;;     `vi.stubGlobal('fetch', …)' becomes an option the provider carries, so
@@ -35,12 +35,26 @@
 ;;;;     EIKONAL.HARNESS.UTIL.HTTP, whose proxy behavior belongs to its own suite.  The
 ;;;;     credential-rotation case is not ported either, because the local
 ;;;;     credential provider (`credentials-local') is not yet in this checkout.
-;;;;   A window frame from a second context is not ported
-;;;;     The original has one `settings.spec.ts' case per layer; the composition
-;;;;     entry, a stored value, a detached provider, and an unloaded plugin are
-;;;;     all covered here through the section's own lifecycle.
+;;;;   The settings section is not mounted
+;;;;     The source plugin installs a `settings' section through a settings
+;;;;     injection context; a native service cannot own that context effect's
+;;;;     lifetime, so the port keeps the schema and the per-search projection
+;;;;     but leaves the section to the composition.  The one `settings.spec.ts'
+;;;;     contract that survives — a search uses one section from start to finish
+;;;;     — is exercised directly over the options thunk.
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `web-search-deepseek'.  Here
+;;;;     MOUNT-WEB-SEARCH-DEEPSEEK constructs WEB-SEARCH-DEEPSEEK-SERVICE from
+;;;;     the web seam instance the mount resolves with the compat bridge's
+;;;;     HOST-SERVICE, the transport capability the fixture supplies, and the
+;;;;     row's configuration, then mounts it through NATIVE-CONTEXT-PLUGIN with
+;;;;     `:provide nil': the service's effect is the provider registration
+;;;;     inside the web seam, not a tree key.  The plugin-lifecycle cases become
+;;;;     behavioral: a disposed fiber unregisters the provider, and a refused
+;;;;     configuration fails activation with the original message.  No plugin
+;;;;     metadata is asserted, because a native service states no plugin spec.
 
-(in-package #:eikonal.harness.web.web-search-deepseek/tests)
+(in-package #:eikonal.harness.native.web-search-deepseek/tests)
 
 (def-suite web-search-deepseek-suite
   :description "The DeepSeek web search provider: response mapping, availability, request mapping, and refusal.")
@@ -530,13 +544,37 @@
       (is (signals-code "WEB_PROVIDER_ERROR" (lambda () (run-search :provider p)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Plugin registration
+;;; Native service registration
 ;;; ---------------------------------------------------------------------------
 
 (defun mount-web (ctx)
-  "Mount the web seam with the DeepSeek provider configured."
+  "Mount the web seam with the DeepSeek provider configured, and answer it.
+
+HOST-SERVICE asks CTX and falls back to its root, which is how the sibling native
+fixtures resolve an instance a composition provides."
   (context-plugin ctx 'web-runtime (list :search-provider +deepseek-provider-id+))
-  (context-get ctx +web-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +web-service-name+))
+
+(defun mount-web-search-deepseek (ctx &key configuration fetch credentials agents)
+  "Mount the native DeepSeek search provider over CTX's web seam, as a row does.
+
+The instance is constructed from the web seam instance HOST-SERVICE resolves, the
+row's own CONFIGURATION, the HTTP transport capability FETCH, and the optional
+CREDENTIALS and AGENTS instances.  The compat bridge mounts it with `:provide
+nil', because the service publishes nothing under a tree key: its effect is the
+provider registration inside the seam.  Answers the plugin fiber, whose disposal
+stops the service and withdraws the registration."
+  (let ((service (make-web-search-deepseek-service
+                  :context ctx
+                  :web (eikonal.harness.native.compat:host-service
+                        ctx +web-service-name+)
+                  :fetch fetch
+                  :credentials credentials
+                  :agents agents
+                  :configuration configuration)))
+    (context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service) :provide nil))))
 
 (defun web-search (web &key (query "q"))
   "Run one search through the web seam."
@@ -546,58 +584,87 @@
   (reset-requests)
   (let* ((ctx (make-context))
          (web (mount-web ctx))
-         (fiber (context-plugin ctx 'web-search-deepseek
-                                (list :api-key "ds-key"
+         (fiber (mount-web-search-deepseek
+                 ctx
+                 :configuration (list :api-key "ds-key"
                                       :fetch (recording-transport (success-response))))))
     (is (eq :active (fiber-state fiber)))
     (is (not (web-search-result-truncated (web-search web))))
     (fiber-dispose fiber)
     (is (signals-code "WEB_PROVIDER_CONFIGURED_MISSING" (lambda () (web-search web))))))
 
-(test rejects-a-zero-max-tokens-at-plugin-construction
+(test rejects-a-zero-max-tokens-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-search-deepseek
-                                 (list :api-key "ds-key" :max-tokens 0))))
+    (let ((fiber (mount-web-search-deepseek
+                  ctx :configuration (list :api-key "ds-key" :max-tokens 0))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "max-tokens expected number >= 1"
                   (princ-to-string (fiber-error fiber)))))))
 
-(test rejects-a-zero-max-uses-at-plugin-construction
+(test rejects-a-zero-max-uses-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-search-deepseek
-                                 (list :api-key "ds-key" :max-uses 0))))
+    (let ((fiber (mount-web-search-deepseek
+                  ctx :configuration (list :api-key "ds-key" :max-uses 0))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "max-uses expected number >= 1"
                   (princ-to-string (fiber-error fiber)))))))
 
-(test rejects-a-fractional-max-uses-at-plugin-construction
+(test rejects-a-fractional-max-uses-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-search-deepseek
-                                 (list :api-key "ds-key" :max-uses 1.5))))
+    (let ((fiber (mount-web-search-deepseek
+                  ctx :configuration (list :api-key "ds-key" :max-uses 1.5))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "max-uses expected number multiple of 1"
                   (princ-to-string (fiber-error fiber)))))))
 
-(test falls-back-to-the-env-key-and-defaults-when-config-omits-them
+(test a-refused-configuration-leaves-the-seam-without-a-provider
+  (let* ((ctx (make-context))
+         (web (mount-web ctx)))
+    (let ((fiber (mount-web-search-deepseek
+                  ctx :configuration (list :api-key "ds-key" :max-uses 0))))
+      (is (eq :failed (fiber-state fiber)))
+      (is (signals-code "WEB_PROVIDER_CONFIGURED_MISSING"
+                        (lambda () (web-search web)))))))
+
+(test prefers-the-constructor-transport-over-the-configuration-field
+  (reset-requests)
+  (let* ((ctx (make-context))
+         (web (mount-web ctx))
+         (fiber (mount-web-search-deepseek
+                 ctx
+                 :configuration (list :api-key "ds-key"
+                                      :fetch (lambda (request)
+                                               (declare (ignore request))
+                                               (error "the configuration transport must not run")))
+                 :fetch (recording-transport (success-response)))))
+    (is (eq :active (fiber-state fiber)))
+    (is (not (web-search-result-truncated (web-search web))))
+    (is (equal "https://api.deepseek.com/anthropic/v1/messages"
+               (getf (last-request) :url)))
+    (fiber-dispose fiber)))
+
+(test accepts-the-defaults-when-the-configuration-states-nothing
   (reset-requests)
   (let ((previous (sb-posix:getenv "DEEPSEEK_API_KEY"))
         (transport (recording-transport (success-response))))
     (sb-posix:setenv "DEEPSEEK_API_KEY" "env-key" 1)
     (unwind-protect
-         (let* ((ctx (make-context)))
-           (mount-web ctx)
-           ;; The original calls `apply(ctx, {})' directly; so does this.
-           (context-plugin ctx 'web-search-deepseek (list :fetch transport))
-           (web-search (context-get ctx +web-service-name+))
+         (let* ((ctx (make-context))
+                (web (mount-web ctx))
+                (fiber (mount-web-search-deepseek
+                        ctx :configuration (list :fetch transport))))
+           (is (eq :active (fiber-state fiber)))
+           (web-search web)
            (let ((request (last-request)))
              (is (equal "https://api.deepseek.com/anthropic/v1/messages"
                         (getf request :url)))
              (is (equal "env-key" (header-value (getf request :headers) "x-api-key")))
              (is (equalp (expected-body :query "q" :model "deepseek-v4-flash")
-                         (json-parse (getf request :body))))))
+                         (json-parse (getf request :body)))))
+           (fiber-dispose fiber))
       (if previous
           (sb-posix:setenv "DEEPSEEK_API_KEY" previous 1)
           (sb-posix:unsetenv "DEEPSEEK_API_KEY")))))
@@ -607,12 +674,14 @@
     (sb-posix:unsetenv "DEEPSEEK_API_KEY")
     (unwind-protect
          (let* ((ctx (make-context))
-                (web (mount-web ctx)))
-           (context-plugin ctx 'web-search-deepseek (list))
+                (web (mount-web ctx))
+                (fiber (mount-web-search-deepseek ctx)))
+           (is (eq :active (fiber-state fiber)))
            (let ((condition (signalled-error (lambda () (web-search web)))))
              (is (equal "WEB_PROVIDER_CREDENTIAL_MISSING" (harness.error.code condition)))
              (is (search "store it through the credentials service"
-                         (harness.error.message condition)))))
+                         (harness.error.message condition))))
+           (fiber-dispose fiber))
       (when previous
         (sb-posix:setenv "DEEPSEEK_API_KEY" previous 1)))))
 

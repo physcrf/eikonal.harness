@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `fs/tool-fs-search` | `native/tool-fs-search`（glob/grep 工具、presentation、spill、argv/解析原样；tools/prompts/subprocess 注入，spill 可选） | **已退役（2026-12-02）**：369 个用例与源码逐项对齐；row 换适配器，移植系统删除 |
+| `web/web-search-deepseek` | `native/web-search-deepseek`（provider 行为与 policy 原样；web/credentials/agents 注入） | **已退役（2026-12-02）**：99 个用例（源码 92 + 生命周期/配置），row 换适配器（`:provide nil`），移植系统删除 |
 | `web/web-fetch-http` | `native/web-fetch-http`（78 个用例与源码逐项对齐；注册的仍是 `http-fetch-provider`，seam 协议无变化） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`，效果是把 provider 注册进 web seam），移植系统删除 |
 | `subagent/subagent-spawn-in-process` | `native/subagent-spawn-in-process`（23 个用例 = 源码 12 + 生命周期/配置 11；runtime 注入） | **未挂载（标准树裁掉 delegation family）**：provider 已原生，eikonal 的 extra-row 与 asd 依赖已切到原生；driver 里补了 fork/spawn 的 hosted rule，并加回归测试防止再漏 |
 | `shell/tool-bash` | `native/tool-bash`（bash 工具、后台、渲染、sandbox 原样；tools/prompts/shell/shell-env 注入，sandbox-policy/jobs/approval 可选） | **已退役（2026-12-02）**：206 个用例与源码逐项对齐；row 换适配器，移植系统删除 |

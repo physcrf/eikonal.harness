@@ -22,7 +22,7 @@
 ;;;;     plist with those three keys, satisfied by both the retainer's outcome and
 ;;;;     glob's sampled page.
 
-(in-package #:eikonal.harness.fs.tool-fs-search)
+(in-package #:eikonal.harness.native.tool-fs-search)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Grouping one file's matches

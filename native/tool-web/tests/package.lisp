@@ -61,7 +61,7 @@
                 #:web-search-request-query
                 #:web-search-request-max-results
                 #:web-fetch-request-url)
-  (:import-from #:eikonal.harness.web.web-search-deepseek
+  (:import-from #:eikonal.harness.native.web-search-deepseek
                 #:make-deepseek-search-provider
                 #:+deepseek-provider-id+)
   (:import-from #:eikonal.harness.native.web-fetch-http

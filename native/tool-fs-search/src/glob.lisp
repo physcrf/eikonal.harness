@@ -18,10 +18,10 @@
 ;;;;     The original interpolates the resolved caps into both the prompt guidance
 ;;;;     and the tool description; here one function renders each.
 ;;;;   `apply' is APPLY-GLOB-TOOL
-;;;;     `applyGlobTool' is the entry point; the plugin's plugin function is
-;;;;     REGISTER-TOOL-FS-SEARCH (see errors.lisp/index.lisp).
+;;;;     `applyGlobTool' is APPLY-GLOB-TOOL; the service's registration entry
+;;;;     point is REGISTER-TOOL-FS-SEARCH (see index.lisp).
 
-(in-package #:eikonal.harness.fs.tool-fs-search)
+(in-package #:eikonal.harness.native.tool-fs-search)
 
 (alexandria:define-constant +glob-max-results+ 100
   :test #'equalp
@@ -277,10 +277,10 @@ NIL so a UI falls back to the generic card."
 ;;; The body and the definition
 ;;; ---------------------------------------------------------------------------
 
-(defun %glob-execute (ctx caps args exec)
-  "The `glob' body: validate, spawn ripgrep, and return the canonical path list."
+(defun %glob-execute (subprocess caps args exec)
+  "The `glob' body: validate, spawn ripgrep through SUBPROCESS, and return the path list."
   (let* ((input (parse-glob-args args))
-         (run (run-ripgrep ctx exec "glob" (build-glob-command input)
+         (run (run-ripgrep subprocess exec "glob" (build-glob-command input)
                            (getf caps :raw-output-max-bytes)
                            (getf caps :grace-ms)
                            (getf caps :stderr-max-bytes)))
@@ -337,7 +337,7 @@ NIL so a UI falls back to the generic card."
 
 (define-tool glob
     (:name "glob"
-     :slots ((ctx) (caps)))
+     :slots ((ctx) (caps) (subprocess)))
   ((pattern string :required t
             :description +glob-pattern-description+)
    (path string
@@ -346,83 +346,92 @@ NIL so a UI falls back to the generic card."
                (list "pattern" (glob-args-pattern args))
                (when (glob-args-path-present-p args)
                  (list "path" (glob-args-path args))))))
-    (%glob-execute (glob-tool-ctx tool) (glob-tool-caps tool) wire exec)))
+    (%glob-execute (glob-tool-subprocess tool) (glob-tool-caps tool) wire exec)))
 
-(defun apply-glob-tool (ctx caps)
+(defun apply-glob-tool (ctx services caps)
   "Register the `glob' tool and its scope-aware system-prompt guidance.
 
-Answers the definition, which the plugin's fiber owns."
-  (let* ((registry (cordis:context-get ctx +tool-runtime-service-name+))
-         (prompts (cordis:context-get ctx +system-prompt-service-name+))
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+prompt registry, the subprocess provider, and the optional spill store the
+composition supplies.  Answers the disposers, in registration order, that withdraw
+the section, the tool definition, and the post-execute listener."
+  (let* ((registry (getf services :tools))
+         (prompts (getf services :prompts))
+         (subprocess (getf services :subprocess))
+         (spill (getf services :spill))
          (over-cap-guidance (if (getf caps :sample-over-cap-glob-results)
                                 "while a larger one is sampled across top-level entries, so it spans the tree instead of one subtree."
-                                "while a larger one keeps the modification-time-ordered head.")))
-    (system-prompt-section
-     prompts ctx
-     (list :name +glob-section-name+
-           :order (system-prompt-get-section-order prompts :tool-glob)
-           :text (lambda (context)
-                   (if (null (tool-runtime-get registry "glob" (getf context :scope)))
-                       ""
-                       (concatenate
-                        'string
-                        "Use the glob tool — not shell find — to discover files by path pattern. A pattern with no \"/\" matches basenames at any depth, so \"*\" matches every file in the tree rather than its top level. "
-                        "Results are files only, never directories, and include hidden and ignored files: a result that fits comes back in modification-time order, "
-                        over-cap-guidance)))))
-    (let ((tool
-            (make-glob-tool
-             :ctx ctx
-             :caps caps
-             :description (glob-description caps)
-             :parameters (%glob-parameters)
-             :timeout-ms (getf caps :timeout-ms)
-             :output
-             (list
-              :schema (%glob-output-schema)
-              :render
-              (lambda (args value)
-                (declare (ignore args))
-                (vector (list :type :text
-                              :text (render-glob-paths (%wire value "paths")
-                                                       caps
-                                                       (%wire value "root")))))
-              :presentation-meta
-              (lambda (args value)
-                (declare (ignore args))
-                (let* ((paths (%wire value "paths"))
-                       (page (glob-card-page paths caps (%wire value "root"))))
-                  (glob-search-meta
-                   (list :items (getf page :items)
-                         :truncated (getf page :truncated)
-                         :seen (length paths))
-                   (getf caps :max-meta-bytes)))))
-             :present-call #'present-glob-call
-             :present-result #'present-glob-result)))
-      (let ((definition (tool-definition-plist tool)))
-        (tool-runtime-register registry ctx definition)
-        (cordis:context-on
-         ctx 'tools/post-execute
-         (lambda (exec result next)
-           (let* ((decision (funcall next))
-                  (value (accepted-direct-call-value
-                          ctx definition exec result decision)))
-             (if (null value)
-                 decision
-                 (let ((paths (%wire value "paths")))
-                   (if (<= (length paths) (getf caps :max-results))
-                       decision
-                       (let ((spill-ref (try-save-formatted-result
-                                         ctx exec "glob-results.txt"
-                                         (format nil "~{~a~^~%~}"
-                                                 (coerce paths 'list)))))
-                         (list* :kind :accept
-                                :content (vector
-                                          (list :type :text
-                                                :text (render-glob-paths
-                                                       paths caps
-                                                       (%wire value "root")
-                                                       spill-ref)))
-                                (when (member :additional-contexts decision)
-                                  (list :additional-contexts
-                                        (getf decision :additional-contexts)))))))))))
-        tool))))
+                                "while a larger one keeps the modification-time-ordered head."))
+         (section
+           (system-prompt-section
+            prompts ctx
+            (list :name +glob-section-name+
+                  :order (system-prompt-get-section-order prompts :tool-glob)
+                  :text (lambda (context)
+                          (if (null (tool-runtime-get registry "glob" (getf context :scope)))
+                              ""
+                              (concatenate
+                               'string
+                               "Use the glob tool — not shell find — to discover files by path pattern. A pattern with no \"/\" matches basenames at any depth, so \"*\" matches every file in the tree rather than its top level. "
+                               "Results are files only, never directories, and include hidden and ignored files: a result that fits comes back in modification-time order, "
+                               over-cap-guidance))))))
+         (tool
+           (make-glob-tool
+            :ctx ctx
+            :caps caps
+            :subprocess subprocess
+            :description (glob-description caps)
+            :parameters (%glob-parameters)
+            :timeout-ms (getf caps :timeout-ms)
+            :output
+            (list
+             :schema (%glob-output-schema)
+             :render
+             (lambda (args value)
+               (declare (ignore args))
+               (vector (list :type :text
+                             :text (render-glob-paths (%wire value "paths")
+                                                      caps
+                                                      (%wire value "root")))))
+             :presentation-meta
+             (lambda (args value)
+               (declare (ignore args))
+               (let* ((paths (%wire value "paths"))
+                      (page (glob-card-page paths caps (%wire value "root"))))
+                 (glob-search-meta
+                  (list :items (getf page :items)
+                        :truncated (getf page :truncated)
+                        :seen (length paths))
+                  (getf caps :max-meta-bytes)))))
+            :present-call #'present-glob-call
+            :present-result #'present-glob-result))
+         (definition (tool-definition-plist tool))
+         (registration (tool-runtime-register registry ctx definition))
+         (listener
+           (cordis:context-on
+            ctx 'tools/post-execute
+            (lambda (exec result next)
+              (let* ((decision (funcall next))
+                     (value (accepted-direct-call-value
+                             registry definition exec result decision)))
+                (if (null value)
+                    decision
+                    (let ((paths (%wire value "paths")))
+                      (if (<= (length paths) (getf caps :max-results))
+                          decision
+                          (let ((spill-ref (try-save-formatted-result
+                                            ctx spill exec "glob-results.txt"
+                                            (format nil "~{~a~^~%~}"
+                                                    (coerce paths 'list)))))
+                            (list* :kind :accept
+                                   :content (vector
+                                             (list :type :text
+                                                   :text (render-glob-paths
+                                                          paths caps
+                                                          (%wire value "root")
+                                                          spill-ref)))
+                                   (when (member :additional-contexts decision)
+                                     (list :additional-contexts
+                                           (getf decision :additional-contexts))))))))))))
+    )
+    (list section registration listener)))

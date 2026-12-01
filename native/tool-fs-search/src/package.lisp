@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; One package for the module, because upstream is one npm package with seven
-;;;; source files: `index.ts' carries the plugin and its configuration, `glob.ts'
+;;;; source files: `index.ts' carries the service and its configuration, `glob.ts'
 ;;;; and `grep.ts' the two tool definitions, `search-core.ts' the shared spawn and
 ;;;; retention plumbing, `presentation.ts' the result card, and `direct-call.ts'
 ;;;; the shared top-level-call gate.  `index.ts' re-exports the rest, so the module
@@ -15,9 +15,15 @@
 ;;;; failure; the spill seam the save and the saved artifact; the output-retention
 ;;;; seam the two retainers; the session and agent seams the caller's cwd and
 ;;;; session id; and the shared harness.error base the refusal family extends.
+;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS stays qualified: the
+;;;; service still owns a registration context, and the `fs/observed' /
+;;;; `fs/*-intent' event channels are the surrounding tree's, not a service
+;;;; lookup.
 
-(defpackage #:eikonal.harness.fs.tool-fs-search
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-fs-search
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-parse
@@ -82,10 +88,17 @@
                 #:spill-ref-retrieval-hint
                 #:spill-ref-bytes)
   (:export
-   ;; the plugin and its configuration
-   #:tool-fs-search
+   ;; the native service and its configuration
+   #:tool-fs-search-service
+   #:make-tool-fs-search-service
+   #:tool-fs-search-service-context
+   #:tool-fs-search-service-services
+   #:tool-fs-search-service-configuration
+   #:tool-fs-search-service-disposers
+   #:+tool-fs-search-inject+
    #:+config-schema+
    #:check-config
+   #:resolve-tool-fs-search-config
    #:register-tool-fs-search
 
    ;; the search failure family

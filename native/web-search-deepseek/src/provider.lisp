@@ -47,7 +47,7 @@
 ;;;;     abort detection has no counterpart: the transport cannot be interrupted,
 ;;;;     so there is no in-flight fetch error to classify as an abort.
 
-(in-package #:eikonal.harness.web.web-search-deepseek)
+(in-package #:eikonal.harness.native.web-search-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

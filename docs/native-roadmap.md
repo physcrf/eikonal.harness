@@ -84,6 +84,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第三十五/三十六个行（2026-12-02）**：`web-search-deepseek` → 原生并**退役**
+（99 个用例；provider 注册进 web seam，`:provide nil`）。`tool-fs-search` → 原生并
+**退役**（369 个用例逐项对齐；spill 可选）。两个都被 driver 行切换验证。
+
 **剩余清单（2026-12-02 扫描，HEAD 含 34 个迁移）**：还有 73 个系统在源码里出现
 `defplugin-class`/`defservice`，分三类：
 

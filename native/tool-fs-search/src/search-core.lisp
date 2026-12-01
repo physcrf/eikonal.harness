@@ -46,7 +46,7 @@
 ;;;;     The tools request no stderr spill file, so the collector answers none; the
 ;;;;     field is not even carried onto the excerpt.
 
-(in-package #:eikonal.harness.fs.tool-fs-search)
+(in-package #:eikonal.harness.native.tool-fs-search)
 
 (alexandria:define-constant +raw-output-max-bytes+ 20000000
   :test #'equalp
@@ -174,9 +174,10 @@ binary fails the search, not the composition."
                                             tool-name raw-output-max-bytes
                                             +raw-output-narrow-hint+))))
 
-(defun run-ripgrep (ctx exec tool-name argv raw-output-max-bytes grace-ms stderr-max-bytes)
-  "Run the ripgrep binary with ARGV and return its complete raw stdout.
+(defun run-ripgrep (runtime exec tool-name argv raw-output-max-bytes grace-ms stderr-max-bytes)
+  "Run the ripgrep binary with ARGV through RUNTIME and return its complete raw stdout.
 
+RUNTIME is the subprocess provider the native service was constructed with.
 TOOL-NAME is `glob' or `grep'.  The working directory is the calling agent's
 session cwd when available, else the process working directory.  EXEC's signal is
 forwarded so the cooperative tool timeout and caller cancellation terminate the
@@ -189,8 +190,7 @@ results, exit 1 success with none, anything else a SEARCH-* failure."
     (error 'search-error :code +search-aborted+
                          :message (format nil "~a was aborted before completion (tool timeout or caller cancellation)"
                                           tool-name)))
-  (let* ((runtime (cordis:context-get ctx +subprocess-service-name+))
-         (workdir (or (%agent-cwd exec) (%current-directory)))
+  (let* ((workdir (or (%agent-cwd exec) (%current-directory)))
          ;; Resolved OUTSIDE the handler below: a missing `rg' raises the actionable
          ;; RG-NOT-FOUND-ERROR, and the spawn guard would otherwise rewrite it into a
          ;; generic SEARCH_FAILED that names no remedy.
@@ -333,44 +333,44 @@ keeping the first MAX-MATCHES."
 ;;; Formatted-result spill
 ;;; ---------------------------------------------------------------------------
 
-(defun try-save-formatted-result (ctx exec suggested-name content)
-  "Best-effort save of one complete formatted search result through `spillStore'.
+(defun try-save-formatted-result (ctx spill exec suggested-name content)
+  "Best-effort save of one complete formatted search result through SPILL.
 
-The spill owner is the calling agent's session id and the source the tool
-execution's identity.  A missing backend, a call with no session owner, or a
-storage failure logs a warning and answers NIL — the caller keeps the inline
-result.  Search success never turns into a failure because spill storage is
-unavailable."
+SPILL is the optional spill store the native service was constructed with, or NIL
+when the composition mounts none.  The spill owner is the calling agent's session
+id and the source the tool execution's identity.  A missing backend, a call with
+no session owner, or a storage failure logs a warning and answers NIL — the caller
+keeps the inline result.  Search success never turns into a failure because spill
+storage is unavailable."
   (let* ((agent (execution-agent exec))
          (session-id (and agent
                           (session-header-id (session-header (agent-session agent))))))
-    (if (null session-id)
-        (progn
-          (cordis:logger-warn
-           (cordis:context-logger ctx)
-           "tool-fs-search: no session owner for ~a result; complete result not saved"
-           (execution-name exec))
-          nil)
-        (let ((store (cordis:context-get (cordis:context-root ctx) 'spill-store)))
-          (if (null store)
-              (progn
-                (cordis:logger-warn
-                 (cordis:context-logger ctx)
-                 "tool-fs-search: no spillStore backend loaded; complete ~a result not saved"
-                 (execution-name exec))
-                nil)
-              (let ((save (list :owner (list :session-id session-id)
-                                :source (list :kind :tool
-                                              :tool-name (execution-name exec)
-                                              :call-id (execution-call-id exec)
-                                              :label "result")
-                                :suggested-name suggested-name
-                                :content content)))
-                (handler-case
-                    (save-text store save)
-                  (error (condition)
-                    (cordis:logger-warn
-                     (cordis:context-logger ctx)
-                     "tool-fs-search: saveText failed for ~a: ~a; complete result not saved"
-                     (execution-name exec) condition)
-                    nil))))))))
+    (cond
+      ((null session-id)
+       (cordis:logger-warn
+        (cordis:context-logger ctx)
+        "tool-fs-search: no session owner for ~a result; complete result not saved"
+        (execution-name exec))
+       nil)
+      ((null spill)
+       (cordis:logger-warn
+        (cordis:context-logger ctx)
+        "tool-fs-search: no spillStore backend loaded; complete ~a result not saved"
+        (execution-name exec))
+       nil)
+      (t
+       (let ((save (list :owner (list :session-id session-id)
+                         :source (list :kind :tool
+                                       :tool-name (execution-name exec)
+                                       :call-id (execution-call-id exec)
+                                       :label "result")
+                         :suggested-name suggested-name
+                         :content content)))
+         (handler-case
+             (save-text spill save)
+           (error (condition)
+             (cordis:logger-warn
+              (cordis:context-logger ctx)
+              "tool-fs-search: saveText failed for ~a: ~a; complete result not saved"
+              (execution-name exec) condition)
+             nil)))))))

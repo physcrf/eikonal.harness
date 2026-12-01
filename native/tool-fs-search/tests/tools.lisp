@@ -17,7 +17,7 @@
 ;;;;     exists here.  A single case pins the PATH resolution instead, and another
 ;;;;     pins the missing-binary condition.
 
-(in-package #:eikonal.harness.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.native.tool-fs-search/tests)
 
 (in-suite fs-search-suite)
 
@@ -66,12 +66,12 @@
     (is (search "sampled across top-level entries"
                 (getf (schema-of ctx "glob") :description)))))
 
-(test stays-pending-until-ctx-subprocess-exists
+(test refuses-to-mount-without-ctx-subprocess
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (cordis:context-plugin ctx 'tool-fs-search (merge-config)) ; no subprocess service
-    (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))))
+    (is (and (signals-p (lambda () (mount-tool-fs-search ctx (merge-config)))) ; no subprocess service
+             (= 0 (length (tool-runtime-schemas (registry-of ctx))))))))
 
 (test unregisters-everything-on-fiber-disposal
   (multiple-value-bind (ctx subprocess spill fiber) (setup)
@@ -133,7 +133,7 @@
         (plug ctx 'fake-subprocess-runtime)
         (is (signalled-with
              (format nil "tool-fs-search: ~a must be a positive integer" name)
-             (lambda () (plug ctx 'tool-fs-search (merge-config overrides)))))))))
+             (lambda () (mount-tool-fs-search ctx (merge-config overrides)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Command construction (plain argv)
@@ -259,7 +259,7 @@
            (exec (list :signal controller :name "glob" :call-id "direct-pre-abort")))
       (abort-signal-abort controller)
       (let ((condition (signalled-condition
-                        (lambda () (run-ripgrep ctx exec "glob" '("--files")
+                        (lambda () (run-ripgrep subprocess exec "glob" '("--files")
                                                 1000000 3000 (* 64 1024))))))
         (is (typep condition 'search-error))
         (is (same "SEARCH_ABORTED" (search-error-code condition)))))))
