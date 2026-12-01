@@ -4,7 +4,7 @@
 ;;;; backend, the working-directory service, and the tool — the composition the
 ;;;; standard preset ships, reduced to what this tool needs.
 
-(in-package #:eikonal.harness.session.tool-working-directory/tests)
+(in-package #:eikonal.harness.native.tool-working-directory/tests)
 
 (def-suite tool-working-directory-suite
   :description "The model-facing working_directory tool: its schema, its read and cd routes, and its agent requirement.")
@@ -57,6 +57,19 @@
       (cordis:fiber-await fiber))
     fiber))
 
+
+(defun mount-tool (ctx)
+  "Mount the native working-directory tool over the mounted service."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-working-directory-tool
+                :registry (cordis:context-get ctx +tool-runtime-service-name+)
+                :context ctx
+                :directory (cordis:context-get ctx +working-directory-service-name+)
+                :configuration (make-working-directory-tool-config '())))
+         :provide nil)))
+
 (defun boot ()
   "Mount the fixture and answer a plist of CTX, ROOT, HARNESS, and SERVICE."
   (let* ((root (make-scratch-dir))
@@ -64,7 +77,7 @@
     (mount-agent-loop-test-dependencies ctx)
     (plug ctx 'local-file-system (list :cwd root))
     (plug ctx 'working-directory-service)
-    (plug ctx 'tool-working-directory)
+    (mount-tool ctx)
     (let ((harness (mount-agent-loop-test-harness ctx)))
       (list :ctx ctx :root root :harness harness
             :service (cordis:context-get ctx +working-directory-service-name+)))))

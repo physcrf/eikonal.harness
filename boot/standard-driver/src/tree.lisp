@@ -257,7 +257,10 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; shared base tree, ahead of the projections that fold it and the tools that
      ;; read it; both inject, so the order here is the file's, not a requirement.
      (row "working-directory" "working-directory-service")
-     (row "tool-working-directory" "tool-working-directory")
+     (row "tool-working-directory" "native-context-plugin"
+          (list :services (vector :working-directory-tool) :provide nil)
+          :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
+                        eikonal.harness.session.working-directory:+working-directory-service-name+))
      (row "skill" "skill-registry")
      (row "commands" "command-runtime")
      (row "command-feedback" "command-feedback")
@@ -395,6 +398,16 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-working-directory:working-directory-tool (host config)
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :context host
+  :directory (eikonal.harness.native.compat:host-service
+              host eikonal.harness.session.working-directory:+working-directory-service-name+)
+  :configuration (eikonal.harness.native.tool-working-directory:make-working-directory-tool-config
+                  config))
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.storage:storage-hub (host config))
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -411,7 +424,7 @@ row, which is what shadows the deployment default inside the preset's scope."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.repeat-tool-reminder:repeat-tool-reminder (host config)
   :on (eikonal.harness.native.compat:listener-capability host)
-  :config (getf config :config))
+  :config config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.timeout-policy:timeout-policy (host config)
@@ -431,8 +444,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                 (cordis:context-root host)
                 eikonal.harness.session.session-projection:+session-projections-service-name+)
   :context host
-  :configuration (eikonal.harness.native.tool-todo:make-todo-config
-                  (getf config :config)))
+  :configuration (eikonal.harness.native.tool-todo:make-todo-config config))
 
 (defun native-todo-row ()
   "The `tool-todo' row: the native service mounted through the bridge.

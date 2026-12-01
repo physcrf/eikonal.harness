@@ -1,9 +1,7 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:eikonal.harness.session.tool-working-directory/tests
-  (:use #:cl #:fiveam #:eikonal.harness.session.tool-working-directory)
-  (:import-from #:eikonal.harness.session.tool-working-directory
-                #:tool-working-directory)
+(defpackage #:eikonal.harness.native.tool-working-directory/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.tool-working-directory)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.fs.fs-local

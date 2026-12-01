@@ -142,8 +142,7 @@ removes it."
   :projections (cordis:context-get (cordis:context-root host)
                                    eikonal.harness.session.session-projection:+session-projections-service-name+)
   :context host
-  :configuration (eikonal.harness.native.tool-todo:make-todo-config
-                  (getf config :config))
+  :configuration (eikonal.harness.native.tool-todo:make-todo-config config)
   :recorder (lambda (exec todos)
               (declare (ignore exec))
               todos))

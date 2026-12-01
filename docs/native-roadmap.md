@@ -84,6 +84,16 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第七个行迁移（2026-12-01）**：`tool-working-directory` → 原生服务。工具体与
+wire 合同原样，移植的 11 个行为用例（真实 agent loop + 本地 fs）改挂后全绿；
+eikonal 里按 id 打的改名补丁改成适配器配置形状，并实测"打完补丁的树"能注册出
+`working-directory` 工具。
+
+途中抓到一个**规则层的真 bug**：适配器给规则的 `config` 已经是 row 的 `:config`
+负载，而规则又 `(getf config :config)` 解了一层，导致 todo 的
+`:allow-parallel-in-progress` 和 working-directory 的工具名静默失效（一直是默认值）。
+已修正全部规则并把约定写进手册。
+
 **P3 service 型行退役（2026-12-01）**：`storage` hub 的插件注册正式退役——移植
 系统里的 `defservice` 降为纯协议 `defclass`，hub 的行为测试移到原生套件；
 storage-json、storage-domain、session-projection-cache 的测试全部改挂原生 hub

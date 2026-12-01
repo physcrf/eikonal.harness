@@ -110,6 +110,9 @@
 > `inactive=0`；随后退役其插件注册：`defservice` 降为 `defclass`，hub 测试移到
 > 原生套件，storage-json/domain 与 projection-cache 的测试改挂原生 hub，四套件全绿。
 > 第一个 service 型行闭环，只留协议词汇。
+> 第七个行 `tool-working-directory` → 原生服务，11 个移植用例改挂全绿；eikonal 的
+> 按 id patch 改成适配器配置形状，实测打补丁后的树注册出 `working-directory` 工具。
+> 同时修掉规则层多解一层 config 的 bug（todo 的并行策略与工具名一直取默认值）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

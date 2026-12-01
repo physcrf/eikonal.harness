@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `session/tool-working-directory` | `native/tool-working-directory`（工具体与 wire 合同原样；registry/context/服务注入） | **已退役（2026-12-01）**：row 换适配器，移植的 11 个行为用例原样改挂后全绿；eikonal 的按 id patch 同步改成适配器配置形状 |
 | `storage/storage` 的 hub 插件 | `native/storage`（普通类实现协议泛函，供在 `storage` 符号下；协议词汇仍留在原系统） | **插件已退役（2026-12-01）**：`defservice` 降为 `defclass`，hub 的挂载测试移到原生套件；storage-json/domain、projection-cache 的测试改挂原生 hub，四套件全绿。协议类/条件/泛函保留 |
 | `session/session-checkpoint-policy` | `native/checkpoint-policy`（三个边界与 fail-closed 顺序、`retry-checkpoint`/`skip-checkpoint` 原样；store 与监听能力注入，四个服务改由 row 级 `:inject` 把关） | **已退役（2026-12-01）**：移植的 21 个行为用例改挂原生服务后全绿（仅删掉 cordis 插件元数据那一例），`standard-driver` 136 checks |
 | `core/agent-tool-presentation` | 无（部署默认 presentation 已覆盖；本仓没有任何 tree 行挂载它） | **已退役（2026-12-01）**：两仓均无引用，仅伞表加载；删除系统与其测试 |
