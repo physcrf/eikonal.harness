@@ -18,12 +18,12 @@
 ;;;;     bad directory through `done'; this port's provider refuses one synchronously
 ;;;;     at launch, which the ordinary-error cases below assert instead.
 
-(in-package #:eikonal.harness.shell.bash-sandbox/tests)
+(in-package #:eikonal.harness.native.bash-sandbox/tests)
 
 (in-suite bash-sandbox-suite)
 
 (defun cwd ()
-  (bash-local-current-directory))
+  (bash-sandbox-current-directory))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The provider hand-off

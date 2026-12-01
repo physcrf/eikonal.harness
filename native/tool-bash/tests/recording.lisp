@@ -68,7 +68,7 @@
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'session-store)
-    (plug ctx 'local-job-registry)
+    (mount-local-jobs ctx)
     (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller")
     (mount-recording-executor ctx)
     (mount-shell-env ctx (list :dsh-home home))

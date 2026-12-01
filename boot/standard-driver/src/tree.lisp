@@ -218,7 +218,14 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; without it the executor's own 120000 default applied, which is twice the
      ;; command budget the standard profile states.  log.md §4.7 lists this row
      ;; among those that must spell their value out.
-     (row "bash-sandbox" "sandbox-bash-executor" (list :timeout-ms 60000))
+     (row "bash-sandbox" "native-context-plugin"
+          (list :services (vector :sandbox-bash-executor)
+                :provide (list (cons :sandbox-bash-executor
+                                     eikonal.harness.native.shell:+shell-service-name+))
+                :config (list :timeout-ms 60000))
+          :inject (list eikonal.harness.subprocess.subprocess:+subprocess-service-name+
+                        eikonal.harness.sandbox.sandbox:+sandbox-service-name+
+                        eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))
      (row "approval" "approval-service" (list :policy approval))
      ;; log.md §4.7 lists this row's `presets' among the values the upstream bundle
      ;; states concretely.  Without them the plugin's own two-entry default applies,
@@ -287,7 +294,11 @@ and route the upstream bundle computes with an expression is read from it here."
           :inject (list eikonal.harness.core.agent:+agents-service-name+))
      (row "agent-default-model" "agent-default-model-config"
           (list :provider provider :model model))
-     (row "jobs" "local-job-registry")
+     (row "jobs" "native-context-plugin"
+          (list :services (vector :local-job-registry)
+                :provide (list (cons :local-job-registry
+                                     eikonal.harness.native.jobs:+jobs-service-name+)))
+          :inject (list eikonal.harness.core.agent:+agents-service-name+))
      ;; Upstream's base tree places this row after `jobs' and before `settings';
      ;; the driver's dependency order puts `settings' earlier, so the row keeps the
      ;; one neighbour it can.  It injects the agent registry and the projection
@@ -547,6 +558,25 @@ provider did."
                     host
                     eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
    :configuration config))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.bash-sandbox:sandbox-bash-executor (host config)
+  :subprocess (eikonal.harness.native.compat:host-service
+               host eikonal.harness.subprocess.subprocess:+subprocess-service-name+)
+  :sandbox (eikonal.harness.native.compat:host-service
+            host eikonal.harness.sandbox.sandbox:+sandbox-service-name+)
+  :sandbox-policy (eikonal.harness.native.compat:host-service
+                   host eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.jobs-local:local-job-registry (host config)
+  :configuration config
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+)
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments))))
 
 (defmethod eikonal.harness.native.compat:instantiate-hosted-service
     ((name (eql :local-subprocess-runtime)) host config)

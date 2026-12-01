@@ -1,22 +1,25 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; One package for the module, because upstream is one npm package with one
-;;;; source file.  Everything this module consumes from another seam is imported
-;;;; rather than reached through a package prefix — the reading the rest of this
-;;;; checkout settled on: this is a consumer of those vocabularies and not an
-;;;; extension of them.
+;;;; Port of the package head of `jobs/jobs-local/src/index.ts'.  One package for
+;;;; the module, because upstream is one npm package with one source file.
 ;;;;
-;;;; The jobs seam lends the service it implements and the vocabulary it reads, the
-;;;; scope layer store the owner-relative tables, the agent registry the live owner
-;;;; a job belongs to, and the timeout package the bounded wait and its
-;;;; cancellation.
+;;;; The native jobs seam lends the service this module implements and the
+;;;; vocabulary it reads, the scope layer store the owner-relative tables, the
+;;;; agent registry the live owner a job belongs to, and the timeout package the
+;;;; bounded wait and its cancellation.  The seam is the NATIVE one: its
+;;;; JOB-REGISTRY class is a plain native service, so this provider can inherit it
+;;;; (and with it the legacy-protocol bridge the seam plants in both directions)
+;;;; without any class being activated twice by the compat adapter's provide.
+;;;;
+;;;; The framework is named only where an owner effect is attached to a Cordis
+;;;; agent scope; no service and no configuration is resolved through it.
 
-(defpackage #:eikonal.harness.jobs.jobs-local
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.jobs-local
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid
                 #:string-to-octets)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+
                 #:job-registry
                 #:job-registry-start
@@ -24,6 +27,8 @@
                 #:job-registry-list
                 #:job-registry-get
                 #:job-registry-read
+                #:job-registry-append-output
+                #:job-registry-read-output
                 #:job-registry-peek-output
                 #:job-registry-claim-peeked-output
                 #:job-registry-kill
@@ -31,7 +36,6 @@
                 #:job-registry-on-job-done
                 #:job-registry-on-jobs-changed
                 #:job-registry-attach-controller
-                #:+terminal-job-statuses+
                 #:job-terminal-status-p
                 #:job-start-kind
                 #:job-start-tool-call
@@ -68,8 +72,6 @@
                 #:defconfig)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session
-                #:+agents-service-name+
-                #:agent
                 #:agent-id
                 #:agent-ctx
                 #:agent-registry-get)
@@ -94,11 +96,16 @@
    #:output-ring-retained-bytes
    ;; the provider and its configuration
    #:local-job-registry
+   #:make-local-job-registry
+   #:local-job-registry-configuration
+   #:local-job-registry-agents
+   #:local-job-registry-warn
    #:+task-wait-timeout+
    #:+default-max-concurrent-jobs-per-owner+
    #:+max-safe-integer+
    #:+config-schema+
    #:validate-config
+   #:resolve-configuration
    #:max-concurrent-jobs-per-owner
    #:id-mode-of
    #:next-job-id

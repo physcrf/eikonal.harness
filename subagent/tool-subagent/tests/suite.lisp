@@ -130,8 +130,13 @@ it."
                 ;; The registry serves jobs; TOOL-JOBS is what attaches the
                 ;; per-owner controller a registration through an Agent owner
                 ;; requires.
-                `((cordis:context-plugin (tool-fixture-ctx ,fixture) 'local-job-registry
-                                         (list :id-mode "sequential"))
+                `((eikonal.harness.test-support.jobs-testkit:mount-native-jobs
+                   (tool-fixture-ctx ,fixture)
+                   (eikonal.harness.native.jobs-local:make-local-job-registry
+                    :configuration (list :id-mode "sequential")
+                    :agents (eikonal.harness.native.compat:host-service
+                             (tool-fixture-ctx ,fixture)
+                             eikonal.harness.core.agent:+agents-service-name+)))
                   (cordis:context-plugin
                    (tool-fixture-ctx ,fixture) 'eikonal.harness.native.compat:native-context-plugin
                    (list :services

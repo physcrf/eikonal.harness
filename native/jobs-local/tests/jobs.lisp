@@ -13,7 +13,15 @@
 ;;;;     listener returns no promise here), so its containment is asserted through
 ;;;;     the throwing-listener case, which is the one path a listener failure takes;
 ;;;;   * logger warnings are not spied on: the port's containment is asserted by the
-;;;;     listener that still runs afterwards, which is the observable consequence.
+;;;;     listener that still runs afterwards, which is the observable consequence;
+;;;;   * the source's invalid-config case asserted a failed plugin load, which is
+;;;;     now a failed hosted-row load through NATIVE-CONTEXT-PLUGIN — same
+;;;;     boundary, same construction-time refusal;
+;;;;   * the source's framework-metadata assertion on the jobs fiber's `jobs
+;;;;     teardown' effect label is dropped, because a native service has no Cordis
+;;;;     fiber and teardown is its DEACTIVATE.  Its claim is covered behaviorally:
+;;;;     the registry still resolves and still serves new work across owner
+;;;;     disposal.
 ;;;;
 ;;;; One upstream case is not ported, and it is recorded here rather than silently
 ;;;; dropped: `jobs-local through a real Loader composition' mounts the provider
@@ -28,7 +36,7 @@
 ;;;; `rejects-invalid-…-config', `defaults-each-owner-bucket-…', and
 ;;;; `accepts-the-largest-safe-integer-limit' cases above.
 
-(in-package #:eikonal.harness.jobs.jobs-local/tests)
+(in-package #:eikonal.harness.native.jobs-local/tests)
 
 (in-suite jobs-local-suite)
 
@@ -37,10 +45,6 @@
   (remove-if-not (lambda (meta)
                    (equal "jobs.ownerCleanup()" (cordis:effect-meta-label meta)))
                  (cordis:fiber-get-effects (cordis:context-fiber (agent-ctx owner)))))
-
-(defun effect-labels (fiber)
-  "Every effect label registered on FIBER."
-  (mapcar #'cordis:effect-meta-label (cordis:fiber-get-effects fiber)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; LocalJobRegistry.start
@@ -126,14 +130,22 @@
                                                        (getf (producer :output-limit-bytes 0) :spec)))))))
 
 (test rejects-invalid-max-concurrent-jobs-per-owner-config
+  ;; The configuration is a constructor argument now, so a refused value must
+  ;; fail the hosted-row load the way the source's schema validator failed the
+  ;; plugin load: the adapter constructs the class through the rule and the
+  ;; failed activation is what `fiber-await' re-signals.
   (dolist (limit (list 0 -1 3/2
                        (sb-kernel:make-double-float #x7ff80000 0)
                        sb-ext:double-float-positive-infinity
                        (1+ +max-safe-integer+)))
-    (let ((ctx (cordis:make-context))
-          (fiber nil))
-      (setf fiber (cordis:context-plugin ctx 'local-job-registry
-                                         (list :max-concurrent-jobs-per-owner limit)))
+    (let* ((ctx (cordis:make-context))
+           (fiber (cordis:context-plugin
+                   ctx
+                   'eikonal.harness.native.compat:native-context-plugin
+                   (list :services (list :local-job-registry)
+                         :config (list :max-concurrent-jobs-per-owner limit)
+                         :provide (list (cons :local-job-registry
+                                              +jobs-service-name+))))))
       (is (eq :failed (cordis:fiber-state fiber)))
       (is (signals-p (lambda () (cordis:fiber-await fiber)))))))
 
@@ -853,22 +865,26 @@
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
-    (let ((tasks-fiber (plug ctx 'local-job-registry)))
-      (job-registry-attach-controller (registry-of ctx) ctx "test-controller")
-      (multiple-value-bind (owner owner-fiber) (stub-agent ctx "owner")
-        (register-agent ctx owner)
-        (let ((first (producer :owner owner)))
-          (job-registry-start (registry-of ctx) (getf first :spec))
-          (is (= 1 (length (owner-cleanup-effects owner))))
-          (producer-settle first (list :status :completed))
-          (is (not (member "jobs.ownerCleanup()" (effect-labels tasks-fiber)
-                           :test #'equal)))
-          (dispose-agent-scope owner-fiber)
-          ;; Only the owner registration is released; the long-lived jobs service and
-          ;; its own teardown effect remain active.
-          (is (= 0 (length (owner-cleanup-effects owner))))
-          (is (typep (cordis:context-get ctx +jobs-service-name+) 'local-job-registry))
-          (is (member "jobs teardown" (effect-labels tasks-fiber) :test #'equal)))))))
+    (plug ctx 'local-job-registry)
+    (job-registry-attach-controller (registry-of ctx) ctx "test-controller")
+    (multiple-value-bind (owner owner-fiber) (stub-agent ctx "owner")
+      (register-agent ctx owner)
+      (let ((first (producer :owner owner)))
+        (job-registry-start (registry-of ctx) (getf first :spec))
+        (is (= 1 (length (owner-cleanup-effects owner))))
+        (producer-settle first (list :status :completed))
+        ;; The owner cleanup is a registration on the agent's scope, not on the
+        ;; jobs service's own fiber: the registry keeps serving new work while the
+        ;; owner is still live.
+        (is (equal "bash-2"
+                   (job-registry-start (registry-of ctx) (getf (producer) :spec))))
+        (dispose-agent-scope owner-fiber)
+        ;; Only the owner registration is released; the long-lived jobs service
+        ;; remains mounted and still serves.
+        (is (= 0 (length (owner-cleanup-effects owner))))
+        (is (typep (registry-of ctx) 'local-job-registry))
+        (is (equal "bash-3"
+                   (job-registry-start (registry-of ctx) (getf (producer) :spec))))))))
 
 (test force-fails-a-throwing-teardown-cancel-first-outcome-wins
   (let* ((ctx (harness))

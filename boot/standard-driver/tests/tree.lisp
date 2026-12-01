@@ -180,4 +180,5 @@ rule is silent until the mount, so this pins the ones no harness row exercises."
   ;; executor's own 120000 default applied, twice the profile's command budget.
   (let ((row (find "bash-sandbox" (host-rows (test-config))
                    :key (lambda (entry) (getf entry :id)) :test #'equal)))
-    (is (equal 60000 (getf (getf row :config) :timeout-ms)))))
+    ;; The row is an adapter row now: the executor's payload is the nested :config.
+    (is (equal 60000 (getf (getf (getf row :config) :config) :timeout-ms)))))

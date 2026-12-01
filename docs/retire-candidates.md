@@ -38,8 +38,10 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
-| `shell/shell` | `native/shell`（19 个用例与源码逐项对齐；双向桥接，key/条件共享） | **未换行（2026-12-02）**：seam 是抽象协议，树上由 legacy `bash-local`/`bash-sandbox` provider 提供；消费者（tool-bash、permission-presets、shell-env）已切 import，等 provider 原生后换行 |
-| `jobs/jobs` | `native/jobs`（27 个用例 = 源码 21 + 双向桥接 6；`job-completion` 结构跨包共享） | **未换行（2026-12-02）**：树上仍是 legacy `local-job-registry` provider；消费者（tool-jobs、subagent/tool-subagent、workflow-ptc、sdk/protocol 等）已切 import，等 provider 原生后换行 |
+| `shell/shell` | `native/shell`（19 个用例与源码逐项对齐；双向桥接，key/条件共享） | **行已生效（2026-12-02）**：`bash-sandbox` 行已换成原生 provider，`shell` key 由它 provide 映射到原生 seam；消费者 wave 完成；`bash-local`（无行）仍为 legacy |
+| `jobs/jobs` | `native/jobs`（27 个用例 = 源码 21 + 双向桥接 6；`job-completion` 结构跨包共享） | **行已生效（2026-12-02）**：`jobs` 行已换成原生 `local-job-registry` provider，`jobs` key provide 映射到原生 seam；消费者 wave 完成 |
+| `shell/bash-sandbox` | `native/bash-sandbox`（56 个用例与源码逐项对齐；subprocess/sandbox/policy 注入） | **已退役（2026-12-02）**：row 换适配器（provide 到原生 shell key）；移植系统删除 |
+| `jobs/jobs-local` | `native/jobs-local`（214 个用例与源码逐项对齐；agents/warn/config 注入） | **已退役（2026-12-02）**：row 换适配器（provide 到原生 jobs key）；消费者挂载点改原生 + `jobs-testkit`；移植系统删除 |
 | `credentials/credentials-local` | `native/credentials-local`（157 个用例与源码逐项对齐；context/environment/config 注入，seam 泛函直接特化） | **已退役（2026-12-02）**：row 换适配器，provide 回 `credentials` seam key；移植系统删除 |
 | `fs/fs-local` | `native/fs-local`（423 个用例 = 源码 418 + 桥接/配置 5；可显式 `:name`，config 校验在构造期） | **已退役（2026-12-02）**：fs-sandbox base 已切原生；`core/tools`、`session/working-directory`、`tool-working-directory`、`tool-present` 的测试挂载点全部迁移后删除 legacy |
 | `subprocess/subprocess-local` | `native/subprocess-local`（226 个用例与源码逐项对齐；internals 注入） | **已退役（2026-12-02）**：standard + minimal 两个 driver 的 row 都换适配器；6 个消费者与 `subprocess-testkit` 同步；移植系统删除 |

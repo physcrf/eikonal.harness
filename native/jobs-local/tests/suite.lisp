@@ -1,10 +1,18 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
-;;;; Port of the fixtures in `jobs/jobs-local/tests/jobs.spec.ts'.  A stub agent is
-;;;; a real EIKONAL.HARNESS.CORE.AGENT:AGENT over a real session, registered in a real agent
-;;;; registry, because owner cleanup is attached to the exact agent's scope.  A
-;;;; controllable producer is a job-completion the case settles on demand, which is
-;;;; the port's answer for a JS `Promise.withResolvers'.
+;;;; Port of the fixtures in `jobs/jobs-local/tests/jobs.spec.ts'.  A stub agent
+;;;; is a real EIKONAL.HARNESS.CORE.AGENT:AGENT over a real session, registered in
+;;;; a real agent registry, because owner cleanup is attached to the exact agent's
+;;;; scope.  A controllable producer is a job-completion the case settles on
+;;;; demand, which is the port's answer for a JS `Promise.withResolvers'.
+;;;;
+;;;; The provider no longer registers itself as a Cordis service on construction.
+;;;; A fixture that used to mount the `local-job-registry' plugin now constructs
+;;;; the native service and mounts it through the shared jobs testkit: the compat
+;;;; adapter provides it under +JOBS-SERVICE-NAME+, the key a consumer resolves,
+;;;; and reads it back with HOST-SERVICE, exactly as the tree's hosted rule does.
+;;;; The native seam's legacy bridge keeps a caller that still spells the legacy
+;;;; package working while the tree row is not yet swapped.
 ;;;;
 ;;;; One fixture has no synchronous counterpart upstream and is stated this way
 ;;;; here: `tick()', which let the producer's settlement continuation (a `done.then')
@@ -12,10 +20,10 @@
 ;;;; settling call, so a case observes the settled record immediately after it
 ;;;; settles the producer — no tick is needed and none is written.
 
-(in-package #:eikonal.harness.jobs.jobs-local/tests)
+(in-package #:eikonal.harness.native.jobs-local/tests)
 
 (def-suite jobs-local-suite
-  :description "The process-local job registry: admission, ids, ownership isolation, reads, settlement listeners, kill, wait, owner cleanup, and disposal.")
+  :description "The native process-local job registry: admission, ids, ownership isolation, reads, settlement listeners, kill, wait, owner cleanup, and disposal.")
 
 (in-suite jobs-local-suite)
 
@@ -46,23 +54,66 @@
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 
-(defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((config (if (and (eq plugin 'local-job-registry)
-                         (not (member :id-mode config)))
-                    ;; Fixtures name job ids up front; the id scheme is configurable.
-                    (list* :id-mode "sequential" config)
-                    config)))
-    (let ((fiber (if config
-                     (cordis:context-plugin ctx plugin config)
-                     (cordis:context-plugin ctx plugin))))
-      (when (eq :failed (cordis:fiber-state fiber))
-        (cordis:fiber-await fiber))
+(defun optional-host-service (ctx name)
+  "The service NAME as CTX sees it, or NIL when this composition mounts none.
+
+HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
+performs.  A fixture that deliberately omits the agent registry gets NIL here
+rather than a failed mount, which is what the no-registry case asserts."
+  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+    (error () nil)))
+
+(defun mount-local-jobs (ctx &optional config)
+  "Mount the native local job registry over CTX, provided under the consumer key.
+
+The configuration defaults `:ID-MODE' to `sequential' because the fixtures name
+job ids up front; the id scheme is configurable.  The agent registry is read once
+at construction, which is the instance injection a preset row performs; the
+service itself never resolves a sibling through the context.  Answers the
+adapter's fiber, whose disposal drains and stops the registry."
+  (let* ((config (if (member :id-mode config)
+                     config
+                     (list* :id-mode "sequential" config)))
+         (registry (make-local-job-registry
+                    :configuration config
+                    :agents (optional-host-service ctx +agents-service-name+)
+                    ;; The source's contained failures went to the context
+                    ;; logger; injecting that sink keeps the suite's output
+                    ;; quiet without changing what containment means.
+                    :warn (lambda (control &rest arguments)
+                            (apply #'cordis:logger-warn
+                                   (cordis:context-logger ctx) control arguments)))))
+    (multiple-value-bind (registry fiber)
+        (eikonal.harness.test-support.jobs-testkit:mount-native-jobs ctx registry)
+      (declare (ignore registry))
       fiber)))
+
+(defun plug (ctx plugin &optional config)
+  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber.
+
+`local-job-registry' is the native service's mount helper; every other PLUGIN is
+still the Cordis plugin the fixture needs (the agent registry, and the anonymous
+lifecycle scopes)."
+  (if (eq plugin 'local-job-registry)
+      (mount-local-jobs ctx config)
+      (let ((fiber (if config
+                       (cordis:context-plugin ctx plugin config)
+                       (cordis:context-plugin ctx plugin))))
+        (when (eq :failed (cordis:fiber-state fiber))
+          (cordis:fiber-await fiber))
+        fiber)))
 
 (defun registry-of (ctx)
   "The jobs registry CTX provides, read by the name a consumer would use."
-  (cordis:context-get ctx +jobs-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +jobs-service-name+))
+
+;;; The hosted rule the invalid-configuration case mounts through.  A row that
+;;; names the class construct it with the row's config, which is the shape the
+;;; tree's own rule uses and the one that makes a refused configuration a failed
+;;; load rather than a half-constructed service.
+(eikonal.harness.native.compat:define-hosted-service local-job-registry (host config)
+  :configuration config
+  :agents (optional-host-service host +agents-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Stub agents
@@ -195,4 +246,4 @@ Answers the plugin's fiber, which a case disposes to unload the contribution."
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.harness.util.test-support:define-test-runner
-    run-tests jobs-local-suite "Harness process-local job registry Common Lisp port")
+    run-tests jobs-local-suite "Harness native process-local job registry")

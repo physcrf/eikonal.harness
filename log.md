@@ -190,6 +190,8 @@
 > （两个 driver 的 row 都换）。全量 183/183 绿。
 > 第六十一/六十二个行：`shell` seam（19）与 `jobs` seam（27）原生 + 消费者 wave，
 > 都未换行（等各自 provider 原生）。全量 185/185 绿。
+> 第六十三/六十四个行：`bash-sandbox`（退役，shell seam 生效）与 `jobs-local`（退役，
+> jobs seam 生效）。全量 185/185 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

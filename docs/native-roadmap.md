@@ -84,6 +84,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第六十三/六十四个行（2026-12-02）**：`bash-sandbox` → 原生并**退役**（56 个用例；
+`shell` key 由此 provide 到原生 seam）；`jobs-local` → 原生并**退役**（214 个用例；
+`jobs` key provide 到原生 seam）。两条 seam 的行都由此**真正生效**。全量 **185/185 全绿**。
+
 **P3 第六十一/六十二个行（2026-12-02）**：`shell` seam → 原生（19 个用例，双向桥接 +
 `shell-testkit`；消费者 tool-bash / permission-presets / shell-env 切 import），**未换行**
 ——树上仍由 legacy `bash-local`/`bash-sandbox` 提供。`jobs` seam → 原生（27 个用例，

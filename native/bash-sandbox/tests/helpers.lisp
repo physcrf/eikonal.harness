@@ -1,6 +1,6 @@
 ;;;; helpers.lisp --- the denial projection over the shared diagnostics
 
-(in-package #:eikonal.harness.shell.bash-sandbox/tests)
+(in-package #:eikonal.harness.native.bash-sandbox/tests)
 
 (in-suite bash-sandbox-suite)
 

@@ -2,11 +2,13 @@
 ;;;;
 ;;;; The tests reach the module through its exports and, where a fixture has to
 ;;;; stand in for a service the module consumes, through that service's own
-;;;; package: the agent registry, the session store, and the scope chain.
+;;;; package: the agent registry, the session store, and the scope chain.  The
+;;;; job vocabulary and the service key come from the native seam, so a case
+;;;; reads exactly what a native consumer reads.
 
-(defpackage #:eikonal.harness.jobs.jobs-local/tests
+(defpackage #:eikonal.harness.native.jobs-local/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.jobs.jobs-local
+  (:import-from #:eikonal.harness.native.jobs-local
                 #:output-ring
                 #:make-output-ring
                 #:ring-append
@@ -21,6 +23,8 @@
                 #:job-registry-peek-output
                 #:job-registry-claim-peeked-output
                 #:local-job-registry
+                #:make-local-job-registry
+                #:local-job-registry-configuration
                 #:+task-wait-timeout+
                 #:+default-max-concurrent-jobs-per-owner+
                 #:+max-safe-integer+
@@ -42,7 +46,7 @@
                 #:stale-job-owner-error
                 #:invalid-wait-timeout-error
                 #:wait-aborted-error)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+
                 #:job-registry
                 #:job-registry-start

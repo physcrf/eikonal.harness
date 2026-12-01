@@ -480,7 +480,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
     (mount-native-executor ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
-    (plug ctx 'local-job-registry)
+    (mount-local-jobs ctx)
     (when controller
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (mount-counting-start-executor ctx)

@@ -113,7 +113,7 @@ registry and a controller."
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (when jobs
-      (plug ctx 'local-job-registry)
+      (mount-local-jobs ctx)
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (plug ctx 'sandbox-policy '())
     (mount-recording-sandbox-executor ctx)

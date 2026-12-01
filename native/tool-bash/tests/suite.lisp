@@ -121,17 +121,12 @@
 
 (defun plug (ctx plugin &optional config)
   "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((config (if (and (eq plugin 'local-job-registry)
-                         (not (member :id-mode config)))
-                    ;; Fixtures name job ids up front; the id scheme is configurable.
-                    (list* :id-mode "sequential" config)
-                    config)))
-    (let ((fiber (if config
-                     (cordis:context-plugin ctx plugin config)
-                     (cordis:context-plugin ctx plugin))))
-      (when (eq :failed (cordis:fiber-state fiber))
-        (cordis:fiber-await fiber))
-      fiber)))
+  (let ((fiber (if config
+                   (cordis:context-plugin ctx plugin config)
+                   (cordis:context-plugin ctx plugin))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
 
 (defun registry-of (ctx)
   "The tool registry CTX provides, read by the name a consumer would use."
@@ -158,6 +153,28 @@ resolver, the job registry, and the approval service — are absent in some
 deployments, and absence is a value here rather than a failed mount."
   (handler-case (eikonal.harness.native.compat:host-service ctx name)
     (error () nil)))
+
+(defun mount-local-jobs (ctx &optional config)
+  "Mount the native local job registry over CTX, provided under the consumer key.
+
+The fixtures name job ids up front, so `:ID-MODE' defaults to `sequential'.  The
+agent registry a live owner is validated against is injected at construction —
+the same instance the row's hosted rule reads with HOST-SERVICE — so the service
+itself never resolves a sibling through the context.  Answers the adapter's
+fiber, whose disposal drains and stops the registry."
+  (let* ((config (if (member :id-mode config)
+                     config
+                     (list* :id-mode "sequential" config)))
+         (registry (eikonal.harness.native.jobs-local:make-local-job-registry
+                    :configuration config
+                    :agents (optional-host-service ctx +agents-service-name+)
+                    :warn (lambda (control &rest arguments)
+                            (apply #'cordis:logger-warn
+                                   (cordis:context-logger ctx) control arguments)))))
+    (multiple-value-bind (registry fiber)
+        (eikonal.harness.test-support.jobs-testkit:mount-native-jobs ctx registry)
+      (declare (ignore registry))
+      fiber)))
 
 (defun tool-bash-services (ctx)
   "The service instances the native bash tool is constructed from.
@@ -276,7 +293,7 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
     (plug ctx 'agent-registry)
     (plug ctx 'session-store)
     (when jobs
-      (plug ctx 'local-job-registry)
+      (mount-local-jobs ctx)
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
      ctx :spill-dir spill-dir)

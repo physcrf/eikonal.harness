@@ -2,11 +2,25 @@
 ;;;;
 ;;;; A recording fake `ctx.sandbox' makes wrapping, policy hand-off, fail-closed
 ;;;; propagation, classification, and fact stamping deterministic; the local
-;;;; subprocess provider and bash are real.  A fake provider is a real
-;;;; SANDBOX-PROVIDER subclass, so it registers as the `sandbox' service and the
-;;;; executor consults it exactly as it consults the shipped one.
+;;;; subprocess provider and bash are real.  A fake provider is still a real
+;;;; legacy SANDBOX-PROVIDER subclass, so it registers as the `sandbox' service and
+;;;; the executor consults it exactly as it consults the shipped one.
+;;;;
+;;;; Difference from the source suite:
+;;;;
+;;;;   The executor is constructed with its dependencies and mounted as a native service
+;;;;     The source loaded the Cordis plugin `sandbox-bash-executor', whose
+;;;;     base class resolved `ctx.subprocess', `ctx.sandbox', and `ctx.sandboxPolicy'
+;;;;     and registered itself under the inherited `shell' name.  Here the fixture
+;;;;     resolves those instances with HOST-SERVICE, constructs
+;;;;     MAKE-SANDBOX-BASH-EXECUTOR from them and the row's configuration, and
+;;;;     mounts it through NATIVE-CONTEXT-PLUGIN with a `:provide' alist that maps
+;;;;     its own service key onto the shell seam's exact key — what
+;;;;     MOUNT-NATIVE-SHELL centralizes.  A consumer's HOST-SERVICE read and
+;;;;     protocol calls meet the same object production code would; disposing the
+;;;;     mount's fiber withdraws the key and stops the native context.
 
-(in-package #:eikonal.harness.shell.bash-sandbox/tests)
+(in-package #:eikonal.harness.native.bash-sandbox/tests)
 
 (def-suite bash-sandbox-suite
   :description "The sandbox-consuming bash executor: provider hand-off, fail-closed propagation, classification, and result facts.")
@@ -135,14 +149,12 @@ the plugin config's `:behavior' member."))
 ;;; The deployment
 ;;; ---------------------------------------------------------------------------
 
-(defun subprocess-provider (ctx)
-  (cordis:context-get ctx +subprocess-service-name+))
-
 (defun shell-of (ctx)
-  (cordis:context-get ctx +shell-service-name+))
+  "The shell executor CTX provides, read through the adapter's lookup."
+  (host-service ctx +shell-service-name+))
 
 (defun sandbox-provider-of-ctx (ctx)
-  (cordis:context-get ctx +sandbox-service-name+))
+  (host-service ctx +sandbox-service-name+))
 
 (defun calls-of (ctx)
   (fake-provider-calls (sandbox-provider-of-ctx ctx)))
@@ -156,11 +168,16 @@ the plugin config's `:behavior' member."))
     fiber))
 
 (defun sandbox-setup (&key (mode :read-only)
-                           (workspace-root (bash-local-current-directory))
+                           (workspace-root (bash-sandbox-current-directory))
                            (config '(:grace-ms 200))
                            behavior)
   "A context with the projection registry, the fake provider, the policy, the real
-local subprocess provider, and the executor under test.
+local subprocess provider, and the native executor under test.
+
+The executor's dependencies are resolved with HOST-SERVICE and handed to
+MAKE-SANDBOX-BASH-EXECUTOR as constructor arguments, which is the wiring the tree's
+hosted rule performs; MOUNT-NATIVE-SHELL then provides the instance under the shell
+seam's consumer-visible key.
 
 Answers (VALUES CTX BASH PROVIDER)."
   (let ((ctx (cordis:make-context)))
@@ -169,8 +186,16 @@ Answers (VALUES CTX BASH PROVIDER)."
     (plug ctx 'sandbox-policy (list :mode mode :workspace-root workspace-root))
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
      ctx :spill-dir *spill-dir*)
-    (plug ctx 'sandbox-bash-executor config)
-    (values ctx (shell-of ctx) (sandbox-provider-of-ctx ctx))))
+    (let* ((provider (host-service ctx +sandbox-service-name+))
+           (policy (host-service ctx +sandbox-policy-service-name+))
+           (subprocess (host-service ctx +subprocess-service-name+))
+           (executor (make-sandbox-bash-executor
+                      :subprocess subprocess
+                      :sandbox provider
+                      :sandbox-policy policy
+                      :configuration config)))
+      (mount-native-shell ctx executor)
+      (values ctx (shell-of ctx) provider))))
 
 (defun call-with-sandbox (arguments body)
   (multiple-value-bind (ctx bash provider) (apply #'sandbox-setup arguments)

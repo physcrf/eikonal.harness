@@ -1,49 +1,67 @@
-;;;; index.lisp --- the process-local background-job registry
+;;;; index.lisp --- the process-local background-job registry, as a native service
 ;;;;
-;;;; Port of `jobs/jobs-local/src/index.ts'.  LOCAL-JOB-REGISTRY is the provider of
-;;;; the `jobs' capability: it keeps every record in memory and hands out fresh
+;;;; Port of `jobs/jobs-local/src/index.ts'.  LOCAL-JOB-REGISTRY is the provider
+;;;; of the `jobs' capability: it keeps every record in memory and hands out fresh
 ;;;; snapshots, never live state.
-;;;;
+;;;
 ;;;; Registrations outlive producer and controller fibers.  Agent or service
-;;;; disposal cancels live work and awaits compliant producers; a throwing teardown
-;;;; cancel force-fails only the record and reports a possible orphan.
+;;;; disposal cancels live work and awaits compliant producers; a throwing
+;;;; teardown cancel force-fails only the record and reports a possible orphan.
 ;;;;
-;;;; Seven differences from the original:
+;;;; Differences from the source port:
 ;;;;
-;;;;   The service is a DEFSERVICE, and its CONFIG is the schema
-;;;;     `static Config' on the subclass becomes the service's CONFIG, so the schema
-;;;;     validates the composition row before the instance is constructed, as it
-;;;;     does for every ported service.
-;;;;   `ctx.effect', `ctx.logger', and `ctx.get' are explicit calls
-;;;;     The original reaches these through a traceable proxy that rebinds `this.ctx'
-;;;;     to the caller; here the service's own context is an explicit argument.
+;;;;   The class is a native service, not a `cordis:defservice'
+;;;;     It subclasses EIKONAL.HARNESS.NATIVE.JOBS:JOB-REGISTRY, the seam's plain
+;;;;     DEFINE-SERVICE class, so it inherits the seam's ACTIVATE/DEACTIVATE
+;;;;     protocol and the seam's legacy-protocol bridge without any class being a
+;;;;     `cordis:service' (the adapter's provide would otherwise activate it a
+;;;;     second time).  The automatic constructor name is kept explicit as
+;;;;     MAKE-LOCAL-JOB-REGISTRY.
+;;;;   The configuration, the agent registry, and the warning sink are
+;;;;     constructor arguments
+;;;;     The row's configuration is `:CONFIGURATION' (`:CONFIG' is accepted too,
+;;;;     so the tree's existing hosted rule needs only the class and package
+;;;;     renamed).  INITIALIZE-INSTANCE runs RESOLVE-CONFIGURATION once and the
+;;;;     admission reads use the instance's own slot.  The agent registry a live
+;;;;     owner is validated against and the host warning sink are injected for
+;;;;     the same reason; no body resolves a service through `cordis:context-get'
+;;;;     and no body reads `cordis:service-config'.
+;;;;   The service teardown effect is DEACTIVATE
+;;;;     The source installs an effect in INITIALIZE-INSTANCE so unloading the
+;;;;     fiber drains the registry.  A native service is stopped by its context,
+;;;;     so DEACTIVATE performs the same drain and then lets the seam run its own
+;;;;     disposers.
+;;;;   `ctx.effect' and `ctx.logger' are explicit calls
+;;;;     The original reaches these through a traceable proxy that rebinds
+;;;;     `this.ctx' to the caller; here the service's own context is an explicit
+;;;;     argument to the registration entries, and warnings go through the
+;;;;     injected sink.
 ;;;;   The three registration entries take the registering context
 ;;;;     `onJobDone', `onJobsChanged', and `attachController' file into `this.ctx'
-;;;;     upstream; the port passes CTX explicitly, the convention EIKONAL.HARNESS.CORE.TOOLS
-;;;;     follows.  See the seam's header.
+;;;;     upstream; the port passes CTX explicitly, the convention
+;;;;     EIKONAL.HARNESS.CORE.TOOLS follows.  See the seam's header.
 ;;;;   `hooks.done.then(...)' is a completion subscription
-;;;;     A producer's `done' is a JOB-COMPLETION (see EIKONAL.HARNESS.JOBS.JOBS's COMPLETION
-;;;;     unit), so the settlement continuation is JOB-COMPLETION-LISTEN.  It runs on
-;;;;     whichever thread settles the producer, which for a background process is
-;;;;     its watcher thread — the port's answer for `then''s microtask.
+;;;;     A producer's `done' is a JOB-COMPLETION (see
+;;;;     EIKONAL.HARNESS.NATIVE.JOBS's COMPLETION unit), so the settlement
+;;;;     continuation is JOB-COMPLETION-LISTEN.  It runs on whichever thread
+;;;;     settles the producer, which for a background process is its watcher
+;;;;     thread — the port's answer for `then''s microtask.
 ;;;;   A record keeps its insertion order explicitly
-;;;;     `Map' promises insertion order and LIST answers in it, which several cases
-;;;;     pin.  A Common Lisp hash table has no order, so the registry keeps the id
-;;;;     list beside the table, as EIKONAL.HARNESS.CORE.AGENT does for the same reason.
+;;;;     `Map' promises insertion order and LIST answers in it, which several
+;;;;     cases pin.  A Common Lisp hash table has no order, so the registry keeps
+;;;;     the id list beside the table, as EIKONAL.HARNESS.CORE.AGENT does for the
+;;;;     same reason.
 ;;;;   `wait' blocks, and its abort race is decided by whichever runs first
-;;;;     The original's `await Promise.race' is gone: JOB-REGISTRY-WAIT blocks on the
-;;;;     job's release completion until settlement, its bound, or the caller's
-;;;;     abort, and the three are the three settles of one completion.  A case that
-;;;;     means to abort an IN-FLIGHT wait runs the wait on a thread; the synchronous
-;;;;     port has no "same tick" to order, so `abort before settle' and `settle
-;;;;     before abort' are two deterministic orderings rather than one race.
+;;;;     The original's `await Promise.race' is gone: JOB-REGISTRY-WAIT blocks on
+;;;;     the job's release completion until settlement, its bound, or the
+;;;;     caller's abort, and the three are the three settles of one completion.
 ;;;;   The mutable tables are not synchronized
 ;;;;     LOG.MD §4.4 records the standing stance: container hash tables are
 ;;;;     lock-free and concurrent use serializes itself.  A producer settling from
 ;;;;     its watcher thread therefore reaches the store from that thread; the
 ;;;;     completion primitive is the one lock-bearing part.
 
-(in-package #:eikonal.harness.jobs.jobs-local)
+(in-package #:eikonal.harness.native.jobs-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -54,6 +72,19 @@
   :documentation "Timeout code that distinguishes a bounded wait from caller cancellation.
 
 A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
+
+(defun %default-warn (control &rest arguments)
+  "Report CONTROL and ARGUMENTS to `*ERROR-OUTPUT*' when no sink was injected.
+
+The composition normally passes the host's logger; a programmatic construction
+with no sink still leaves a contained listener or teardown failure observable
+instead of discarding it."
+  (apply #'format *error-output* control arguments)
+  (values))
+
+(defun %warn (registry control &rest arguments)
+  "Report CONTROL and ARGUMENTS through REGISTRY's warning sink."
+  (apply (local-job-registry-warn registry) control arguments))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One tracked record and one scope layer
@@ -111,44 +142,79 @@ disposer, never by a name a second registrant could shadow."
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice local-job-registry (job-registry)
-    ((store :initform (make-hash-table :test #'equal) :accessor %store)
-     (order :initform '() :accessor %order)
-     (counters :initform (make-hash-table :test #'equal) :accessor %counters)
-     (layers :initform nil :accessor %layers)
-     (listeners-closed :initform nil :accessor %listeners-closed)
-     (owner-cleanups :initform (make-hash-table :test #'eq) :accessor %owner-cleanups)
-     (self-ctx :initform nil :accessor %self-ctx))
-  :provide +jobs-service-name+
-  :config #'validate-config
-  :documentation
-  "The in-memory `jobs' registry.  See the Service Definition contract in
-EIKONAL.HARNESS.JOBS.JOBS for the ownership, isolation, and lifecycle semantics this
-implementation honors.
+(defclass local-job-registry (job-registry)
+  ((configuration :initarg :configuration
+                  :initarg :config
+                  :initform nil
+                  :accessor local-job-registry-configuration)
+   (agents :initarg :agents :initform nil
+           :reader local-job-registry-agents)
+   (warn :initarg :warn :initform #'%default-warn
+         :reader local-job-registry-warn)
+   (store :initform (make-hash-table :test #'equal) :accessor %store)
+   (order :initform '() :accessor %order)
+   (counters :initform (make-hash-table :test #'equal) :accessor %counters)
+   (layers :initform nil :accessor %layers)
+   (listeners-closed :initform nil :accessor %listeners-closed)
+   (owner-cleanups :initform (make-hash-table :test #'eq) :accessor %owner-cleanups))
+  (:default-initargs :name :local-job-registry :dependencies '())
+  (:documentation
+   "The in-memory `jobs' registry as a native service.
 
-The scope layer store files a controller or a listener into the scope that
-registered it, so both START's gate and completion delivery are owner-relative
-rather than process-wide: one preset's job controls do not hold START open for an
-agent whose own composition loads none, and one settlement does not reach every
-preset's notice listener.")
+It subclasses the seam's JOB-REGISTRY, so the seam's legacy-generic bridge serves
+a caller that still spells the legacy package, and the compat adapter provides the
+instance under +JOBS-SERVICE-NAME+ without either side being a `cordis:service'.
+See the Service Definition contract in EIKONAL.HARNESS.NATIVE.JOBS for the
+ownership, isolation, and lifecycle semantics this implementation honors.
+
+CONFIGURATION is the row's configuration plist (`:ID-MODE' and
+`:MAX-CONCURRENT-JOBS-PER-OWNER'), validated once at construction.  AGENTS is the
+agent registry an owned registration is validated against, and WARN is the host's
+warning sink, a function of `(CONTROL &REST ARGUMENTS)'.  The scope layer store
+files a controller or a listener into the scope that registered it, so both
+START's gate and completion delivery are owner-relative rather than process-wide:
+one preset's job controls do not hold START open for an agent whose own
+composition loads none, and one settlement does not reach every preset's notice
+listener."))
+
+(defun make-local-job-registry (&rest initargs)
+  "Construct the native process-local job registry from INITARGS.
+
+The counterpart of the constructor every other native service exports.  A
+composition states the row's configuration in INITARGS (`:CONFIGURATION' or
+`:CONFIG'), injects the agent registry as `:AGENTS' and, when it needs a distinct
+key, states an explicit `:NAME'."
+  (apply #'make-instance 'local-job-registry initargs))
 
 (defmethod initialize-instance :after ((registry local-job-registry)
                                        &key &allow-other-keys)
-  "Build the layer store and install the service-teardown effect.
+  "Resolve the row's configuration and build the layer store.
 
-Layers make the registry's two reads owner-relative.  Nothing derives a cache from
-a layer, so the change notification is a no-op."
-  (setf (%self-ctx registry) (cordis:service-ctx registry)
+The source's plugin channel applied the schema defaults before the service
+existed; a native service has no channel, so construction is where the schema
+runs: an unusable admission limit signals before the object can be mounted, and
+every entry point afterwards reads one resolved plist.  Layers make the
+registry's two reads owner-relative.  Nothing derives a cache from a layer, so
+the change notification is a no-op."
+  (setf (local-job-registry-configuration registry)
+        (resolve-configuration (local-job-registry-configuration registry))
         (%layers registry)
         (make-scoped-layers
          (lambda (scope)
            (declare (ignore scope))
            (make-job-layer))
          (lambda () nil)))
-  (cordis:context-effect (%self-ctx registry)
-                         (lambda () (lambda () (%dispose-all registry)))
-                         "jobs teardown")
   nil)
+
+(defun id-mode-of (registry)
+  "The resolved id scheme REGISTRY was configured with."
+  (jobs-local-config-id-mode
+   (make-jobs-local-config (local-job-registry-configuration registry))))
+
+(defun max-concurrent-jobs-per-owner (registry)
+  "The resolved per-owner active-job limit REGISTRY was configured with."
+  (jobs-local-config-max-concurrent-jobs-per-owner
+   (make-jobs-local-config (local-job-registry-configuration registry))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the store
@@ -258,9 +324,7 @@ outside that chain belongs to another composition and must not deliver."
   (dolist (listener (%changed-for registry owner))
     (handler-case (funcall listener owner)
       (error (condition)
-        (cordis:logger-warn
-         (cordis:context-logger (%self-ctx registry))
-         "jobs: onJobsChanged listener threw: ~a" condition)))))
+        (%warn registry "jobs: onJobsChanged listener threw: ~a" condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Settlement
@@ -284,10 +348,9 @@ original wraps the same append in a try/catch for the same reason.)"
         (when session
           (handler-case (session-append session type data)
             (error (condition)
-              (cordis:logger-warn
-               (cordis:context-logger (%self-ctx registry))
-               "jobs: failed to record ~(~a~) for ~a: ~a"
-               type (tracked-job-id job) condition))))))))
+              (%warn registry
+                     "jobs: failed to record ~(~a~) for ~a: ~a"
+                     type (tracked-job-id job) condition))))))))
 
 (defun %settle (registry job outcome)
   "Record the first terminal OUTCOME, release waiters, then announce completion.
@@ -331,10 +394,9 @@ of this settlement must already have seen the committed record."
         (dolist (listener (%listeners-for registry (tracked-job-owner job)))
           (handler-case (funcall listener snapshot (tracked-job-owner job))
             (error (condition)
-              (cordis:logger-warn
-               (cordis:context-logger (%self-ctx registry))
-               "jobs: onJobDone listener threw for ~a: ~a"
-               (tracked-job-id job) condition)))))))
+              (%warn registry
+                     "jobs: onJobDone listener threw for ~a: ~a"
+                     (tracked-job-id job) condition)))))))
   nil)
 
 (defun %cancel-for-teardown (registry jobs reason)
@@ -359,10 +421,9 @@ stall."
         (error (condition)
           (let ((detail (format nil "cancel threw during teardown; work may be orphaned: ~a"
                                 condition)))
-            (cordis:logger-warn
-             (cordis:context-logger (%self-ctx registry))
-             "jobs: cancel of ~a threw during teardown; job record forced failed and work may be orphaned: ~a"
-             (tracked-job-id job) condition)
+            (%warn registry
+                   "jobs: cancel of ~a threw during teardown; job record forced failed and work may be orphaned: ~a"
+                   (tracked-job-id job) condition)
             (%settle registry job (list :status :failed :detail detail))))))))
 
 (defun %dispose-owned (registry owner)
@@ -405,6 +466,17 @@ Throwing cancels are force-failed to avoid teardown deadlock."
       (dolist (cleanup cleanups) (funcall cleanup))))
   nil)
 
+(defmethod deactivate ((registry local-job-registry))
+  "Drain the registry, then let the seam run every disposer it owns.
+
+This is the source's `jobs teardown' effect: listeners close, live work is
+cancelled and awaited, and owner cleanups attached to still-live agent scopes are
+detached.  Safe after a partial ACTIVATE — the store starts empty and the layer
+store is built by construction — so the context can use it to roll a failed start
+back."
+  (%dispose-all registry)
+  (call-next-method))
+
 ;;; ---------------------------------------------------------------------------
 ;;; start
 ;;; ---------------------------------------------------------------------------
@@ -412,10 +484,9 @@ Throwing cancels are force-failed to avoid teardown deadlock."
 (defun %ensure-owner-cleanup (registry owner)
   "Attach one awaited cleanup through the exact owner's scope.
 
-Fails when the registry is absent or the owner is not its currently registered
-instance."
-  (let ((agents (cordis:context-get (cordis:context-root (%self-ctx registry))
-                                    +agents-service-name+)))
+Fails when no agent registry was injected or the owner is not its currently
+registered instance."
+  (let ((agents (local-job-registry-agents registry)))
     (unless agents
       (error 'missing-agent-registry-error))
     (unless (eq (agent-registry-get agents (agent-id owner)) owner)
@@ -437,12 +508,12 @@ instance."
 `random' answers `<kind>-<16 lowercase hex>' from a fresh UUID, which is the
 original's `randomUUID().replaceAll(\"-\", \"\").slice(0, 16)'.  `sequential' answers
 the per-kind counter this port used before that shape, for fixtures that name ids."
-  (if (equal (eikonal.harness.jobs.jobs-local::id-mode-of registry) "sequential")
+  (if (equal (id-mode-of registry) "sequential")
       (let ((count (1+ (or (gethash kind (%counters registry)) 0))))
         (setf (gethash kind (%counters registry)) count)
         (format nil "~a-~d" kind count))
       (format nil "~a-~a" kind
-              (subseq (remove #\- (eikonal.harness.util.crypto:random-uuid)) 0 16))))
+              (subseq (remove #\- (random-uuid)) 0 16))))
 
 (defmethod job-registry-update-progress ((registry local-job-registry) id line)
   "Replace the live progress line of ID's job, or clear it with NIL.  Answers LINE."
@@ -521,10 +592,9 @@ the per-kind counter this port used before that shape, for fixtures that name id
            (lambda (outcome error)
              (if error
                  (progn
-                   (cordis:logger-warn
-                    (cordis:context-logger (%self-ctx registry))
-                    "jobs: job ~a producer done promise rejected (producer contract violation): ~a"
-                    id error)
+                   (%warn registry
+                          "jobs: job ~a producer done promise rejected (producer contract violation): ~a"
+                          id error)
                    (%settle registry job (list :status :failed
                                                :detail (princ-to-string error))))
                  (%settle registry job outcome))))

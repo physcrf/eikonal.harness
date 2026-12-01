@@ -95,17 +95,39 @@
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 
+(defun mount-local-jobs (ctx &optional config)
+  "Mount the native local job registry over CTX, provided under the consumer key.
+
+The fixtures name job ids up front, so `:ID-MODE' defaults to `sequential'.  The
+agent registry a live owner is validated against is injected at construction —
+the same instance the row's hosted rule reads with HOST-SERVICE — so the service
+itself never resolves a sibling through the context.  Answers the adapter's
+fiber, whose disposal drains and stops the registry."
+  (let* ((config (if (member :id-mode config)
+                     config
+                     (list* :id-mode "sequential" config)))
+         (registry (make-local-job-registry
+                    :configuration config
+                    :agents (eikonal.harness.native.compat:host-service
+                             ctx +agents-service-name+)
+                    :warn (lambda (control &rest arguments)
+                            (apply #'cordis:logger-warn
+                                   (cordis:context-logger ctx) control arguments)))))
+    (multiple-value-bind (registry fiber)
+        (eikonal.harness.test-support.jobs-testkit:mount-native-jobs ctx registry)
+      (declare (ignore registry))
+      fiber)))
+
 (defun plug (ctx plugin &optional config)
   "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((config (or config
-                    (when (eq plugin 'local-job-registry)
-                      (list :id-mode "sequential")))))
-    (let ((fiber (if config
-                     (context-plugin ctx plugin config)
-                     (context-plugin ctx plugin))))
-      (when (eq :failed (fiber-state fiber))
-        (cordis:fiber-await fiber))
-      fiber)))
+  (if (eq plugin 'local-job-registry)
+      (mount-local-jobs ctx config)
+      (let ((fiber (if config
+                       (context-plugin ctx plugin config)
+                       (context-plugin ctx plugin))))
+        (when (eq :failed (fiber-state fiber))
+          (cordis:fiber-await fiber))
+        fiber)))
 
 (defun job-services (ctx)
   "The service instances the native job controls are constructed from.
@@ -168,7 +190,7 @@ controls, or the middle to remove the agent registry."
 
 (defun jobs-of (ctx)
   "The job registry CTX provides, read by the name a consumer would use."
-  (context-get ctx +jobs-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +jobs-service-name+))
 
 (defun tools-of (ctx)
   "The tool registry CTX provides."

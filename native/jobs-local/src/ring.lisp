@@ -17,7 +17,7 @@
 ;;;;     continuation bytes so the surviving text never starts inside a code
 ;;;;     point.
 
-(in-package #:eikonal.harness.jobs.jobs-local)
+(in-package #:eikonal.harness.native.jobs-local)
 
 (defstruct (ring-chunk (:constructor %make-ring-chunk (&key at text bytes channel gap-before)))
   "One retained chunk, at its absolute byte offset."

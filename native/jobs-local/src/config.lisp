@@ -1,14 +1,18 @@
 ;;;; config.lisp --- the provider-owned admission configuration
 ;;;;
 ;;;; Port of `LocalJobRegistry.Config' — the one knob governing how many live jobs
-;;;; one owner may hold — from `jobs/jobs-local/src/index.ts'.
+;;;; one owner may hold, plus the id scheme fixtures name up front — from
+;;;; `jobs/jobs-local/src/index.ts'.
 ;;;;
-;;;; Three differences from the original:
+;;;; Differences from the source port:
 ;;;;
-;;;;   Configuration keys are hyphenated
-;;;;     `maxConcurrentJobsPerOwner' is `:MAX-CONCURRENT-JOBS-PER-OWNER' here,
-;;;;     which is how this port spells every multi-word key, and `static Config'
-;;;;     becomes the service's CONFIG slot, as it does for every other service.
+;;;;   Configuration is a constructor argument
+;;;;     `static Config' on the service becomes the row's `:CONFIGURATION'
+;;;;     (the `:CONFIG' spelling is accepted too, so the tree's existing hosted
+;;;;     rule needs only its class and package renamed).  INITIALIZE-INSTANCE runs
+;;;;     RESOLVE-CONFIGURATION once and the instance reads its own resolved slot;
+;;;;     nothing here calls `cordis:service-config' and no body resolves a service
+;;;;     through `cordis:context-get'.
 ;;;;   The bounds are a schema plus one integer test
 ;;;;     `z.number().step(1).min(1).max(MAX_SAFE_INTEGER).default(10)' is a
 ;;;;     schemastery number with the same step, bounds, and default, plus an
@@ -18,10 +22,11 @@
 ;;;;     "a positive safe integer" is stated once, in the language of the port.
 ;;;;   A refused value keeps its own diagnostic
 ;;;;     The schema's issues and the integer test both become the SAME issue list
-;;;;     that a Cordis validator returns, so a refused load reports what failed
-;;;;     without a second refusal channel.
+;;;;     that a Cordis validator returns, so a refused construction (or a refused
+;;;;     hosted-row load, which constructs through the same argument) reports what
+;;;;     failed without a second refusal channel.
 
-(in-package #:eikonal.harness.jobs.jobs-local)
+(in-package #:eikonal.harness.native.jobs-local)
 
 (alexandria:define-constant +default-max-concurrent-jobs-per-owner+ 10
   :test #'equalp
@@ -44,8 +49,9 @@ older `<kind>-N', kept for fixtures that name ids up front and for diagnostics."
     (:documentation "The resolved admission configuration for one local job registry."
      :schema +config-schema+
      :schema-documentation
-     "The plugin's configuration shape: the per-owner admission limit.
+     "The service's configuration shape: the per-owner admission limit and the id scheme.
 
+`:ID-MODE' defaults to `random' and is one of `+ID-MODES+'.
 `:MAX-CONCURRENT-JOBS-PER-OWNER' defaults to 10, is a whole number, and lies in
 `[1, MAX_SAFE_INTEGER]'.")
   (id-mode
@@ -67,8 +73,8 @@ older `<kind>-N', kept for fixtures that name ids up front and for diagnostics."
   "Validate CONFIG and answer `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)'.
 
 Signals nothing: a refused value answers Cordis' issue list, which is what the
-service's CONFIG slot consumes.  The INTEGERP test is the NaN-and-infinity guard
-described in the file header."
+service's configuration argument consumes.  The INTEGERP test is the NaN-and-
+infinity guard described in the file header."
   (multiple-value-bind (value issues) (schemastery:schema-validate +config-schema+ config)
     (if issues
         (values nil issues)
@@ -79,12 +85,13 @@ described in the file header."
                       (list (list "maxConcurrentJobsPerOwner must be a positive safe integer"
                                   (list :max-concurrent-jobs-per-owner)))))))))
 
-(defun id-mode-of (registry)
-  "The schema-resolved id scheme REGISTRY was configured with."
-  (jobs-local-config-id-mode
-   (make-jobs-local-config (cordis:service-config registry))))
+(defun resolve-configuration (configuration)
+  "Validate CONFIGURATION and answer its resolved plist, or signal the issues.
 
-(defun max-concurrent-jobs-per-owner (registry)
-  "The schema-resolved per-owner active-job limit REGISTRY was configured with."
-  (jobs-local-config-max-concurrent-jobs-per-owner
-   (make-jobs-local-config (cordis:service-config registry))))
+This is the constructor's one configuration read: a bad admission limit fails the
+composition before the service can be mounted, which is what the source's
+`static Config' validator bought at load time."
+  (multiple-value-bind (resolved issues) (validate-config configuration)
+    (if issues
+        (error 'cordis:validation-error :issues issues)
+        resolved)))

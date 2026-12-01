@@ -92,8 +92,9 @@
                 #:job-snapshot-detail
                 #:job-snapshot-reported
                 #:job-snapshot-output-limit-bytes)
-  (:import-from #:eikonal.harness.jobs.jobs-local
+  (:import-from #:eikonal.harness.native.jobs-local
                 #:local-job-registry
+                #:make-local-job-registry
                 #:local-job-registry-wait-resolver-count)
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope
