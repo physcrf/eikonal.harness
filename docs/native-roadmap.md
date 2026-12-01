@@ -84,6 +84,14 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第十六个行迁移（2026-12-02）**：`tool-jobs` → `native/tool-jobs`。工具定义、
+prompt section、完成投递全部原样；job/prompt/tool 三个注册表实例注入，disposer
+列表按注册顺序保存、逆序撤销。172 个移植用例全绿且与源码套件逐项对齐（无断言丢失）；
+row 换适配器，`tool-subagent` 的夹具改用原生服务，移植系统删除。
+
+这一行由**子代理并行完成**（只改 `native/tool-jobs/`，不碰树），行切换与销毁由主
+代理验证后执行；分工方式可复用于后续大件。
+
 **P3 第十五个行迁移（2026-12-02）**：`session-title-first-prompt-llm` →
 `native/session-title-first-prompt-llm`。共享注册函数原样调用，其返回的 provider
 disposer 由服务持有并在 deactivate 撤销；19 个移植用例全绿，row 换适配器，移植

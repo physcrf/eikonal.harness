@@ -2,7 +2,7 @@
 ;;;;
 ;;;; One package for the module, because upstream is one npm package with one
 ;;;; source file (`index.ts'): the three tool definitions, the completion
-;;;; delivery, the prompt section, and the plugin.
+;;;; delivery, the prompt section, and the native service that registers them.
 ;;;;
 ;;;; What another seam owns is imported rather than reached through a package
 ;;;; prefix — this module consumes those vocabularies rather than extending them.
@@ -10,9 +10,13 @@
 ;;;; compiler and registry, the prompt registry and its placement table, the live
 ;;;; agents a notice is delivered to, the llm seam's harness error and message
 ;;;; builders, the output-retention byte budgets, and the JSON object readers.
+;;;;
+;;;; The native service protocol is USEd rather than imported: the module defines
+;;;; one service, and ACTIVATE/DEACTIVATE are the two generic functions it
+;;;; specializes on.
 
-(defpackage #:eikonal.harness.jobs.tool-jobs
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-jobs
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
@@ -95,8 +99,10 @@
    #:validate-job-id
    #:present-job-call
 
-   ;; the plugin symbol
-   #:tool-jobs
+   ;; the native service
+   #:tool-jobs-service #:make-tool-jobs-service
+   #:tool-jobs-service-context #:tool-jobs-service-services
+   #:tool-jobs-service-configuration #:tool-jobs-service-disposers
 
    ;; the refusals this module authors itself
    #:tool-jobs-error

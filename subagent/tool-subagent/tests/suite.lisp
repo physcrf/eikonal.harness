@@ -150,7 +150,23 @@ it."
                 ;; requires.
                 `((cordis:context-plugin (tool-fixture-ctx ,fixture) 'local-job-registry
                                          (list :id-mode "sequential"))
-                  (cordis:context-plugin (tool-fixture-ctx ,fixture) 'tool-jobs)))
+                  (cordis:context-plugin
+                   (tool-fixture-ctx ,fixture) 'eikonal.harness.native.compat:native-context-plugin
+                   (list :services
+                         (list (eikonal.harness.native.tool-jobs:make-tool-jobs-service
+                                :context (tool-fixture-ctx ,fixture)
+                                :services (list
+                                           :jobs (eikonal.harness.native.compat:host-service
+                                                  (tool-fixture-ctx ,fixture)
+                                                  eikonal.harness.jobs.jobs:+jobs-service-name+)
+                                           :prompts (eikonal.harness.native.compat:host-service
+                                                     (tool-fixture-ctx ,fixture)
+                                                     eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                                           :tools (eikonal.harness.native.compat:host-service
+                                                   (tool-fixture-ctx ,fixture)
+                                                   eikonal.harness.core.tools:+tool-runtime-service-name+))
+                                :configuration nil))
+                         :provide nil))))
             ,@(when selection-document
                 `((cordis:context-plugin
                    (tool-fixture-ctx ,fixture) 'stub-settings-provider

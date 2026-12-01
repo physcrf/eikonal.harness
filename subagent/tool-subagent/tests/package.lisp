@@ -58,8 +58,6 @@
                 #:settings-provider-writable-p)
   (:import-from #:eikonal.harness.jobs.jobs-local
                 #:local-job-registry)
-  (:import-from #:eikonal.harness.jobs.tool-jobs
-                #:tool-jobs)
   (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-completion-fail

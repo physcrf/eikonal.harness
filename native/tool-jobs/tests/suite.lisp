@@ -3,10 +3,11 @@
 ;;;; Port of the fixtures in `jobs/tool-jobs/tests/tool-jobs.spec.ts'.  One
 ;;;; fixture carries this file: `SETUP' mounts the composition every case drives —
 ;;;; the prompt registry, the tool registry, the agent registry, the process-local
-;;;; job registry, and then the job controls themselves.  A fake agent is a real
-;;;; EIKONAL.HARNESS.CORE.AGENT:AGENT subclass whose two delivery methods record their calls,
-;;;; so a completion notice's destination lane is observable; a controllable
-;;;; producer is a JOB-COMPLETION the case settles on demand.
+;;;; job registry, and then the native job controls through the compat bridge.
+;;;; A fake agent is a real EIKONAL.HARNESS.CORE.AGENT:AGENT subclass whose two
+;;;; delivery methods record their calls, so a completion notice's destination lane
+;;;; is observable; a controllable producer is a JOB-COMPLETION the case settles on
+;;;; demand.
 ;;;;
 ;;;; Two upstream fixtures have no synchronous counterpart and are stated this
 ;;;; way here.  `tick()' waited a microtask for a settled producer's continuation;
@@ -15,7 +16,7 @@
 ;;;; blocks, so a case that means a wait to be IN FLIGHT while something else
 ;;;; settles runs the wait on a helper thread (RUN-ASYNC/AWAIT-ASYNC).
 
-(in-package #:eikonal.harness.jobs.tool-jobs/tests)
+(in-package #:eikonal.harness.native.tool-jobs/tests)
 
 (def-suite tool-jobs-suite
   :description "The model-facing background-job tools: registration, reads, listing, kill, presentation, and completion-notice delivery.")
@@ -106,11 +107,44 @@
         (cordis:fiber-await fiber))
       fiber)))
 
+(defun job-services (ctx)
+  "The service instances the native job controls are constructed from.
+
+CTX is the context the registrations land in: the root for a deployment mount, or
+the preset's standing scope for a scoped one.  The job registry, the prompt
+registry, and the tool registry are read once here, which is what keeps every
+tool body and effect free of a context lookup.
+
+HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
+in a scope where a root-provided sibling is not visible without an inject
+declaration — the same read the tree's hosted rule performs."
+  (flet ((service (name)
+           (eikonal.harness.native.compat:host-service ctx name)))
+    (list :jobs (service +jobs-service-name+)
+          :prompts (service +system-prompt-service-name+)
+          :tools (service +tool-runtime-service-name+))))
+
+(defun mount-tool-jobs (ctx &optional config)
+  "Mount the native job controls over CTX's services, as the tree's row does.
+
+The bridge constructs the service from the instances JOB-SERVICES reads and
+provides nothing to the surrounding tree: the tools register themselves into the
+tool registry, and the prompt section into the prompt registry.  Answers the
+plugin's fiber, whose disposal stops the service and withdraws the registrations."
+  (context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-tool-jobs-service
+                :context ctx
+                :services (job-services ctx)
+                :configuration config))
+         :provide nil)))
+
 (defun setup (&optional config)
   "Mount the composition every case drives, and answer its handles as a plist.
 
-CONFIG is the tool-jobs deployment configuration; omitted means the plugin's
-validator materializes the schema's own defaults.  The answer carries `:CTX',
+CONFIG is the tool-jobs deployment configuration; omitted means the service's
+activation materializes the schema's own defaults.  The answer carries `:CTX',
 `:AGENTS-FIBER', and `:TOOLS-FIBER'; a case disposes the last to unload the job
 controls, or the middle to remove the agent registry."
   (let ((ctx (make-context)))
@@ -119,7 +153,7 @@ controls, or the middle to remove the agent registry."
     (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (let ((agents-fiber (plug ctx 'agent-registry)))
       (plug ctx 'local-job-registry)
-      (let ((tools-fiber (plug ctx 'tool-jobs config)))
+      (let ((tools-fiber (mount-tool-jobs ctx config)))
         (list :ctx ctx :agents-fiber agents-fiber :tools-fiber tools-fiber)))))
 
 (defun bare-context ()

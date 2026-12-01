@@ -5,11 +5,14 @@
 ;;;; registry and its scoped dispatcher, the tool registry, the prompt registry,
 ;;;; the job registry and its snapshot vocabulary, the scope chain, and the JSON
 ;;;; readers.  The Inbox stub is the one standing test-support fixture, because a
-;;;; live agent needs an Inbox even when a case never touches its queue.
+;;;; live agent needs an Inbox even when a case never touches its queue.  The
+;;;; native job controls are mounted through the compat bridge's
+;;;; NATIVE-CONTEXT-PLUGIN, so the fixture constructs the service itself and hands
+;;;; it the instances it reads.
 
-(defpackage #:eikonal.harness.jobs.tool-jobs/tests
+(defpackage #:eikonal.harness.native.tool-jobs/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.jobs.tool-jobs
+  (:import-from #:eikonal.harness.native.tool-jobs
                 #:+tool-jobs-name+
                 #:+tool-jobs-inject+
                 #:+config-schema+
@@ -25,7 +28,7 @@
                 #:fit-completion-notice
                 #:validate-job-id
                 #:present-job-call
-                #:tool-jobs
+                #:make-tool-jobs-service
                 #:tool-jobs-error
                 #:tool-jobs-error-code
                 #:invalid-job-id-error)

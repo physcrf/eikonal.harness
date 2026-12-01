@@ -139,6 +139,8 @@
 > 96 个移植用例全绿，两个驱动的 row 都换掉，移植系统删除。
 > 第十五个行 `session-title-first-prompt-llm` → 原生服务，provider disposer 由
 > 服务持有；19 个移植用例全绿，移植系统删除。
+> 第十六个行 `tool-jobs` → 原生服务（子代理并行移植，172 个用例与源码套件逐项
+> 对齐），row 换适配器、`tool-subagent` 夹具改用原生服务，移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

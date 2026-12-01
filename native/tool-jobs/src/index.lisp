@@ -6,16 +6,21 @@
 ;;;; owning agent, injected into a busy owner's next step or opening a turn on an
 ;;;; idle one under the default `wakeup' delivery, bounded per owner.
 ;;;;
+;;;; This is the native service form: the job registry, the prompt registry, and
+;;;; the tool registry the registration reads are constructor arguments rather
+;;;; than context lookups, and the plugin tail is a DEFINE-SERVICE class whose
+;;;; ACTIVATE keeps every disposer and whose DEACTIVATE withdraws them in reverse.
+;;;;
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The configuration is a keyword-keyed plist and one validator owns it
 ;;;;     Upstream's `Config' is a schemastery object and `apply' re-reads it with
-;;;;     `??' fallbacks.  Here RESOLVE-TOOL-JOBS-CONFIG is the plugin's configured
-;;;;     validator: the schema states the shape, and the two cross-field refusals
-;;;;     `apply' throws are reported as issues in the same channel, so a deployment
-;;;;     gets one refusal shape.  The plugin body resolves once more so a
-;;;;     programmatic `register-tool-jobs' with a bare `()' still materializes the
-;;;;     schema's defaults.
+;;;;     `??' fallbacks.  Here RESOLVE-TOOL-JOBS-CONFIG is the validation the
+;;;;     service's activation runs: the schema states the shape, and the two
+;;;;     cross-field refusals `apply' throws are reported as issues in the same
+;;;;     channel, so a deployment gets one refusal shape.  Activation resolves
+;;;;     once more so a programmatic `register-tool-jobs' with a bare `()' still
+;;;;     materializes the schema's defaults.
 ;;;;   A per-mount table replaces `WeakMap'
 ;;;;     `outputLimits' and `spentWakes' are `WeakMap's upstream.  A Common Lisp
 ;;;;     hash table holds its keys strongly, so the entries are created per mount
@@ -35,7 +40,7 @@
 ;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL the registry names but does not read, so it
 ;;;;     rides through with no dependency of this package on that vocabulary.
 
-(in-package #:eikonal.harness.jobs.tool-jobs)
+(in-package #:eikonal.harness.native.tool-jobs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -43,17 +48,18 @@
 
 (alexandria:define-constant +tool-jobs-name+ "tool-jobs"
   :test #'equalp
-  :documentation "The plugin's registered name, and the job controller's diagnostic label.
+  :documentation "The job controller's diagnostic label.
 
 A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defparameter +tool-jobs-inject+
   (list +tool-runtime-service-name+ +jobs-service-name+ +system-prompt-service-name+)
-  "The services the plugin reads: the tool registry, the job registry, and the
-prompt registry.
+  "The services the job controls read: the tool registry, the job registry, and
+the prompt registry.
 
 A list rather than a vector: the inject resolver reads a list as service names and
-refuses anything else.")
+refuses anything else.  The native service takes the three instances as
+constructor arguments; this constant is the row's dependency spelling.")
 
 (alexandria:define-constant +default-wait-timeout+ 30000
   :test #'equalp
@@ -115,7 +121,7 @@ whether or not anyone was expecting it, so its first line stands in for the whol
          (schemastery:schema-default
           (schemastery:schema-min (schemastery:schema-number) 0)
           +default-inline-output-bytes+)))
-  "The plugin's configuration shape: bounded waits and completion delivery.
+  "The service's configuration shape: bounded waits and completion delivery.
 
 The schema declares the same defaults the original declares.  Unlike the original,
 `maxWaitTimeoutMs' and `maxConsecutiveWakes' carry no `.step()', because the
@@ -712,101 +718,138 @@ the caller then keeps the status-based lane, which is the pre-existing behavior.
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(defun register-tool-jobs (ctx config)
+(defun register-tool-jobs (ctx services config)
   "Register the job controller, the tools, their prompt section, and delivery.
+
+CTX is the registration context; SERVICES is the plist of the job registry, the
+prompt registry, and the tool registry instances the controls and listeners read,
+so the composition wires them instead of the controls looking dependencies up.
+Answers the disposers, in registration order, that withdraw everything this call
+started.
 
 The configuration is resolved first, so a deployment with an unusable wait bound
 or wake budget registers nothing at all."
+  (dolist (key '(:jobs :prompts :tools))
+    (unless (getf services key)
+      (error "tool-jobs: the ~a service was not supplied" key)))
   (multiple-value-bind (resolved issues) (resolve-tool-jobs-config config)
     (when issues
       (error 'cordis:validation-error :issues issues))
-    (let* ((jobs (cordis:context-get ctx +jobs-service-name+))
-           (prompts (cordis:context-get ctx +system-prompt-service-name+))
-           (tools (cordis:context-get ctx +tool-runtime-service-name+))
+    (let* ((jobs (getf services :jobs))
+           (prompts (getf services :prompts))
+           (tools (getf services :tools))
            (delivery (getf resolved :completion-delivery))
            (wake-budget (getf resolved :max-consecutive-wakes))
-           ;; Turns this plugin opened on each owner since that owner last
+           ;; Turns this service opened on each owner since that owner last
            ;; consumed human input; a same-session replacement starts fresh.
            (spent-wakes (make-hash-table :test 'eq))
            ;; One execution's recorded limit, consumed by its finalizer.
-           (output-limits (make-hash-table :test 'eq)))
-      ;; Nothing spends the budget under quiet delivery, so nothing refills it.
-      (when (eq delivery :wakeup)
-        (cordis:context-on
-         ctx 'agent/inbox/claimed
-         (lambda (payload)
-           ;; Claiming is the point the human's input actually enters a step; a
-           ;; notice this plugin itself queued must not refill the budget it spent.
-           (when (eq :user (message-source-kind (message-source (getf payload :message))))
-             (remhash (getf payload :agent) spent-wakes))
-           nil)))
-      (cordis:context-on
-       ctx 'tools/pre-execute
-       (lambda (exec next)
-         (let ((max-bytes (%visible-output-limit jobs exec)))
-           (when max-bytes (setf (gethash exec output-limits) max-bytes)))
-         (funcall next))
-       :prepend t)
-      ;; Producers may start work only while a controller is attached.
-      (job-registry-attach-controller jobs ctx +tool-jobs-name+)
-      ;; Cross-call guidance follows the filesystem sections and precedes product
-      ;; sections.
-      (system-prompt-section
-       prompts ctx
-       (list :name "tool:jobs"
-             :order (system-prompt-get-section-order prompts :tool-jobs)
-             :text +tool-jobs-section+))
-      ;; Use the exact lifecycle owner; reusable ids could resolve to a
-      ;; replacement.  A busy owner is injected, an idle owner woken, and the
-      ;; registry routes each settlement to the listeners its owner's scope chain
-      ;; reaches.  \"Busy\" includes an owner whose phase reads idle while its
-      ;; session still holds an open turn: opening a turn there is what strands
-      ;; the earlier one (see %OWNER-TURN-OPEN-P).
-      (job-registry-on-job-done
-       jobs ctx
-       (lambda (snapshot owner)
-         (unless (or (job-snapshot-reported snapshot) (null owner))
-           ;; Peek before deciding: the notice inlines the unread output when it
-           ;; fits, and claims it only then.  Output it did not inline stays on the
-           ;; job, so a later `job_output' still reports it.
-           (multiple-value-bind (notice inlined-p)
-               (fit-completion-notice
-                snapshot
-                :unread (%peek-job-output jobs snapshot owner)
-                :inline-bytes (getf resolved :inline-output-bytes))
-             (when inlined-p
-               (ignore-errors
-                (job-registry-claim-peeked-output jobs (job-snapshot-id snapshot) owner)))
-             (let ((message
-                     (create-user-message
-                      (vector (list :type :text :text notice))
-                      (list :kind :tool-jobs :form :notice
-                            :summary (%completion-summary snapshot)))))
-             (let ((spent (or (gethash owner spent-wakes) 0)))
-               (if (and (eq delivery :wakeup)
-                        (eq :idle (agent-status owner))
-                        (not (%owner-turn-open-p owner))
-                        (< spent wake-budget))
-                   (progn
-                     (setf (gethash owner spent-wakes) (1+ spent))
-                     (agent-followup owner message))
-                   (agent-inject owner message))))))
-         nil))
-      (tool-runtime-register tools ctx (%job-output-tool jobs resolved output-limits))
-      (tool-runtime-register tools ctx (%job-list-tool jobs))
-      (tool-runtime-register tools ctx (%job-kill-tool jobs output-limits))
-      nil)))
+           (output-limits (make-hash-table :test 'eq))
+           (disposers '()))
+      (flet ((remember (disposer) (push disposer disposers)))
+        ;; Nothing spends the budget under quiet delivery, so nothing refills it.
+        (when (eq delivery :wakeup)
+          (remember
+           (cordis:context-on
+            ctx 'agent/inbox/claimed
+            (lambda (payload)
+              ;; Claiming is the point the human's input actually enters a step; a
+              ;; notice this service itself queued must not refill the budget it spent.
+              (when (eq :user (message-source-kind (message-source (getf payload :message))))
+                (remhash (getf payload :agent) spent-wakes))
+              nil))))
+        (remember
+         (cordis:context-on
+          ctx 'tools/pre-execute
+          (lambda (exec next)
+            (let ((max-bytes (%visible-output-limit jobs exec)))
+              (when max-bytes (setf (gethash exec output-limits) max-bytes)))
+            (funcall next))
+          :prepend t))
+        ;; Producers may start work only while a controller is attached.
+        (remember (job-registry-attach-controller jobs ctx +tool-jobs-name+))
+        ;; Cross-call guidance follows the filesystem sections and precedes product
+        ;; sections.
+        (remember
+         (system-prompt-section
+          prompts ctx
+          (list :name "tool:jobs"
+                :order (system-prompt-get-section-order prompts :tool-jobs)
+                :text +tool-jobs-section+)))
+        ;; Use the exact lifecycle owner; reusable ids could resolve to a
+        ;; replacement.  A busy owner is injected, an idle owner woken, and the
+        ;; registry routes each settlement to the listeners its owner's scope chain
+        ;; reaches.  \"Busy\" includes an owner whose phase reads idle while its
+        ;; session still holds an open turn: opening a turn there is what strands
+        ;; the earlier one (see %OWNER-TURN-OPEN-P).
+        (remember
+         (job-registry-on-job-done
+          jobs ctx
+          (lambda (snapshot owner)
+            (unless (or (job-snapshot-reported snapshot) (null owner))
+              ;; Peek before deciding: the notice inlines the unread output when it
+              ;; fits, and claims it only then.  Output it did not inline stays on the
+              ;; job, so a later `job_output' still reports it.
+              (multiple-value-bind (notice inlined-p)
+                  (fit-completion-notice
+                   snapshot
+                   :unread (%peek-job-output jobs snapshot owner)
+                   :inline-bytes (getf resolved :inline-output-bytes))
+                (when inlined-p
+                  (ignore-errors
+                   (job-registry-claim-peeked-output jobs (job-snapshot-id snapshot) owner)))
+                (let ((message
+                        (create-user-message
+                         (vector (list :type :text :text notice))
+                         (list :kind :tool-jobs :form :notice
+                               :summary (%completion-summary snapshot)))))
+                (let ((spent (or (gethash owner spent-wakes) 0)))
+                  (if (and (eq delivery :wakeup)
+                           (eq :idle (agent-status owner))
+                           (not (%owner-turn-open-p owner))
+                           (< spent wake-budget))
+                      (progn
+                        (setf (gethash owner spent-wakes) (1+ spent))
+                        (agent-followup owner message))
+                      (agent-inject owner message))))))
+            nil)))
+        (remember (tool-runtime-register tools ctx (%job-output-tool jobs resolved output-limits)))
+        (remember (tool-runtime-register tools ctx (%job-list-tool jobs)))
+        (remember (tool-runtime-register tools ctx (%job-kill-tool jobs output-limits))))
+      (nreverse disposers))))
 
-(cordis:defplugin-class tool-jobs () ()
-  :inject +tool-jobs-inject+
-  :config #'resolve-tool-jobs-config)
+;;; ---------------------------------------------------------------------------
+;;; The native service
+;;; ---------------------------------------------------------------------------
 
-(defmethod cordis:activate ((plugin tool-jobs) scope)
-  "Register the model-facing background-job tools and their delivery.
+(define-service tool-jobs-service
+    (:documentation
+     "The model-facing background-job tools, their prompt section, and delivery.
 
-The inject list makes activation conditional on the three services the tools read,
-and the config validator states the shape and the cross-field bounds a deployment
-supplies."
-  (declare (ignore scope))
-  (register-tool-jobs (cordis:lifecycle-plugin-ctx plugin)
-                      (cordis:lifecycle-plugin-config plugin)))
+CONTEXT is the registration context; SERVICES is the plist of the job registry,
+prompt registry, and tool registry instances the controls and listeners read, so
+the composition wires them instead of the service looking dependencies up.
+ACTIVATE resolves the configuration and keeps every registration's disposer;
+DEACTIVATE withdraws them in reverse order.")
+  ((context :initarg :context :reader tool-jobs-service-context)
+   (services :initarg :services :reader tool-jobs-service-services)
+   (configuration :initarg :configuration :initform nil
+                  :reader tool-jobs-service-configuration)
+   (disposers :initform '() :accessor tool-jobs-service-disposers)))
+
+(defmethod activate ((service tool-jobs-service))
+  "Register the job controls, their prompt section, and completion delivery.
+
+The configuration is resolved first, so a deployment with an unusable wait bound
+or wake budget registers nothing at all."
+  (setf (tool-jobs-service-disposers service)
+        (register-tool-jobs (tool-jobs-service-context service)
+                            (tool-jobs-service-services service)
+                            (tool-jobs-service-configuration service)))
+  service)
+
+(defmethod deactivate ((service tool-jobs-service))
+  (dolist (dispose (reverse (tool-jobs-service-disposers service)))
+    (funcall dispose))
+  (setf (tool-jobs-service-disposers service) '())
+  (values))

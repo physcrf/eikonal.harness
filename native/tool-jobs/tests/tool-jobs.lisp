@@ -13,7 +13,7 @@
 ;;;;     `+EMPTY-OBJECT+' rather than `{}';
 ;;;;   * `JobOutcome' is the keyword-keyed plist `(:STATUS … :DETAIL … :OUTPUT …)'.
 
-(in-package #:eikonal.harness.jobs.tool-jobs/tests)
+(in-package #:eikonal.harness.native.tool-jobs/tests)
 
 (in-suite tool-jobs-suite)
 
@@ -35,8 +35,8 @@
 
 (test rejects-a-config-whose-default-wait-exceeds-the-cap
   (let* ((ctx (bare-context))
-         (fiber (context-plugin ctx 'tool-jobs
-                                (list :wait-timeout-ms 100 :max-wait-timeout-ms 50))))
+         (fiber (mount-tool-jobs ctx
+                                 (list :wait-timeout-ms 100 :max-wait-timeout-ms 50))))
     (is (eq :failed (fiber-state fiber)))
     (is (signalled-with "waitTimeoutMs (100) exceeds maxWaitTimeoutMs (50)"
                         (lambda () (fiber-await fiber))))))
@@ -53,8 +53,8 @@
   (labels ((load-with (budget)
              "Report the load outcome as text: a resolved fiber is not printable."
              (let* ((ctx (bare-context))
-                    (fiber (context-plugin ctx 'tool-jobs
-                                           (list :max-consecutive-wakes budget))))
+                    (fiber (mount-tool-jobs ctx
+                                            (list :max-consecutive-wakes budget))))
                (if (eq :failed (fiber-state fiber))
                    (handler-case (progn (fiber-await fiber) "loaded")
                      (error (condition) (princ-to-string condition)))
@@ -74,9 +74,9 @@
 
 (test applies-the-built-in-wait-bounds-when-a-bare-config-arrives
   ;; The programmatic entry point must stand on the schema's defaults when it is
-  ;; called without the plugin's configuration channel.
+  ;; called without the service's configuration channel.
   (let ((ctx (bare-context)))
-    (register-tool-jobs ctx '())
+    (register-tool-jobs ctx (job-services ctx) '())
     (is (not (null (tool-runtime-get (tools-of ctx) "job_output"))))
     (is (not (signals-p (lambda ()
                           (job-registry-start (jobs-of ctx)
@@ -499,8 +499,8 @@
            (key-b (gensym "PRESET-B-"))
            (standing-a (create-scope ctx key-a))
            (standing-b (create-scope ctx key-b)))
-      (plug (scope-ctx standing-a) 'tool-jobs)
-      (plug (scope-ctx standing-b) 'tool-jobs)
+      (mount-tool-jobs (scope-ctx standing-a))
+      (mount-tool-jobs (scope-ctx standing-b))
       ;; The agent joins preset A exactly as `agentPresets.compose' binds it.
       (let* ((agent-scope (create-scope ctx (gensym "AGENT-") :parent key-a))
              (owner (make-instance 'fake-agent
@@ -709,8 +709,8 @@
 (test refuses-a-fractional-or-negative-inline-budget-at-load
   (dolist (value (list -1 1.5))
     (let* ((ctx (bare-context))
-           (fiber (context-plugin ctx 'tool-jobs
-                                  (list :inline-output-bytes value))))
+           (fiber (mount-tool-jobs ctx
+                                   (list :inline-output-bytes value))))
       (is (eq :failed (fiber-state fiber)))
       ;; The schema refuses a negative count and the cross-field check refuses a
       ;; fraction; both name the field.

@@ -12,14 +12,15 @@
 ;;;;     rather than a ported shape, on the same harness base the rest of the
 ;;;;     port's domains use.
 ;;;;   The two configuration refusals are issues, not conditions
-;;;;     `apply' throws the other two, but a plugin's configuration channel here
-;;;;     is its Cordis validator, which reports a refused load as an issue list
-;;;;     rather than by throwing.  RESOLVE-TOOL-JOBS-CONFIG therefore answers
+;;;;     `apply' throws the other two, but the native service's activation channel
+;;;;     reports a refused configuration as an issue list — the shape the Cordis
+;;;;     configuration validator and the bridge share — rather than by throwing a
+;;;;     module class.  RESOLVE-TOOL-JOBS-CONFIG therefore answers
 ;;;;     `(VALUES NIL ISSUES)' for both cross-field refusals, so a deployment sees
 ;;;;     one refusal channel and one wording, and no class exists with a throw site
-;;;;     that the plugin path never reaches.
+;;;;     that the service path never reaches.
 
-(in-package #:eikonal.harness.jobs.tool-jobs)
+(in-package #:eikonal.harness.native.tool-jobs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
