@@ -16,8 +16,8 @@
 模型看到结果”，它穿过 authoring → registry → execution → projection →
 persistence 五层。
 
-已有的样板：`native/tool-todo`（配置对象 → 服务 → 注册 → 执行 → 撤销，
-11 个 checks）与 `native/tool-todo` 依赖的 `native/config`（14 个 checks）。
+已有的样板：`native/tool-todo`（配置对象 → 服务 → 注册 → 执行 → 会话记录 →
+投影 fold，21 个 checks）与它依赖的 `native/config`（14 个 checks）。
 
 ## 1. 一条纵切的固定步骤
 

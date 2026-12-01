@@ -60,7 +60,9 @@
 > [`docs/native-roadmap.md`](docs/native-roadmap.md) §P1。
 > P2 开工：`eikonal.harness.native.config`（`defconfig` + schema 对象 + 校验，
 > 14 checks）与第一条纵切 `eikonal.harness.native.tool-todo`（配置对象 → 服务 →
-> 注册 → 执行 → 撤销，11 checks）；session projection 不在本切片内。
+> 注册 → 执行 → 撤销，11 checks）；随后补齐会话记录与投影：`todo/write` 快照经
+> 可注入 recorder 写入 agent session（无 agent 拒绝），`todos` 投影 fold（last-wins、
+> `turn/start` 清零）与 state schema 作为值导出，21 checks 全绿；投影注册留给 boot 接线。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

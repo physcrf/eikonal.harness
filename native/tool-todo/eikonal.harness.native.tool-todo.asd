@@ -15,6 +15,9 @@ tool -> executed call) before more of the capability moves."
                "eikonal.harness.native.service"
                "eikonal.harness.native.config"
                "eikonal.harness.core.tools"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

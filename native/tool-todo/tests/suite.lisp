@@ -20,11 +20,16 @@
     (values (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)
             ctx)))
 
-(defun a-service (&key (max-items 100))
+(defvar *recorded* '())
+
+(defun a-service (&key (max-items 100) (recorder (lambda (exec todos)
+                                                    (declare (ignore exec))
+                                                    todos)))
   (multiple-value-bind (registry ctx) (a-registry)
     (values (make-todo-tool :registry registry
                             :context ctx
-                            :configuration (make-todo-config (list :max-items max-items)))
+                            :configuration (make-todo-config (list :max-items max-items))
+                            :recorder recorder)
             registry)))
 
 (defun execute (registry todos)
@@ -43,6 +48,57 @@
   "The names TOOL-RUNTIME-SCHEMAS publishes; its models carry keyword keys."
   (loop for schema across (eikonal.harness.core.tools:tool-runtime-schemas registry)
         collect (getf schema :name)))
+
+(test the-recorder-sees-the-whole-list
+  (let ((*recorded* '()))
+    (multiple-value-bind (service registry)
+        (a-service :recorder (lambda (exec todos)
+                               (declare (ignore exec))
+                               (push todos *recorded*)))
+      (let ((context (make-service-context :services (list service))))
+        (context-start context)
+        (execute registry (vector (a-todo "one" "pending")))
+        (is (= 1 (length *recorded*)))
+        (is (= 1 (length (first *recorded*))))
+        (context-stop context)))))
+
+(test an-agentless-call-is-refused-by-the-default-recorder
+  (multiple-value-bind (service registry) (a-service :recorder nil)
+    ;; RECORDER NIL means the slot's own default, the session recorder.
+    (let ((context (make-service-context :services (list service))))
+      (context-start context)
+      (let ((result (execute registry (vector (a-todo "one" "pending")))))
+        (is (eq t (getf result :is-error))))
+      (context-stop context))))
+
+(test the-fold-is-last-write-wins
+  (let* ((first (eikonal.harness.core.session:decode-event
+                 (list :type :todo/write :seq 1 :time 1
+                       :data (list :todos (vector (a-todo "a" "pending"))))))
+         (second (eikonal.harness.core.session:decode-event
+                  (list :type :todo/write :seq 2 :time 2
+                        :data (list :todos (vector (a-todo "b" "completed"))))))
+         (state (todos-fold (todos-fold nil first) second)))
+    (is (= 1 (length state)))
+    (is (equal "b" (nth-value 0 (json-object-field (aref state 0) "content"))))))
+
+(test the-fold-clears-on-turn-start-and-ignores-others
+  (let* ((write (eikonal.harness.core.session:decode-event
+                 (list :type :todo/write :seq 1 :time 1
+                       :data (list :todos (vector (a-todo "a" "pending"))))))
+         (turn (eikonal.harness.core.session:decode-event
+                (list :type :turn/start :seq 2 :time 2 :data (list :turn 1))))
+         (other (eikonal.harness.core.session:decode-event
+                 (list :type :turn/end :seq 3 :time 3
+                       :data (list :turn 1 :reason :completed))))
+         (state (todos-fold nil write)))
+    (is (null (todos-fold state turn)))
+    (is (eq state (todos-fold state other)))))
+
+(test the-state-schema-refuses-a-non-list
+  (signals error (todos-state-schema "not a list"))
+  (is (null (todos-state-schema nil)))
+  (is (vectorp (todos-state-schema #()))))
 
 (test the-config-object-carries-the-policy
   (let ((configuration (make-todo-config '(:max-items 7))))

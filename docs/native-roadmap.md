@@ -64,10 +64,12 @@ cordis 插件在原生上下文里跑（`cordis-context-service`）；真实叶�
 `todo` 工具（authoring→registry→projection）、`fs` 工具族（沙箱→权限→outcome）、
 `session-title` 或 `compaction`（LLM 异步→持久化→fold）。
 
-**进展（2026-12-01）**：`native.config`（`defconfig` + schema 对象 + 校验）与第一条
-纵切 `native.tool-todo`（配置对象 → 服务 → 注册 → 执行 → 撤销）落地，14 + 11 checks。
-本切片不含 `todos` session projection，那是这条纵切的下一步；`native.wire` 随
-provider 切片出现。
+**进展（2026-12-01）**：`native.config`（`defconfig` + schema 对象 + 校验，14 checks）
+与第一条纵切 `native.tool-todo` 落地（21 checks）：配置对象 → 服务 → 注册 → 执行 →
+撤销，`todo/write` 快照通过可注入的 recorder 写入会话（默认写 agent session，无
+agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（last-wins、
+`turn/start` 清零）。投影的**注册**留给 boot 接线（P3），本切片不接。`native.wire`
+随 provider 切片出现。
 
 **出口**：切片内零 `cordis:`；golden 回放一致；REPL 恢复演示；每 1000 行的
 迁移成本有实测。
