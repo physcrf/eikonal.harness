@@ -204,8 +204,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.terminal.terminal-bash"
                ;; test support
                "eikonal.harness.test-support.agent-loop-testkit"
-               ;; todo
-               "eikonal.harness.todo.tool-todo"
                ;; utilities (port-owned)
                "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.buffer"

@@ -80,7 +80,9 @@
 > `todo_write` 已在 21 个工具中，树数据只含 keyword、无需 package 前缀的符号。
 > 随后原生 todo 补齐行为对齐（描述变体、trim/唯一/并行校验、present-call），
 > `native.tool-todo` 25 checks；`todo/tool-todo` 的退役阻塞（eikonal 仍依赖）
-> 记在 `docs/retire-candidates.md` §3。
+> 记在 `docs/retire-candidates.md` §3。随后完成退役：先摘掉 eikonal 的依赖并
+> 验证 `eikonal.chat.harness` 可加载，再删除 `todo/tool-todo` 及其测试；`todo/write`
+> 事件字节先加入 `fixtures/wire/`（8 条），全量 172/173，唯一红仍是 fs-sandbox。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

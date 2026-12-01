@@ -35,6 +35,6 @@
 
 ## 3. P3 退役候选（2026-12-01）
 
-| 系统 | 取代它的原生实现 | 阻塞 |
+| 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
-| `todo/tool-todo` | `native/tool-todo`（已挂进标准树，行为对齐：描述变体、trim/唯一/并行校验、present-call、会话记录、`todos` 投影） | `eikonal` 的 `eikonal.chat.harness.asd` 仍依赖本系统；先把消费方切到原生系统，再删目录与测试 |
+| `todo/tool-todo` | `native/tool-todo`（描述变体、trim/唯一/并行校验、present-call、会话记录、`todos` 投影） | **已退役（2026-12-01）**：eikonal 的依赖已先摘除并验证 `eikonal.chat.harness` 可加载；harness 侧删除系统与测试（−2 生产/测试系统），`todo/write` 事件的字节先由 `fixtures/wire/event-todo-write.json` 钉住 |

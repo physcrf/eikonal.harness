@@ -82,6 +82,19 @@
                                 :data nil
                                 :turn 1
                                 :reason :completed)))
+   (list :name "event-todo-write" :kind :event
+         :class 'eikonal.harness.core.session:todo-write-event
+         :make (lambda ()
+                 (make-instance 'eikonal.harness.core.session:todo-write-event
+                                :type :todo/write
+                                :seq 6
+                                :time (%fixed-time)
+                                :data nil
+                                :todos-present-p t
+                                :todos (vector (list "content" "write the docs"
+                                                     "status" "completed")
+                                               (list "content" "ship it"
+                                                     "status" "pending")))))
    ;; A type this build does not know: the reader must hand back the raw plist
    ;; byte-for-byte, which is the forward-compatibility contract.
    (list :name "event-unknown-type" :kind :event

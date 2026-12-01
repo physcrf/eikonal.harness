@@ -121,7 +121,7 @@
    #:request-header-event-header
    #:approval-policy-event-policy
    #:sandbox-mode-event-mode
-   #:todo-write-event-todos
+   #:todo-write-event #:todo-write-event-todos
    #:model-selection-policy-event-allowed-models
 
    ;; the surface operation

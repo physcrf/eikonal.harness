@@ -80,9 +80,9 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 
 **P3 进展（2026-12-01）**：原生 todo 已补齐行为对齐——描述随
 `allow-parallel-in-progress` 变化、trim/非空/去重/并行校验、`present-call` 卡片、
-会话记录与 `todos` 投影；`native.tool-todo` 25 checks。退役 `todo/tool-todo` 的
-阻塞已记录在 [`retire-candidates.md`](retire-candidates.md) §3：eikonal 的
-`eikonal.chat.harness.asd` 仍依赖它，先切消费方再删。
+会话记录与 `todos` 投影；`native.tool-todo` 25 checks。`todo/tool-todo` 已**退役**：先摘掉 eikonal 的依赖并验证
+`eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
+fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
 **P3 第一刀（2026-12-01）**：标准驱动树的 `tool-todo` row 已换成原生服务——row 的
 `:services` 用 keyword 声明托管规则（`#(:todo-tool)`），适配器按 row 的 `:provide nil`
