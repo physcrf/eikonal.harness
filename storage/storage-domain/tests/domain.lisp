@@ -49,6 +49,15 @@
   (facility nil)
   (changes nil))
 
+
+(defun mount-native-hub (ctx)
+  "Mount the native storage hub under the consumer-visible `storage' symbol."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services (list (eikonal.harness.native.storage:make-storage-hub))
+         :provide (list (cons :storage-hub
+                              'eikonal.harness.storage.storage:storage)))))
+
 (defun build-harness (&key pool config)
   "Boot a context with the storage hub, one memory backend, and a facility over it.
 
@@ -56,7 +65,7 @@ The facility is mounted, not merely constructed: the original's package invarian
 resolved the form through the hub to cross-check every emission, and mounting is
 also what a consumer would find."
   (let* ((ctx (cordis:make-context))
-         (storage-fiber (cordis:context-plugin ctx 'storage))
+         (storage-fiber (mount-native-hub ctx))
          (backend (make-memory-storage-backend (or pool (make-memory-media-pool))))
          (recorder (make-change-recorder)))
     (declare (ignore storage-fiber))
@@ -276,7 +285,7 @@ also what a consumer would find."
 
 (test the-plugin-uses-only-the-default-backend-when-routes-are-omitted
   (let* ((ctx (cordis:make-context))
-         (storage-fiber (cordis:context-plugin ctx 'storage))
+         (storage-fiber (mount-native-hub ctx))
          (backend (make-memory-storage-backend)))
     (declare (ignore storage-fiber))
     (backend-registry-register
@@ -296,7 +305,7 @@ also what a consumer would find."
 
 (test the-plugin-waits-for-routed-backends-then-mounts-one-form
   (let* ((ctx (cordis:make-context))
-         (storage-fiber (cordis:context-plugin ctx 'storage)))
+         (storage-fiber (mount-native-hub ctx)))
     (declare (ignore storage-fiber))
     (let ((fiber (cordis:context-plugin ctx 'storage-domain-plugin (list :backend "memory"))))
       (is (null (cordis:context-get ctx +storage-domain-service-name+)))
@@ -482,7 +491,7 @@ also what a consumer would find."
 
 (test unmounting-the-facility-closes-domains-the-consumer-never-closed
   (let* ((ctx (cordis:make-context))
-         (storage-fiber (cordis:context-plugin ctx 'storage))
+         (storage-fiber (mount-native-hub ctx))
          (backend (make-memory-storage-backend)))
     (declare (ignore storage-fiber))
     (backend-registry-register

@@ -248,13 +248,22 @@
   "The fiber the cache plugin is mounted on, which owning its disposers."
   (context-fiber (service-ctx (cache-of ctx))))
 
+
+(defun mount-native-hub (ctx)
+  "Mount the native storage hub under the consumer-visible `storage' symbol."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services (list (eikonal.harness.native.storage:make-storage-hub))
+         :provide (list (cons :storage-hub
+                              'eikonal.harness.storage.storage:storage)))))
+
 (defun harness (&key root (config (list :write-every-events 100
                                         :write-interval-ms 60000))
                        (state-version 1) (units t) (with-cache t))
   "Mount the storage stack and the cache; answer (VALUES CTX ROOT)."
   (let* ((root (or root (make-scratch-dir)))
          (ctx (make-context)))
-    (plug ctx 'storage)
+    (mount-native-hub ctx)
     (plug ctx 'storage-json (list :root root))
     (plug ctx 'storage-domain-plugin (list :backend "json"))
     (plug ctx 'session-store)

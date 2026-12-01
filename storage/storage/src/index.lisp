@@ -36,11 +36,10 @@ The original names it with the string \"storage\", which is the property a
 consumer reaches.  A symbol is what this port's service names are, and a consumer
 imports this constant rather than writing the spelling a second time.")
 
-(cordis:defservice storage (cordis:service)
+(defclass storage ()
     ((backend :initform (make-backend-registry) :reader storage-backend-registry)
      (forms :initform (make-hash-table :test #'eq) :reader %forms))
-  :provide +storage-service-name+
-  :documentation
+  (:documentation
   "The storage hub, registered as the `storage` service.
 
 Backends register under a name the deployment chooses and stay mounted beside
@@ -57,7 +56,7 @@ Semantics every consumer relies on:
     taken form key follows the same two rules.
   - A registration and a mounting are effects the caller owns: a disposer does
     not close what it removes.  A backend's plugin unregisters it and closes it
-    after, in that order.")
+    after, in that order."))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reaching a backend

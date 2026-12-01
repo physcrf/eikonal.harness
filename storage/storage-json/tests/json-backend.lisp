@@ -577,10 +577,19 @@ to a root that must be prepended by the caller."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
+
+(defun mount-native-hub (ctx)
+  "Mount the native storage hub under the consumer-visible `storage' symbol."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services (list (eikonal.harness.native.storage:make-storage-hub))
+         :provide (list (cons :storage-hub
+                              'eikonal.harness.storage.storage:storage)))))
+
 (test registers-on-the-hub-via-the-plugin-and-closes-on-dispose
   (let* ((ctx (cordis:make-context))
          (root (json-root)))
-    (cordis:context-plugin ctx 'storage)
+    (mount-native-hub ctx)
     (let* ((fiber (cordis:context-plugin ctx 'storage-json (list :root root)))
            (hub (cordis:context-get ctx 'storage))
            (backend (backend-registry-get (storage-backend-registry hub) "json")))

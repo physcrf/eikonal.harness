@@ -34,7 +34,9 @@ scratch directory; see each source file header for its own differences."
 
 (defsystem "eikonal.harness.storage.storage-json/tests"
   :description "FiveAM test suite for the harness JSON storage backend Common Lisp port"
-  :depends-on ("eikonal.harness.storage.storage-json" "fiveam")
+  :depends-on ("eikonal.harness.native.storage"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.storage.storage-json" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

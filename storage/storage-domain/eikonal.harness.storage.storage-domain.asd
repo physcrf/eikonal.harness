@@ -32,7 +32,9 @@ with every other package's; see log.md §4.3."
 
 (defsystem "eikonal.harness.storage.storage-domain/tests"
   :description "FiveAM test suite for the harness storage domain Common Lisp port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.native.storage"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.storage.storage-domain" "fiveam")
   :serial t
   :components ((:module "tests"

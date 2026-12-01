@@ -107,7 +107,9 @@
 > 映射（消费者按包符号解析服务），compat 27 checks。
 > 随后第一个 service 型行落地：`storage` hub → `native/storage`（普通类实现协议
 > 泛函，`:provide` 映射到 `storage` 符号），启动后 `context-get` 返回原生类、
-> `inactive=0`；移植系统暂留协议词汇，插件注册待消费者测试迁移后再删。
+> `inactive=0`；随后退役其插件注册：`defservice` 降为 `defclass`，hub 测试移到
+> 原生套件，storage-json/domain 与 projection-cache 的测试改挂原生 hub，四套件全绿。
+> 第一个 service 型行闭环，只留协议词汇。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

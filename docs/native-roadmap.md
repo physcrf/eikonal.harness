@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 service 型行退役（2026-12-01）**：`storage` hub 的插件注册正式退役——移植
+系统里的 `defservice` 降为纯协议 `defclass`，hub 的行为测试移到原生套件；
+storage-json、storage-domain、session-projection-cache 的测试全部改挂原生 hub
+（新增 `mount-native-hub`），四套件全绿。第一个 service 型行至此闭环：行、测试、
+退役都完成，只留协议词汇。
+
 **P3 第一个 service 型行（2026-12-01）**：`storage` hub 的 row 换成原生
 `native/storage`——普通 CLOS 类实现四个协议泛函，经 `:provide` 映射挂在消费者
 可见的 `storage` 符号下。启动后的真实树里 `(context-get 'storage)` 返回
