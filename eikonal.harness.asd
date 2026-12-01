@@ -120,6 +120,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.tool-todo"
+               "eikonal.harness.native.wire"
                ;; plan mode
                "eikonal.harness.plan.plan-mode"
                ;; agent presets

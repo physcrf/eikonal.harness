@@ -43,8 +43,9 @@
 
 ### P1 原生运行时地基（约 4 周）
 
-新建 `native.service`、`native.lifecycle`、`native.config`、`native.wire`、
-`native.compat`；定义条件协议与 `with-recovery`。
+新建 `native.service`、`native.config`、`native.wire`、`native.compat`
+（`native.lifecycle` 并入 `native.service`：四个生命周期泛函就是它的全部内容）；
+定义条件协议与恢复 restart。
 
 **进展（2026-12-01）**：`eikonal.harness.native.service` 落地——服务对象、构造
 注入、`activate`/`deactivate`/`migrate-state`/`reload-service`、依赖排序、
@@ -70,6 +71,11 @@ cordis 插件在原生上下文里跑（`cordis-context-service`）；真实叶�
 agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（last-wins、
 `turn/start` 清零）。投影的**注册**留给 boot 接线（P3），本切片不接。`native.wire`
 随 provider 切片出现。
+
+`native.wire` 也已落地：四个出口第一次成为具名对象（名称、encoder、可选
+decoder、文档），注册表拒绝重名、替换必须显式；`:event` 与 `:tool-result` 两个
+exit 用现有 codec 注册后，**逐字节重放 `fixtures/wire/` 的冻结样本**（17 checks）。
+LLM 与 config 两个出口随各自切片接入。
 
 原生运行时的恢复语义同时收口：`context-start` 在 `service-activation-failed`
 上提供 `retry-service` / `skip-service` / `abort-start` 三个 restart，无 handler

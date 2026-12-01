@@ -56,6 +56,13 @@ WIRE_FIXTURES=record HOME=$PWD/.scratch-home \
   往返测试；fixture 只是新格式的钉子，不是替代品。
 - 如果只是 key 顺序变了，也算变更：JSONL 的字节序是 durable 契约的一部分。
 
+## 4.1 原生回放
+
+`native/wire` 的测试把同一批 fixture 再跑一遍，但走的是原生出口对象
+（`encode-wire` / `decode-wire`）：`:event` 与 `:tool-result` 必须逐字节复现
+文件内容。两条独立路径（`tools/wire-fixtures.lisp` 与 `native.wire/tests`）
+钉同一份字节，任何一条改了口径都会红。
+
 ## 5. 局限
 
 - fixture 由公开构造函数构造，不是从真实会话日志抓的样本；形状是真实的，但不是

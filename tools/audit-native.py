@@ -22,8 +22,8 @@ SKIP_TOP = {"docs", "tools", ".git", ".qlot", "vendor", "_reference",
             ".scratch-home", "_harness-fasl", "__pycache__", "node_modules"}
 DEFSYSTEM = re.compile(r'\(defsystem\s+"([^"]+)"', re.I)
 
-NATIVE_SYSTEMS = ("native/service", "native/lifecycle", "native/config",
-                  "native/wire", "native/compat")
+NATIVE_SYSTEMS = ("native/service", "native/config", "native/wire",
+                  "native/compat")
 
 
 def production_files() -> list[Path]:
