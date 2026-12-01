@@ -16,11 +16,13 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +host-list-default-limit+ 20
-  "The page size a list request uses when it states none.")
+(alexandria:define-constant +host-list-default-limit+ 20
+  :test #'equalp
+  :documentation "The page size a list request uses when it states none.")
 
-(defparameter +host-list-max-limit+ 100
-  "The largest page a list request may ask for.")
+(alexandria:define-constant +host-list-max-limit+ 100
+  :test #'equalp
+  :documentation "The largest page a list request may ask for.")
 
 (defun %host-list-bounds (limit offset)
   (let ((limit (or limit +host-list-default-limit+))

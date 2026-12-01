@@ -18,11 +18,13 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +file-store-version+ 2
-  "The document version this adapter writes.")
+(alexandria:define-constant +file-store-version+ 2
+  :test #'equalp
+  :documentation "The document version this adapter writes.")
 
-(defparameter +file-store-name+ "schedule.json"
-  "The document name inside the store directory.")
+(alexandria:define-constant +file-store-name+ "schedule.json"
+  :test #'equalp
+  :documentation "The document name inside the store directory.")
 
 (defclass file-schedule-store ()
   ((directory :initarg :directory :reader file-schedule-store-directory)

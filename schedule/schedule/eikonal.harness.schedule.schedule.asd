@@ -49,7 +49,8 @@ Components load in the order PACKAGE, INPUT, FOLD, DECODE, WALL, CRON, DELIVERY,
 
 (defsystem "eikonal.harness.schedule.schedule/tests"
   :description "FiveAM test suite for the Schedule input port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("alexandria"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.schedule.schedule" "fiveam")
   :serial t
   :components ((:module "tests"

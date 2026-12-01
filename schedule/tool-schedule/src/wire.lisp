@@ -15,8 +15,7 @@
 
 (in-package #:eikonal.harness.schedule.tool-schedule)
 
-(defparameter +schema-member-names+
-  '(("type" :type)
+(alexandria:define-constant +schema-member-names+ '(("type" :type)
     ("description" :description)
     ("required" :required)
     ("properties" :properties)
@@ -24,7 +23,8 @@
     ("additionalProperties" :additional-properties)
     ("oneOf" :one-of)
     ("enum" :enum))
-  "The wire spelling of each schema member, and the keyword the maps use.")
+  :test #'equalp
+  :documentation "The wire spelling of each schema member, and the keyword the maps use.")
 
 (defun wire-property-name (keyword)
   "KEYWORD as the wire spelling of a property name: lower case, `-' as `_'."

@@ -16,8 +16,9 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +max-timer-delay-ms+ 2147483647
-  "The largest delay a platform timer represents without clamping.")
+(alexandria:define-constant +max-timer-delay-ms+ 2147483647
+  :test #'equalp
+  :documentation "The largest delay a platform timer represents without clamping.")
 
 (defun task-due-p (task now)
   "Whether TASK is active and its committed target is at or before NOW."

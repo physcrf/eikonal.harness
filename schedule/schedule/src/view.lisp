@@ -22,9 +22,9 @@
                            :scheduled)
                 :delivery-mode :host)))
 
-(defparameter +scheduled-message-framing+
-  "This is a scheduled message from the user"
-  "The fixed origin line every reminder carries.")
+(alexandria:define-constant +scheduled-message-framing+ "This is a scheduled message from the user"
+  :test #'equalp
+  :documentation "The fixed origin line every reminder carries.")
 
 (defun render-reminder-framing (record)
   "The model-visible framing of one due reminder."

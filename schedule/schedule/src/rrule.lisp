@@ -18,12 +18,13 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +rrule-max-steps+ 200000
-  "How many candidate occurrences one search may consider before giving up.")
+(alexandria:define-constant +rrule-max-steps+ 200000
+  :test #'equalp
+  :documentation "How many candidate occurrences one search may consider before giving up.")
 
-(defparameter +rrule-weekdays+
-  '(("MO" . 1) ("TU" . 2) ("WE" . 3) ("TH" . 4) ("FR" . 5) ("SA" . 6) ("SU" . 7))
-  "The RRULE weekday tokens, numbered Monday through Sunday.")
+(alexandria:define-constant +rrule-weekdays+ '(("MO" . 1) ("TU" . 2) ("WE" . 3) ("TH" . 4) ("FR" . 5) ("SA" . 6) ("SU" . 7))
+  :test #'equalp
+  :documentation "The RRULE weekday tokens, numbered Monday through Sunday.")
 
 (defun %rrule-error (format-string &rest arguments)
   (error 'schedule-input-error

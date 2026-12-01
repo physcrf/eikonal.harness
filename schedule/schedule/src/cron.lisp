@@ -14,14 +14,14 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +cron-fields+
-  (vector (list :name "minute" :min 0 :max 59 :canonical-max 59)
+(alexandria:define-constant +cron-fields+ (vector (list :name "minute" :min 0 :max 59 :canonical-max 59)
           (list :name "hour" :min 0 :max 23 :canonical-max 23)
           (list :name "day-of-month" :min 1 :max 31 :canonical-max 31)
           (list :name "month" :min 1 :max 12 :canonical-max 12)
           ;; Sunday accepts both 0 and 7; the value set folds 7 onto 0.
           (list :name "day-of-week" :min 0 :max 7 :canonical-max 6))
-  "The five cron fields, in evaluation order.")
+  :test #'equalp
+  :documentation "The five cron fields, in evaluation order.")
 
 (defun %cron-value (text spec)
   "TEXT as an in-range value of SPEC."

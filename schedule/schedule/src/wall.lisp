@@ -16,8 +16,9 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +wall-search-days+ 400
-  "How many local dates a wall-clock search walks before giving up.")
+(alexandria:define-constant +wall-search-days+ 400
+  :test #'equalp
+  :documentation "How many local dates a wall-clock search walks before giving up.")
 
 (defun %zone-offset (time-zone)
   "TIME-ZONE's fixed offset in seconds, refusing an IANA name."

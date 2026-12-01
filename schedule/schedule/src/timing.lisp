@@ -14,8 +14,9 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +timing-kinds+ '(:after :at :every :daily :weekly :cron :rrule)
-  "The seven timing discriminants the host-task model accepts.")
+(alexandria:define-constant +timing-kinds+ '(:after :at :every :daily :weekly :cron :rrule)
+  :test #'equalp
+  :documentation "The seven timing discriminants the host-task model accepts.")
 
 (defun %timing-error (format-string &rest arguments)
   (error 'schedule-input-error

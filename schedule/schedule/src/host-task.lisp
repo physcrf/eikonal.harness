@@ -17,12 +17,14 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +schedule-targets+ '(:this-session :new-once :new)
-  "Where a task's deliveries go: the creating Session, one new Session, or a new
+(alexandria:define-constant +schedule-targets+ '(:this-session :new-once :new)
+  :test #'equalp
+  :documentation "Where a task's deliveries go: the creating Session, one new Session, or a new
 Session per delivery.")
 
-(defparameter +schedule-statuses+ '(:active :paused :ended)
-  "The three statuses a host task can hold.")
+(alexandria:define-constant +schedule-statuses+ '(:active :paused :ended)
+  :test #'equalp
+  :documentation "The three statuses a host task can hold.")
 
 (defun %task-error (code format-string &rest arguments)
   (error 'schedule-input-error

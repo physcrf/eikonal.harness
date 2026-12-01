@@ -18,14 +18,17 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +max-title-length+ 120
-  "Longest stored task title.")
+(alexandria:define-constant +max-title-length+ 120
+  :test #'equalp
+  :documentation "Longest stored task title.")
 
-(defparameter +min-every-interval-seconds+ 60
-  "Fixed lower bound for a fixed-rate reminder.")
+(alexandria:define-constant +min-every-interval-seconds+ 60
+  :test #'equalp
+  :documentation "Fixed lower bound for a fixed-rate reminder.")
 
-(defparameter +cron-search-horizon-years+ 400
-  "Longest cron date search, in years: the Gregorian calendar repeats every 400.")
+(alexandria:define-constant +cron-search-horizon-years+ 400
+  :test #'equalp
+  :documentation "Longest cron date search, in years: the Gregorian calendar repeats every 400.")
 
 (defparameter +iana-zone-scanner+
   (ppcre:create-scanner "^[A-Za-z][A-Za-z0-9_+.-]*(?:/[A-Za-z0-9_+.-]+)+$")

@@ -6,8 +6,9 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +max-history-limit+ 100
-  "The largest delivery-history page a request may ask for.")
+(alexandria:define-constant +max-history-limit+ 100
+  :test #'equalp
+  :documentation "The largest delivery-history page a request may ask for.")
 
 (defun validate-history-request (request)
   "REQUEST validated as a delivery-history request, answering it."

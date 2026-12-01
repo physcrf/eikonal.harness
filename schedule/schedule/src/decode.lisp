@@ -14,8 +14,9 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +schedule-change-version+ 1
-  "The durable Schedule protocol version these decoders accept.")
+(alexandria:define-constant +schedule-change-version+ 1
+  :test #'equalp
+  :documentation "The durable Schedule protocol version these decoders accept.")
 
 (defparameter +utc-instant-scanner+
   (ppcre:create-scanner

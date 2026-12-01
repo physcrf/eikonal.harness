@@ -16,8 +16,9 @@
 
 (in-package #:eikonal.harness.schedule.schedule)
 
-(defparameter +day-ms+ 86400000
-  "Milliseconds in one day, the unit a retention window is stated in.")
+(alexandria:define-constant +day-ms+ 86400000
+  :test #'equalp
+  :documentation "Milliseconds in one day, the unit a retention window is stated in.")
 
 (defun delivery-history-of (task)
   "TASK's retained history, or the legacy shape its last receipt implies."

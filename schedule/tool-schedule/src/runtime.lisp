@@ -48,16 +48,17 @@
   (vector (list :type :text
                 :text (eikonal.harness.util.json:json-stringify value))))
 
-(defparameter +output-schema+
-  (list "type" "object" "additionalProperties" t)
-  "The output schema every Schedule tool declares: an opaque JSON object.")
+(alexandria:define-constant +output-schema+ (list "type" "object" "additionalProperties" t)
+  :test #'equalp
+  :documentation "The output schema every Schedule tool declares: an opaque JSON object.")
 
-(defparameter +management-authorization+
-  "Only create or modify scheduled tasks at the user's explicit request; prior explicit user authorization for the running scheduled task remains valid."
-  "The shared authorization instruction the `tool:schedule' section carries.")
+(alexandria:define-constant +management-authorization+ "Only create or modify scheduled tasks at the user's explicit request; prior explicit user authorization for the running scheduled task remains valid."
+  :test #'equalp
+  :documentation "The shared authorization instruction the `tool:schedule' section carries.")
 
-(defparameter +schedule-section-name+ "tool:schedule"
-  "The prompt section that names when a task may be created or changed.")
+(alexandria:define-constant +schedule-section-name+ "tool:schedule"
+  :test #'equalp
+  :documentation "The prompt section that names when a task may be created or changed.")
 
 (defun register-schedule-guidance (ctx)
   "Register the `tool:schedule' section on CTX when a system-prompt service exists.

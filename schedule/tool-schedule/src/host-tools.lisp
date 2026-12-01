@@ -18,25 +18,25 @@
 
 (in-package #:eikonal.harness.schedule.tool-schedule)
 
-(defparameter +host-create-description+
-  "Create a scheduled task. At each occurrence of rrule, prompt is delivered to the target session as a scheduled message from the user. The result includes the task id and the next occurrence as scheduledAt in UTC and scheduledAtLocal in the zone of rrule. After downtime, only the latest missed occurrence is delivered. Delivery can repeat after a crash."
-  "The host create tool's description, as the original states it.")
+(alexandria:define-constant +host-create-description+ "Create a scheduled task. At each occurrence of rrule, prompt is delivered to the target session as a scheduled message from the user. The result includes the task id and the next occurrence as scheduledAt in UTC and scheduledAtLocal in the zone of rrule. After downtime, only the latest missed occurrence is delivered. Delivery can repeat after a crash."
+  :test #'equalp
+  :documentation "The host create tool's description, as the original states it.")
 
-(defparameter +host-list-description+
-  "List scheduled tasks, including tasks created from other sessions. Active tasks come first, ordered by scheduledAt."
-  "The host list tool's description.")
+(alexandria:define-constant +host-list-description+ "List scheduled tasks, including tasks created from other sessions. Active tasks come first, ordered by scheduledAt."
+  :test #'equalp
+  :documentation "The host list tool's description.")
 
-(defparameter +host-view-description+
-  "View one scheduled task by id."
-  "The host view tool's description.")
+(alexandria:define-constant +host-view-description+ "View one scheduled task by id."
+  :test #'equalp
+  :documentation "The host view tool's description.")
 
-(defparameter +host-edit-description+
-  "Update, pause, resume, or delete one scheduled task by id. Deleting does not retract queued messages."
-  "The host edit tool's description.")
+(alexandria:define-constant +host-edit-description+ "Update, pause, resume, or delete one scheduled task by id. Deleting does not retract queued messages."
+  :test #'equalp
+  :documentation "The host edit tool's description.")
 
-(defparameter +host-title-help+
-  "Task name in the user's language: action plus object. Omit timing, status, ids, and bracketed suffixes."
-  "The title parameter's description, as the original states it.")
+(alexandria:define-constant +host-title-help+ "Task name in the user's language: action plus object. Omit timing, status, ids, and bracketed suffixes."
+  :test #'equalp
+  :documentation "The title parameter's description, as the original states it.")
 
 (defun %host-wire-name (value)
   "VALUE, a keyword, as its wire spelling: lower case, `-' as `_'."
