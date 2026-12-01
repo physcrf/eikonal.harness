@@ -49,7 +49,9 @@
 > （[`docs/bench-baseline.md`](docs/bench-baseline.md)）、`tools/classify-handler-case.py`
 > 与 557 个 handler 站点的四桶清单
 > （[`docs/handler-case-inventory.md`](docs/handler-case-inventory.md)）、
-> `tools/audit-native.py` 七项观察面。运行时尚未改动。
+> `tools/audit-native.py` 七项观察面；`tools/wire-fixtures.lisp` + `fixtures/wire/`
+> 把 event 与 tool-result 两个出口的字节钉住（7 条 fixture，见
+> [`docs/wire-fixtures.md`](docs/wire-fixtures.md)）。运行时尚未改动。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

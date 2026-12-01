@@ -17,6 +17,12 @@ status=${PIPESTATUS[0]}
 set -e
 
 if [ "$status" -eq 0 ]; then
+    # Wire fixtures are the byte contract the suites do not read: the event and
+    # tool-result exits must still encode to the frozen text.
+    if ! sbcl --non-interactive --load "$checkout/tools/wire-fixtures.lisp"; then
+        echo "CI-TESTS-FAILED wire fixtures"
+        exit 1
+    fi
     echo "CI-TESTS-OK"
     exit 0
 fi

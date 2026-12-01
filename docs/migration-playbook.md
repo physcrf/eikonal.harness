@@ -37,7 +37,7 @@ persistence 五层。
 
 ### 2.1 冻结合同
 
-- fixture 存在 `tests/fixtures/wire/<能力>/`，JSON 文本 + 一个 `.sexp` 说明期望。
+- fixture 存在 `fixtures/wire/`，一条能力一个 JSON 文本；见 [`wire-fixtures.md`](wire-fixtures.md)。
 - fixture 必须是**真实样本**：从一条录制会话或一次真实调用里取，不手写理想形状。
 - 旧实现对新 fixture 的通过是第 1 步的唯一判据；不通过说明 fixture 错了。
 
@@ -119,7 +119,7 @@ persistence 五层。
 | `tools/audit-native.py` | 七个不变量的可数观察面（§6） | 只报告 |
 | `tools/classify-handler-case.py` | 把 `handler-case` 分四类，产出 inventory | 只报告 |
 | `tools/bench.lisp` | 三条热路径的耗时基线 | 相对门禁（P5 起） |
-| `tools/wire-fixtures.lisp` | 回放 `tests/fixtures/wire/` 的往返 | 待建（P0 收尾） |
+| `tools/wire-fixtures.lisp` | 回放 `fixtures/wire/` 的往返 | 是（独立脚本） |
 
 ## 6. 原生审计的七个观察面
 

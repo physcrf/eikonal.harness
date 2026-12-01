@@ -1,0 +1,1 @@
+{"type":"user/message","seq":1,"time":1764600000000,"data":{"id":"fixture-message-1","role":"user","content":[{"type":"text","text":"list the files"}],"source":{"kind":"user"}}}

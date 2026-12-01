@@ -61,6 +61,7 @@ def main() -> int:
     if bench.exists():
         bench_cases = len(re.findall(r'\(%bench "', bench.read_text(encoding="utf-8")))
 
+    fixtures = list((ROOT / "fixtures" / "wire").glob("*.json"))
     image_entry = count(texts, r"save-lisp-and-die")
     context_get = count(texts, r"\(cordis:context-get|\(context-get ")
     cordis_refs = count(texts, r"cordis:")
@@ -90,7 +91,7 @@ def main() -> int:
         ("source", f"{len(systems)} systems / {len(files)} files / {lines:,} lines"),
         ("HEAD", head.stdout.strip() or "unknown"),
         ("", ""),
-        ("I1 wire", f"getf={getf} (no bucket split; see tools/stats.py)"),
+        ("I1 wire", f"getf={getf}, wire fixtures={len(fixtures)}"),
         ("I2 failure", f"handler sites: restart={restart} resignal={resignal} "
                        f"codec={codec} isolation={isolation} review={review}"),
         ("I3 services", f"context-get={context_get} cordis: refs={cordis_refs} "

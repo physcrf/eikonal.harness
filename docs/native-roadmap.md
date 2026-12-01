@@ -36,7 +36,7 @@
   本文。
 - 基线：`tools/bench.lisp` 三条热路径 + `docs/bench-baseline.md`；启动时间；
   `tools/classify-handler-case.py` + `docs/handler-case-inventory.md`。
-- 冻结 wire：`tests/fixtures/wire/` 的 golden fixture 与回放器。
+- 冻结 wire：`fixtures/wire/` 的 golden fixture 与 `tools/wire-fixtures.lisp` 回放器。
 - 拍板：image 模型、线程模型、dev/prod image 划分、reload 状态迁移语义。
 
 **出口**：文档评审通过；基线有数字；fixture 回放绿。

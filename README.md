@@ -27,6 +27,7 @@ JSONL 持久化、LLM 适配、cordis 插件、schemastery 配置、沙箱与权
 ./check-warnings.sh                         # 空缓存构建两把伞，生产 WARNING 必须为 0
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
 python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文件（只是打印）
+sbcl --non-interactive --load tools/wire-fixtures.lisp   # 四个 wire 出口的冻结字节（需 HOME 有 Quicklisp）
 ```
 
 2026-12-01 起本仓没有静态门禁：不设预算、不跑 12 个守卫。验证就是上面四条，
@@ -68,6 +69,7 @@ flake 重试一次，不掩盖其它失败；`tools/ci-install-quicklisp.sh`、
 - [`docs/migration-playbook.md`](docs/migration-playbook.md)：一条纵切的做法
 - [`docs/bench-baseline.md`](docs/bench-baseline.md)：三条热路径的耗时基线
 - [`docs/handler-case-inventory.md`](docs/handler-case-inventory.md)：557 个 handler 站点的分桶清单
+- [`docs/wire-fixtures.md`](docs/wire-fixtures.md)：四个 wire 出口的冻结字节与回放
 - [`docs/lispification-status.md`](docs/lispification-status.md)：迁移终态与门禁撤销决定
 - [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)：协议对象化 → 框架探针 → 恢复 → REPL
 - [`docs/concurrency-contract.md`](docs/concurrency-contract.md)：单写者与锁规则

@@ -1,0 +1,1 @@
+{"type":"tool/call","seq":2,"time":1764600000000,"data":{"turn":1,"step":1,"call-id":"call-01","name":"fs_read","arguments":"{\"path\":\"README.md\"}"}}
