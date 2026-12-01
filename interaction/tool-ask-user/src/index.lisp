@@ -250,23 +250,33 @@ each with a required `id', a required `selected' array of strings, and an option
                                                  "items" (list "type" "string"))
                                 "custom" (list "type" "string")))))))
 
+(define-tool ask-user
+    (:name +tool-name+
+     :slots ((ctx) (service)))
+  ()
+  (%execute (ask-user-tool-ctx tool)
+            (ask-user-tool-service tool)
+            (tool-argument-raw args)
+            exec))
+
 (defun ask-user-tool-definition (ctx service)
   "Build the registry-ready `ask_user_question' definition for CTX and SERVICE.
 
 SERVICE is the user-questions seam the body asks through; it is captured here
 rather than resolved per call, because the plugin's injection is what guarantees
 it is present when the definition is built."
-  (define-tool
-   (list
+  (tool-definition-plist
+   (make-ask-user-tool
+    :ctx ctx
+    :service service
     :name +tool-name+
     :description +description+
     :parameters (%parameters-spec)
     :output (list :schema (%output-schema-spec)
                   :render (lambda (args value)
                             (declare (ignore args))
-                            (vector (list :type :text :text (json-stringify value)))))
-    :execute (lambda (args exec)
-               (%execute ctx service args exec)))))
+                            (vector (list :type :text
+                                          :text (json-stringify value))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The plugin
