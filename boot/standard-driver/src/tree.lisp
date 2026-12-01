@@ -273,7 +273,13 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; Upstream 0.2.x mounts the session working directory and its tool in the
      ;; shared base tree, ahead of the projections that fold it and the tools that
      ;; read it; both inject, so the order here is the file's, not a requirement.
-     (row "working-directory" "working-directory-service")
+     (row "working-directory" "native-context-plugin"
+          (list :services (vector :working-directory-service)
+                :provide (list (cons :working-directory-service
+                                     eikonal.harness.session.working-directory:+working-directory-service-name+)))
+          :inject (list eikonal.harness.fs.fs:+fs-service-name+
+                        eikonal.harness.session.session-projection:+session-projections-service-name+
+                        eikonal.harness.core.system-prompt:+system-prompt-service-name+))
      (row "tool-working-directory" "native-context-plugin"
           (list :services (vector :working-directory-tool) :provide nil)
           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
@@ -416,6 +422,20 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.working-directory:working-directory-service (host config)
+  :context host
+  :filesystem (eikonal.harness.native.compat:host-service
+               host eikonal.harness.fs.fs:+fs-service-name+)
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.session.session-projection:+session-projections-service-name+)
+  :prompts (eikonal.harness.native.compat:host-service
+            host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments)))
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.session-projection-cache:session-projection-cache-service (host config)

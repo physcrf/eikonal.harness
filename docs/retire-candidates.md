@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `session/working-directory` | `native/working-directory`（服务对象实现同一组协议函数，row 把服务 provide 回原 cordis key；`+working-directory-service-name+` 仍从旧包再导出） | **行已迁移、系统保留（2026-12-02）**：39 个用例与源码逐项对齐；移植系统暂留作协议/符号锚点（原生系统依赖它），消费者一行未改 |
+| `session/session-projection` | `native/session-projection`（91 个用例与源码逐项对齐；registry 协议函数泛函化） | **未换行（阻塞）**：39 个依赖系统仍按旧包符号/旧类调用；旧包的协议函数不是泛函，原生实例会 type-error。需要先做消费者迁移波次或给旧泛函加兼容方法，才可换行 |
 | `session/session-projection-cache` | `native/session-projection-cache`（五条公开读取路径与三个节流监听原样；store/projections/facility/on/warn 注入） | **已退役（2026-12-02）**：52 个用例与源码套件逐项对齐；row 换适配器并把服务 **provide 回原来的 cordis key 符号**（`session-query` 的可选加速按该符号查找），subagent 的消费者与测试同步到原生类 |
 | `subagent/subagent-fork-in-process` | `native/subagent-fork-in-process`（provider 行为与 seed/continuable 语义原样；subagent-runtime 注入） | **已退役（2026-12-02）**：31 个用例（源码 20 + 生命周期/配置 11）；标准树本就行内省略（delegation family 被裁掉），**eikonal 的 extra-row 改为原生行**，harness 与 eikonal 均可加载 |
 | `web/tool-web` | `native/tool-web`（web search/fetch 工具与 guidance 原样；tools/web/prompts 实例注入） | **已退役（2026-12-02）**：236 个移植用例与源码套件逐项对齐（插件元数据断言换成注册/撤销行为用例）；row 换适配器，移植系统删除 |

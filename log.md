@@ -149,6 +149,9 @@
 > family 被裁），eikonal 的 extra-row 与 asd 依赖同步换成原生行，eikonal 实测可加载。
 > 第二十一个行 `session-projection-cache` → 原生服务：52 个用例对齐，服务 provide
 > 回原 cordis key，subagent 消费者/测试同步到原生类，移植系统删除。
+> 第二十二个行 `working-directory`：行换原生服务（provide 回原 key，39 用例对齐，
+> 消费者未改，移植系统暂留作锚点）。第二十三个 `session-projection`：原生实现与
+> 91 个用例完成，但换行被 39 个旧协议消费者阻塞，系统暂存、行未换。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

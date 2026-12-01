@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十二/二十三个行（2026-12-02）**：`working-directory` → 原生服务，
+**行已换**并把服务 provide 回原 cordis key，39 个用例对齐、消费者一行未改
+（移植系统暂留作协议/符号锚点）。`session-projection` 原生实现完成、91 个用例对齐，
+但**未换行**：39 个依赖系统按旧包符号调用旧协议函数，原生实例会 type-error；需要
+消费者迁移波次或旧泛函兼容方法，阻塞记入 retire-candidates。
+
 **P3 第二十一个行迁移（2026-12-02）**：`session-projection-cache` →
 `native/session-projection-cache`。五条公开读取路径、三个节流监听、fail-soft 行为
 原样；store/projections/facility/on/warn 注入，52 个用例与源码逐项对齐。行把服务
