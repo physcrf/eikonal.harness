@@ -392,11 +392,20 @@ coordinates measured on the attached image back onto the original file."
         :kind :read
         :locations (vector (list :path (%wire args "file_path")))))
 
+(define-tool read-image
+    (:name "read_image"
+     :slots ((ctx)))
+  ((file-path string :required t :wire "file_path"
+              :description "Path to the image file, resolved by the filesystem backend."))
+  (%read-image-execute (read-image-tool-ctx tool)
+                       (list "file_path" (read-image-args-file-path args))
+                       exec))
+
 (defun read-image-tool-definition (ctx)
   "Build the registry-ready `read_image' definition for CTX."
-  (define-tool
-   (list
-    :name "read_image"
+  (tool-definition-plist
+   (make-read-image-tool
+    :ctx ctx
     :description +image-description+
     :parameters (list "file_path"
                       (list "type" "string" "required" t
@@ -410,7 +419,6 @@ coordinates measured on the attached image back onto the original file."
                                   (declare (ignore args))
                                   (list "path" (json-object-field value "path"))))
     :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
-    :execute (lambda (args exec) (%read-image-execute ctx args exec))
     :present-call #'%present-read-image-call)))
 
 (defun register-read-image-tool (ctx)

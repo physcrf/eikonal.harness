@@ -148,6 +148,26 @@
                "are not rolled back, so re-read affected files before retrying when needed.")
   "The guidance the original registers beside the tool.")
 
+(define-tool apply-patch
+    (:name "apply_patch"
+     :slots ((ctx) (sandbox)))
+  ((input string :required t
+          :description +apply-patch-parameter-description+))
+  (let* ((wire (list "input" (apply-patch-args-input args)))
+         (patch (json-object-field wire "input"))
+         (ctx (apply-patch-tool-ctx tool))
+         (sandbox (apply-patch-tool-sandbox tool))
+         (sandbox-policy
+           (fs-sandbox-controller-resolve-policy sandbox "apply_patch" wire exec))
+         (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
+         (cwd (session-cwd exec))
+         (plan (plan-patch fs (or (getf sandbox-policy :workspace-root) cwd)
+                           patch
+                           :signal (getf exec :signal)))
+         (report (commit-patch ctx fs exec plan
+                               :sandbox-policy sandbox-policy)))
+    (%apply-patch-value plan report)))
+
 (defun register-apply-patch-tool (ctx sandbox)
   "Register `apply_patch' over CTX's filesystem, gated by the observation policy.
 
@@ -165,38 +185,24 @@ SANDBOX is the shared mutation controller the write and edit tools use."
                                                (getf context :scope)))
                        ""
                        +apply-patch-guidance+))))
-  (let* ((tool (define-tool
-                   (list
-                    :name "apply_patch"
-                    :description +apply-patch-description+
-                    :parameters
-                    (list "input" (list "type" "string" "required" t
-                                        "description" +apply-patch-parameter-description+))
-                    :output
-                    (list
-                     :schema +apply-patch-output-schema+
-                     :render (lambda (args value)
-                               (declare (ignore args))
-                               (vector (list :type :text
-                                             :text (%render-apply-patch value)))))
-                    :execute
-                    (lambda (args exec)
-                      (let* ((patch (json-object-field args "input"))
-                             (sandbox-policy
-                               (fs-sandbox-controller-resolve-policy
-                                sandbox "apply_patch" args exec))
-                             (fs (cordis:context-get (cordis:context-root ctx)
-                                                     +fs-service-name+))
-                             (cwd (session-cwd exec))
-                             (plan (plan-patch fs (or (getf sandbox-policy :workspace-root) cwd)
-                                               patch
-                                               :signal (getf exec :signal)))
-                             (report (commit-patch ctx fs exec plan
-                                                   :sandbox-policy sandbox-policy)))
-                        (%apply-patch-value plan report)))
-                    :present-call
-                    (lambda (args)
-                      (list :card "generic" :title "Apply patch"
-                            :raw-input args))))))
-    (tool-runtime-register registry ctx tool)
-    tool)))
+    (let ((tool
+            (make-apply-patch-tool
+             :ctx ctx
+             :sandbox sandbox
+             :description +apply-patch-description+
+             :parameters
+             (list "input" (list "type" "string" "required" t
+                                 "description" +apply-patch-parameter-description+))
+             :output
+             (list
+              :schema +apply-patch-output-schema+
+              :render (lambda (args value)
+                        (declare (ignore args))
+                        (vector (list :type :text
+                                      :text (%render-apply-patch value)))))
+             :present-call
+             (lambda (args)
+               (list :card "generic" :title "Apply patch"
+                     :raw-input args)))))
+      (tool-runtime-register registry ctx (tool-definition-plist tool))
+      tool)))

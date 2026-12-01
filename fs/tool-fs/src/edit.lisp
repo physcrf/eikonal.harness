@@ -149,6 +149,104 @@ check, and still needs its own read."
                              (%actor exec))
         t))))
 
+(define-tool edit
+    (:name "edit"
+     :slots ((ctx) (sandbox)))
+  ((file-path string :required t :wire "file_path"
+              :description "Path to edit, resolved by the filesystem backend.")
+   (old-string string :required t :wire "old_string"
+               :description "Literal text to replace. Must match exactly.")
+   (new-string string :required t :wire "new_string"
+               :description "Literal replacement text. Use an empty string to delete the match.")
+   (replace-all boolean :wire "replace_all"
+                :description "Replace all matches. Defaults to false; when false, old_string must appear exactly once.")
+   (sandbox-permissions string :wire "sandbox_permissions"
+                        :description "The wider sandbox mode this edit needs. Only valid as a one-shot retry of a denied operation; requires justification and user approval.")
+   (justification string
+                  :description "Required with sandbox_permissions."))
+  (let* ((file-path (edit-args-file-path args))
+         (old-string (edit-args-old-string args))
+         (new-string (edit-args-new-string args))
+         ;; The policy resolver and the waterfall take the wire shape; rebuild it
+         ;; from the typed slots so the conditional escalation fields keep their
+         ;; presence semantics.
+         (wire (append
+                (list "file_path" file-path
+                      "old_string" old-string
+                      "new_string" new-string)
+                (when (edit-args-replace-all-present-p args)
+                  (list "replace_all" (edit-args-replace-all args)))
+                (when (edit-args-sandbox-permissions-present-p args)
+                  (list "sandbox_permissions"
+                        (edit-args-sandbox-permissions args)))
+                (when (edit-args-justification-present-p args)
+                  (list "justification" (edit-args-justification args)))))
+         (input (parse-edit-args wire))
+         (sandbox (edit-tool-sandbox tool))
+         (ctx (edit-tool-ctx tool))
+         (sandbox-policy
+           (fs-sandbox-controller-resolve-policy sandbox "edit" wire exec))
+         (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
+         (target (file-system-resolve
+                  fs (getf input :file-path)
+                  :cwd (or (getf sandbox-policy :workspace-root)
+                           (session-cwd exec))
+                  :signal (getf exec :signal))))
+    ;; The intent slot can itself signal FS_NOT_OBSERVED for an unread target, so
+    ;; it sits inside the handler: both that refusal and the provider's
+    ;; guarded-mutation failure get the model-facing remedy below — except for the
+    ;; one refusal whose anchor really is in the file, which becomes a read plus a
+    ;; single retry (see %OBSERVE-ANCHORED-EDIT-TARGET).
+    (flet ((attempt ()
+             (let ((intent
+                     (cordis:context-waterfall
+                      ctx 'fs/edit-intent target (%actor exec)
+                      (lambda (&rest ignored)
+                        (declare (ignore ignored))
+                        nil))))
+               (file-system-edit-text
+                fs target
+                (list :old-string (getf input :old-string)
+                      :new-string (getf input :new-string)
+                      :replace-all (getf input :replace-all))
+                intent (getf exec :signal) sandbox-policy)))
+           (refuse (condition)
+             (error (remediate-fs-error
+                     (fs-sandbox-controller-map-error
+                      sandbox condition sandbox-policy)
+                     (fs-target-display-path target)))))
+      (let ((outcome
+              (handler-case
+                  (attempt)
+                (fs-error (condition)
+                  (let ((mapped
+                          (fs-sandbox-controller-map-error
+                           sandbox condition sandbox-policy)))
+                    ;; Two refusals have an anchor worth trusting: not-observed (a
+                    ;; shell look does not count as a read) and stale (the file
+                    ;; moved on since the read).  Either becomes a re-read plus one
+                    ;; retry when OLD-STRING is really in the current text;
+                    ;; otherwise the refusal stands.
+                    (if (and (member (harness.error.code mapped)
+                                     (list +fs-not-observed-code+
+                                           +fs-stale-version-code+)
+                                     :test #'string=)
+                             (%observe-anchored-edit-target
+                              ctx exec fs target (getf input :old-string)))
+                        ;; The observation is recorded now: one retry, with its own
+                        ;; refusal still remediated for the model.
+                        (handler-case (attempt)
+                          (fs-error (retry) (refuse retry)))
+                        (refuse condition)))))))
+        (cordis:context-emit
+         ctx 'fs/observed target
+         (list :kind :present
+               :version (fs-edit-outcome-version outcome))
+         (%actor exec))
+        (list "path" (fs-target-display-path target)
+              "before" (fs-edit-outcome-before outcome)
+              "after" (fs-edit-outcome-after outcome))))))
+
 (defun register-edit-tool (ctx sandbox)
   "Register the `edit' tool and its scope-aware system-prompt guidance."
   (let ((registry (cordis:context-get ctx +tool-runtime-service-name+))
@@ -163,109 +261,38 @@ check, and still needs its own read."
                          ""
                          +edit-guidance+)))))
     (let ((tool
-            (define-tool
+            (make-edit-tool
+             :ctx ctx
+             :sandbox sandbox
+             :description "Edit an existing UTF-8 text file by replacing literal text."
+             :parameters (%edit-parameters sandbox)
+             :output
              (list
-              :name "edit"
-              :description "Edit an existing UTF-8 text file by replacing literal text."
-              :parameters (%edit-parameters sandbox)
-              :output
-              (list
-               :schema +edit-output-schema+
-               :render (lambda (args value)
-                         (vector
-                          (list :type :text
-                                :text (format-edit-output
-                                       (json-object-field value "path")
-                                       (and (%wire args "replace_all") t)))))
-               :presentation-meta
-               (lambda (args value)
-                 (list "diffs" (compute-hunk-diffs
-                                (%wire args "file_path")
-                                (json-object-field value "before")
-                                (json-object-field value "after")))))
-              :execute (lambda (args exec)
-                         (let* ((input (parse-edit-args args))
-                                (sandbox-policy
-                                  (fs-sandbox-controller-resolve-policy
-                                   sandbox "edit" args exec))
-                                (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
-                                (target (file-system-resolve
-                                         fs (getf input :file-path)
-                                         :cwd (or (getf sandbox-policy :workspace-root)
-                                                  (session-cwd exec))
-                                         :signal (getf exec :signal))))
-                           ;; The intent slot can itself signal FS_NOT_OBSERVED for
-                           ;; an unread target, so it sits inside the handler: both
-                           ;; that refusal and the provider's guarded-mutation
-                           ;; failure get the model-facing remedy below — except for
-                           ;; the one refusal whose anchor really is in the file,
-                           ;; which becomes a read plus a single retry (see
-                           ;; %OBSERVE-ANCHORED-EDIT-TARGET).
-                           (flet ((attempt ()
-                                    (let ((intent
-                                            (cordis:context-waterfall
-                                             ctx 'fs/edit-intent target (%actor exec)
-                                             (lambda (&rest ignored)
-                                               (declare (ignore ignored))
-                                               nil))))
-                                      (file-system-edit-text
-                                       fs target
-                                       (list :old-string (getf input :old-string)
-                                             :new-string (getf input :new-string)
-                                             :replace-all (getf input :replace-all))
-                                       intent (getf exec :signal) sandbox-policy)))
-                                  (refuse (condition)
-                                    (error (remediate-fs-error
-                                            (fs-sandbox-controller-map-error
-                                             sandbox condition sandbox-policy)
-                                            (fs-target-display-path target)))))
-                             (let ((outcome
-                                     (handler-case
-                                         (attempt)
-                                       (fs-error (condition)
-                                         (let ((mapped
-                                                 (fs-sandbox-controller-map-error
-                                                  sandbox condition sandbox-policy)))
-                                           ;; Two refusals have an anchor worth trusting:
-                                           ;; not-observed (a shell look does not count
-                                           ;; as a read) and stale (the file moved on
-                                           ;; since the read).  Either becomes a
-                                           ;; re-read plus one retry when OLD-STRING is
-                                           ;; really in the current text; otherwise the
-                                           ;; refusal stands.
-                                           (if (and (member (harness.error.code mapped)
-                                                            (list +fs-not-observed-code+
-                                                                  +fs-stale-version-code+)
-                                                            :test #'string=)
-                                                    (%observe-anchored-edit-target
-                                                     ctx exec fs target
-                                                     (getf input :old-string)))
-                                               ;; The observation is recorded now:
-                                               ;; one retry, with its own refusal
-                                               ;; still remediated for the model.
-                                               (handler-case (attempt)
-                                                 (fs-error (retry) (refuse retry)))
-                                               (refuse condition)))))))
-                               (cordis:context-emit
-                                ctx 'fs/observed target
-                                (list :kind :present
-                                      :version (fs-edit-outcome-version outcome))
-                                (%actor exec))
-                               (list "path" (fs-target-display-path target)
-                                     "before" (fs-edit-outcome-before outcome)
-                                     "after" (fs-edit-outcome-after outcome))))))
-              :present-call (lambda (args)
-                              (let ((old (%wire args "old_string")))
-                                (list :card :diff
-                                      :title (format nil "Edit ~a" (%wire args "file_path"))
-                                      :diffs (vector
-                                              (list :path (%wire args "file_path")
-                                                    :old-text (if (and (stringp old)
-                                                                       (plusp (length old)))
-                                                                  old
-                                                                  'null)
-                                                    :new-text (%wire args "new_string")))
-                                      :locations (vector (list :path (%wire args "file_path"))))))
-              :present-result #'%present-edit-result))))
-      (tool-runtime-register registry ctx tool)
+              :schema +edit-output-schema+
+              :render (lambda (args value)
+                        (vector
+                         (list :type :text
+                               :text (format-edit-output
+                                      (json-object-field value "path")
+                                      (and (%wire args "replace_all") t)))))
+              :presentation-meta
+              (lambda (args value)
+                (list "diffs" (compute-hunk-diffs
+                               (%wire args "file_path")
+                               (json-object-field value "before")
+                               (json-object-field value "after")))))
+             :present-call (lambda (args)
+                             (let ((old (%wire args "old_string")))
+                               (list :card :diff
+                                     :title (format nil "Edit ~a" (%wire args "file_path"))
+                                     :diffs (vector
+                                             (list :path (%wire args "file_path")
+                                                   :old-text (if (and (stringp old)
+                                                                      (plusp (length old)))
+                                                                 old
+                                                                 'null)
+                                                   :new-text (%wire args "new_string")))
+                                     :locations (vector (list :path (%wire args "file_path"))))))
+             :present-result #'%present-edit-result)))
+      (tool-runtime-register registry ctx (tool-definition-plist tool))
       tool)))

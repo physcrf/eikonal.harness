@@ -100,6 +100,66 @@ for a create, an unchanged overwrite, or malformed replay metadata."
   :test #'equalp
   :documentation "The `write' output contract, as the author value-schema DSL spells it.")
 
+(define-tool write
+    (:name "write"
+     :slots ((ctx) (sandbox)))
+  ((file-path string :required t :wire "file_path"
+              :description "Path to write, resolved by the filesystem backend.")
+   (content string :required t
+            :description "Full UTF-8 text content to write.")
+   (sandbox-permissions string :wire "sandbox_permissions"
+                        :description "The wider sandbox mode this write needs. Only valid as a one-shot retry of a denied operation; requires justification and user approval.")
+   (justification string
+                  :description "Required with sandbox_permissions."))
+  (let* ((file-path (write-args-file-path args))
+         (content (write-args-content args))
+         ;; The policy resolver and the observation waterfall take the wire
+         ;; shape, because the escalation fields are conditional and the
+         ;; controller reads their presence.  Rebuild it from the typed slots.
+         (wire (append
+                (list "file_path" file-path "content" content)
+                (when (write-args-sandbox-permissions-present-p args)
+                  (list "sandbox_permissions"
+                        (write-args-sandbox-permissions args)))
+                (when (write-args-justification-present-p args)
+                  (list "justification" (write-args-justification args)))))
+         (input (parse-write-args wire))
+         (sandbox (write-tool-sandbox tool))
+         (ctx (write-tool-ctx tool))
+         (sandbox-policy
+           (fs-sandbox-controller-resolve-policy sandbox "write" wire exec))
+         (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
+         (target (file-system-resolve
+                  fs (getf input :file-path)
+                  :cwd (or (getf sandbox-policy :workspace-root)
+                           (session-cwd exec))
+                  :signal (getf exec :signal)))
+         (intent (cordis:context-waterfall
+                  ctx 'fs/write-intent target (%actor exec)
+                  (lambda (&rest ignored)
+                    (declare (ignore ignored))
+                    nil))))
+    (let ((outcome
+            (handler-case
+                (file-system-write-text
+                 fs target (getf input :content)
+                 intent (getf exec :signal) sandbox-policy)
+              (fs-error (condition)
+                (error (remediate-fs-error
+                        (fs-sandbox-controller-map-error
+                         sandbox condition sandbox-policy)
+                        (fs-target-display-path target)))))))
+      (cordis:context-emit
+       ctx 'fs/observed target
+       (list :kind :present
+             :version (fs-write-outcome-version outcome))
+       (%actor exec))
+      (list "path" (fs-target-display-path target)
+            "operation" (string-downcase
+                         (symbol-name (fs-write-outcome-operation outcome)))
+            "before" (or (fs-write-outcome-before outcome) 'null)
+            "after" (fs-write-outcome-after outcome)))))
+
 (defun register-write-tool (ctx sandbox)
   "Register the `write' tool and its scope-aware system-prompt guidance."
   (let ((registry (cordis:context-get ctx +tool-runtime-service-name+))
@@ -114,76 +174,39 @@ for a create, an unchanged overwrite, or malformed replay metadata."
                          ""
                          (%write-guidance registry scope))))))
     (let ((tool
-            (define-tool
+            (make-write-tool
+             :ctx ctx
+             :sandbox sandbox
+             :description "Create or fully replace a UTF-8 text file."
+             :parameters (%write-parameters sandbox)
+             :output
              (list
-              :name "write"
-              :description "Create or fully replace a UTF-8 text file."
-              :parameters (%write-parameters sandbox)
-              :output
-              (list
-               :schema +write-output-schema+
-               :render (lambda (args value)
-                         (declare (ignore args))
-                         (vector (list :type :text
-                                       :text (format-write-output
-                                              (json-object-field value "path")
-                                              (list :operation
-                                                    (intern (string-upcase
-                                                             (json-object-field value "operation"))
-                                                            :keyword))))))
-               :presentation-meta
-               (lambda (args value)
-                 (let ((before (json-object-field value "before")))
-                   (list "operation" (json-object-field value "operation")
-                         "diffs" (if (json-null-p before)
-                                     (vector)
-                                     (compute-hunk-diffs (%wire args "file_path")
-                                                         before
-                                                         (json-object-field value "after")))))))
-              :execute (lambda (args exec)
-                         (let* ((input (parse-write-args args))
-                                (sandbox-policy
-                                  (fs-sandbox-controller-resolve-policy
-                                   sandbox "write" args exec))
-                                (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
-                                (target (file-system-resolve
-                                         fs (getf input :file-path)
-                                         :cwd (or (getf sandbox-policy :workspace-root)
-                                                  (session-cwd exec))
-                                         :signal (getf exec :signal)))
-                                (intent (cordis:context-waterfall
-                                         ctx 'fs/write-intent target (%actor exec)
-                                         (lambda (&rest ignored)
-                                           (declare (ignore ignored))
-                                           nil))))
-                           (let ((outcome
-                                   (handler-case
-                                       (file-system-write-text
-                                        fs target (getf input :content)
-                                        intent (getf exec :signal) sandbox-policy)
-                                     (fs-error (condition)
-                                       (error (remediate-fs-error
-                                               (fs-sandbox-controller-map-error
-                                                sandbox condition sandbox-policy)
-                                               (fs-target-display-path target)))))))
-                             (cordis:context-emit
-                              ctx 'fs/observed target
-                              (list :kind :present
-                                    :version (fs-write-outcome-version outcome))
-                              (%actor exec))
-                             (list "path" (fs-target-display-path target)
-                                   "operation" (string-downcase
-                                                (symbol-name
-                                                 (fs-write-outcome-operation outcome)))
-                                   "before" (or (fs-write-outcome-before outcome) 'null)
-                                   "after" (fs-write-outcome-after outcome)))))
-              :present-call (lambda (args)
-                              (list :card :diff
-                                    :title (format nil "Write ~a" (%wire args "file_path"))
-                                    :diffs (vector (list :path (%wire args "file_path")
-                                                         :old-text 'null
-                                                         :new-text (%wire args "content")))
-                                    :locations (vector (list :path (%wire args "file_path")))))
-              :present-result #'%present-write-result))))
-      (tool-runtime-register registry ctx tool)
+              :schema +write-output-schema+
+              :render (lambda (args value)
+                        (declare (ignore args))
+                        (vector (list :type :text
+                                      :text (format-write-output
+                                             (json-object-field value "path")
+                                             (list :operation
+                                                   (intern (string-upcase
+                                                            (json-object-field value "operation"))
+                                                           :keyword))))))
+              :presentation-meta
+              (lambda (args value)
+                (let ((before (json-object-field value "before")))
+                  (list "operation" (json-object-field value "operation")
+                        "diffs" (if (json-null-p before)
+                                    (vector)
+                                    (compute-hunk-diffs (%wire args "file_path")
+                                                        before
+                                                        (json-object-field value "after")))))))
+             :present-call (lambda (args)
+                             (list :card :diff
+                                   :title (format nil "Write ~a" (%wire args "file_path"))
+                                   :diffs (vector (list :path (%wire args "file_path")
+                                                        :old-text 'null
+                                                        :new-text (%wire args "content")))
+                                   :locations (vector (list :path (%wire args "file_path")))))
+             :present-result #'%present-write-result)))
+      (tool-runtime-register registry ctx (tool-definition-plist tool))
       tool)))

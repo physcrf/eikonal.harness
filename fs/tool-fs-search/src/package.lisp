@@ -52,7 +52,8 @@
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-get
-                #:tool-runtime-register)
+                #:tool-runtime-register
+                #:tool-definition-plist)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
