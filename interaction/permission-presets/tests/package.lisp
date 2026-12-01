@@ -64,9 +64,9 @@
                 #:settings-provider-writable-p
                 #:settings-provider-load
                 #:settings-provider-persist)
-  (:import-from #:eikonal.harness.interaction.commands
+  (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+
-                #:command-runtime
+                #:command-runtime-service
                 #:command-runtime-execute)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)

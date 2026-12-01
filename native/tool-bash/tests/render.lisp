@@ -4,7 +4,7 @@
 ;;;; `shell/tool-bash/tests/tools.spec.ts'.  The fixtures are the canonical wire
 ;;;; objects and the seam's own plists, which is what each renderer reads.
 
-(in-package #:eikonal.harness.shell.tool-bash/tests)
+(in-package #:eikonal.harness.native.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 

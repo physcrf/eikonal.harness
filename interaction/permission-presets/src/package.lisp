@@ -48,7 +48,7 @@
   (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
-  (:import-from #:eikonal.harness.interaction.commands
+  (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)

@@ -163,6 +163,8 @@
 > （行换、legacy 留桥接锚点）。
 > 第二十九/三十个行 `session-title`（行换、legacy 桥接锚点）与 `tool-fs`（退役，
 > 486 个用例对齐，取代 P2 的 fs_read 切片）。
+> 第三十一/三十二个行 `tool-bash`（退役，206 用例）与 `commands`（行换、消费者 wave、
+> legacy 桥接锚点）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

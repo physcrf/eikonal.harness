@@ -7,10 +7,12 @@
 ;;;; sandbox-policy seams, the approval seam, and — for background cases — the
 ;;;; process-local job registry and the local subprocess provider.
 
-(defpackage #:eikonal.harness.shell.tool-bash/tests
+(defpackage #:eikonal.harness.native.tool-bash/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.shell.tool-bash
-                #:tool-bash
+  (:import-from #:eikonal.harness.native.tool-bash
+                #:make-tool-bash-service
+                #:tool-bash-service
+                #:+tool-bash-inject+
                 #:+tool-name+
                 #:+config-schema+
                 #:check-config

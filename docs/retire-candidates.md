@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `shell/tool-bash` | `native/tool-bash`（bash 工具、后台、渲染、sandbox 原样；tools/prompts/shell/shell-env 注入，sandbox-policy/jobs/approval 可选） | **已退役（2026-12-02）**：206 个用例与源码逐项对齐；row 换适配器，移植系统删除 |
+| `interaction/commands` | `native/commands`（122 个用例与源码逐项对齐；command registry 协议完整保留） | **行已换、系统保留（2026-12-02）**：row provide 回原 key；消费者（command-feedback、permission-presets、native command-compact/goal）改 import 并改用 `test-support/commands-testkit` 挂载；attachment store 改为 **per-execution thunk** 以保持源码的按执行查找语义；legacy 暂留作桥接锚点 |
 | `fs/tool-fs` | `native/tool-fs`（read/read_image/write/edit/apply_patch 五个工具与 sandbox、guidance、teardown 原样；tools/prompts/fs/working-directory 注入，attachments/sandbox-policy/approval/llm 可选） | **已退役（2026-12-02）**：486 个用例与源码逐项对齐；row 换适配器，P2 的 `fs_read` 切片被完整移植取代；移植系统删除 |
 | `session/session-title` | `native/session-title`（24 tests/93 checks 与源码逐项对齐；store/projections/agents 注入，两个 listener 能力） | **行已换、系统保留（2026-12-02）**：row 换适配器并把服务 provide 回原 cordis key；legacy 的 rename/refresh/get/register 已用桥接方法验证可作用于原生实例；legacy 暂留作桥接锚点 |
 | `compaction/compaction-image-offload` | `native/compaction-image-offload`（192 个用例与源码逐项对齐；sessions/agents 注入，两个 waterfall 监听） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`），唯一消费者 `session-format-catalog` 的常量 import 改到 native；移植系统删除 |

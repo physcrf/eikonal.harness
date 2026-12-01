@@ -59,9 +59,9 @@
                 #:goal-service-complete
                 #:goal-service-block
                 #:goal-service-disarm)
-  (:import-from #:eikonal.harness.interaction.commands
+  (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+
-                #:command-runtime
+                #:command-runtime-service
                 #:command-runtime-list
                 #:command-runtime-find
                 #:command-runtime-execute

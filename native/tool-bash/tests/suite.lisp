@@ -5,11 +5,13 @@
 ;;;; a context carrying the prompt registry, the tool registry, the agent
 ;;;; registry, the session store, the shell-env registry, and — because the
 ;;;; `bash' tool drives a REAL shell here — the local bash executor over the local
-;;;; subprocess provider.  A case that wants the generic job runtime mounts the
-;;;; process-local registry and a controller, which is the port's stand-in for the
-;;;; unported `tool-jobs'.
+;;;; subprocess provider.  The module is mounted as a native service through the
+;;;; compat bridge, so its constructor receives the instances HOST-SERVICE
+;;;; resolves and the tools register themselves into the registry.  A case that
+;;;; wants the generic job runtime mounts the process-local registry and a
+;;;; controller, which is the port's stand-in for the unported `tool-jobs'.
 
-(in-package #:eikonal.harness.shell.tool-bash/tests)
+(in-package #:eikonal.harness.native.tool-bash/tests)
 
 (def-suite tool-bash-suite
   :description "The model-facing bash tool: the renderers, the generic-task adaptation, the definition and its argument checks, the escalation choreography, and the request it builds.")
@@ -144,6 +146,65 @@
   (cordis:context-get (cordis:context-root ctx) name))
 
 ;;; ---------------------------------------------------------------------------
+;;; Mounting the native service
+;;; ---------------------------------------------------------------------------
+
+(defun optional-host-service (ctx name)
+  "The service NAME as CTX sees it, or NIL when this composition mounts none.
+
+HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
+performs.  The optional members of the native service's plist — the sandbox-policy
+resolver, the job registry, and the approval service — are absent in some
+deployments, and absence is a value here rather than a failed mount."
+  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+    (error () nil)))
+
+(defun tool-bash-services (ctx)
+  "The service instances the native bash tool is constructed from.
+
+CTX is the context the registrations land in.  The tool registry, the prompt
+registry, the shell executor, and the shell-env registry are required; the
+sandbox-policy resolver, the job registry, and the approval service are optional,
+which is how the source treated a `context-get' that could answer nothing.
+
+HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
+in a scope where a root-provided sibling is not visible without an inject
+declaration — the same read the tree's hosted rule performs.  A required service
+that is missing signals here, so a composition missing its shell executor fails
+before the service registers anything."
+  (flet ((service (name)
+           (eikonal.harness.native.compat:host-service ctx name)))
+    (list :tools (service +tool-runtime-service-name+)
+          :prompts (service +system-prompt-service-name+)
+          :shell (service +shell-service-name+)
+          :shell-env (service +shell-env-service-name+)
+          :sandbox-policy (optional-host-service ctx +sandbox-policy-service-name+)
+          :jobs (optional-host-service ctx +jobs-service-name+)
+          :approval (optional-host-service ctx +approval-service-name+))))
+
+(defun mount-tool-bash (ctx &optional config)
+  "Mount the native bash tool over CTX's services, as the tree's row does.
+
+The bridge constructs the service from the instances TOOL-BASH-SERVICES reads and
+provides nothing to the surrounding tree: the tool registers itself into the tool
+registry and its guidance into the prompt registry, so a scoped mount behaves like
+the plugin's.  Answers the plugin's fiber, whose disposal stops the service and
+withdraws the registrations.  A refused configuration or composition is
+re-signalled here, as PLUG does for a failed plugin load."
+  (let ((fiber
+          (cordis:context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (make-tool-bash-service
+                        :context ctx
+                        :services (tool-bash-services ctx)
+                        :configuration config))
+                 :provide nil))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
+
+;;; ---------------------------------------------------------------------------
 ;;; Agents over real sessions
 ;;; ---------------------------------------------------------------------------
 
@@ -215,7 +276,7 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
           (when dsh-home (list :dsh-home dsh-home)))
     (plug ctx 'local-bash-executor (or executor-config (list :timeout-ms 10000 :grace-ms 200)))
     (when register-tool
-      (plug ctx 'tool-bash config))
+      (mount-tool-bash ctx config))
     ctx))
 
 (defun setup (&key jobs (config nil))

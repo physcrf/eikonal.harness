@@ -4,7 +4,7 @@
 ;;;; handle whose exit the case releases on demand stands in for a real one, so a
 ;;;; case can observe the window between publication and exit.
 
-(in-package #:eikonal.harness.shell.tool-bash/tests)
+(in-package #:eikonal.harness.native.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 

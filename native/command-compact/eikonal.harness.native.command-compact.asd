@@ -9,7 +9,7 @@ mapping are unchanged; the command registry and the compaction engine are inject
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.interaction.commands"
+               "eikonal.harness.native.commands"
                "eikonal.harness.compaction.compaction"
                "eikonal.harness.util.timeout")
   :serial t
@@ -21,7 +21,8 @@ mapping are unchanged; the command registry and the compaction engine are inject
 
 (defsystem "eikonal.harness.native.command-compact/tests"
   :description "FiveAM suite for the native /compact command"
-  :depends-on ("eikonal.harness.native.command-compact"
+  :depends-on ("eikonal.harness.test-support.commands-testkit"
+               "eikonal.harness.native.command-compact"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
                "cordis"

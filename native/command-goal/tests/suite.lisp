@@ -130,7 +130,7 @@ publication; a detached session would reach neither."
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'command-runtime)
+    (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'goal-service)
     (let* ((fiber (mount-command-goal ctx))

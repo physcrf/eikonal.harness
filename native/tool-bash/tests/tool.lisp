@@ -23,7 +23,7 @@
 ;;;;     the foreground result text, the background acknowledgement — is covered
 ;;;;     by the recording and foreground cases here.
 
-(in-package #:eikonal.harness.shell.tool-bash/tests)
+(in-package #:eikonal.harness.native.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 (defun mount-native-executor (ctx)
@@ -216,7 +216,7 @@
                                                 :test #'equal)))
         (is (search "[exit code: N]" (getf section :text)))))))
 
-(test unregisters-everything-when-the-plugin-fiber-is-disposed
+(test unregisters-everything-when-the-service-is-deactivated
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
@@ -224,7 +224,7 @@
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
-    (let ((fiber (plug ctx 'tool-bash)))
+    (let ((fiber (mount-tool-bash ctx)))
       (is (= 1 (length (tool-runtime-schemas (registry-of ctx)))))
       (let* ((prompts (cordis:context-get ctx +system-prompt-service-name+))
              (names (map 'list (lambda (s) (getf s :name))
@@ -241,21 +241,18 @@
                      "deployment:persona-suffix")
                    names))))))
 
-(test tools-depend-on-the-executor-no-registration-without-ctx-shell
+(test requires-the-shell-executor-as-a-constructor-dependency
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
-    ;; inject: ['tools', 'shell', 'systemPrompt', 'shellEnv'] keeps the plugin
-    ;; pending until shell exists.
-    (let ((fiber (cordis:context-plugin ctx 'tool-bash)))
-      (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))
-      (plug ctx 'local-subprocess-runtime)
-      (plug ctx 'local-bash-executor '())
-      (wait-until (lambda () (= 1 (length (tool-runtime-schemas (registry-of ctx))))))
-      (is (member (cordis:fiber-state fiber) '(:active :loading)))
-      (is (= 1 (length (tool-runtime-schemas (registry-of ctx))))))))
+    ;; The native service takes the executor as a constructor argument, so a
+    ;; composition without one cannot construct it at all — the source plugin
+    ;; instead stayed pending on its inject list until `shell' appeared.
+    (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))
+    (is (signals-p (lambda () (mount-tool-bash ctx))))
+    (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))))
 
 (test applies-the-built-in-background-default-when-register-bash-receives-a-bare-config
   (let ((ctx (cordis:make-context)))
@@ -265,7 +262,7 @@
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
-    (register-bash ctx '())
+    (register-bash ctx (tool-bash-services ctx) '())
     (let* ((schema (schema-of ctx "bash"))
            (properties (json-object-field (getf schema :parameters) "properties")))
       (is (member "run_in_background" (keys-of properties) :test #'equal)))))
@@ -483,7 +480,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (plug ctx 'counting-start-executor)
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
-    (plug ctx 'tool-bash)
+    (mount-tool-bash ctx)
     ctx))
 
 (test a-pre-aborted-background-call-is-skipped-before-the-process-starts

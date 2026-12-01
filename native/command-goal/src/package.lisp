@@ -13,7 +13,7 @@
 
 (defpackage #:eikonal.harness.native.command-goal
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.interaction.commands
+  (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)

@@ -26,7 +26,7 @@
 ;;;;     and (unported) pwsh renderers emit; this file re-exports it so a consumer
 ;;;;     keeps one import root, exactly as upstream re-exports it.
 
-(in-package #:eikonal.harness.shell.tool-bash)
+(in-package #:eikonal.harness.native.tool-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the canonical wire object

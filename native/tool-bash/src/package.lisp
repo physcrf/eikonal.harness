@@ -16,9 +16,13 @@
 ;;;; registers with; the shell-env registry the trusted `DSH_*' snapshot; the agent
 ;;;; and session vocabularies the caller's cwd; the prompt registry the guidance
 ;;;; section; and the approval seam the adapter the escalation choreography needs.
+;;;;
+;;;; The native service protocol is USEd rather than imported: the module defines
+;;;; one service, and ACTIVATE/DEACTIVATE are the two generic functions it
+;;;; specializes on.
 
-(defpackage #:eikonal.harness.shell.tool-bash
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-bash
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -105,8 +109,14 @@
                 #:json-null-p
                 #:json-object-field)
   (:export
-   ;; the plugin and its configuration
-   #:tool-bash
+   ;; the native service and its configuration
+   #:tool-bash-service
+   #:make-tool-bash-service
+   #:tool-bash-service-context
+   #:tool-bash-service-services
+   #:tool-bash-service-configuration
+   #:tool-bash-service-disposers
+   #:+tool-bash-inject+
    #:+tool-name+
    #:+config-schema+
    #:check-config
@@ -126,6 +136,7 @@
    #:validate-bash-args
    #:resolve-workdir
    #:canonical-bash-result
+   #:bash-tool
    #:bash-tool-definition
    #:register-bash
 

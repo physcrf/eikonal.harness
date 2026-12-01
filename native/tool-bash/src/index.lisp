@@ -10,7 +10,7 @@
 ;;;; its escalation choreography; that package is not ported (LOG.MD §4.3 records
 ;;;; the pwsh family as not ported), so nothing here is duplicated on its behalf.
 ;;;;
-;;;; Eight differences from the original:
+;;;; Eleven differences from the original:
 ;;;;
 ;;;;   A tool definition is a plist and its callbacks are closures
 ;;;;     `defineTool({…})' becomes DEFINE-TOOL over a plist, the reading every
@@ -39,11 +39,13 @@
 ;;;;     structural typing, so this file defines the ESCALATION-APPROVER subclass
 ;;;;     EIKONAL.HARNESS.SANDBOX left for it and forwards each request to
 ;;;;     APPROVAL-SERVICE-REQUEST, the reading EIKONAL.HARNESS.CORE.TOOLS settled on.
-;;;;   A service is resolved from the root context
-;;;;     `ctx.get(\'jobs\')', `ctx.get(\'approval\')', and `ctx.get(\'sandboxPolicy\')'
-;;;;     are read at use time and may be absent; the port reads them from the root
-;;;;     context, where a deployment-wide service is visible from every scope —
-;;;;     the context EIKONAL.HARNESS.CORE.TOOLS reaches for the same reason.
+;;;;   A service is resolved through the constructor, not the context
+;;;;     `ctx.get('jobs')', `ctx.get('approval')', and `ctx.get('sandboxPolicy')'
+;;;;     are read at use time upstream and may be absent.  The native service takes
+;;;;     each as a constructor argument the composition supplies, or NIL when it
+;;;;     mounts none; a background call with no job registry still refuses with
+;;;;     JOBS-UNAVAILABLE-ERROR, and an escalation with no approval service still
+;;;;     fails closed.
 ;;;;   `isAbsolute' is a leading-separator check
 ;;;;     `path.isAbsolute' is EIKONAL.HARNESS.UTIL.HOME-PATHS:ABSOLUTE-PATH-P, and the join is a
 ;;;;     literal `\'/\'' because only the POSIX branch is ported, as everywhere else.
@@ -53,7 +55,8 @@
 ;;;;   `apply' is REGISTER-BASH
 ;;;;     The original exports an `apply(ctx, config)' function for a programmatic
 ;;;;     load.  `apply' is CL:APPLY, which the package lock forbids rebinding, so
-;;;;     the entry point is REGISTER-BASH; the plugin calls the same function.
+;;;;     the entry point is REGISTER-BASH; the native service calls the same
+;;;;     function with the instances its constructor received.
 ;;;;   `backgroundEnabled''s `?? true' fallback is a presence test
 ;;;;     `config.enableRunInBackground ?? true' falls back only on `undefined', and
 ;;;;     NIL is also this model's `false', so BACKGROUND-ENABLED asks whether the key
@@ -61,7 +64,7 @@
 ;;;;     original declares, so a real load fills the key; the fallback serves the
 ;;;;     programmatic `apply(ctx, {})' path.
 
-(in-package #:eikonal.harness.shell.tool-bash)
+(in-package #:eikonal.harness.native.tool-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names and the configuration
@@ -81,17 +84,34 @@ A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on
   :test #'equalp
   :documentation "Cross-call guidance that belongs in the prompt rather than one call's schema prose.")
 
+(alexandria:define-constant +tool-bash-inject+
+    (list +tool-runtime-service-name+
+          +shell-service-name+
+          +system-prompt-service-name+
+          +shell-env-service-name+)
+  :test #'equalp
+  :documentation "The required services the original plugin declared, in its own order.
+
+A list rather than a vector: the inject resolver reads a list as service names.
+The native service takes the instances as constructor arguments; this constant is
+the row's dependency spelling.  The sandbox-policy resolver, the job registry, and
+the approval service are optional instances the hosted rule also passes, because
+the source resolved them per call and conditionally.")
+
 (defparameter +config-schema+
   (schemastery:schema-object
    (list :enable-run-in-background
          (schemastery:schema-default (schemastery:schema-boolean) t)))
-  "The plugin's configuration shape.
+  "The service's configuration shape.
 
 `:ENABLE-RUN-IN-BACKGROUND' declares the default the original declares — true — so
 an omitted key resolves to true and an explicit false is kept as false.")
 
 (defun check-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
+  "Validate CONFIG against the service's schema.
+
+REGISTER-BASH calls this before either registration, so a refused setting leaves the
+tool and prompt registries untouched."
   (schemastery:schema-validate +config-schema+ config))
 
 (defun background-enabled (config)
@@ -286,25 +306,26 @@ gate stay in one owner."))
       (sandbox-policy-resolve sandbox-policy
                               (if agent (list :session (agent-session agent)) '())))))
 
-(defun %approve-escalation (ctx escalation-modes mode justification exec standing-policy)
+(defun %approve-escalation (approval escalation-modes mode justification exec standing-policy)
   "Resolve a sandbox-escalation request BEFORE anything executes.
 
 Only the composition guard and the approval ingredients live here: the shared
 fail-closed sequence (strict widening, channel resolution, outcome mapping) is
-APPROVE-ESCALATION's."
+APPROVE-ESCALATION's.  APPROVAL is the injected approval service, or NIL when the
+composition mounts none; a missing one fails closed inside APPROVE-ESCALATION at
+the same point the source's root-context lookup did."
   (when (null escalation-modes)
     (error 'escalation-unavailable-error))
-  (let ((approval (cordis:context-get (cordis:context-root ctx) +approval-service-name+)))
-    (approve-escalation
-     (list :requested-mode (%wire-mode mode)
-           :justification justification
-           :effective-mode (getf standing-policy :mode)
-           :subject "command")
-     (list :approver (and approval (make-instance '%approval-adapter :service approval))
-           :agent (execution-agent exec)
-           :call-id (execution-call-id exec)
-           :tool-name +tool-name+
-           :signal (execution-signal exec)))))
+  (approve-escalation
+   (list :requested-mode (%wire-mode mode)
+         :justification justification
+         :effective-mode (getf standing-policy :mode)
+         :subject "command")
+   (list :approver (and approval (make-instance '%approval-adapter :service approval))
+         :agent (execution-agent exec)
+         :call-id (execution-call-id exec)
+         :tool-name +tool-name+
+         :signal (execution-signal exec))))
 
 (defun %with-mode (policy mode)
   "POLICY with its `:MODE' replaced by MODE, keeping every other member."
@@ -363,43 +384,46 @@ exit pill, so it leaves the output body."
 ;;; The tool body
 ;;; ---------------------------------------------------------------------------
 
-(defun %background-request (ctx shell escalation-modes request command exec)
-  "Register the background process handle for COMMAND and answer its acknowledgement."
-  (let ((jobs (cordis:context-get (cordis:context-root ctx) +jobs-service-name+)))
-    (unless jobs
-      (error 'jobs-unavailable-error))
-    (if (abort-signal-aborted-p (execution-signal exec))
-        ;; The caller owns cancellation until the registry commits ownership; the
-        ;; pipeline's canonical ABORTED result supersedes this placeholder.
-        (list "kind" "background" "jobId" "")
-        (let ((owner (execution-agent exec)))
-          (let ((id (job-registry-start
-                     jobs
-                     (append (list :kind "bash" :label command)
-                             (when owner (list :owner owner))
-                             (list :run
-                                   (lambda ()
-                                     (process-job
-                                      (lambda (signal)
-                                        (shell-start shell
-                                                     (shell-resolve
-                                                      shell
-                                                      (append request (list :signal signal)))))
-                                      (lambda (process)
-                                        (render-process-read (shell-process-read-output process)
-                                                             (shell-process-sandbox process)
-                                                             escalation-modes)))))))))
-            (list "kind" "background" "jobId" id))))))
+(defun %background-request (jobs shell escalation-modes request command exec)
+  "Register the background process handle for COMMAND and answer its acknowledgement.
 
-(defun %execute (ctx config shell background-enabled-p escalation-modes sandbox-policy
-                 args exec)
-  "The `bash' body: validate, resolve the policy, and run or register."
-  (declare (ignore config))
+JOBS is the injected job registry, or NIL when the composition mounts none."
+  (unless jobs
+    (error 'jobs-unavailable-error))
+  (if (abort-signal-aborted-p (execution-signal exec))
+      ;; The caller owns cancellation until the registry commits ownership; the
+      ;; pipeline's canonical ABORTED result supersedes this placeholder.
+      (list "kind" "background" "jobId" "")
+      (let ((owner (execution-agent exec)))
+        (let ((id (job-registry-start
+                   jobs
+                   (append (list :kind "bash" :label command)
+                           (when owner (list :owner owner))
+                           (list :run
+                                 (lambda ()
+                                   (process-job
+                                    (lambda (signal)
+                                      (shell-start shell
+                                                   (shell-resolve
+                                                    shell
+                                                    (append request (list :signal signal)))))
+                                    (lambda (process)
+                                      (render-process-read (shell-process-read-output process)
+                                                           (shell-process-sandbox process)
+                                                           escalation-modes)))))))))
+          (list "kind" "background" "jobId" id)))))
+
+(defun %execute (shell shell-env jobs approval background-enabled-p escalation-modes
+                 sandbox-policy args exec)
+  "The `bash' body: validate, resolve the policy, and run or register.
+
+SHELL, SHELL-ENV, JOBS, and APPROVAL are the instances the native service was
+constructed with; JOBS and APPROVAL may be NIL when the composition mounts none."
   (validate-bash-args args)
   (let* ((standing-policy (%resolve-sandbox-policy sandbox-policy exec))
          (approved-mode (when (and (bash-args-sandbox-permissions-present-p args)
                                    (bash-args-justification-present-p args))
-                          (%approve-escalation ctx escalation-modes
+                          (%approve-escalation approval escalation-modes
                                                (bash-args-sandbox-permissions args)
                                                (bash-args-justification args)
                                                exec standing-policy)))
@@ -409,7 +433,7 @@ exit pill, so it leaves the output body."
          (workdir (resolve-workdir (bash-args-workdir args) exec
                                    (and standing-policy (getf standing-policy :workspace-root))))
          (dsh-env (shell-env-registry-collect
-                   (cordis:context-get (cordis:context-root ctx) +shell-env-service-name+)
+                   shell-env
                    ;; The env registry is a seam below the tool layer; it reads
                    ;; the execution's wire shape, and this is the one conversion.
                    (execution-to-plist exec)))
@@ -423,7 +447,7 @@ exit pill, so it leaves the output body."
         (progn
           (unless background-enabled-p
             (error 'run-in-background-disabled-error))
-          (%background-request ctx shell escalation-modes request
+          (%background-request jobs shell escalation-modes request
                                (bash-args-command args) exec))
         (let ((result (shell-run shell (shell-resolve
                                         shell
@@ -510,8 +534,8 @@ closed, so the canonical value is exactly one of the two shapes."
 
 (define-tool bash
     (:name +tool-name+
-     :slots ((ctx) (config) (shell) (background-enabled-p) (escalation-modes)
-             (sandbox-policy)))
+     :slots ((shell) (shell-env) (jobs) (approval) (background-enabled-p)
+             (escalation-modes) (sandbox-policy)))
   ((command string :required t
             :description "The bash command to execute.")
    (description string :required t
@@ -526,35 +550,38 @@ closed, so the canonical value is exactly one of the two shapes."
                         :description "The wider sandbox mode this command needs.")
    (justification string
                   :description "Required with sandbox_permissions."))
-  (%execute (bash-tool-ctx tool)
-            (bash-tool-config tool)
-            (bash-tool-shell tool)
+  (%execute (bash-tool-shell tool)
+            (bash-tool-shell-env tool)
+            (bash-tool-jobs tool)
+            (bash-tool-approval tool)
             (bash-tool-background-enabled-p tool)
             (bash-tool-escalation-modes tool)
             (bash-tool-sandbox-policy tool)
             args exec))
 
-(defun bash-tool (ctx config)
-  "Build the live `bash' tool for the composition under CTX.
+(defun bash-tool (services config)
+  "Build the live `bash' tool from the service instances the composition supplies.
 
-The mounted executor's sandbox mode decides whether the escalation fields are
-advertised; a confining executor without the shared sandbox-policy resolver fails
-the load, because the tool resolves the per-call policy the executor advertises.
-The static DEFINE-TOOL form above owns the args class and the body; the
-configuration-dependent description and parameter map are constructor overrides."
-  (let* ((shell (cordis:context-get ctx +shell-service-name+))
+SERVICES is the plist of the tool registry, the prompt registry, the shell
+executor, and the shell-env registry, plus the optional sandbox-policy resolver,
+job registry, and approval service.  The mounted executor's sandbox mode decides
+whether the escalation fields are advertised; a confining executor without the
+sandbox-policy resolver fails the load, because the tool resolves the per-call
+policy the executor advertises.  The static DEFINE-TOOL form above owns the args
+class and the body; the configuration-dependent description and parameter map are
+constructor overrides."
+  (let* ((shell (getf services :shell))
          (background-enabled-p (background-enabled config))
          (default-mode (shell-sandbox-mode shell))
          (escalation-modes (if default-mode +escalation-targets+ '()))
-         (sandbox-policy (and default-mode
-                              (cordis:context-get (cordis:context-root ctx)
-                                                  +sandbox-policy-service-name+))))
+         (sandbox-policy (and default-mode (getf services :sandbox-policy))))
     (when (and default-mode (null sandbox-policy))
       (error 'sandbox-policy-missing-error))
     (make-bash-tool
-     :ctx ctx
-     :config config
      :shell shell
+     :shell-env (getf services :shell-env)
+     :jobs (getf services :jobs)
+     :approval (getf services :approval)
      :background-enabled-p background-enabled-p
      :escalation-modes escalation-modes
      :sandbox-policy sandbox-policy
@@ -572,41 +599,75 @@ configuration-dependent description and parameter map are constructor overrides.
      :present-call #'%present-call
      :present-result #'%present-result)))
 
-(defun bash-tool-definition (ctx config)
-  "Build the registry-ready `bash' definition for the composition under CTX."
-  (tool-definition-plist (bash-tool ctx config)))
+(defun bash-tool-definition (services config)
+  "Build the registry-ready `bash' definition from the injected SERVICES."
+  (tool-definition-plist (bash-tool services config)))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(defun register-bash (ctx config)
-  "Register the `bash' tool and its guidance section through CTX.
+(defun register-bash (ctx services config)
+  "Register the `bash' tool and its guidance section in CTX.
 
-Answers the definition, which the plugin's fiber owns."
-  (let ((prompts (cordis:context-get ctx +system-prompt-service-name+)))
-    (system-prompt-section prompts ctx
-                           (list :name +tool-section-name+
-                                 :order (system-prompt-get-section-order prompts :tool-bash)
-                                 :text +tool-section-text+)))
-  (let* ((tool (bash-tool ctx config))
-         (definition (tool-definition-plist tool)))
-    (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
-                           ctx definition)
-    definition))
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+prompt registry, the shell executor, the shell-env registry, and the optional
+sandbox-policy resolver, job registry, and approval service the composition
+supplies, so no tool body looks a service up.  Answers the disposers, in
+registration order, that withdraw everything this call started.
 
-(cordis:defplugin-class tool-bash () ()
-  :inject (list +tool-runtime-service-name+
-                +shell-service-name+
-                +system-prompt-service-name+
-                +shell-env-service-name+)
-  :config #'check-config)
+The configuration is validated first, and the tool is built before either
+registration, so an unusable configuration or a confining executor without a
+policy resolver leaves the registries untouched."
+  (dolist (key '(:tools :prompts :shell :shell-env))
+    (unless (getf services key)
+      (error "tool-bash: the ~a service was not supplied" key)))
+  (multiple-value-bind (resolved issues) (check-config (or config '()))
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    (let* ((prompts (getf services :prompts))
+           (tool (bash-tool services resolved))
+           (definition (tool-definition-plist tool)))
+      (list
+       (system-prompt-section prompts ctx
+                              (list :name +tool-section-name+
+                                    :order (system-prompt-get-section-order prompts :tool-bash)
+                                    :text +tool-section-text+))
+       (tool-runtime-register (getf services :tools) ctx definition)))))
 
-(defmethod cordis:activate ((plugin tool-bash) scope)
-  "Load the bash tool plugin: register the `ctx.tools' `bash' tool.
+;;; ---------------------------------------------------------------------------
+;;; The native service
+;;; ---------------------------------------------------------------------------
 
-CONFIG is the deployment configuration, already validated and defaulted by the
-schema."
-  (declare (ignore scope))
-  (register-bash (cordis:lifecycle-plugin-ctx plugin)
-                 (cordis:lifecycle-plugin-config plugin)))
+(define-service tool-bash-service
+    (:documentation
+     "The model-facing `bash' tool and its prompt guidance.
+
+CONTEXT is the registration context; SERVICES is the plist of the tool registry,
+prompt registry, shell executor, shell-env registry, and the optional
+sandbox-policy resolver, job registry, and approval service the tool reads, so the
+composition wires the dependencies instead of the tool looking them up.
+ACTIVATE validates the configuration, registers the tool and its guidance, and
+keeps every disposer; DEACTIVATE withdraws them in reverse order.")
+  ((context :initarg :context :reader tool-bash-service-context)
+   (services :initarg :services :reader tool-bash-service-services)
+   (configuration :initarg :configuration :initform nil
+                  :reader tool-bash-service-configuration)
+   (disposers :initform '() :accessor tool-bash-service-disposers)))
+
+(defmethod activate ((service tool-bash-service))
+  "Register the `bash' tool and its prompt guidance.
+
+The configuration is validated first, so a deployment with an unusable setting
+registers nothing at all."
+  (setf (tool-bash-service-disposers service)
+        (register-bash (tool-bash-service-context service)
+                       (tool-bash-service-services service)
+                       (tool-bash-service-configuration service)))
+  service)
+
+(defmethod deactivate ((service tool-bash-service))
+  (dolist (dispose (reverse (tool-bash-service-disposers service)))
+    (funcall dispose))
+  (setf (tool-bash-service-disposers service) '())
+  (values))

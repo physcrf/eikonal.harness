@@ -95,7 +95,7 @@ it, and the plugin's fiber.  The session is store-owned, because the Host Remote
 resolves a live session through the store and a detached one would answer
 `session-not-found'."
   (let* ((ctx (make-context))
-         (plugin (progn (plug ctx 'command-runtime)
+         (plugin (progn (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
                         (plug ctx 'session-store)
                         (plug ctx 'command-feedback)))
          (store (context-get ctx +sessions-service-name+))

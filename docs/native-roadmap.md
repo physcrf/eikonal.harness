@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第三十一/三十二个行（2026-12-02）**：`tool-bash` → 原生并**退役**（206 个用例
+逐项对齐）。`commands` → 原生、**行已换**（122 个用例；消费者 wave 改 import +
+`commands-testkit` 挂载；attachment store 用 per-execution thunk 保持原语义；legacy
+留桥接锚点）。
+
 **P3 第二十九/三十个行（2026-12-02）**：`session-title` → 原生并换行（93 checks，
 provide 回原 key，legacy 的读写函数经桥接作用于原生实例；legacy 留锚点）。
 `tool-fs` → 原生并**退役**（486 checks 与源码逐项对齐，P2 的 `fs_read` 切片被完整

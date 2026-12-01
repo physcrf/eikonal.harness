@@ -150,7 +150,7 @@ instead; OPERATION a function replacing its plain path.  The agent is built over
 detached session, because the command executor logs its lifecycle pair there and
 the original's harness creates a detached session too."
   (let* ((ctx (make-context))
-         (_ (plug ctx 'command-runtime))
+         (_ (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx))
          (engine (make-instance 'stub-compaction-engine
                                 :ctx ctx :result result :failure failure
                                 :operation operation))

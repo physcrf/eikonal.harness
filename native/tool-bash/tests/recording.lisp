@@ -8,7 +8,7 @@
 ;;;; arguments into the request, which would thread model input into the
 ;;;; post-scrub environment merge.
 
-(in-package #:eikonal.harness.shell.tool-bash/tests)
+(in-package #:eikonal.harness.native.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 
@@ -67,7 +67,7 @@
     (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller")
     (plug ctx 'recording-bash-executor)
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env (list :dsh-home home))
-    (plug ctx 'tool-bash)
+    (mount-tool-bash ctx)
     ctx))
 
 (test describes-the-managed-harness-environment-namespace-to-the-model

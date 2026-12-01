@@ -16,7 +16,7 @@
 
 (defpackage #:eikonal.harness.feedback.command-feedback
   (:use #:cl)
-  (:import-from #:eikonal.harness.interaction.commands
+  (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)

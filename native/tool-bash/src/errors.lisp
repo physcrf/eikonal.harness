@@ -24,7 +24,7 @@
 ;;;;     ctx.sandboxPolicy is missing' are separate sentences with separate fixes,
 ;;;;     so they stay separate classes rather than one parameterized report.
 
-(in-package #:eikonal.harness.shell.tool-bash)
+(in-package #:eikonal.harness.native.tool-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -296,7 +296,10 @@ and route the upstream bundle computes with an expression is read from it here."
           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                         eikonal.harness.session.working-directory:+working-directory-service-name+))
      (row "skill" "skill-registry")
-     (row "commands" "command-runtime")
+     (row "commands" "native-context-plugin"
+          (list :services (vector :command-runtime-service)
+                :provide (list (cons :command-runtime-service
+                                     eikonal.harness.native.commands:+commands-service-name+))))
      (row "command-feedback" "command-feedback")
      (row "goal" "goal-service")
      (row "goal-round-driver" "goal-round-driver")
@@ -437,6 +440,44 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-bash:tool-bash-service (host config)
+  :context host
+  :services
+  (list :tools (eikonal.harness.native.compat:host-service
+                host eikonal.harness.core.tools:+tool-runtime-service-name+)
+        :prompts (eikonal.harness.native.compat:host-service
+                  host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+        :shell (eikonal.harness.native.compat:host-service
+                host eikonal.harness.shell.shell:+shell-service-name+)
+        :shell-env (eikonal.harness.native.compat:host-service
+                    host eikonal.harness.shell.shell-env:+shell-env-service-name+)
+        :sandbox-policy (handler-case
+                            (eikonal.harness.native.compat:host-service
+                             host eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+                          (error () nil))
+        :jobs (handler-case
+                  (eikonal.harness.native.compat:host-service
+                   host eikonal.harness.jobs.jobs:+jobs-service-name+)
+                (error () nil))
+        :approval (handler-case
+                      (eikonal.harness.native.compat:host-service
+                       host eikonal.harness.interaction.user-approval:+approval-service-name+)
+                    (error () nil)))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.commands:command-runtime-service (host config)
+  :context host
+  :attachments (lambda ()
+                 (handler-case
+                     (eikonal.harness.native.compat:host-service
+                      host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                   (error () nil)))
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments))))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-fs:tool-fs-service (host config)
@@ -623,7 +664,7 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.command-compact:command-compact-service (host config)
   :context host
   :runtime (eikonal.harness.native.compat:host-service
-            host eikonal.harness.interaction.commands:+commands-service-name+)
+            host eikonal.harness.native.commands:+commands-service-name+)
   :compaction (eikonal.harness.native.compat:host-service
                host eikonal.harness.compaction.compaction:+compaction-service-name+))
 
@@ -664,7 +705,7 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.command-goal:command-goal-service (host config)
   :context host
   :runtime (eikonal.harness.native.compat:host-service
-            host eikonal.harness.interaction.commands:+commands-service-name+))
+            host eikonal.harness.native.commands:+commands-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-ask-user:ask-user-tool-service (host config)
@@ -748,7 +789,9 @@ one; every row of the standard preset is the same for every deployment."
   (declare (ignore config))
   (list
    (row "agent-instructions" "agent-instructions" (list :max-bytes 65536))
-   (row "tool-bash" "tool-bash")
+   (row "tool-bash" "native-context-plugin"
+        (list :services (vector :tool-bash-service) :provide nil)
+        :inject eikonal.harness.native.tool-bash:+tool-bash-inject+)
    (row "tool-fs" "native-context-plugin"
         (list :services (vector :tool-fs-service) :provide nil)
         :inject eikonal.harness.native.tool-fs:+tool-fs-inject+)
@@ -766,7 +809,7 @@ one; every row of the standard preset is the same for every deployment."
                       eikonal.harness.skill.skill:+skills-service-name+))
    (row "command-goal" "native-context-plugin"
         (list :services (vector :command-goal-service) :provide nil)
-        :inject (list eikonal.harness.interaction.commands:+commands-service-name+
+        :inject (list eikonal.harness.native.commands:+commands-service-name+
                       eikonal.harness.goal.goal:+goal-service-name+))
    (row "tool-goal" "native-context-plugin"
         (list :services (vector :goal-tool-service) :provide nil)
@@ -788,7 +831,7 @@ one; every row of the standard preset is the same for every deployment."
                      :inject eikonal.harness.native.compaction-basic:+compaction-inject+)
                 (row "command-compact" "native-context-plugin"
                      (list :services (vector :command-compact-service) :provide nil)
-                     :inject (list eikonal.harness.interaction.commands:+commands-service-name+
+                     :inject (list eikonal.harness.native.commands:+commands-service-name+
                                    eikonal.harness.compaction.compaction:+compaction-service-name+))
                 (row "tool-result-pruner" "native-context-plugin"
                      (list :services (vector :tool-result-pruner)

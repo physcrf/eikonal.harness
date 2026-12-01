@@ -1,28 +1,22 @@
-(defsystem "eikonal.harness.shell.tool-bash"
-  :description "Common Lisp port of the harness model-facing bash tool"
+(defsystem "eikonal.harness.native.tool-bash"
+  :description "The model-facing bash tool as a native service"
   :long-description
-  "Port of @deepseek-ai/dsh-tool-bash from TypeScript to Common Lisp.
+  "P3 migration of shell/tool-bash.  The `bash' tool definition, its parameter and
+output schemas, the argument checks, the foreground/background split, the
+escalation choreography, and the two model-facing renderers are unchanged; the
+tool registry, the prompt registry, the shell executor, the shell-env registry,
+and the optional sandbox-policy resolver, job registry, and approval service are
+constructor-injected instead of resolved from the context, and the plugin tail
+becomes a native service whose activate keeps every disposer and whose deactivate
+withdraws them in reverse.
 
-The `bash' tool: the model-facing Consumer of the `ctx.shell' capability seam.  One
-command runs in a fresh `bash -c' shell in the foreground, or — when
-`run_in_background' is set — registers a process handle with `ctx.jobs' and returns
-its id immediately.  Sandbox escalation is resolved through `ctx.approval' before
-anything executes.
-
-The components load in the order PACKAGE, ERRORS, RENDER, BACKGROUND, INDEX.  RENDER
-shapes a finished run and an incremental background read into model-facing text;
-BACKGROUND adapts a process handle into job hooks; INDEX carries the plugin, the
-tool definition, and the call's argument and policy resolution.
-
-The `dsh-tool-pwsh' family, which upstream shares this file's rendering and
-escalation choreography with, is not ported (LOG.MD §4.3).  `@deepseek-ai/dsh-brand'
-and `@deepseek-ai/dsh-invariants' are recorded as not ported throughout this
-repository and have no counterpart here."
+The components load in the order PACKAGE, ERRORS, RENDER, BACKGROUND, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
                "schemastery"
+               "eikonal.harness.native.service"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
@@ -45,13 +39,19 @@ repository and have no counterpart here."
                              (:file "render")
                              (:file "background")
                              (:file "index"))))
-  :in-order-to ((test-op (test-op "eikonal.harness.shell.tool-bash/tests"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.tool-bash/tests"))))
 
-(defsystem "eikonal.harness.shell.tool-bash/tests"
-  :description "FiveAM test suite for the model-facing bash tool port"
-  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+(defsystem "eikonal.harness.native.tool-bash/tests"
+  :description "FiveAM test suite for the native model-facing bash tool"
+  :depends-on ("eikonal.harness.native.tool-bash"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.native.tool-executor"
-               "eikonal.harness.native.compat" "eikonal.harness.shell.tool-bash"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.core.tools"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.system-prompt"
                "eikonal.harness.shell.shell"
                "eikonal.harness.shell.shell-env"
                "eikonal.harness.shell.bash-local"
@@ -60,13 +60,8 @@ repository and have no counterpart here."
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.interaction.user-approval"
-               "eikonal.harness.native.session-projection"
                "eikonal.harness.jobs.jobs"
                "eikonal.harness.jobs.jobs-local"
-               "eikonal.harness.core.agent"
-               "eikonal.harness.core.session"
-               "eikonal.harness.core.tools"
-               "eikonal.harness.core.system-prompt"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.json"
                "cordis"
@@ -82,4 +77,4 @@ repository and have no counterpart here."
                              (:file "sandbox")
                              (:file "recording"))))
   :perform (test-op (operation component)
-             (symbol-call '#:eikonal.harness.shell.tool-bash/tests '#:run-tests)))
+             (symbol-call '#:eikonal.harness.native.tool-bash/tests '#:run-tests)))

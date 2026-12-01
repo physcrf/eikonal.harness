@@ -19,7 +19,7 @@
 ;;;;     the port's session does not expose append observers with that hook, and the
 ;;;;     pipeline's own pre-dispatch abort window already covers the outcome.
 
-(in-package #:eikonal.harness.shell.tool-bash/tests)
+(in-package #:eikonal.harness.native.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 
@@ -114,7 +114,7 @@ registry and a controller."
     (plug ctx 'recording-sandbox-executor)
     (when approval (plug ctx 'approval-service))
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
-    (plug ctx 'tool-bash)
+    (mount-tool-bash ctx)
     ctx))
 
 (defparameter +escalate-base+
@@ -130,17 +130,18 @@ registry and a controller."
 ;;; Composition
 ;;; ---------------------------------------------------------------------------
 
-(test fails-load-when-a-confining-executor-has-no-shared-sandbox-policy-resolver
+(test fails-the-mount-when-a-confining-executor-has-no-shared-sandbox-policy-resolver
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'recording-sandbox-executor)
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
-    (let ((fiber (cordis:context-plugin ctx 'tool-bash)))
-      (is (eq :failed (cordis:fiber-state fiber)))
-      (is (signalled-with
-           "tool-bash: the mounted bash executor confines but ctx.sandboxPolicy is missing"
-           (lambda () (cordis:fiber-await fiber)))))))
+    ;; The executor is a constructor argument, so the native service is
+    ;; constructed; its ACTIVATE then refuses the composition before registering.
+    (is (signalled-with
+         "tool-bash: the mounted bash executor confines but ctx.sandboxPolicy is missing"
+         (lambda () (mount-tool-bash ctx))))
+    (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))))
 
 (test advertises-the-sandbox-fields-and-validates-their-pairing
   (let* ((ctx (setup-sandboxed))

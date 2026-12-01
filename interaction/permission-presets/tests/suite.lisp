@@ -113,7 +113,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
     (when projection
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
-    (load-plugin ctx 'eikonal.harness.interaction.commands:command-runtime)
+    (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
     (load-plugin ctx 'scripted-shell (list :mode shell-mode))
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service
                  (if approval-policy (list :policy approval-policy) '()))

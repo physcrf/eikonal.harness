@@ -48,9 +48,9 @@
                 #:compaction-result-shadowed-range
                 #:compaction-result-shadowed-seqs
                 #:compaction-result-shadowed-token-count)
-  (:import-from #:eikonal.harness.interaction.commands
+  (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+
-                #:command-runtime
+                #:command-runtime-service
                 #:command-runtime-execute
                 #:command-runtime-find
                 #:command-runtime-list)

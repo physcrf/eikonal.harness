@@ -32,7 +32,7 @@
 ;;;;     PRINC-TO-STRING here, which reads a condition's report; see
 ;;;;     EIKONAL.HARNESS.CORE.TOOLS's `%error-message' for the same convention.
 
-(in-package #:eikonal.harness.shell.tool-bash)
+(in-package #:eikonal.harness.native.tool-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One published process, under a lock
