@@ -1,6 +1,6 @@
 ;;;; package.lisp --- test package
 ;;;;
-;;;; The source package is used, because the plugin, the provider, the
+;;;; The native module's package is used, because the service, the provider, the
 ;;;; frontmatter reader, and the condition family are resolved by the names a
 ;;;; consumer would read.
 ;;;;
@@ -9,11 +9,11 @@
 ;;;; adopt the whole registry vocabulary into this namespace.  EIKONAL.HARNESS.FS.FS is
 ;;;; imported from for the same reason — the fixture subclasses the abstract
 ;;;; service and the stubs signal its typed error.  CORDIS is used, as the
-;;;; sibling plugin suites use it, because the fixtures mount plugins and emit
-;;;; events through it.
+;;;; sibling native suites use it, because the fixtures mount the compat bridge
+;;;; and emit events through it.
 
-(defpackage #:eikonal.harness.skill.skill-filesystem/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.skill.skill-filesystem)
+(defpackage #:eikonal.harness.native.skill-filesystem/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.skill-filesystem)
   (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:skill-registry

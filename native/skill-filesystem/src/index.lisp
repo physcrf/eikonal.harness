@@ -3,8 +3,8 @@
 ;;;; Port of `packages/skill/skill-filesystem/src/index.ts': one implementation of
 ;;;; the `ctx.skills' provider registry that discovers directory-bundle and flat
 ;;;; Markdown skills from project, custom, and user roots, parses their YAML
-;;;; frontmatter, and loads bodies through `ctx.fs' when a filesystem service is
-;;;; present.
+;;;; frontmatter, and loads bodies through the filesystem instance the
+;;;; composition supplies when one is present.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -43,8 +43,17 @@
 ;;;;     and on the way out, as EIKONAL.HARNESS.SKILL.SKILL documents.  `dispose' answers
 ;;;;     NIL rather than a promise and only latches a flag, because there is no
 ;;;;     watcher to close and no late callback to contain.
+;;;;   The plugin tail is a native service
+;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
+;;;;     SKILL-FILESYSTEM-SERVICE: the skill registry, the optional filesystem,
+;;;;     the listener capability, and the warning sink are constructor arguments,
+;;;;     and the registration context is the instance's own slot.  The provider
+;;;;     reads the filesystem and the warning sink from its own slots, so no body
+;;;;     or listener resolves a service through `cordis:context-get'.  ACTIVATE
+;;;;     resolves the configuration and keeps every registration's disposer;
+;;;;     DEACTIVATE withdraws them in reverse.
 
-(in-package #:eikonal.harness.skill.skill-filesystem)
+(in-package #:eikonal.harness.native.skill-filesystem)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -120,8 +129,22 @@ tunables have no consumer here and were removed with it, per the port's
 no-file-watcher convention.")
 
 (defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
+  "Validate CONFIG against the module's schema.
+
+The plugin's `CONFIG' channel ran this before activation; RESOLVE-SKILL-FILESYSTEM-CONFIG
+is the native service's entry point."
   (schemastery:schema-validate +config-schema+ config))
+
+(defun resolve-skill-filesystem-config (config)
+  "Validate CONFIG and answer the deployment plist the provider reads.
+
+A missing member takes the schema's default, which is what the original's plugin
+`CONFIG' channel did before `apply'.  Activation resolves this first, so a
+deployment the schema refuses registers no provider at all."
+  (multiple-value-bind (value issues) (validate-config (or config '()))
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    value))
 
 (defun %config-present-p (config key)
   "Whether CONFIG states KEY at all.
@@ -299,13 +322,46 @@ the delimiter's newline; the caller trims it."
             (list :data value :body (subseq raw body-start))))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; The provider
+;;; ---------------------------------------------------------------------------
+
+(defclass file-system-skill-provider (skill-provider)
+  ((filesystem :initarg :filesystem :initform nil :reader provider-filesystem)
+   (warn :initarg :warn :initform nil :reader provider-warn)
+   (include-default-roots :initarg :include-default-roots
+                          :reader provider-include-default-roots)
+   (dsh-home :initarg :dsh-home :reader provider-dsh-home)
+   (agents-home :initarg :agents-home :reader provider-agents-home)
+   (custom-skill-dirs :initarg :custom-skill-dirs :reader provider-custom-skill-dirs)
+   (bundled-skill-dir :initarg :bundled-skill-dir :reader provider-bundled-skill-dir)
+   (invalidate :initarg :invalidate :reader provider-invalidate)
+   (retained-roots :initform (make-hash-table :test #'equal)
+                   :reader provider-retained-roots)
+   (disposed :initform nil :accessor provider-disposed-p))
+  (:documentation
+   "The provider that maps local project, custom, and user skill roots into `skills'.
+
+It answers synchronously: discovery and every load run inside the call.  The
+retained-root table is what lets a first-party `fs/observed' write invalidate the
+catalog without a watcher.  FILESYSTEM is the optional filesystem instance the
+composition supplies; WARN is the warning sink, a function of a format control
+and its arguments, so this class holds neither a context nor a service lookup."))
+
+;;; ---------------------------------------------------------------------------
 ;;; Reading a skill file
 ;;; ---------------------------------------------------------------------------
 
-(defun %warn (ctx format-control &rest arguments)
-  "Emit one warning on CTX's logger, the way the original's `logger.warn' does."
-  (cordis:logger-warn (cordis:context-logger ctx)
-                      (apply #'format nil format-control arguments)))
+(defun %ignore-warning (&rest arguments)
+  "A warning sink that discards its arguments.
+
+The direct provider constructor is a seam tests and tools call without a logger;
+a refusal is still a refusal, so losing its wording changes no behaviour."
+  (declare (ignore arguments))
+  nil)
+
+(defun %warn (provider format-control &rest arguments)
+  "Emit one warning through PROVIDER's sink, the way the original's `logger.warn' does."
+  (apply (or (provider-warn provider) #'%ignore-warning) format-control arguments))
 
 (defun %error-message (value)
   "VALUE rendered as a string without letting a hostile renderer escape."
@@ -319,16 +375,6 @@ the delimiter's newline; the caller trims it."
       (if (typep reason 'condition)
           (error reason)
           (error 'skill-filesystem-thrown-error :message (%error-message reason))))))
-
-(defun %optional-file-system (ctx)
-  "The composed filesystem service as seen from CTX, or NIL when none is composed.
-
-Read from the root context rather than CTX: an optional service is not declared
-in this plugin's injections, and EIKONAL.HARNESS.INTERACTION.COMMANDS records the same
-pattern — a plugin-local `context-get' for an undeclared name refuses with
-\"without inject\", while the global store is what `ctx.get' reads."
-  (handler-case (cordis:context-get (cordis:context-root ctx) +fs-service-name+)
-    (cordis:cannot-get-error () nil)))
 
 (defun %absent-skill-path-error-p (condition)
   "Whether CONDITION means the skill path, or a parent segment, is not there.
@@ -355,7 +401,7 @@ which is the original's `isAbsentSkillPathError'."
       (%throw-if-aborted signal)
       (if (%absent-skill-path-error-p condition) nil (error condition)))))
 
-(defun %read-skill-text-from-file-system (ctx filesystem path signal)
+(defun %read-skill-text-from-file-system (provider filesystem path signal)
   "Read PATH through FILESYSTEM, or answer NIL when it is absent or not a file."
   (%throw-if-aborted signal)
   (let ((target (handler-case (file-system-resolve filesystem path :signal signal)
@@ -385,36 +431,36 @@ which is the original's `isAbsentSkillPathError'."
             (t
              ;; A binary sample is not fatal to discovery: the one file is
              ;; skipped with a warning, exactly as the original skips it.
-             (%warn ctx "skill file ~a ignored: failed to read text file at ~a: ~a"
+             (%warn provider "skill file ~a ignored: failed to read text file at ~a: ~a"
                     path (fs-target-display-path target) (%error-message condition))
              nil)))))))
 
-(defun %read-skill-text (ctx path signal trusted-host)
-  "Read PATH's text for CTX, preferring the filesystem service when one is composed.
+(defun %read-skill-text (provider path signal trusted-host)
+  "Read PATH's text, preferring PROVIDER's filesystem when one was supplied.
 
 A trusted host root (`bundled') always reads through the host, because it is the
 provider's own installed content rather than a path the execution world owns."
-  (let ((filesystem (%optional-file-system ctx)))
+  (let ((filesystem (provider-filesystem provider)))
     (if (and filesystem (not trusted-host))
-        (%read-skill-text-from-file-system ctx filesystem path signal)
+        (%read-skill-text-from-file-system provider filesystem path signal)
         (%read-skill-text-from-node path signal))))
 
-(defun %parse-skill-file (path ctx signal trusted-host)
+(defun %parse-skill-file (path provider signal trusted-host)
   "Parse the skill at PATH, or answer NIL when it contributes no skill.
 
 Every refusal warns and answers NIL, so one unreadable file neither hides its
 valid siblings nor fails the whole discovery."
-  (let ((raw (%read-skill-text ctx path signal trusted-host)))
+  (let ((raw (%read-skill-text provider path signal trusted-host)))
     (%throw-if-aborted signal)
     (when raw
       (let ((parsed (handler-case (parse-frontmatter (getf raw :content))
                       (frontmatter-error (condition)
-                        (%warn ctx "skill file ~a ignored: invalid YAML frontmatter: ~a"
+                        (%warn provider "skill file ~a ignored: invalid YAML frontmatter: ~a"
                                path (%error-message condition))
                         nil))))
         (cond
           ((null parsed)
-           (%warn ctx "skill file ~a ignored: missing YAML frontmatter" path)
+           (%warn provider "skill file ~a ignored: missing YAML frontmatter" path)
            nil)
           (t
            (let* ((data (getf parsed :data))
@@ -422,17 +468,17 @@ valid siblings nor fails the whole discovery."
                   (description (%frontmatter-string-field data "description")))
              (cond
                ((or (null name) (null description))
-                (%warn ctx "skill file ~a ignored: frontmatter requires name and description"
+                (%warn provider "skill file ~a ignored: frontmatter requires name and description"
                        path)
                 nil)
                ((not (skill-name-p name))
-                (%warn ctx "skill file ~a ignored: invalid skill name \"~a\"" path name)
+                (%warn provider "skill file ~a ignored: invalid skill name \"~a\"" path name)
                 nil)
                (t
                 (let ((invocation
                         (handler-case (%parse-invocation-policy data)
                           (frontmatter-error (condition)
-                            (%warn ctx "skill file ~a ignored: invalid invocation frontmatter: ~a"
+                            (%warn provider "skill file ~a ignored: invalid invocation frontmatter: ~a"
                                    path (%error-message condition))
                             nil))))
                   (when invocation
@@ -448,7 +494,7 @@ valid siblings nor fails the whole discovery."
 ;;; Listing one root
 ;;; ---------------------------------------------------------------------------
 
-(defun %node-entry-kind (full-path ctx)
+(defun %node-entry-kind (full-path provider)
   "Whether FULL-PATH is a directory or a file, following a final symbolic link.
 
 Answers NIL for everything else, including a link whose target cannot be
@@ -466,19 +512,19 @@ followed — the original's `nodeEntryKind'."
                      ((eq (path-info-type followed) :file) :file)
                      (t nil)))
            (error (condition)
-             (%warn ctx "skill entry ~a ignored: failed to follow symbolic link: ~a"
+             (%warn provider "skill entry ~a ignored: failed to follow symbolic link: ~a"
                     full-path (%error-message condition))
              nil)))
         (t nil)))))
 
-(defun %list-skill-root-entries-from-node (root ctx)
+(defun %list-skill-root-entries-from-node (root provider)
   "List ROOT's children through the host mechanics, sorted by name."
   (handler-case
       (let ((names (directory-entry-names (getf root :path))))
         (loop for name in (sort names #'string<)
               for full = (join-path (getf root :path) name)
               collect (list :name name
-                            :type (or (%node-entry-kind full ctx) :other)
+                            :type (or (%node-entry-kind full provider) :other)
                             :path full)))
     (error (condition)
       (if (%absent-skill-path-error-p condition)
@@ -500,12 +546,12 @@ followed — the original's `nodeEntryKind'."
           '()
           (error condition)))))
 
-(defun %list-skill-root-entries (root ctx)
-  "List ROOT's direct entries, preferring the filesystem service when composed."
-  (let ((filesystem (%optional-file-system ctx)))
+(defun %list-skill-root-entries (root provider)
+  "List ROOT's direct entries, preferring the provider's filesystem when supplied."
+  (let ((filesystem (provider-filesystem provider)))
     (if (and filesystem (not (getf root :trusted-host)))
         (%list-skill-root-entries-from-file-system root filesystem)
-        (%list-skill-root-entries-from-node root ctx))))
+        (%list-skill-root-entries-from-node root provider))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Discovery
@@ -515,10 +561,10 @@ followed — the original's `nodeEntryKind'."
   "Order two listed entries by name code point."
   (and (string< (getf left :name) (getf right :name)) t))
 
-(defun %discover-root (root ctx provider-name)
+(defun %discover-root (root provider provider-name)
   "Every candidate ROOT contributes, sorted by entry name."
   (let ((skills '()))
-    (dolist (entry (sort (%list-skill-root-entries root ctx) #'%entry-name-less-p))
+    (dolist (entry (sort (%list-skill-root-entries root provider) #'%entry-name-less-p))
       (unless (and (getf root :skip-system) (string= (getf entry :name) ".system"))
         (let* ((type (getf entry :type))
                (name (getf entry :name))
@@ -530,7 +576,7 @@ followed — the original's `nodeEntryKind'."
                                (list :path path :directory (getf root :path)))
                               (t nil))))
           (when locator
-            (let ((parsed (%parse-skill-file (getf locator :path) ctx nil
+            (let ((parsed (%parse-skill-file (getf locator :path) provider nil
                                              (getf root :trusted-host))))
               (when parsed
                 (push (make-skill-candidate
@@ -549,34 +595,17 @@ followed — the original's `nodeEntryKind'."
     (nreverse skills)))
 
 ;;; ---------------------------------------------------------------------------
-;;; The provider
+;;; Constructing the provider
 ;;; ---------------------------------------------------------------------------
 
-(defclass file-system-skill-provider (skill-provider)
-  ((ctx :initarg :ctx :reader provider-ctx)
-   (include-default-roots :initarg :include-default-roots
-                          :reader provider-include-default-roots)
-   (dsh-home :initarg :dsh-home :reader provider-dsh-home)
-   (agents-home :initarg :agents-home :reader provider-agents-home)
-   (custom-skill-dirs :initarg :custom-skill-dirs :reader provider-custom-skill-dirs)
-   (bundled-skill-dir :initarg :bundled-skill-dir :reader provider-bundled-skill-dir)
-   (invalidate :initarg :invalidate :reader provider-invalidate)
-   (retained-roots :initform (make-hash-table :test #'equal)
-                   :reader provider-retained-roots)
-   (disposed :initform nil :accessor provider-disposed-p))
-  (:documentation
-   "The provider that maps local project, custom, and user skill roots into `skills'.
-
-It answers synchronously: discovery and every load run inside the call.  The
-retained-root table is what lets a first-party `fs/observed' write invalidate the
-catalog without a watcher."))
-
-(defun make-file-system-skill-provider (ctx control config)
+(defun make-file-system-skill-provider (control config &key filesystem warn)
   "Build the provider CONFIG names, registered through CONTROL.
 
 CONTROL's abort signal disposes the provider, which is the original's
 `signal.addEventListener(\"abort\", …)': the registry aborts it when the
-registration is torn down."
+registration is torn down.  FILESYSTEM is the optional filesystem instance the
+composition supplies and WARN is the warning sink, so the provider never looks a
+service up; both are NIL for a direct construction that wants neither."
   (let* ((include-default-roots
            (if (%config-present-p config :include-default-roots)
                (getf config :include-default-roots)
@@ -590,7 +619,8 @@ registration is torn down."
            (make-instance
             'file-system-skill-provider
             :name (or (getf config :provider-name) +default-provider-name+)
-            :ctx ctx
+            :filesystem filesystem
+            :warn warn
             :include-default-roots include-default-roots
             :dsh-home (resolve-dsh-home (getf config :dsh-home))
             :agents-home (normalize-path
@@ -613,7 +643,7 @@ registration is torn down."
   (let ((roots '()))
     (when (and (provider-include-default-roots provider) cwd)
       (let* ((cwd (normalize-path cwd))
-             (project (%find-project-root cwd (%optional-file-system (provider-ctx provider)))))
+             (project (%find-project-root cwd (provider-filesystem provider))))
         (setf roots
               (append roots
                       (list (list :path (join-path project ".dsh/skills")
@@ -659,12 +689,11 @@ registration is torn down."
 The answer is always the complete-array shorthand, because there is no watcher
 whose startup failure could make an observation incomplete."
   (let* ((roots (%roots provider (getf options :cwd)))
-         (ctx (provider-ctx provider))
          (name (skill-provider-name provider))
          (candidates '()))
     (%retain-roots provider roots)
     (dolist (root roots)
-      (dolist (candidate (%discover-root root ctx name))
+      (dolist (candidate (%discover-root root provider name))
         (push candidate candidates)))
     (coerce (nreverse candidates) 'vector)))
 
@@ -675,7 +704,7 @@ Every load re-reads the file, so editing a body needs no versioning or cache
 invalidation."
   (let* ((locator (skill-candidate-locator candidate))
          (parsed (%parse-skill-file (getf locator :path)
-                                    (provider-ctx provider)
+                                    provider
                                     (getf options :signal)
                                     (equal (skill-summary-source candidate) "bundled"))))
     (when parsed
@@ -752,44 +781,87 @@ target."
       name)))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; The native service
 ;;; ---------------------------------------------------------------------------
 
-(defun register-skill-filesystem (ctx config)
+(defun register-skill-filesystem (ctx services config)
   "Register the local provider on CTX's skill registry and wire its invalidation.
 
-Answers the provider."
-  (let* ((registry (cordis:context-get ctx +skills-service-name+))
-         (provider nil))
-    (skill-registry-register-provider
-     registry ctx
-     (lambda (control)
-       (setf provider (make-file-system-skill-provider ctx control config))))
-    (cordis:context-effect
-     ctx
-     (lambda ()
-       (lambda ()
-         (file-system-skill-provider-dispose provider)))
-     "skill-filesystem provider disposal")
-    (cordis:context-on
-     ctx 'fs/observed
-     (lambda (target observation actor)
-       (declare (ignore observation))
-       (when (%mutation-tool-name actor)
-         (file-system-skill-provider-observe-host-mutation
-          provider (fs-target-display-path target)))))
-    provider))
+CTX is the registration context; SERVICES is the plist of the skill registry and
+the optional filesystem instance, listener capability, and warning sink the
+composition supplies, so the module never looks a service up.  CONFIG is the raw
+deployment configuration, resolved here before a provider is registered, so an
+unusable configuration registers nothing at all.
 
-(cordis:defplugin-class skill-filesystem () ()
-  :inject +injects+
-  :config #'validate-config)
+Answers the disposers, in registration order, that withdraw everything this call
+started: the provider registration, the provider's own disposal, and the
+`fs/observed' listener.  The provider is disposed before it is unregistered when
+the answer is run in reverse, which is the order the original's context effects
+ran in."
+  (let ((registry (getf services :skills)))
+    (unless registry
+      (error "skill-filesystem: the skill registry service was not supplied"))
+    (let* ((filesystem (getf services :fs))
+           (on (getf services :on))
+           (warn (getf services :warn))
+           (resolved (resolve-skill-filesystem-config config))
+           (provider nil)
+           (disposers '()))
+      (push (skill-registry-register-provider
+             registry ctx
+             (lambda (control)
+               (setf provider
+                     (make-file-system-skill-provider
+                      control resolved
+                      :filesystem filesystem
+                      :warn warn))))
+            disposers)
+      (push (lambda () (file-system-skill-provider-dispose provider)) disposers)
+      (when on
+        (push (funcall on 'fs/observed
+                       (lambda (target observation actor)
+                         (declare (ignore observation))
+                         (when (%mutation-tool-name actor)
+                           (file-system-skill-provider-observe-host-mutation
+                            provider (fs-target-display-path target)))))
+              disposers))
+      (nreverse disposers))))
 
-(defmethod cordis:activate ((plugin skill-filesystem) scope)
-  "Register the local filesystem skill provider on `ctx.skills'.
+(define-service skill-filesystem-service
+    (:documentation
+     "The local filesystem skill provider, its root discovery, and its first-party
+invalidation.
 
-It discovers project, custom, and user roots, parses each skill's YAML
-frontmatter, loads bodies on demand, and invalidates the catalog after a
-first-party write or edit to a path that could hold a skill."
-  (declare (ignore scope))
-  (register-skill-filesystem (cordis:lifecycle-plugin-ctx plugin)
-                             (cordis:lifecycle-plugin-config plugin)))
+CONTEXT is the registration context; SERVICES is the plist of the skill registry
+and the optional filesystem instance, listener capability, and warning sink the
+composition supplies, so no provider body looks a service up.  CONFIGURATION is
+the row's own config, resolved by REGISTER-SKILL-FILESYSTEM before a provider is
+registered.
+
+ACTIVATE registers the provider and its `fs/observed' listener and keeps every
+disposer; DEACTIVATE withdraws them in reverse order.")
+  ((context :initarg :context :reader skill-filesystem-service-context)
+   (services :initarg :services :reader skill-filesystem-service-services)
+   (configuration :initarg :configuration :initform nil
+                  :reader skill-filesystem-service-configuration)
+   (disposers :initform '() :accessor skill-filesystem-service-disposers)))
+
+(defmethod activate ((service skill-filesystem-service))
+  "Register the local provider and wire its first-party invalidation.
+
+The configuration is resolved first, so a deployment the schema refuses registers
+no provider at all."
+  (setf (skill-filesystem-service-disposers service)
+        (register-skill-filesystem (skill-filesystem-service-context service)
+                                   (skill-filesystem-service-services service)
+                                   (skill-filesystem-service-configuration service)))
+  service)
+
+(defmethod deactivate ((service skill-filesystem-service))
+  "Withdraw the provider, its disposal, and its listener in reverse.
+
+Safe after a partial ACTIVATE: the disposer list is only what landed."
+  (dolist (dispose (reverse (skill-filesystem-service-disposers service)))
+    (funcall dispose))
+  (setf (skill-filesystem-service-disposers service) '())
+  (values))

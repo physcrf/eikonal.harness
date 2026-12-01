@@ -18,7 +18,7 @@
 ;;;;     `item.length' is UTF-16 code units upstream; the string here holds the
 ;;;;     same base64 alphabet, so the two agree character for character.
 
-(in-package #:eikonal.harness.mcp.mcp-resources)
+(in-package #:eikonal.harness.native.mcp-resources)
 
 (defun %json-array (value)
   "Whether VALUE is an array of this JSON model: a general vector, not a string."

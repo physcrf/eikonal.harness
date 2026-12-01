@@ -1,17 +1,15 @@
-(defsystem "eikonal.harness.skill.skill-filesystem"
-  :description "Common Lisp port of the harness local filesystem skill provider"
+(defsystem "eikonal.harness.native.skill-filesystem"
+  :description "The local filesystem skill provider as a native service"
   :long-description
-  "Port of @deepseek-ai/dsh-skill-filesystem from TypeScript to Common Lisp.
+  "P3 migration of skill/skill-filesystem.  The provider's root precedence,
+frontmatter subset, host and filesystem reads, symbolic-link handling, and
+first-party `fs/observed' invalidation are unchanged; the skill registry, the
+optional filesystem, the listener capability, and the warning sink are
+constructor arguments instead of context lookups, and the plugin tail becomes a
+native service whose activate keeps every disposer and whose deactivate withdraws
+them in reverse.
 
-One implementation of the `ctx.skills' provider registry: it discovers
-directory-bundle and flat Markdown skills from project, custom, and user roots,
-parses YAML frontmatter, and loads bodies through `ctx.fs' when a filesystem
-service is present.  `src/index.ts' is the original's whole runtime content.
-
-Two parts of the original have no counterpart here and are recorded in
-src/index.lisp: the Chokidar/file-watch manager (this port has no file watcher,
-as util/home-paths and settings-file also record) and the `yaml' dependency,
-whose frontmatter subset src/yaml.lisp re-implements."
+The components load in the order PACKAGE, ERRORS, YAML, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
@@ -19,6 +17,7 @@ whose frontmatter subset src/yaml.lisp re-implements."
                "cl-ppcre"
                "schemastery"
                "sb-posix"
+               "eikonal.harness.native.service"
                "eikonal.harness.skill.skill"
                "eikonal.harness.fs.fs"
                "eikonal.harness.fs.fs-local"
@@ -32,11 +31,12 @@ whose frontmatter subset src/yaml.lisp re-implements."
                              (:file "errors")
                              (:file "yaml")
                              (:file "index"))))
-  :in-order-to ((test-op (test-op "eikonal.harness.skill.skill-filesystem/tests"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.skill-filesystem/tests"))))
 
-(defsystem "eikonal.harness.skill.skill-filesystem/tests"
-  :description "FiveAM test suite for the local filesystem skill provider port"
-  :depends-on ("eikonal.harness.skill.skill-filesystem"
+(defsystem "eikonal.harness.native.skill-filesystem/tests"
+  :description "FiveAM test suite for the native local filesystem skill provider"
+  :depends-on ("eikonal.harness.native.skill-filesystem"
+               "eikonal.harness.native.compat"
                "eikonal.harness.skill.skill"
                "eikonal.harness.fs.fs"
                "eikonal.harness.fs.fs-local"
@@ -52,4 +52,4 @@ whose frontmatter subset src/yaml.lisp re-implements."
                              (:file "yaml")
                              (:file "discovery"))))
   :perform (test-op (operation component)
-             (symbol-call '#:eikonal.harness.skill.skill-filesystem/tests '#:run-tests)))
+             (symbol-call '#:eikonal.harness.native.skill-filesystem/tests '#:run-tests)))

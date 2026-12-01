@@ -1,13 +1,15 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; One package for the module, because upstream is one npm package whose whole
-;;;; runtime content is `src/index.ts'.  The two type-only imports —
-;;;; `@deepseek-ai/cordis' and `@deepseek-ai/schemastery' — contribute values
-;;;; here too, so CORDIS and SCHEMASTERY stay qualified at each site, as the
-;;;; sibling packages keep them; `@deepseek-ai/dsh-fs', `@deepseek-ai/dsh-skill',
-;;;; `@deepseek-ai/dsh-home-paths', and `yaml' are reached through named imports
-;;;; because their functions and readers are written far more often than
-;;;; package-prefixed.
+;;;; runtime content is `src/index.ts'.  SCHEMASTERY stays qualified at each site,
+;;;; as the sibling native packages keep it; CORDIS appears only as the
+;;;; `validation-error' the configuration seam signals, and the native service
+;;;; protocol is USEd because this module defines one service whose
+;;;; ACTIVATE/DEACTIVATE are specializations.
+;;;;
+;;;; `@deepseek-ai/dsh-fs', `@deepseek-ai/dsh-skill', `@deepseek-ai/dsh-home-paths',
+;;;; and `yaml' are reached through named imports because their functions and
+;;;; readers are written far more often than package-prefixed.
 ;;;;
 ;;;; EIKONAL.HARNESS.FS.FS-LOCAL supplies the two host mechanics this provider's no-filesystem
 ;;;; fallback needs — DIRECTORY-ENTRY-NAMES and the read path — in place of the
@@ -15,8 +17,8 @@
 ;;;; SBCL's DIRECTORY cannot stand in for a `readdir' that must keep dangling
 ;;;; links, and the whole checkout reads through it for the same reason.
 
-(defpackage #:eikonal.harness.skill.skill-filesystem
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.skill-filesystem
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:+bundled-skill-rank+
@@ -35,7 +37,6 @@
                 #:make-skill-directory-base
                 #:make-skill-invocation-policy)
   (:import-from #:eikonal.harness.fs.fs
-                #:+fs-service-name+
                 #:file-system-resolve
                 #:file-system-stat
                 #:file-system-read-text
@@ -70,13 +71,20 @@
                 #:abort-signal-reason
                 #:abort-signal-listen)
   (:export
-   ;; plugin metadata
-   #:skill-filesystem
+   ;; the module's names and the row's inject spelling
    #:+plugin-name+
    #:+injects+
    #:+config-schema+
    #:validate-config
+   #:resolve-skill-filesystem-config
    #:register-skill-filesystem
+
+   ;; the native service
+   #:skill-filesystem-service #:make-skill-filesystem-service
+   #:skill-filesystem-service-context
+   #:skill-filesystem-service-services
+   #:skill-filesystem-service-configuration
+   #:skill-filesystem-service-disposers
 
    ;; the provider
    #:file-system-skill-provider

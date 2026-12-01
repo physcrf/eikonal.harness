@@ -25,7 +25,7 @@
 ;;;;     of ABORT-SIGNAL-REASON, so only a non-condition reason reaches
 ;;;;     SKILL-FILESYSTEM-THROWN-ERROR, whose slot is always a string.
 
-(in-package #:eikonal.harness.skill.skill-filesystem)
+(in-package #:eikonal.harness.native.skill-filesystem)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -9,11 +9,15 @@
 ;;;; The scoped-layer tables, the prompt registry, and the tool registry are
 ;;;; imported rather than `:use'd — a handful of names is not a vocabulary to
 ;;;; adopt wholesale — the reading EIKONAL.HARNESS.CORE.TOOLS and EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
-;;;; already take.  `CORDIS' stays qualified: what the plugin reaches for is the
-;;;; framework itself.
+;;;; already take.  `CORDIS' stays qualified: what the service reaches for is the
+;;;; framework's registration and effect primitives, never a service lookup.
+;;;;
+;;;; EIKONAL.HARNESS.NATIVE.SERVICE is used because this module defines one native
+;;;; service whose ACTIVATE/DEACTIVATE are specializations, the same reading
+;;;; EIKONAL.HARNESS.NATIVE.TOOL-SKILL and EIKONAL.HARNESS.NATIVE.TOOL-JOBS take.
 
-(defpackage #:eikonal.harness.mcp.mcp-resources
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.mcp-resources
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.scope
                 #:scope-of
                 #:layer-empty-p
@@ -52,8 +56,13 @@
    ;; the shared tools
    #:register-resource-tools
 
-   ;; the service and its registration entry point
-   #:mcp-resource-runtime
+   ;; the native service and its registration entry point
+   #:mcp-resource-runtime-service #:make-mcp-resource-runtime-service
+   #:mcp-resource-runtime-service-context
+   #:mcp-resource-runtime-service-services
+   #:mcp-resource-runtime-service-configuration
+   #:mcp-resource-runtime-service-layers
+   #:mcp-resource-runtime-service-disposers
    #:mcp-resource-runtime-register
 
    ;; the refusals this module authors itself

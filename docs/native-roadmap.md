@@ -84,6 +84,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第四十九/五十个行（2026-12-02）**：`mcp-resources` → 原生并**退役**（91 个用例；
+tools 必需、prompts 可选，`:provide nil`）。`skill-filesystem` → 原生并**退役**（142 个
+用例；provider 注册进 skills registry）。两个 row 都换适配器。
+
 **P3 第四十七/四十八个行（2026-12-02）**：`spill-local` → 原生并**退役**（96 个用例；
 provide 回 `spill-store` seam key，消费者零改动）。`storage-domain` → 原生、**行已换**
 （84 个用例；facility 仍按原 key provide；`session-projection-cache` 的 import 与测试

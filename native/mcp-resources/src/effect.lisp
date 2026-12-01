@@ -14,7 +14,7 @@
 ;;;; the shared tools are installed while a scope is already minted, and a
 ;;;; duplicate tool name has to take the scope down with it.
 
-(in-package #:eikonal.harness.mcp.mcp-resources)
+(in-package #:eikonal.harness.native.mcp-resources)
 
 (defun %ordered-effect (ctx label steps)
   "Register STEPS on CTX's fiber as one composite effect, answering its disposer.

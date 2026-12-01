@@ -26,7 +26,7 @@
 ;;;;     port's render callback is handed the same two arguments, so each tool's
 ;;;;     definition carries one function object and no captured state.
 
-(in-package #:eikonal.harness.mcp.mcp-resources)
+(in-package #:eikonal.harness.native.mcp-resources)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The shared declarations
@@ -115,17 +115,18 @@ The callback reads the server out of the validated arguments, as the original's
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(defun register-resource-tools (ctx request)
-  "Register the three resource tools in CTX's scope, answering their disposer.
+(defun register-resource-tools (ctx registry request)
+  "Register the three resource tools in CTX's scope through REGISTRY, answering their disposer.
 
-REQUEST is called as (REQUEST SERVER REQUEST EXEC) and answers the server's
-protocol result as lossless JSON; it is the caller-aware operation the runtime
-resolves the server through.  The three registrations land on CTX's fiber as one
-composite effect, so they appear together and a duplicate name takes all of them
-back down — the order and the rollback a generator's yields give the original."
-  (let ((registry (cordis:context-get ctx +tool-runtime-service-name+)))
-    (%ordered-effect
-     ctx "mcpResources.resourceTools"
-     (list (lambda () (tool-runtime-register registry ctx (%list-resources-tool request)))
-           (lambda () (tool-runtime-register registry ctx (%list-templates-tool request)))
-           (lambda () (tool-runtime-register registry ctx (%read-resource-tool request)))))))
+REGISTRY is the tool registry instance the composition supplies; passing it in is
+what keeps this module free of a service lookup.  REQUEST is called as (REQUEST
+SERVER REQUEST EXEC) and answers the server's protocol result as lossless JSON; it
+is the caller-aware operation the runtime resolves the server through.  The three
+registrations land on CTX's fiber as one composite effect, so they appear together
+and a duplicate name takes all of them back down — the order and the rollback a
+generator's yields give the original."
+  (%ordered-effect
+   ctx "mcpResources.resourceTools"
+   (list (lambda () (tool-runtime-register registry ctx (%list-resources-tool request)))
+         (lambda () (tool-runtime-register registry ctx (%list-templates-tool request)))
+         (lambda () (tool-runtime-register registry ctx (%read-resource-tool request))))))

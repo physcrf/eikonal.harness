@@ -19,7 +19,7 @@
 ;;;;     There is no `watch' field to set, so the fixture states only the two
 ;;;;     home roots.
 
-(in-package #:eikonal.harness.skill.skill-filesystem/tests)
+(in-package #:eikonal.harness.native.skill-filesystem/tests)
 
 (in-suite skill-filesystem-suite)
 
@@ -82,12 +82,23 @@
                 actor))
 
 ;;; ---------------------------------------------------------------------------
-;;; Plugin metadata
+;;; The native service lifecycle
 ;;; ---------------------------------------------------------------------------
 
-(test plugin-declares-stable-metadata
-  (is (string= "skill-filesystem" +plugin-name+))
-  (is (equal (list +skills-service-name+) +injects+)))
+(test mounting-the-service-registers-a-provider-and-disposing-withdraws-it
+  (let* ((home (make-scratch-dir))
+         (ctx (make-context)))
+    (plug ctx 'skill-registry)
+    (write-skill (join-path home ".dsh/skills") "service-skill" "Service skill")
+    (let ((fiber (mount-skill-filesystem
+                  ctx
+                  (list :dsh-home (join-path home ".dsh")
+                        :agents-home (join-path home ".agents")))))
+      (is (equal '("service-skill") (listed-names ctx)))
+      ;; The fiber owns the registration, so disposing it runs the service's
+      ;; DEACTIVATE and unregisters the provider the ACTIVATE registered.
+      (fiber-dispose fiber)
+      (is (equal '() (listed-names ctx))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Roots and priority
@@ -300,7 +311,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
           (plug ctx 'test-file-system)
           (setf (test-realpath-resolve (backend-of ctx)) t))
         (plug ctx 'skill-registry)
-        (plug ctx 'skill-filesystem (list :dsh-home (join-path home ".dsh")
+        (mount-skill-filesystem ctx (list :dsh-home (join-path home ".dsh")
                                           :agents-home (join-path home ".agents")))
         (is (equal '("linked-dir" "linked-flat") (listed-names ctx)))
         (dolist (name '("linked-dir" "linked-flat"))
@@ -351,7 +362,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
               (gethash (join-path project ".git") (test-stat-overrides fs))
               (list :version "virtual-git" :type :directory :size 0)))
       (plug ctx 'skill-registry)
-      (plug ctx 'skill-filesystem (list :dsh-home (join-path home ".dsh")
+      (mount-skill-filesystem ctx (list :dsh-home (join-path home ".dsh")
                                         :agents-home (join-path home ".agents")))
       (is (equal '(("backend-root" . "project-agents") ("text-skill" . "user-dsh"))
                  (map 'list
@@ -368,7 +379,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
       (plug ctx 'test-file-system)
       (setf (gethash bundled (test-fail-resolve-paths (backend-of ctx))) t)
       (plug ctx 'skill-registry)
-      (plug ctx 'skill-filesystem (list :dsh-home (join-path home ".dsh")
+      (mount-skill-filesystem ctx (list :dsh-home (join-path home ".dsh")
                                         :agents-home (join-path home ".agents")
                                         :bundled-skill-dir bundled))
       (is (string= "bundled" (skill-summary-source (loaded ctx "bundled-host")))))))
@@ -380,7 +391,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
     (write-skill root "stable-skill" "Stable skill")
     (plug ctx 'test-file-system)
     (plug ctx 'skill-registry)
-    (plug ctx 'skill-filesystem (list :dsh-home (join-path home ".dsh")
+    (mount-skill-filesystem ctx (list :dsh-home (join-path home ".dsh")
                                       :agents-home (join-path home ".agents")))
     (multiple-value-bind (names complete) (snapshot-of ctx)
       (is (equal '("stable-skill") names))
@@ -405,7 +416,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
     (write-skill root "stable-skill" "Stable skill")
     (plug ctx 'test-file-system)
     (plug ctx 'skill-registry)
-    (plug ctx 'skill-filesystem (list :dsh-home (join-path home ".dsh")
+    (mount-skill-filesystem ctx (list :dsh-home (join-path home ".dsh")
                                       :agents-home (join-path home ".agents")))
     (let ((fs (backend-of ctx)))
       (flet ((complete-p () (nth-value 1 (snapshot-of ctx)))
@@ -443,7 +454,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
     (write-skill (join-path home ".dsh/skills") "abortable-skill" "Abortable skill")
     (plug ctx 'test-file-system)
     (plug ctx 'skill-registry)
-    (plug ctx 'skill-filesystem (list :dsh-home (join-path home ".dsh")
+    (mount-skill-filesystem ctx (list :dsh-home (join-path home ".dsh")
                                       :agents-home (join-path home ".agents")))
     (is (equal '("abortable-skill") (listed-names ctx)))
     (let* ((fs (backend-of ctx))
@@ -512,7 +523,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
                (lambda (control)
                  (setf provider
                        (make-file-system-skill-provider
-                        ctx control
+                        control
                         (list :dsh-home (join-path home ".dsh")
                               :agents-home (join-path home ".agents")
                               :custom-skill-dirs (vector non-directory))))))))
@@ -547,7 +558,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
                         "Env bundled skill")
            (let ((ctx (make-context)))
              (plug ctx 'skill-registry)
-             (plug ctx 'skill-filesystem)
+             (mount-skill-filesystem ctx)
              (is (equal '("env-bundled-skill" "env-skill") (listed-names ctx))))
            ;; An isolated provider sees only its explicit roots: the environment
            ;; bundled root is a default root, so `includeDefaultRoots: false'
@@ -556,7 +567,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
                   (custom (join-path env-home "custom-only")))
              (plug isolated 'skill-registry)
              (write-skill custom "custom-isolated-skill" "Custom isolated skill")
-             (let ((fiber (plug isolated 'skill-filesystem
+             (let ((fiber (mount-skill-filesystem isolated
                                 (list :provider-name "isolated"
                                       :include-default-roots nil
                                       :custom-skill-dirs (vector custom)))))
@@ -567,7 +578,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
            (sb-posix:setenv "DSH_AGENTS_HOME" (join-path env-home "empty-agents") 1)
            (let ((empty (make-context)))
              (plug empty 'skill-registry)
-             (register-skill-filesystem empty nil)
+             (register-skill-filesystem empty (skill-filesystem-services empty) nil)
              (is (equal '() (listed-names empty))))
            (sb-posix:unsetenv "DSH_AGENTS_HOME")
            (let ((control (make-skill-provider-control (make-abort-signal)
@@ -575,7 +586,7 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
              (is (string= "filesystem"
                           (skill-provider-name
                            (make-file-system-skill-provider
-                            (make-context) control
+                            control
                             (list :dsh-home (join-path env-home "empty-dsh"))))))))
       (restore-env "DSH_HOME" previous-dsh-home)
       (restore-env "DSH_AGENTS_HOME" previous-agents-home)

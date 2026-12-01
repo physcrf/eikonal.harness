@@ -1,17 +1,18 @@
 ;;;; package.lisp --- test package definition
 ;;;;
 ;;;; The suite drives the module through the same services a deployment composes:
-;;;; the prompt registry, the tool registry, and this module's service.  What the
-;;;; suite reaches for from another package is imported rather than `:use'd, the
-;;;; reading every other ported suite takes.
+;;;; the prompt registry, the tool registry, and this module's native service.
+;;;; The service is mounted through the compat bridge's NATIVE-CONTEXT-PLUGIN, so
+;;;; the fixture also names that bridge and the plugin loader's lifecycle calls.
+;;;; What the suite reaches for from another package is imported rather than
+;;;; `:use'd, the reading every other ported suite takes.
 
-(defpackage #:eikonal.harness.mcp.mcp-resources/tests
-  (:use #:cl #:fiveam #:eikonal.harness.mcp.mcp-resources)
+(defpackage #:eikonal.harness.native.mcp-resources/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.mcp-resources)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
                 #:context-get
-                #:context-inject
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)

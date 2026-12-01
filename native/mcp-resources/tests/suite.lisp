@@ -39,9 +39,26 @@
 ;;;;     The original's `resourceScope' mounts a plugin that injects
 ;;;;     `["mcpResources", "tools"]' and mints a scope inside it.  A Common Lisp
 ;;;;     scope is minted from any active context, so the cases call CREATE-SCOPE
-;;;;     (or CONTEXT-INJECT for an owner plugin) directly.
+;;;;     (or a plain function plugin for an owner) directly.
+;;;;
+;;;;   The module is mounted as a native service
+;;;;     The source mounts the Cordis plugin `mcp-resource-runtime'.  Here
+;;;;     MOUNT-MCP-RESOURCES constructs MCP-RESOURCE-RUNTIME-SERVICE from the
+;;;;     tool and prompt registry instances MCP-RESOURCES-SERVICES resolves with
+;;;;     the compat bridge's HOST-SERVICE, and mounts it through
+;;;;     NATIVE-CONTEXT-PLUGIN with `:provide nil`: the service registers its
+;;;;     prompt section and its tools into the surrounding registries, so it does
+;;;;     not publish itself back to the tree.  The fixture keeps the instance in
+;;;;     *RUNTIMES* keyed by its context, because a `:provide nil' mount has no
+;;;;     consumer-visible service key to resolve it by.
+;;;;
+;;;;     A provider owner is a plain function plugin.  The source builds one with
+;;;;     `context-inject' on the `mcpResources' key so the registration lands on
+;;;;     the plugin's fiber; here the instance is already known, and a function
+;;;;     plugin's context is the registration owner — which is the same lifetime
+;;;;     the inject child gave the source.
 
-(in-package #:eikonal.harness.mcp.mcp-resources/tests)
+(in-package #:eikonal.harness.native.mcp-resources/tests)
 
 (def-suite mcp-resources-suite
   :description "Scoped MCP resource providers, the three shared resource tools, and the server-name prompt section.")
@@ -59,24 +76,68 @@
       (fiber-await fiber))
     fiber))
 
-(defun mounted ()
-  "A fresh context with the prompt registry, the tool registry, and this plugin.
+(defvar *runtimes* (make-hash-table :test 'eq)
+  "The native service mounted over each test context, keyed by that context.
 
-The prompt registry is mounted first because the tool registry injects it, and
-this plugin injects the tool registry."
+A `:provide nil' mount publishes no consumer-visible service key, so the fixture
+retains the instance itself instead of resolving it back out of the tree.")
+
+(defun services-context ()
+  "A fresh context carrying the prompt and tool registries the service needs.
+
+The prompt registry is mounted first because the tool registry injects it.  The
+execution form is a composition decision: mount the native executor the way a
+shipped composition does."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
     (load-plugin ctx 'tool-runtime '())
-    ;; The execution form is a composition decision: mount the native executor the
-    ;; way a shipped composition does.
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
-    (load-plugin ctx 'mcp-resource-runtime)
+    ctx))
+
+(defun mcp-resources-services (ctx)
+  "The service instances the native resource runtime is constructed from.
+
+CTX is the context the registrations land in.  The tool registry is required;
+the prompt registry is optional, so a composition that mounts none still carries
+the three tools and their scoped providers.  HOST-SERVICE asks CTX and falls back
+to its root, which is the read a preset row performs."
+  (flet ((service (name)
+           (eikonal.harness.native.compat:host-service ctx name)))
+    (list :tools (service +tool-runtime-service-name+)
+          :prompts (service +system-prompt-service-name+))))
+
+(defun mount-mcp-resources (ctx &optional config)
+  "Mount the native resource runtime over CTX's services, as a tree row does.
+
+The bridge constructs the service from the instances MCP-RESOURCES-SERVICES reads
+and provides nothing back to the surrounding tree: the prompt section registers
+into the prompt registry and the tools into the tool registry, so a scoped mount
+behaves like the plugin's.  Answers the plugin's fiber, whose disposal stops the
+service and withdraws every registration it kept."
+  (let* ((runtime (make-mcp-resource-runtime-service
+                   :context ctx
+                   :services (mcp-resources-services ctx)
+                   :configuration config))
+         (fiber (context-plugin
+                 ctx 'eikonal.harness.native.compat:native-context-plugin
+                 (list :services (list runtime) :provide nil))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    (setf (gethash ctx *runtimes*) runtime)
+    fiber))
+
+(defun mounted (&optional config)
+  "A fresh context with the prompt registry, the tool registry, and this service."
+  (let ((ctx (services-context)))
+    (mount-mcp-resources ctx config)
     ctx))
 
 (defun runtime-of (ctx)
-  "The resource runtime CTX provides, read by the name a consumer would use."
-  (context-get ctx +mcp-resources-service-name+))
+  "The native resource runtime mounted over CTX, or its root context."
+  (or (gethash ctx *runtimes*)
+      (gethash (cordis:context-root ctx) *runtimes*)
+      (error "no native mcp-resources service mounted over ~a" ctx)))
 
 (defun registry-of (ctx)
   "The tool registry CTX provides."
@@ -90,15 +151,18 @@ this plugin injects the tool registry."
   "Mount a server-owning plugin under CTX, answering its fiber.
 
 OWNER, when given, is the scope key the registration is made through — the
-original's `createScope(inner, owner).ctx.mcpResources.register(…)'."
-  (context-inject
-   ctx (list +mcp-resources-service-name+)
-   (lambda (inner config)
-     (declare (ignore config))
-     (let ((register-ctx (if owner
-                             (scope-ctx (create-scope inner owner))
-                             inner)))
-       (mcp-resource-runtime-register (runtime-of inner) register-ctx server provider)))))
+original's `createScope(inner, owner).ctx.mcpResources.register(…)'.  A plain
+function plugin is the port's stand-in for the inject child: its context owns the
+registration, so disposing its fiber withdraws the provider."
+  (let ((runtime (runtime-of ctx)))
+    (context-plugin
+     ctx
+     (lambda (inner config)
+       (declare (ignore config))
+       (let ((register-ctx (if owner
+                               (scope-ctx (create-scope inner owner))
+                               inner)))
+         (mcp-resource-runtime-register runtime register-ctx server provider))))))
 
 (defun register (ctx server provider &optional scope-ctx)
   "Register SERVER's PROVIDER through SCOPE-CTX, or through CTX itself."
@@ -361,8 +425,8 @@ leaves the prompt."
          (other (list :other))
          (provider (provider-fn (make-resource-provider :value (list "resources" #())))))
     (let ((dispose-global (register ctx "docs" provider)))
-      (let ((fiber (context-inject
-                    ctx (list +mcp-resources-service-name+)
+      (let ((fiber (context-plugin
+                    ctx
                     (lambda (inner config)
                       (declare (ignore config))
                       (let ((scoped (create-scope inner owner)))
@@ -375,20 +439,16 @@ leaves the prompt."
         (funcall dispose-global)
         (is (not (search "MCP resource servers" (prompt-text ctx))))))))
 
-(test withdraws-all-shared-tools-and-server-name-context-when-its-plugin-unloads
-  "Unloading the plugin withdraws the tools and the prompt section."
-  (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
-    (load-plugin ctx 'tool-runtime '())
-    (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
-                               (make-native-tool-executor))
-    (let ((fiber (load-plugin ctx 'mcp-resource-runtime)))
-      (register ctx "docs" (provider-fn (make-resource-provider :value (list "resources" #()))))
-      (is (search "MCP resource servers" (prompt-text ctx)))
-      (fiber-dispose fiber)
-      (dolist (name (coerce +resource-tool-names+ 'list))
-        (is (null (tool-runtime-get (registry-of ctx) name))))
-      (is (not (search "MCP resource servers" (prompt-text ctx)))))))
+(test withdraws-all-shared-tools-and-server-name-context-when-its-service-unloads
+  "Unloading the native service withdraws the tools and the prompt section."
+  (let* ((ctx (services-context))
+         (fiber (mount-mcp-resources ctx)))
+    (register ctx "docs" (provider-fn (make-resource-provider :value (list "resources" #()))))
+    (is (search "MCP resource servers" (prompt-text ctx)))
+    (fiber-dispose fiber)
+    (dolist (name (coerce +resource-tool-names+ 'list))
+      (is (null (tool-runtime-get (registry-of ctx) name))))
+    (is (not (search "MCP resource servers" (prompt-text ctx))))))
 
 (test routes-all-three-operations-with-the-explicit-server-and-opaque-parameters
   "Every operation carries the exact request the original sends, and the caller's
@@ -466,8 +526,8 @@ one scope is refused."
          (other (list :other))
          (dispose nil))
     (register ctx "docs" (provider-fn global))
-    (context-inject
-     ctx (list +mcp-resources-service-name+)
+    (context-plugin
+     ctx
      (lambda (inner config)
        (declare (ignore config))
        (let ((scoped (create-scope inner owner)))

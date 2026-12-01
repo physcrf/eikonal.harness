@@ -370,7 +370,9 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "web-fetch-http" "native-context-plugin"
           (list :services (vector :web-fetch-http-service) :provide nil)
           :inject (list eikonal.harness.web.web:+web-service-name+))
-     (row "mcp-resources" "mcp-resource-runtime")
+     (row "mcp-resources" "native-context-plugin"
+          (list :services (vector :mcp-resource-runtime-service) :provide nil)
+          :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+))
      ;; The declarative preset registry.  Its default names the composition the
      ;; deployment ships; the preset rows themselves arrive with the split of the
      ;; agent face, which is still mounted at the root here (log §7.36).
@@ -509,6 +511,36 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.mcp-resources:mcp-resource-runtime-service (host config)
+  :context host
+  :services
+  (list :tools
+        (eikonal.harness.native.compat:host-service
+         host eikonal.harness.core.tools:+tool-runtime-service-name+)
+        :prompts
+        (handler-case
+            (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+          (error () nil)))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.skill-filesystem:skill-filesystem-service (host config)
+  :context host
+  :services
+  (list :skills (eikonal.harness.native.compat:host-service
+                 host eikonal.harness.skill.skill:+skills-service-name+)
+        :fs (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host eikonal.harness.fs.fs:+fs-service-name+)
+              (error () nil))
+        :on (eikonal.harness.native.compat:listener-capability host)
+        :warn (let ((logger (cordis:context-logger host)))
+                (lambda (control &rest arguments)
+                  (apply #'cordis:logger-warn logger control arguments))))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -994,7 +1026,9 @@ one; every row of the standard preset is the same for every deployment."
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                       eikonal.harness.jobs.jobs:+jobs-service-name+
                       eikonal.harness.core.system-prompt:+system-prompt-service-name+))
-   (row "skill-filesystem" "skill-filesystem")
+   (row "skill-filesystem" "native-context-plugin"
+        (list :services (vector :skill-filesystem-service) :provide nil)
+        :inject eikonal.harness.native.skill-filesystem:+injects+)
    (row "tool-skill" "native-context-plugin"
         (list :services (vector :tool-skill-service) :provide nil)
         :inject (list eikonal.harness.core.agent:+agents-service-name+

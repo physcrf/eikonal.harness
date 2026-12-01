@@ -14,8 +14,16 @@
 ;;;;   A provider is reached synchronously
 ;;;;     The original awaits `ctx.skills.list()'; here the registry is
 ;;;;     synchronous, so a case reads the same catalog directly.
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `skill-filesystem'.  Here
+;;;;     MOUNT-SKILL-FILESYSTEM constructs SKILL-FILESYSTEM-SERVICE from the
+;;;;     instances the mount resolves with the compat bridge's HOST-SERVICE and
+;;;;     provides nothing back to the tree: the provider registers itself into
+;;;;     the skill registry and its `fs/observed' listener into the context, so a
+;;;;     scoped mount behaves like the plugin's.  The one plugin-metadata case is
+;;;;     replaced by a lifecycle case that registers and withdraws the provider.
 
-(in-package #:eikonal.harness.skill.skill-filesystem/tests)
+(in-package #:eikonal.harness.native.skill-filesystem/tests)
 
 (def-suite skill-filesystem-suite
   :description "The local filesystem skill provider: root precedence, frontmatter parsing, loading, and first-party invalidation.")
@@ -128,6 +136,59 @@ a multi-line format string."
   "The filesystem backend CTX provides."
   (context-get ctx +fs-service-name+))
 
+(defun optional-host-service (ctx name)
+  "The service NAME as CTX sees it, or NIL when this composition mounts none.
+
+The filesystem is the native service's one optional dependency, and absence is a
+value here rather than a failed mount, which is the arm the provider's host
+fallback exists for."
+  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+    (error () nil)))
+
+(defun warn-sink (ctx)
+  "A warning sink writing through CTX's logger.
+
+The provider takes the sink as a constructor argument instead of reading the
+context's logger at each warning site, so this fixture is the composition's one
+translation."
+  (let ((logger (cordis:context-logger ctx)))
+    (lambda (format-control &rest arguments)
+      (cordis:logger-warn logger (apply #'format nil format-control arguments)))))
+
+(defun skill-filesystem-services (ctx)
+  "The instances the native skill filesystem provider is constructed from.
+
+CTX is the context the registration lands in.  The skill registry is required;
+the filesystem is optional; the listener capability and the warning sink come
+from the surrounding host.  Reading them once here is what keeps the provider and
+its `fs/observed' listener free of a context lookup."
+  (list :skills (eikonal.harness.native.compat:host-service ctx +skills-service-name+)
+        :fs (optional-host-service ctx +fs-service-name+)
+        :on (eikonal.harness.native.compat:listener-capability ctx)
+        :warn (warn-sink ctx)))
+
+(defun mount-skill-filesystem (ctx &optional config)
+  "Mount the native provider over CTX's services, as the tree's row does.
+
+The bridge constructs the service from the instances SKILL-FILESYSTEM-SERVICES
+reads and provides nothing to the surrounding tree: the provider registers itself
+into the skill registry and its listener into the context, so a scoped mount
+behaves like the plugin's.  Answers the plugin's fiber, whose disposal stops the
+service and withdraws the registrations.  A refused configuration is re-signalled
+here, as PLUG does for a failed plugin load."
+  (let ((fiber
+          (cordis:context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (make-skill-filesystem-service
+                        :context ctx
+                        :services (skill-filesystem-services ctx)
+                        :configuration config))
+                 :provide nil))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
+
 (defun setup-local (home &optional config)
   "Mount the registry and the provider over HOME, answering the context.
 
@@ -135,10 +196,11 @@ CONFIG's members take precedence over the two home roots this fixture states, so
 a case can override either."
   (let ((ctx (make-context)))
     (plug ctx 'skill-registry)
-    (plug ctx 'skill-filesystem
-          (append config
-                  (list :dsh-home (join-path home ".dsh")
-                        :agents-home (join-path home ".agents"))))
+    (mount-skill-filesystem
+     ctx
+     (append config
+             (list :dsh-home (join-path home ".dsh")
+                   :agents-home (join-path home ".agents"))))
     ctx))
 
 ;;; ---------------------------------------------------------------------------

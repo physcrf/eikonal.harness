@@ -1,6 +1,6 @@
 ;;;; index.lisp --- scoped MCP resource providers and their two shared tables
 ;;;;
-;;;; Port of `packages/mcp/mcp-resources/src/index.ts'.  The `mcpResources'
+;;;; Port of `packages/mcp/mcp-resources/src/index.ts'.  The resource runtime
 ;;;; service owns one layer of configured servers per scope and the three shared
 ;;;; resource tools those servers make visible.  A server registers through the
 ;;;; context of the plugin that owns its connection, so its provider is visible to
@@ -16,12 +16,19 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The service is a DEFSERVICE
-;;;;     `class McpResourceRuntime extends Service' with
-;;;;     `static inject = ["tools"]' and a constructor that calls
-;;;;     `ctx.inject(["systemPrompt"], …)' is one CORDIS:DEFSERVICE here.  The
-;;;;     optional prompt dependency is a CONTEXT-INJECT child of the service's own
-;;;;     fiber, which is the same edge the original's constructor installs.
+;;;;   The plugin tail is a native service
+;;;;     `class McpResourceRuntime extends Service' with `static inject =
+;;;;     ["tools"]' and a constructor that calls `ctx.inject(["systemPrompt"], …)'
+;;;;     becomes MCP-RESOURCE-RUNTIME-SERVICE, a plain
+;;;;     EIKONAL.HARNESS.NATIVE.SERVICE service.  The tool registry and the prompt
+;;;;     registry are constructor arguments — the prompt registry is optional, and
+;;;;     may be NIL or a thunk — so no body resolves a service through
+;;;;     `cordis:context-get'.  CONTEXT is only the registration context: the
+;;;;     owner the provider registrations and the shared tools are made through.
+;;;;     ACTIVATE registers the server-name prompt section and keeps its disposer;
+;;;;     DEACTIVATE runs every kept disposer in reverse.  The shared tools are
+;;;;     installed later, when the first provider arrives, so their disposers join
+;;;;     the same list as they are created.
 ;;;;
 ;;;;   Registration takes the caller's context
 ;;;;     `this.ctx' inside `register' is the traceable proxy Cordis rebinds to the
@@ -46,13 +53,13 @@
 ;;;;   The Loader namespace guard has no counterpart
 ;;;;     The original also proves the module keeps its namespace when its default
 ;;;;     export is unwrapped.  A Common Lisp package has no default export, so the
-;;;;     same facts are read from the plugin spec and the service's context name.
+;;;;     same facts are read from the service's context name.
 ;;;;
 ;;;;   Refusals are named conditions
 ;;;;     The two plain `Error's — a server name already used in one scope, and a
 ;;;;     server the calling agent cannot see — are classes in ERRORS.LISP.
 
-(in-package #:eikonal.harness.mcp.mcp-resources)
+(in-package #:eikonal.harness.native.mcp-resources)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -64,7 +71,9 @@
 See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's `mcpResources' string: a context resolves a service by
 whatever key it was provided under, and EQUAL keeps a symbol and a string apart,
-so the name is one exported symbol every consumer imports.")
+so the name is one exported symbol every consumer imports.  A native service is
+constructed with its registries instead, so this name is the tree row's key
+rather than something the service reads.")
 
 (alexandria:define-constant +mcp-resource-servers-section+ "mcp-resource-servers"
   :test #'equalp
@@ -75,12 +84,13 @@ rather than a symbol because it is a prompt section's own key, compared with
 EQUAL against whatever a later registration spells.")
 
 (defparameter +mcp-resources-inject+ (list +tool-runtime-service-name+)
-  "The services this plugin requires: the registry the resource tools register into.
+  "The services the original plugin required: the registry the resource tools register into.
 
-A list rather than a vector: the inject resolver reads a list as service names and
-refuses anything else.  The prompt registry is not here — it is optional and the
-constructor waits for it through CONTEXT-INJECT, as the original's `ctx.inject'
-does.")
+A list rather than a vector: it is the row's dependency spelling, and the native
+service takes the registry instance as a constructor argument instead.  The
+prompt registry is not here — it is optional and the native service accepts it as
+a NIL-able (or thunk) member of its services plist, as the original's `ctx.inject'
+waits for it.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; One scope's server layer
@@ -113,43 +123,57 @@ server; NIL means no provider was ever registered here."
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice mcp-resource-runtime (cordis:service)
-    ((layers :initform (make-scoped-layers
-                        (lambda (scope)
-                          (declare (ignore scope))
-                          (make-resource-layer))
-                        (lambda () nil))
-             :reader mcp-resource-runtime-layers))
-  :provide +mcp-resources-service-name+
-  :inject +mcp-resources-inject+
-  :documentation
-  "Scoped resource access plus the three tools shared by configured MCP servers,
-registered as the `mcpResources' service.
+(define-service mcp-resource-runtime-service
+    (:documentation
+     "Scoped resource access plus the three tools shared by configured MCP servers.
 
-Servers are keyed by scope: a provider registered through an agent's scope is
-visible to that agent and its descendants and shadows a global server of the same
-name.  The tools are installed per scope while that scope has servers and are
-withdrawn when its last one leaves.")
+CONTEXT is the registration context: the owner the provider registrations and
+the shared tools are made through.  SERVICES is the plist of instances the
+composition supplies: `:TOOLS' is the required tool registry and `:PROMPTS' is
+the optional prompt registry (NIL, or a thunk answering one).  CONFIGURATION is
+the row's own configuration plist; this module has none of its own, so an
+omitted value is the normal shape.
 
-(defmethod initialize-instance :after ((runtime mcp-resource-runtime)
-                                       &key &allow-other-keys)
-  "Contribute the server-name prompt section once the prompt registry appears.
+ACTIVATE registers the server-name prompt section when a prompt registry was
+supplied and keeps its disposer.  The shared tools are installed when a scope's
+first provider registers, and each installation's disposer joins the same list;
+DEACTIVATE runs every kept disposer in reverse.")
+  ((context :initarg :context
+            :reader mcp-resource-runtime-service-context)
+   (services :initarg :services
+             :reader mcp-resource-runtime-service-services)
+   (configuration :initarg :configuration :initform nil
+                  :reader mcp-resource-runtime-service-configuration)
+   (layers :initform (make-scoped-layers
+                      (lambda (scope)
+                        (declare (ignore scope))
+                        (make-resource-layer))
+                      (lambda () nil))
+           :reader mcp-resource-runtime-service-layers)
+   (disposers :initform '()
+              :accessor mcp-resource-runtime-service-disposers)))
 
-The section is an effect of the injection child, so a prompt registry that is
-mounted later still gets it and one that unmounts takes it away."
-  (let ((ctx (cordis:service-ctx runtime)))
-    (cordis:context-inject
-     ctx (list +system-prompt-service-name+)
-     (lambda (inner config)
-       (declare (ignore config))
-       (let ((prompts (cordis:context-get inner +system-prompt-service-name+)))
-         (system-prompt-section
-          prompts inner
-          (list :name +mcp-resource-servers-section+
-                :order (system-prompt-get-section-order prompts :mcp-servers)
-                :interpolate nil
-                :text (lambda (context) (%server-names-text runtime context))))))))
-  nil)
+(defun %service-tools (runtime)
+  "The tool registry RUNTIME's three tools register through.
+
+Signals when the composition supplied none, so a miswired deployment fails at
+ACTIVATE rather than when the first provider arrives."
+  (let ((tools (getf (mcp-resource-runtime-service-services runtime) :tools)))
+    (unless tools
+      (error "mcp-resources: the :tools service was not supplied"))
+    tools))
+
+(defun %service-prompts (runtime)
+  "The prompt registry RUNTIME contributes its section to, or NIL.
+
+An optional dependency: a composition without one simply publishes no
+server-name section, which is what the original's optional `ctx.inject' child
+meant.  A thunk is accepted because the composition may mount this service before
+the prompt registry exists."
+  (let ((prompts (getf (mcp-resource-runtime-service-services runtime) :prompts)))
+    (when (functionp prompts)
+      (setf prompts (funcall prompts)))
+    prompts))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The prompt contribution
@@ -161,7 +185,7 @@ mounted later still gets it and one that unmounts takes it away."
 The assembly's `:SCOPE' selects which layers participate: the context-global one
 plus the scope chain, nearest scope winning a name."
   (sort (mapcar #'car
-                (scoped-layers-merge (mcp-resource-runtime-layers runtime)
+                (scoped-layers-merge (mcp-resource-runtime-service-layers runtime)
                                      (getf context :scope)
                                      #'resource-layer-servers))
         #'string<))
@@ -182,6 +206,45 @@ without MCP servers from mentioning them."
                      (json-stringify (coerce names 'vector))
                      "."))))
 
+(defun %register-prompt-section (runtime)
+  "Register RUNTIME's server-name prompt section, answering its disposer or NIL.
+
+No prompt registry means no registration, which keeps the module usable in a
+composition that never assembles a system prompt."
+  (let ((prompts (%service-prompts runtime)))
+    (when prompts
+      (system-prompt-section
+       prompts
+       (mcp-resource-runtime-service-context runtime)
+       (list :name +mcp-resource-servers-section+
+             :order (system-prompt-get-section-order prompts :mcp-servers)
+             :interpolate nil
+             :text (lambda (context) (%server-names-text runtime context)))))))
+
+(defmethod activate ((runtime mcp-resource-runtime-service))
+  "Validate the composition and publish the server-name prompt section.
+
+The tool registry is checked first, so a deployment that forgot it registers
+nothing at all.  The prompt section's disposer is the first entry in the kept
+list; the shared tools' disposers are pushed as their scopes' first providers
+arrive."
+  (%service-tools runtime)
+  (let ((section (%register-prompt-section runtime)))
+    (setf (mcp-resource-runtime-service-disposers runtime)
+          (if section (list section) '())))
+  runtime)
+
+(defmethod deactivate ((runtime mcp-resource-runtime-service))
+  "Withdraw every registration in reverse order.
+
+The shared tools were installed after the prompt section, so they are released
+first and the section last.  Safe after a partial ACTIVATE, whose list is then
+whatever had already been collected."
+  (dolist (dispose (reverse (mcp-resource-runtime-service-disposers runtime)))
+    (funcall dispose))
+  (setf (mcp-resource-runtime-service-disposers runtime) '())
+  (values))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The caller-visible resolution
 ;;; ---------------------------------------------------------------------------
@@ -191,7 +254,7 @@ without MCP servers from mentioning them."
 
 The resolution happens before any operation, so an unknown or out-of-scope server
 is refused without touching a connection."
-  (let* ((merged (scoped-layers-merge (mcp-resource-runtime-layers runtime)
+  (let* ((merged (scoped-layers-merge (mcp-resource-runtime-service-layers runtime)
                                       (execution-agent exec)
                                       #'resource-layer-servers))
          (provider (cdr (assoc server merged :test #'equal))))
@@ -203,6 +266,15 @@ is refused without touching a connection."
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
+(defun %track-tools (runtime disposer)
+  "Record DISPOSER among RUNTIME's kept registrations and answer it.
+
+The service owns the shared tools' lifetime, so the same disposer that a
+scope's last provider would run is also run by DEACTIVATE; every disposer this
+module creates is idempotent, which makes the second run harmless."
+  (push disposer (mcp-resource-runtime-service-disposers runtime))
+  disposer)
+
 (defun %register-tools (runtime scope)
   "Install the shared resource tools for SCOPE, answering their disposer.
 
@@ -210,22 +282,25 @@ The tools are owned by a scope minted under the RUNTIME's context — not the
 registering plugin's — so they outlive any one server's owner.  The minted scope
 is created by the first step and released by the last, which is what makes a
 failed tool registration leave no scope behind."
-  (let ((self (cordis:service-ctx runtime))
+  (let ((self (mcp-resource-runtime-service-context runtime))
+        (tools (%service-tools runtime))
         (requester (lambda (server request exec)
                      (%request runtime server request exec))))
-    (if scope
-        (let ((owned nil))
-          (%ordered-effect
-           self "mcpResources.tools"
-           (list (lambda ()
-                   (setf owned (create-scope self scope))
-                   (lambda () (scope-raw-dispose owned)))
-                 (lambda ()
-                   (register-resource-tools (scope-ctx owned) requester)))))
-        (%ordered-effect
-         self "mcpResources.tools"
-         (list (lambda ()
-                 (register-resource-tools self requester)))))))
+    (%track-tools
+     runtime
+     (if scope
+         (let ((owned nil))
+           (%ordered-effect
+            self "mcpResources.tools"
+            (list (lambda ()
+                    (setf owned (create-scope self scope))
+                    (lambda () (scope-raw-dispose owned)))
+                  (lambda ()
+                    (register-resource-tools (scope-ctx owned) tools requester)))))
+         (%ordered-effect
+          self "mcpResources.tools"
+          (list (lambda ()
+                  (register-resource-tools self tools requester))))))))
 
 (defun mcp-resource-runtime-register (runtime ctx server provider)
   "Register one SERVER's PROVIDER in CTX's scope, answering this registration's disposer.
@@ -237,7 +312,7 @@ which keeps the tools alive while any sibling provider remains.
 
 Signals MCP-RESOURCE-SERVER-REGISTERED-ERROR when SERVER is already live in this
 scope."
-  (let ((layers (mcp-resource-runtime-layers runtime))
+  (let ((layers (mcp-resource-runtime-service-layers runtime))
         (scope (scope-of ctx))
         (disposal nil))
     (%ordered-effect

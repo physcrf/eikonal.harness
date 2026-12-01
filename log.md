@@ -177,6 +177,7 @@
 > 第四十五/四十六个行 `user-questions`（行换、桥接锚点）与 `tool-executor-ptc`（退役，
 > 缺 runtime 的拒绝时机改为首次使用）。
 > 第四十七/四十八个行 `spill-local`（退役）与 `storage-domain`（行换、桥接锚点）。
+> 第四十九/五十个行 `mcp-resources`（退役）与 `skill-filesystem`（退役）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

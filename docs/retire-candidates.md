@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `mcp/mcp-resources` | `native/mcp-resources`（91 个用例与源码逐项对齐；tools 必需，prompts 可选） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`；源码没有 in-tree 消费者用该 key）；移植系统删除 |
+| `skill/skill-filesystem` | `native/skill-filesystem`（142 个用例与源码逐项对齐；skills 必需，fs/on/warn 可选） | **已退役（2026-12-02）**：row 换适配器，provider 注册进 skills registry；移植系统删除 |
 | `spill/spill-local` | `native/spill-local`（96 个用例 = 源码 94 + 生命周期 2；root/cleanup/warn 注入，sweep 在 activate 同步执行） | **已退役（2026-12-02）**：row 换适配器并把服务 provide 回 `spill-store` seam key；consumers（spill-policy、tool-fs-search）零改动；移植系统删除 |
 | `storage/storage-domain` | `native/storage-domain`（84 个用例 = 源码 72 + 原生 JSON/桥接 12；hub/config/provide/emit/warn/log-error 注入） | **行已换、系统保留（2026-12-02）**：row 换适配器（`storage-domain` facility 仍按原 key provide）；`session-projection-cache` 的 import 与测试挂载改用原生；legacy 暂留作桥接泛函锚点 |
 | `core/tool-executor-ptc` | `native/tool-executor-ptc`（PTC executor 与三个方法原样；registry/max-parallel 注入） | **已退役（2026-12-02）**：13 个用例（源码 8 + 生命周期/上限 5）；core/tools 的 PTC 测试改用原生挂载；一处行为差异：原生行无条件选择 executor、缺 runtime 在首次使用时拒绝（源码靠 inject 挂起），测试已改写 |
