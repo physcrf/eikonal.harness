@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第九个行迁移（2026-12-01）**：`command-goal` → `native/command-goal`。
+这是**第一个 agent face（preset 内）的服务型行**：命令 registry 由 row 级 `:inject`
+把关，服务本身 `:provide nil`，因此不触发 preset 的隔离域检查。语法、渲染、执行器
+原样，移植的 71 个行为用例改挂后全绿（只删掉 cordis 插件元数据断言）。
+
 **P3 第八个行迁移（2026-12-01）**：`tool-ask-user` → `native/tool-ask-user`。
 工具定义、timed 变体、wire 输出原样；registry/context/user-questions seam 注入。
 移植的 64 个行为用例改挂原生服务后全绿；row 换适配器，移植系统删除。

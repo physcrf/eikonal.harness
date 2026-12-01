@@ -6,7 +6,7 @@
 ;;;; Upstream reaches for a bare `TypeError'; a class makes the refusal routable
 ;;;; and is what this port's conventions ask of a bare `error' with a string.
 
-(in-package #:eikonal.harness.goal.command-goal)
+(in-package #:eikonal.harness.native.command-goal)
 
 (define-condition goal-render-invariant-error (error)
   ()

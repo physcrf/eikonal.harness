@@ -38,7 +38,7 @@
 ;;;;     `error instanceof GoalError' becomes HANDLER-CASE over GOAL-ERROR; every
 ;;;;     other failure is re-signalled, which is what the original's rethrow does.
 
-(in-package #:eikonal.harness.goal.command-goal)
+(in-package #:eikonal.harness.native.command-goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -274,10 +274,14 @@ raises becomes one stable command error; every other failure is re-signalled."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(defun register-command-goal (ctx)
-  "Register the Codex-shaped `/goal' command for every composed command adapter."
+(defun register-command-goal (ctx runtime)
+  "Register the Codex-shaped `/goal' command over RUNTIME, the command registry.
+
+CTX is the context the handler closes over: the executor resolves the goal service
+through it when a command runs, so the registration and the execution share one
+lookup base."
   (command-runtime-register
-   (cordis:context-get ctx +commands-service-name+)
+   runtime
    ctx
    (list "definitionId" (command-definition-id "@deepseek-ai/dsh-command-goal")
          "name" "goal"
@@ -286,13 +290,25 @@ raises becomes one stable command error; every other failure is re-signalled."
                        "attachments" t)
          "handler" (lambda (invocation) (execute-goal-command ctx invocation)))))
 
-(cordis:defplugin-class command-goal () ()
-  :inject +command-goal-inject+)
+(define-service command-goal-service
+    (:documentation
+     "The human-facing `/goal' command as a native service.
 
-(defmethod cordis:activate ((plugin command-goal) scope)
-  "Register the human-facing `/goal' command over the persisted goal domain.
+CONTEXT is the lookup base the executor closes over; RUNTIME is the command
+registry the definition registers into.")
+  ((context :initarg :context :reader command-goal-service-context)
+   (runtime :initarg :runtime :reader command-goal-service-runtime)
+   (disposer :initform nil :accessor command-goal-service-disposer)))
 
-The inject list makes activation conditional on the command registry and the goal
-service, the two seams the command drives."
-  (declare (ignore scope))
-  (register-command-goal (cordis:lifecycle-plugin-ctx plugin)))
+(defmethod activate ((service command-goal-service))
+  (setf (command-goal-service-disposer service)
+        (register-command-goal (command-goal-service-context service)
+                               (command-goal-service-runtime service)))
+  service)
+
+(defmethod deactivate ((service command-goal-service))
+  (let ((disposer (command-goal-service-disposer service)))
+    (when disposer
+      (funcall disposer)
+      (setf (command-goal-service-disposer service) nil))
+    (values)))

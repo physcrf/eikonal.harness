@@ -6,7 +6,7 @@
 ;;;; attachment store the executor admits through, the JSON reader, and the abort
 ;;;; signal the platform would have given the original.
 
-(defpackage #:eikonal.harness.goal.command-goal/tests
+(defpackage #:eikonal.harness.native.command-goal/tests
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
                 #:message-content #:message-source)
@@ -17,7 +17,7 @@
                 #:is
                 #:results-status
                 #:explain!)
-  (:import-from #:eikonal.harness.goal.command-goal
+  (:import-from #:eikonal.harness.native.command-goal
                 #:+command-goal-name+
                 #:+command-goal-inject+
                 #:+goal-usage+

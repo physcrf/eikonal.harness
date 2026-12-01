@@ -9,7 +9,7 @@
 ;;;;  an attachment-store double stands in for the original's object literal so
 ;;;; the executor's own admission runs against real limits.
 
-(in-package #:eikonal.harness.goal.command-goal/tests)
+(in-package #:eikonal.harness.native.command-goal/tests)
 
 (def-suite command-goal-suite
   :description "The human-facing /goal command: registration, grammar, state transitions, and attachment hand-off.")
@@ -51,6 +51,17 @@
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
     fiber))
+
+
+(defun mount-command-goal (ctx)
+  "Mount the /goal command as the native service the tree mounts."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.command-goal:make-command-goal-service
+                :context ctx
+                :runtime (cordis:context-get ctx +commands-service-name+)))
+         :provide nil)))
 
 (defun store-of (ctx)
   "The session store mounted on CTX."
@@ -122,7 +133,7 @@ publication; a detached session would reach neither."
     (plug ctx 'command-runtime)
     (plug ctx 'agent-registry)
     (plug ctx 'goal-service)
-    (let* ((fiber (plug ctx 'command-goal))
+    (let* ((fiber (mount-command-goal ctx))
            (session (session-store-create (store-of ctx) ctx (mint "command-goal")))
            (agent (make-instance 'stub-agent
                                  :id (session-id session)

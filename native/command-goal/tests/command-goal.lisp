@@ -20,7 +20,7 @@
 ;;;;     The attachment cases replace the original's `vi.fn()' follow-up with the
 ;;;;     stub agent's recorded follow-ups, and read the one admitted message.
 
-(in-package #:eikonal.harness.goal.command-goal/tests)
+(in-package #:eikonal.harness.native.command-goal/tests)
 
 (in-suite command-goal-suite)
 
@@ -28,17 +28,12 @@
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(test has-the-loader-safe-namespace-export-shape
+(test registers-the-goal-command-and-withdraws-it-on-dispose
   (let* ((test (harness))
          (ctx (getf test :ctx))
          (agent (getf test :agent)))
     (is (equal "command-goal" +command-goal-name+))
     (is (equal (list +commands-service-name+ +goal-service-name+) +command-goal-inject+))
-    (let ((spec (lookup-plugin 'command-goal)))
-      (is (not (null spec)))
-      (is (equal "command-goal" (plugin-spec-name spec)))
-      (is (equal +command-goal-inject+ (plugin-spec-inject spec)))
-      (is (eq (find-class 'command-goal) (plugin-spec-callback spec))))
     (is (equal (list (list "definitionId" "@deepseek-ai/dsh-command-goal"
                            "name" "goal"
                            "description" "Set or view the goal for a long-running task"

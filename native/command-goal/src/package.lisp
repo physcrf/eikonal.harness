@@ -11,8 +11,8 @@
 ;;;; executor drives, the llm seam's user-message builder, the agent seam's
 ;;;; follow-up call, and the utility seam's closed-union backstop.
 
-(defpackage #:eikonal.harness.goal.command-goal
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.command-goal
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-definition-id
@@ -52,6 +52,9 @@
 
    ;; the plugin entry point and the plugin symbol
    #:register-command-goal
+   #:command-goal-service #:make-command-goal-service
+   #:command-goal-service-context #:command-goal-service-runtime
+   #:command-goal-service-disposer
    #:command-goal
 
    ;; the refusal this module authors itself

@@ -115,6 +115,8 @@
 > 同时修掉规则层多解一层 config 的 bug（todo 的并行策略与工具名一直取默认值）。
 > 第八个行 `tool-ask-user` → 原生服务，64 个移植用例改挂全绿；row 换适配器、移植
 > 系统删除。命名冲突（移植模块已有 `ask-user-tool` 类）记进手册。
+> 第九个行 `command-goal` → 原生服务：第一个 preset 内的服务型行，`:provide nil`
+> 绕开隔离域检查；71 个移植用例改挂全绿，移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
