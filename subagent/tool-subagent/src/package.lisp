@@ -54,7 +54,9 @@
                 #:define-tool
                 #:json-object-field
                 #:tool-runtime-get
-                #:tool-runtime-register)
+                #:tool-runtime-register
+                #:tool-argument-raw
+                #:tool-definition-plist)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order

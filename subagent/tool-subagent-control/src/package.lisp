@@ -23,7 +23,9 @@
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:json-object-field
-                #:tool-runtime-register)
+                #:tool-runtime-register
+                #:tool-definition-plist
+                #:tool-argument-raw)
   (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:mark-adjacent-agent-send-message-tool

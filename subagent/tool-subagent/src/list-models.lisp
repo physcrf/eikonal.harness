@@ -149,6 +149,19 @@ model the Session's policy does not carry, and a `model' without its `provider'.
                   (%model-line (getf provider :id) model)
                   (%effort-lines (getf model :reasoning))))))))
 
+(define-tool list-subagent-models
+    (:name +list-subagent-models-name+
+     :slots ((ctx) (policy)))
+  ((provider string
+             :description "Registered LLM provider id. Omit to list providers.")
+   (model string
+          :description "Exact model id to inspect. Requires provider; omit to list that provider's advertised models."))
+  (%list-subagent-models
+   (list-subagent-models-tool-ctx tool)
+   (list-subagent-models-tool-policy tool)
+   (delegation-model-request (tool-argument-raw args))
+   (getf exec :signal)))
+
 (defun register-list-subagent-models (ctx policy)
   "Register `list_subagent_models' for the definition POLICY belongs to.
 
@@ -157,25 +170,23 @@ Session this definition serves, which is what every answer is filtered through."
   (tool-runtime-register
    (cordis:context-get ctx +tool-runtime-service-name+)
    ctx
-   (define-tool
-     (list :name +list-subagent-models-name+
-           :description +list-subagent-models-description+
-           :parameters
-           (list "provider"
-                 (list "type" "string"
-                       "description" "Registered LLM provider id. Omit to list providers.")
-                 "model"
-                 (list "type" "string"
-                       "description"
-                       (concatenate
-                        'string
-                        "Exact model id to inspect. Requires provider; omit to list that provider's "
-                        "advertised models.")))
-           :output (list :schema (list "type" "string")
-                         :render (lambda (arguments result)
-                                   (declare (ignore arguments))
-                                   (vector (list :type :text :text result))))
-           :execute (lambda (arguments exec)
-                      (%list-subagent-models ctx policy
-                                             (delegation-model-request arguments)
-                                             (getf exec :signal)))))))
+   (tool-definition-plist
+    (make-list-subagent-models-tool
+     :ctx ctx
+     :policy policy
+     :description +list-subagent-models-description+
+     :parameters
+     (list "provider"
+           (list "type" "string"
+                 "description" "Registered LLM provider id. Omit to list providers.")
+           "model"
+           (list "type" "string"
+                 "description"
+                 (concatenate
+                  'string
+                  "Exact model id to inspect. Requires provider; omit to list that provider's "
+                  "advertised models.")))
+     :output (list :schema (list "type" "string")
+                   :render (lambda (arguments result)
+                             (declare (ignore arguments))
+                             (vector (list :type :text :text result))))))))

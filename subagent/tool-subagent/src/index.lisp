@@ -628,6 +628,31 @@ the operation that creates the child."
                                                 subagents (getf config :provider)
                                                 request))))))))))))
 
+(define-tool subagent-delegation
+    (:name "subagent"
+     :slots ((runtime-ctx) (config) (provider) (policy) (route-defaults)
+             (background-enabled) (continuation-mode) (filter)))
+  ()
+  (let ((parent (getf exec :agent)))
+    (unless parent
+      ;; Non-agent callers provide no parent for delegation ownership.
+      (error (concatenate
+              'string
+              "subagent tool requires a calling agent "
+              "(exec.agent was undefined)")))
+    (%execute-delegation
+     (subagent-delegation-tool-runtime-ctx tool)
+     (subagent-delegation-tool-config tool)
+     (subagent-delegation-tool-provider tool)
+     (subagent-delegation-tool-policy tool)
+     (subagent-delegation-tool-route-defaults tool)
+     (subagent-delegation-tool-background-enabled tool)
+     (subagent-delegation-tool-continuation-mode tool)
+     (subagent-delegation-tool-filter tool)
+     parent
+     (tool-argument-raw args)
+     exec)))
+
 (defun subagent-tool-definition (runtime-ctx config provider &key policy)
   "The delegation tool definition for PROVIDER, over RUNTIME-CTX's seams.
 
@@ -636,7 +661,12 @@ serves, or NIL for the fixed-route definition — which is also what decides whe
 the model sees the selection parameters at all.  The deployment's own
 `modelSelection' is asserted against the provider when it mounts, because
 it requires the provider's `agentOptions' capability even for a Session whose
-setting is off."
+setting is off.
+
+The wire name and the parameter map are resolved here, at activation time, so the
+typed form carries only a default name and an empty static parameter list; both
+are constructor overrides, and the body reads the activation-computed arguments
+through TOOL-ARGUMENT-RAW."
   (let* ((wording (provider-wording (subagent-provider-inherits-parent-context-p provider)))
          (route-defaults (subagent-provider-agent-route-defaults provider))
          (background-enabled (background-enabled-p config))
@@ -647,30 +677,27 @@ setting is off."
                             :allowed-agent-presets
                             (let ((presets (getf config :allowed-agent-presets)))
                               (when (vectorp presets) (coerce presets 'list))))))
-    (define-tool
-      (list :name (tool-name config)
-            :description (%tool-description wording config provider route-defaults policy)
-            :parameters (%tool-parameters wording config route-defaults policy
-                                          :preset-selection preset-selection)
-            :output (list :schema (%output-schema)
-                          :render #'%output-render)
-            ;; Children never mutate the parent session; the one parent-owned
-            ;; write (a job registration) is a synchronous commutative insertion.
-            :is-concurrency-safe (lambda (arguments)
-                                   (declare (ignore arguments))
-                                   t)
-            :execute (lambda (arguments exec)
-                       (let ((parent (getf exec :agent)))
-                         (unless parent
-                           ;; Non-agent callers provide no parent for delegation
-                           ;; ownership.
-                           (error (concatenate
-                                   'string
-                                   "subagent tool requires a calling agent "
-                                   "(exec.agent was undefined)")))
-                         (%execute-delegation runtime-ctx config provider policy route-defaults
-                                              background-enabled continuation-mode filter
-                                              parent arguments exec)))))))
+    (tool-definition-plist
+     (make-subagent-delegation-tool
+      :runtime-ctx runtime-ctx
+      :config config
+      :provider provider
+      :policy policy
+      :route-defaults route-defaults
+      :background-enabled background-enabled
+      :continuation-mode continuation-mode
+      :filter filter
+      :name (tool-name config)
+      :description (%tool-description wording config provider route-defaults policy)
+      :parameters (%tool-parameters wording config route-defaults policy
+                                    :preset-selection preset-selection)
+      :output (list :schema (%output-schema)
+                    :render #'%output-render)
+      ;; Children never mutate the parent session; the one parent-owned write (a
+      ;; job registration) is a synchronous commutative insertion.
+      :is-concurrency-safe (lambda (arguments)
+                             (declare (ignore arguments))
+                             t)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The plugin

@@ -87,72 +87,94 @@ wrappers of its own.")
     (list :send-message-tool-name (getf resolved :send-message-tool-name)
           :interrupt-agent-tool-name (getf resolved :interrupt-agent-tool-name))))
 
+(define-tool send-message
+    (:name "send_message"
+     :slots ((ctx)))
+  ((agent-id string :required t :wire "agent_id"
+             :description "The agent id of your direct continuable child, or your direct parent when you are a resident continuable child.")
+   (message string :required t
+            :description "The message to deliver to the agent."))
+  (let* ((arguments (tool-argument-raw args))
+         (ctx (send-message-tool-ctx tool))
+         (tool-name (eikonal.harness.core.tools::tool-name tool))
+         (sender (%calling-agent exec tool-name))
+         (message (vector (list :type :text
+                                :text (json-object-field arguments "message")))))
+    (list "messageId"
+          (subagent-runtime-send-message
+           (cordis:context-get ctx +subagents-service-name+)
+           sender
+           (json-object-field arguments "agent_id")
+           message
+           (list :signal (getf exec :signal))))))
+
+(define-tool interrupt-agent
+    (:name "interrupt_agent"
+     :slots ((ctx)))
+  ((agent-id string :required t :wire "agent_id"
+             :description "The agent id of the running agent to interrupt."))
+  (let* ((arguments (tool-argument-raw args))
+         (ctx (interrupt-agent-tool-ctx tool))
+         (tool-name (eikonal.harness.core.tools::tool-name tool))
+         (caller (%calling-agent exec tool-name)))
+    (subagent-runtime-interrupt
+     (cordis:context-get ctx +subagents-service-name+)
+     (json-object-field arguments "agent_id")
+     (list :kind :ancestor :agent caller))
+    (list "accepted" t)))
+
 (defun send-message-tool-definition (ctx &optional (tool-name +send-message-tool-name+))
   "The `send_message' definition over CTX's subagent service.
 
 Registered through the seam's adjacent-messaging mark, which is how the
 continuation manager recognizes the standard tool."
   (mark-adjacent-agent-send-message-tool
-   (define-tool
-     (list :name tool-name
-           :description +send-message-description+
-           :parameters (list "agent_id"
-                             (list "type" "string" "required" t
-                                   "description" (concatenate
-                                                  'string
-                                                  "The agent id of your direct continuable child, or your direct "
-                                                  "parent when you are a resident continuable child."))
-                             "message"
-                             (list "type" "string" "required" t
-                                   "description" "The message to deliver to the agent."))
-           :output (list :schema (list "type" "object"
-                                       "additionalProperties" nil
-                                       "properties" (list "messageId"
-                                                          (list "type" "string" "required" t)))
-                         :render (lambda (arguments value)
-                                   (declare (ignore value))
-                                   (vector (list :type :text
-                                                 :text (format nil "message delivered to agent ~a"
-                                                               (json-object-field arguments "agent_id"))))))
-           :execute (lambda (arguments exec)
-                      (let ((sender (%calling-agent exec tool-name))
-                            (message (vector (list :type :text
-                                                   :text (json-object-field arguments "message")))))
-                        (list "messageId"
-                              (subagent-runtime-send-message
-                               (cordis:context-get ctx +subagents-service-name+)
-                               sender
-                               (json-object-field arguments "agent_id")
-                               message
-                               (list :signal (getf exec :signal))))))))))
+   (tool-definition-plist
+    (make-send-message-tool
+     :ctx ctx
+     :name tool-name
+     :description +send-message-description+
+     :parameters (list "agent_id"
+                       (list "type" "string" "required" t
+                             "description" (concatenate
+                                            'string
+                                            "The agent id of your direct continuable child, or your direct "
+                                            "parent when you are a resident continuable child."))
+                       "message"
+                       (list "type" "string" "required" t
+                             "description" "The message to deliver to the agent."))
+     :output (list :schema (list "type" "object"
+                                 "additionalProperties" nil
+                                 "properties" (list "messageId"
+                                                    (list "type" "string" "required" t)))
+                   :render (lambda (arguments value)
+                             (declare (ignore value))
+                             (vector (list :type :text
+                                           :text (format nil "message delivered to agent ~a"
+                                                         (json-object-field arguments "agent_id"))))))))))
 
 (defun interrupt-agent-tool-definition (ctx &optional (tool-name +interrupt-agent-tool-name+))
   "The `interrupt_agent' definition over CTX's subagent service.
 
 The service authorizes the exact live caller against the target's recorded
 lineage; this tool adds no authority of its own."
-  (define-tool
-    (list :name tool-name
-          :description +interrupt-agent-description+
-          :parameters (list "agent_id"
-                            (list "type" "string" "required" t
-                                  "description" "The agent id of the running agent to interrupt."))
-          :output (list :schema (list "type" "object"
-                                      "additionalProperties" nil
-                                      "properties" (list "accepted"
-                                                         (list "type" "boolean" "required" t)))
-                        :render (lambda (arguments value)
-                                  (declare (ignore value))
-                                  (vector (list :type :text
-                                                :text (format nil "interrupt requested for agent ~a"
-                                                              (json-object-field arguments "agent_id"))))))
-          :execute (lambda (arguments exec)
-                     (let ((caller (%calling-agent exec tool-name)))
-                       (subagent-runtime-interrupt
-                        (cordis:context-get ctx +subagents-service-name+)
-                        (json-object-field arguments "agent_id")
-                        (list :kind :ancestor :agent caller))
-                       (list "accepted" t))))))
+  (tool-definition-plist
+   (make-interrupt-agent-tool
+    :ctx ctx
+    :name tool-name
+    :description +interrupt-agent-description+
+    :parameters (list "agent_id"
+                      (list "type" "string" "required" t
+                            "description" "The agent id of the running agent to interrupt."))
+    :output (list :schema (list "type" "object"
+                                "additionalProperties" nil
+                                "properties" (list "accepted"
+                                                   (list "type" "boolean" "required" t)))
+                  :render (lambda (arguments value)
+                            (declare (ignore value))
+                            (vector (list :type :text
+                                          :text (format nil "interrupt requested for agent ~a"
+                                                        (json-object-field arguments "agent_id")))))))))
 
 (defun apply-tool-subagent-control (ctx &optional config)
   "Register the control tools on CTX under CONFIG's names.

@@ -235,22 +235,27 @@ false, and the compiler would refuse it as a parameter map."
 ;;; DEFINE-TOOL
 ;;; ---------------------------------------------------------------------------
 
-(defun %effective-tool-options (initargs default-description default-parameters)
-  "Split INITARGS into the effective description, parameters, and the rest.
+(defun %effective-tool-options (initargs default-name default-description
+                                default-parameters)
+  "Split INITARGS into the effective name, description, parameters, and the rest.
 
-A caller may state `:DESCRIPTION' or `:PARAMETERS' at construction time to replace
-the static values the DEFINE-TOOL form carries -- bash's escalation fields and its
-description depend on the mounted configuration, which only the activation knows.
-The first occurrence wins, as it does for MAKE-INSTANCE, and both override keys are
-removed from the remaining initargs so the instance is not built with them twice."
-  (let ((description-tail (member :description initargs))
+A caller may state `:NAME', `:DESCRIPTION', or `:PARAMETERS' at construction time
+to replace the static values the DEFINE-TOOL form carries -- bash's escalation
+fields and its description depend on the mounted configuration, and the subagent
+tool's wire name and parameter map depend on the provider and preset the
+activation resolved.  The first occurrence wins, as it does for MAKE-INSTANCE, and
+every override key is removed from the remaining initargs so the instance is not
+built with it twice."
+  (let ((name-tail (member :name initargs))
+        (description-tail (member :description initargs))
         (parameters-tail (member :parameters initargs))
         (descriptions-tail (member :parameter-descriptions initargs)))
-    (values (if description-tail (second description-tail) default-description)
+    (values (if name-tail (second name-tail) default-name)
+            (if description-tail (second description-tail) default-description)
             (if parameters-tail (second parameters-tail) default-parameters)
             (if descriptions-tail (second descriptions-tail) nil)
             (loop for (key value) on initargs by #'cddr
-                  unless (member key '(:description :parameters
+                  unless (member key '(:name :description :parameters
                                        :parameter-descriptions))
                     append (list key value)))))
 
@@ -378,20 +383,20 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
              (defun ,decoder (plist)
                ,(%typed-argument-decoder-form args-class parameters))
              (defun ,constructor (&rest initargs)
-               (multiple-value-bind (description parameters descriptions initargs)
-                   (%effective-tool-options initargs ,description
+               (multiple-value-bind (name description parameters descriptions initargs)
+                   (%effective-tool-options initargs ,name ,description
                                             ',compiled-parameters)
                  (setf parameters (%apply-parameter-descriptions
                                    parameters descriptions))
                  (let ((tool (apply #'make-instance ',tool-class
-                                    (list* :name ,name
+                                    (list* :name name
                                            :description description
                                            :args-class ',args-class
                                            :args-decoder #',decoder
                                            :parameters parameters
                                            initargs))))
                    (setf (%typed-tool-definition-options tool)
-                         (list* :name ,name
+                         (list* :name name
                                 :description description
                                 :parameters (%typed-tool-parameters tool)
                                 :execute (lambda (arguments execution)
