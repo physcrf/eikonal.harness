@@ -368,6 +368,10 @@ LLM 与 config 两个出口随各自切片接入。
 `context-get`、`schemastery:`、`cordis:` 插件类、image 入口、benchmark 用例数。
 不设预算，只与上月对比。
 
+**2026-12-02 快照（第二次）**（HEAD `74d09a7`，26 个原生行/系统、`native/*` 31 个、
+驱动行 27）：`getf=6809`、`handler-case` 分类不变、`context-get=215`、`cordis:` 1221、
+`defplugin-class=38`、`schemastery=860`。
+
 **2026-12-02 快照**（HEAD `7e8e55c`，15 个原生行/切片已换、15 个移植系统已删）：
 
 | 指标 | 值 |
