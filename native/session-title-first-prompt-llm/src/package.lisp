@@ -6,8 +6,8 @@
 ;;;; package re-exports the name, the inject list, the schema, and the installer
 ;;;; for the suite and for a host that composes the plugin by hand.
 
-(defpackage #:eikonal.harness.session.session-title-first-prompt-llm
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.session-title-first-prompt-llm
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+)
   (:import-from #:eikonal.harness.llm.llm
@@ -25,4 +25,7 @@
    #:validate-first-prompt-config
    #:session-title-first-prompt-select-messages
    #:apply-session-title-first-prompt-llm
+   #:first-prompt-service #:make-first-prompt-service
+   #:first-prompt-service-context #:first-prompt-service-configuration
+   #:first-prompt-service-disposers
    #:session-title-first-prompt-llm))

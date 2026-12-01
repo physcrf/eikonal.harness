@@ -5,15 +5,18 @@
 ;;;; and the agent loop's turn-boundary projection, the LLM seam and its
 ;;;; scripted adapter, and the title service the provider registers with.
 
-(defpackage #:eikonal.harness.session.session-title-first-prompt-llm/tests
+(defpackage #:eikonal.harness.native.session-title-first-prompt-llm/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.session.session-title-first-prompt-llm
+  (:import-from #:eikonal.harness.native.session-title-first-prompt-llm
                 #:+first-prompt-plugin-name+
                 #:+first-prompt-inject+
                 #:+first-prompt-config-schema+
                 #:validate-first-prompt-config
                 #:session-title-first-prompt-select-messages
                 #:apply-session-title-first-prompt-llm
+                #:first-prompt-service #:make-first-prompt-service
+                #:first-prompt-service-context #:first-prompt-service-configuration
+                #:first-prompt-service-disposers
                 #:session-title-first-prompt-llm)
   (:import-from #:cordis
                 #:context-get

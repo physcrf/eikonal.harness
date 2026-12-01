@@ -14,7 +14,7 @@
 ;;;;     exported here so the empty-request refusal is reachable from a test
 ;;;;     without a spy, which is the one structural deviation.
 
-(in-package #:eikonal.harness.session.session-title-first-prompt-llm)
+(in-package #:eikonal.harness.native.session-title-first-prompt-llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -73,20 +73,27 @@ rather than by the shared call policy."
   "Register the first-prompt model provider through CTX and answer NIL."
   (register-session-title-llm-provider
    ctx config +first-prompt-plugin-name+ :first-prompt
-   #'session-title-first-prompt-select-messages)
-  nil)
+   #'session-title-first-prompt-select-messages))
 
-(cordis:defplugin-class session-title-first-prompt-llm () ()
-  :inject +first-prompt-inject+
-  :config #'validate-first-prompt-config)
+(define-service first-prompt-service
+    (:documentation
+     "The first-human-message model-backed session-title provider.
 
-(defmethod cordis:activate ((plugin session-title-first-prompt-llm) scope)
-  "Register the first-human-message model-backed session-title provider.
+CONTEXT is the composition context (the provider's call closures resolve the LLM
+and title services through it) and CONFIGURATION the deployment policy.")
+  ((context :initarg :context :reader first-prompt-service-context)
+   (configuration :initarg :configuration :reader first-prompt-service-configuration)
+   (disposers :initform '() :accessor first-prompt-service-disposers)))
 
-The inject list makes activation conditional on the title service, the model
-runtime, and the session store together, which is what the shared call policy
-needs; the configuration is required, and this plugin adds no defaults."
-  (declare (ignore scope))
-  (apply-session-title-first-prompt-llm
-   (cordis:lifecycle-plugin-ctx plugin)
-   (cordis:lifecycle-plugin-config plugin)))
+(defmethod activate ((service first-prompt-service))
+  (setf (first-prompt-service-disposers service)
+        (list (apply-session-title-first-prompt-llm
+               (first-prompt-service-context service)
+               (first-prompt-service-configuration service))))
+  service)
+
+(defmethod deactivate ((service first-prompt-service))
+  (dolist (dispose (reverse (first-prompt-service-disposers service)))
+    (funcall dispose))
+  (setf (first-prompt-service-disposers service) '())
+  (values))

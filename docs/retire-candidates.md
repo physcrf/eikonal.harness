@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `session/session-title-first-prompt-llm` | `native/session-title-first-prompt-llm`（provider 与消息选择器原样；注册 disposer 由服务持有） | **已退役（2026-12-02）**：19 个移植用例全绿（元数据断言换成配置校验）；row 换适配器，移植系统删除 |
 | `llm/llm-retry` | `native/llm-retry`（重试策略、投影单元、恢复环境原样；registry/logger 注入，projection handle 与 abort lifetime 归实例） | **已退役（2026-12-02）**：96 个移植用例改挂后全绿；standard 与 minimal 两个驱动都换 row（minimal 编译通过） |
 | `compaction/command-compact` | `native/command-compact`（命令定义与错误映射原样；commands/compaction 实例注入） | **已退役（2026-12-02）**：105 个移植用例改挂后全绿（仅删插件元数据断言）；row 在 compaction 隔离组内换适配器，host-service 解析正常 |
 | `preset/persona` | `native/persona`（两个 prompt section 与 runtime-context 抑制原样；prompt registry 注入） | **已退役（2026-12-02）**：27 个移植用例改挂后全绿；根因是 loader 的 `interpolate` 把单名/奇数长度的 `:inject` 列表当成 plist 补成 `(name nil)`，审计随后解析 NIL 服务名。已在 `interpolate` 修掉并加回归用例，row 换适配器、`:inject` 只留 `system-prompt`，移植系统删除 | |

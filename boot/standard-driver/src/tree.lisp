@@ -235,9 +235,14 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "session-log-deepseek" "session-log-deepseek")
      (row "session-title" "session-title"
           (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
-     (row "session-title-llm" "session-title-first-prompt-llm"
-          (list :target-words 5 :target-cjk-characters 10 :max-input-bytes 4096
-                :max-output-tokens 64 :timeout-ms 60000))
+     (row "session-title-llm" "native-context-plugin"
+          (list :services (vector :first-prompt-service) :provide nil
+                :config (list :target-words 5 :target-cjk-characters 10
+                              :max-input-bytes 4096 :max-output-tokens 64
+                              :timeout-ms 60000))
+          :inject (list eikonal.harness.session.session-title:+session-title-service-name+
+                        'eikonal.harness.llm.llm:llm
+                        eikonal.harness.core.session:+sessions-service-name+))
      (row "user-questions" "user-question-service")
      (row "agent-default-model" "agent-default-model-config"
           (list :provider provider :model model))
@@ -402,6 +407,11 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session-title-first-prompt-llm:first-prompt-service (host config)
+  :context host
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.llm-retry:llm-retry-service (host config)

@@ -1,0 +1,34 @@
+(defsystem "eikonal.harness.native.session-title-first-prompt-llm"
+  :description "The first-prompt title provider as a native service"
+  :long-description
+  "P3 migration of session/session-title-first-prompt-llm.  The provider and its
+message selector are unchanged; the shared registration's disposer is retained by
+the service and withdrawn on deactivate."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("alexandria"
+               "cordis"
+               "schemastery"
+               "eikonal.harness.native.service"
+               "eikonal.harness.session.session-title-llm")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.session-title-first-prompt-llm/tests"))))
+
+(defsystem "eikonal.harness.native.session-title-first-prompt-llm/tests"
+  :description "FiveAM suite for the native first-prompt title provider"
+  :depends-on ("eikonal.harness.native.session-title-first-prompt-llm"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.util.test-support"
+               "cordis"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.session-title-first-prompt-llm/tests '#:run-tests)))

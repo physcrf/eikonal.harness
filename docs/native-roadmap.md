@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第十五个行迁移（2026-12-02）**：`session-title-first-prompt-llm` →
+`native/session-title-first-prompt-llm`。共享注册函数原样调用，其返回的 provider
+disposer 由服务持有并在 deactivate 撤销；19 个移植用例全绿，row 换适配器，移植
+系统删除。
+
 **P3 第十四个行迁移（2026-12-02）**：`llm-retry` → `native/llm-retry`。重试策略、
 投影单元与恢复环境原样；projection registry 与 logger 注入，projection handle 和
 abort lifetime 属于服务实例。96 个移植用例全绿；**standard 与 minimal 两个驱动**

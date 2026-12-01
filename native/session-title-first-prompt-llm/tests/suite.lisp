@@ -5,7 +5,7 @@
 ;;;; projection, the title service, and this provider — and register one scripted
 ;;;; adapter, so a title is produced through the same path a deployment uses.
 
-(in-package #:eikonal.harness.session.session-title-first-prompt-llm/tests)
+(in-package #:eikonal.harness.native.session-title-first-prompt-llm/tests)
 
 (def-suite session-title-first-prompt-llm-suite
   :description "The first-prompt model provider: its metadata, its selector, and its composition.")
@@ -46,6 +46,17 @@
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
+
+(defun mount-first-prompt (ctx config)
+  "Mount the native first-prompt provider over CTX, as the tree's row does."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-first-prompt-service
+                :context ctx
+                :configuration config))
+         :provide nil)))
+
 (defun plug (ctx plugin &optional config)
   (if config
       (context-plugin ctx plugin config)
@@ -82,7 +93,7 @@
     (session-projection-registry-register
      (registry-of ctx) ctx +turn-boundary-projection-definition+)
     (plug ctx 'session-title (title-config))
-    (plug ctx 'session-title-first-prompt-llm (llm-config))
+    (mount-first-prompt ctx (llm-config))
     (let ((adapter (make-instance 'recording-adapter)))
       (llm-register-adapter ctx '("title-route") adapter)
       (values ctx adapter
@@ -118,14 +129,7 @@
 ;;; The plugin's shape
 ;;; ---------------------------------------------------------------------------
 
-(test keeps-its-name-and-inject-list
-  "The plugin registers the original's name, the three services, and no defaults."
-  (let ((spec (find-plugin-by-name +first-prompt-plugin-name+)))
-    (is (not (null spec)))
-    (is (equal +first-prompt-plugin-name+ (plugin-spec-name spec)))
-    (is (equal +first-prompt-inject+ (plugin-spec-inject spec)))
-    (is (or (functionp (plugin-spec-callback spec))
-            (typep (plugin-spec-callback spec) 'class))))
+(test validates-config-and-refuses-a-partial-one
   (is (null (nth-value 1 (validate-first-prompt-config (llm-config)))))
   (is (not (null (nth-value 1 (validate-first-prompt-config (list :target-words 5)))))))
 
