@@ -2,18 +2,14 @@
 ;;;;
 ;;;; The original's specs split these two ways: a few call `sweepSpillRoots`
 ;;;; directly (for a cutoff read back from the filesystem, or a warning sink the
-;;;; test owns), and the rest drive the fiber-owned startup sweep through a
+;;;; test owns), and the rest drive the service-owned startup sweep through a
 ;;;; subclass whose GATHER-ROOTS is seamed.  Here that subclass is SWEPT-STORE,
-;;;; and RUN-SWEEP/RUN-DISCOVERING-SWEEP are the two entry points.
+;;;; and RUN-SWEEP/RUN-DISCOVERING-SWEEP are the two entry points.  QUIET-WARN is
+;;;; defined by the suite because LOAD-FIBER's warning sink needs it too.
 
-(in-package #:eikonal.harness.spill.spill-local/tests)
+(in-package #:eikonal.harness.native.spill-local/tests)
 
 (in-suite spill-local-suite)
-
-(defun quiet-warn (message)
-  "A sink that discards MESSAGE, for a sweep whose warnings are not under test."
-  (declare (ignore message))
-  nil)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Expiry

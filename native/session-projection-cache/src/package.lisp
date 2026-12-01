@@ -44,7 +44,7 @@
                 #:session-projection-registry-hydrate
                 #:session-projection-registry-restore
                 #:session-projection-registry-view-checkpoint)
-  (:import-from #:eikonal.harness.storage.storage-domain
+  (:import-from #:eikonal.harness.native.storage-domain
                 #:+storage-domain-service-name+
                 #:domain-close
                 #:domain-define

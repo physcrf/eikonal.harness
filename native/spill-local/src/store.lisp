@@ -40,7 +40,7 @@
 ;;;; original could have encoded: a character above U+FFFF is two units there and
 ;;;; is split into its surrogate pair here, so both spell the same `~XXXX` pairs.
 
-(in-package #:eikonal.harness.spill.spill-local)
+(in-package #:eikonal.harness.native.spill-local)
 
 (alexandria:define-constant +default-root-prefix+ "dsh-spill-"
   :test #'equalp

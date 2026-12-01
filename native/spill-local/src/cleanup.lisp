@@ -43,7 +43,7 @@
 ;;;;     up.  UIOP:TRUENAME* answers NIL for every failure, so this port cannot
 ;;;;     tell them apart and gives up quietly.  The root is then simply not swept.
 
-(in-package #:eikonal.harness.spill.spill-local)
+(in-package #:eikonal.harness.native.spill-local)
 
 (alexandria:define-constant +session-dir-length+ 20
   :test #'equalp
@@ -296,8 +296,7 @@ to a readdir ENOENT: the common case of a root no spill was ever written to."
               ;; an unrelated sibling blocks pruning the root but is not touched
               (let ((directory (%join path name)))
                 (handler-case
-                    (let* ((stats (sb-posix:lstat directory))
-                           (mode (sb-posix:stat-mode stats)))
+                    (let ((stats (sb-posix:lstat directory)))
                       (cond ((not (%trusted-directory-p stats))
                              (warn-safely warn
                                           (format nil "spill-local: skipped unsafe session directory ~a"

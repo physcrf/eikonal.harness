@@ -1,6 +1,32 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
+;;;;
+;;;; Differences from the source suite:
+;;;;
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `local-spill-store'.  Here
+;;;;     LOAD-FIBER constructs LOCAL-SPILL-STORE (or a test subclass) from the
+;;;;     row's configuration and the host's warning sink, then mounts it through
+;;;;     NATIVE-CONTEXT-PLUGIN with a `:provide' alist mapping its native service
+;;;;     name to `eikonal.harness.spill.spill:spill-store'.  That mapping is what
+;;;;     makes the store reachable under the seam's key, exactly as the legacy
+;;;;     base class's pinned service name did, and disposing the fiber withdraws
+;;;;     it.  LOAD-STORE resolves the instance with HOST-SERVICE, the read a
+;;;;     consumer performs.
+;;;;
+;;;;   The two test seams stay generic functions
+;;;;     The original's specs subclass LocalSpillStore and override the protected
+;;;;     GATHER-ROOTS and DEFAULT-ROOTS-BASE.  The native class can be subclassed
+;;;;     freely, and the same two generic methods are written on SWEPT-STORE and
+;;;;     DISCOVERING-STORE; a subclass passes an explicit `:NAME' so the native
+;;;;     context registers it under its own key.
+;;;;
+;;;;   The context logger is the host's warning sink
+;;;;     The source's logger case installed a Cordis exporter to observe a WARN
+;;;;     message.  The native service takes the sink as a constructor argument, so
+;;;;     the case hands it CAPTURING-WARN and reads the same message the logger
+;;;;     would have printed.
 
-(in-package #:eikonal.harness.spill.spill-local/tests)
+(in-package #:eikonal.harness.native.spill-local/tests)
 
 (def-suite spill-local-suite
   :description "The local spill backend: naming, the write, and the startup sweep.")
@@ -186,33 +212,26 @@ A broken symlink counts, which is why this is an LSTAT rather than a probe."
 (defvar *warnings* '()
   "Warnings the current test's sink received, newest first.")
 
-(defun capturing-warn (message)
-  "Record MESSAGE, the way a caller's own sink would."
-  (push message *warnings*)
+(defun capturing-warn (control &rest arguments)
+  "Record the message CONTROL and ARGUMENTS describe, the way a logger would.
+
+The sweep's own sink calls this with one rendered string; the service calls it
+with a format control and the message as its argument, so a path holding a tilde
+is never read as format syntax.  One or the other, never both."
+  (push (if arguments
+            (apply #'format nil control arguments)
+            (princ-to-string control))
+        *warnings*)
+  nil)
+
+(defun quiet-warn (control &rest arguments)
+  "A sink that discards the message CONTROL and ARGUMENTS describe."
+  (declare (ignore control arguments))
   nil)
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."
   (some (lambda (message) (search needle message)) *warnings*))
-
-(defun %message-text (message)
-  "MESSAGE's arguments rendered, which is what the logger would print."
-  (apply #'format nil (cordis:message-args message)))
-
-(defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
-
-The service reports through its context logger, so the only way to observe what it
-says is an exporter whose threshold admits WARN.  The exporter is owned by CTX's
-fiber, and a child context shares its logger service, so an exporter added here
-also sees what a plugin loaded under CTX logs."
-  (cordis:logger-service-add-exporter
-   ctx
-   (cordis:make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) cordis:+log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Test backends
@@ -221,15 +240,14 @@ also sees what a plugin loaded under CTX logs."
 (defvar *sweep-roots* nil
   "What a swept-store answers for the roots its startup sweep covers.")
 
-(cordis:defservice swept-store (local-spill-store) ()
-  :config #'eikonal.harness.spill.spill-local::validate-config
-  :documentation
-  "A backend whose startup sweep covers exactly *SWEEP-ROOTS*.
+(defclass swept-store (local-spill-store)
+  ()
+  (:documentation
+   "A backend whose startup sweep covers exactly *SWEEP-ROOTS*.
 
-The original's specs subclass LocalSpillStore and override the protected
-GATHER-ROOTS; the port's GATHER-ROOTS is a generic function, so the same seam is
-written as a method.  A method is also the only way to reach it, since every
-backend registers under the base class's service name.")
+The native class is a plain CLOS object, so a subclass is the direct counterpart
+of the original's test subclass; the GATHER-ROOTS seam is still a method, which
+is also the only way to reach it when the class is instantiated through a row."))
 
 (defmethod local-spill-store-gather-roots ((store swept-store) warn)
   (declare (ignore store warn))
@@ -238,13 +256,13 @@ backend registers under the base class's service name.")
 (defvar *default-roots-base* nil
   "What a discovering-store answers for the directory it scans for default roots.")
 
-(cordis:defservice discovering-store (local-spill-store) ()
-  :config #'eikonal.harness.spill.spill-local::validate-config
-  :documentation
-  "A backend that discovers prior default roots below *DEFAULT-ROOTS-BASE*.
+(defclass discovering-store (local-spill-store)
+  ()
+  (:documentation
+   "A backend that discovers prior default roots below *DEFAULT-ROOTS-BASE*.
 
 Its GATHER-ROOTS is the production one, so this is the seam that exercises
-discovery without scanning the real temporary directory.")
+discovery without scanning the real temporary directory."))
 
 (defmethod local-spill-store-default-roots-base ((store discovering-store))
   (declare (ignore store))
@@ -254,8 +272,16 @@ discovery without scanning the real temporary directory.")
 ;;; Loading
 ;;; ---------------------------------------------------------------------------
 
+(defun native-store-key (plugin)
+  "The native service key PLUGIN registers under.
+
+The compatible adapter derives the key from the class name, so a plain class
+symbol becomes the keyword of the same name; passing it explicitly keeps a test
+subclass from inheriting the parent's key."
+  (intern (symbol-name plugin) :keyword))
+
 (defun config-for (root cleanup-period-days)
-  "The plugin configuration a load passes.
+  "The service configuration a load passes.
 
 A NIL ROOT leaves the key out, which is how the service's private-root fallback is
 reached, and a CLEANUP-PERIOD-DAYS of :ABSENT leaves its key out too, which is how
@@ -267,33 +293,49 @@ a test reaches the schema's own default."
     config))
 
 (defun load-fiber (root &key cleanup-period-days (plugin 'local-spill-store)
-                            roots base ctx)
-  "Load PLUGIN and answer (VALUES CTX FIBER), without reading the service.
+                            roots base ctx (warn #'quiet-warn))
+  "Mount PLUGIN and answer (VALUES CTX FIBER), without reading the service.
 
-A rejected configuration or a failing plugin body leaves the fiber in the :FAILED
-state rather than signalling, so this is what a test uses when it expects a load to
-go wrong.  ROOTS and BASE are what a swept-store's gather-roots and a
+A rejected configuration or a failing service body leaves the fiber in the
+:FAILED state rather than signalling, so this is what a test uses when it expects
+a load to go wrong.  ROOTS and BASE are what a swept-store's gather-roots and a
 discovering-store's default-roots-base answer; BASE defaults to an empty scratch
-directory, so a discovering-store never scans the real temporary directory."
+directory, so a discovering-store never scans the real temporary directory.
+
+The mount's `:provide' alist publishes the instance under the spill seam's exact
+symbol, which is the registration the legacy base class performed by pinning its
+service name."
   (let ((*sweep-roots* roots)
-        (*default-roots-base* (or base (make-scratch-dir))))
-    (let ((ctx (or ctx (cordis:make-context))))
-      (values ctx (cordis:context-plugin ctx plugin
-                                         (config-for root cleanup-period-days))))))
+        (*default-roots-base* (or base (make-scratch-dir)))
+        (key (native-store-key plugin)))
+    (let* ((ctx (or ctx (cordis:make-context)))
+           (store (make-instance plugin
+                                 :name key
+                                 :configuration (config-for root cleanup-period-days)
+                                 :warn warn)))
+      (values ctx
+              (cordis:context-plugin
+               ctx 'eikonal.harness.native.compat:native-context-plugin
+               (list :services (list store)
+                     :provide (list (cons key
+                                          'eikonal.harness.spill.spill:spill-store))))))))
 
 (defun load-store (root &key cleanup-period-days (plugin 'local-spill-store)
-                            roots base ctx)
-  "Load PLUGIN and answer (VALUES CTX STORE FIBER).
+                            roots base ctx (warn #'quiet-warn))
+  "Mount PLUGIN and answer (VALUES CTX STORE FIBER).
 
-STORE is read back through the service name, so a load that failed signals here
-rather than answering NIL."
+STORE is resolved through the seam's service key with HOST-SERVICE, the read a
+consumer performs, so a load that failed signals here rather than answering NIL."
   (multiple-value-bind (ctx fiber)
       (load-fiber root :cleanup-period-days cleanup-period-days :plugin plugin
-                       :roots roots :base base :ctx ctx)
-    (values ctx (cordis:context-get ctx 'spill-store) fiber)))
+                       :roots roots :base base :ctx ctx :warn warn)
+    (values ctx
+            (eikonal.harness.native.compat:host-service
+             ctx 'eikonal.harness.spill.spill:spill-store)
+            fiber)))
 
 (defun run-sweep (root roots &optional (cleanup-period-days 30))
-  "Sweep ROOTS through the fiber-owned startup sweep.
+  "Sweep ROOTS through the service-owned startup sweep.
 
 Disposal follows the load, the way the original's helper disposes the fiber.  The
 port's sweep has already finished by then, so what a test reads after this call is
@@ -349,9 +391,9 @@ and the `ignore-errors' that covered it made the run look the same either way."
            passed)
       (dolist (directory *scratch-dirs*)
         (unless (remove-scratch directory) (incf leaked)))
-      (let ((private eikonal.harness.spill.spill-local::*private-root*))
+      (let ((private eikonal.harness.native.spill-local::*private-root*))
         (when private
           (unless (remove-scratch private) (incf leaked))
-          (setf eikonal.harness.spill.spill-local::*private-root* nil))))
+          (setf eikonal.harness.native.spill-local::*private-root* nil))))
     (when (plusp leaked)
       (error "~d scratch dir(s) could not be removed" leaked))))

@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第四十七/四十八个行（2026-12-02）**：`spill-local` → 原生并**退役**（96 个用例；
+provide 回 `spill-store` seam key，消费者零改动）。`storage-domain` → 原生、**行已换**
+（84 个用例；facility 仍按原 key provide；`session-projection-cache` 的 import 与测试
+挂载切到原生；legacy 留桥接锚点）。
+
 **P3 第四十五/四十六个行（2026-12-02）**：`user-questions` → 原生、**行已换**（68 个
 用例；provide 回原 key，legacy 留桥接锚点）。`tool-executor-ptc` → 原生并**退役**（13 个
 用例）；与源码的一处差异：原生行无条件选择 executor，缺 PTC runtime 在首次组装时拒绝

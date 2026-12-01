@@ -1,18 +1,36 @@
-;;;; service.lisp --- the backend as a cordis service
+;;;; service.lisp --- the backend as a native service
 ;;;;
 ;;;; The original's specs load `LocalSpillStore` on a fresh context and read the
 ;;;; service back through `ctx.spillStore`, then check root resolution, the save
 ;;;; result, config rejection, and the two test seams.  Everything here goes
-;;;; through the plugin, never around it.
+;;;; through the mounted service, never around it: LOAD-STORE mounts the native
+;;;; service through the compat bridge and resolves it with HOST-SERVICE under the
+;;;; seam's own key.
+;;;;
+;;;; Differences from the source suite:
+;;;;
+;;;;   The configuration is refused by ACTIVATE, not the plugin channel
+;;;;     `defservice :config' validated before construction.  The native service
+;;;;     validates in ACTIVATE, so a refused age still fails the mount and leaves
+;;;;     the fiber in :FAILED, which is what the cases observe.
+;;;;
+;;;;   The logger case reads the warning sink
+;;;;     `ctx.logger.warn' became a constructor argument, so the case passes
+;;;;     CAPTURING-WARN and reads the same "skipped unsafe root" message.
+;;;;
+;;;;   Disposal withdraws the provided seam key
+;;;;     The legacy service registered under the base class's pinned name and the
+;;;;     fiber unload withdrew it.  The mount's `:provide' alist is the native
+;;;;     equivalent, so the new case pins that disposal leaves no store behind.
 
-(in-package #:eikonal.harness.spill.spill-local/tests)
+(in-package #:eikonal.harness.native.spill-local/tests)
 
 (in-suite spill-local-suite)
 
 (test the-service-registers-as-spill-store-and-saves-under-the-configured-root
-  "The backend is reachable under the base class's service name, its fiber is
-active, and a save lands in the session directory with the byte count and the
-retrieval hint a caller is promised."
+  "The backend is reachable under the seam's service key, its fiber is active, and
+a save lands in the session directory with the byte count and the retrieval hint a
+caller is promised."
   (let ((root (make-scratch-dir)))
     (multiple-value-bind (ctx store fiber) (load-store root :cleanup-period-days 0)
       (declare (ignore ctx))
@@ -28,7 +46,7 @@ retrieval hint a caller is promised."
 
 (test the-service-resolves-a-relative-configured-root-to-absolute
   "A configured root is resolved against the working directory and fixed at
-construction, so a later working-directory change cannot move files mid-session."
+activation, so a later working-directory change cannot move files mid-session."
   (multiple-value-bind (ctx store fiber) (load-store "." :cleanup-period-days 0)
     (declare (ignore ctx fiber))
     (is (char= #\/ (char (local-spill-store-root store) 0)))))
@@ -50,8 +68,8 @@ swallowed."
 
 (test the-service-rejects-a-negative-or-fractional-cleanup-period-days
   "The config schema is a natural number, so a negative and a fractional age are
-both rejected before the instance is constructed.  Cordis records the rejection on
-the fiber rather than signalling out of the load."
+both rejected before the instance can run a sweep.  The compat adapter records the
+rejection on the fiber rather than signalling out of the mount."
   (let ((root (make-scratch-dir)))
     (multiple-value-bind (ctx fiber) (load-fiber root :cleanup-period-days -1)
       (declare (ignore ctx))
@@ -62,9 +80,9 @@ the fiber rather than signalling out of the load."
       (is (eq :failed (cordis:fiber-state fiber))))))
 
 (test the-service-defaults-cleanup-period-days-to-30
-  "The schema supplies the default before the instance is built, so an omitted key
-reaches the service as 30.  Discovery is seamed at an empty base so the default
-sweep cannot touch the real temporary directory."
+  "The schema supplies the default before ACTIVATE runs, so an omitted key reaches
+the service as 30.  Discovery is seamed at an empty base so the default sweep
+cannot touch the real temporary directory."
   (let ((root (make-scratch-dir)))
     (multiple-value-bind (ctx store fiber)
         (load-store root :cleanup-period-days :absent :plugin 'discovering-store)
@@ -83,17 +101,32 @@ OS temporary directory, where the private roots accumulate."
                    (local-spill-store-default-roots-base store)))
       (cordis:fiber-dispose fiber))))
 
-(test the-service-routes-a-sweep-failure-to-the-context-logger
-  "The sweep reports through the service's own context logger, so the failure is
-observable as a WARN-level log message and the load still settles cleanly."
+(test the-service-routes-a-sweep-failure-to-the-warning-sink
+  "The sweep reports through the sink the composition supplied, so the failure is
+observable as the message the host's logger would print and the load still settles
+cleanly."
   (let ((*warnings* '()))
     (let* ((root (make-scratch-dir))
            (file (write-file (join root "not-a-dir") "x"))
            (ctx (cordis:make-context)))
-      (capture-logger-warnings ctx)
       (multiple-value-bind (loaded store fiber)
           (load-store file :plugin 'swept-store :cleanup-period-days 30
-                           :roots (list (active file)) :ctx ctx)
+                           :roots (list (active file)) :ctx ctx
+                           :warn #'capturing-warn)
         (declare (ignore loaded store))
         (is (warned-about-p "skipped unsafe root"))
         (cordis:fiber-dispose fiber)))))
+
+(test disposing-the-fiber-withdraws-the-provided-seam-key
+  "The store is reachable under the seam's key while mounted and gone after the
+mount's fiber disposes, which is the registration lifetime the legacy base class's
+pinned service name had."
+  (let ((root (make-scratch-dir)))
+    (multiple-value-bind (ctx store fiber) (load-store root :cleanup-period-days 0)
+      (is (eq store (eikonal.harness.native.compat:host-service
+                     ctx 'eikonal.harness.spill.spill:spill-store)))
+      (cordis:fiber-dispose fiber)
+      (is (null (handler-case
+                    (eikonal.harness.native.compat:host-service
+                     ctx 'eikonal.harness.spill.spill:spill-store)
+                  (error () nil)))))))

@@ -187,7 +187,12 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide nil
                 :config (list :root (join-path home "storages")))
           :inject (list 'eikonal.harness.storage.storage:storage))
-     (row "storage-domain" "storage-domain" (list :backend "json"))
+     (row "storage-domain" "native-context-plugin"
+          (list :services (vector :storage-domain-service)
+                :provide nil
+                :config (list :backend "json"))
+          :inject (list 'eikonal.harness.storage.storage:storage
+                        (eikonal.harness.storage.storage:storage-backend-service-key "json")))
      (row "subprocess" "local-subprocess-runtime")
      ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
      ;; ported (EIKONAL.HARNESS.SANDBOX.SANDBOX-LOCAL); the row used to name the abstract
@@ -284,7 +289,7 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :session-projection-cache-service
                                      eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+))
                 :config (list :write-every-events 200 :write-interval-ms 5000))
-          :inject (list eikonal.harness.storage.storage-domain:+storage-domain-service-name+
+          :inject (list eikonal.harness.native.storage-domain:+storage-domain-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "fs-observation-policy" "native-context-plugin"
@@ -339,7 +344,10 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; the security default (a spilled tool result must not be readable by other
      ;; local users).  Pinning it under the home directory kept possibly-content
      ;; bearing spills there for the whole retention window instead.
-     (row "spill-local" "local-spill-store")
+     (row "spill-local" "native-context-plugin"
+          (list :services (vector :local-spill-store)
+                :provide (list (cons :local-spill-store
+                                     'eikonal.harness.spill.spill:spill-store))))
      (row "spill-policy" "native-context-plugin"
           (list :services (vector :spill-policy-service)
                 :provide nil
@@ -502,6 +510,27 @@ row, which is what shadows the deployment default inside the preset's scope."
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.storage-domain:storage-domain-service (host config)
+  :hub (eikonal.harness.native.compat:host-service
+        host 'eikonal.harness.storage.storage:storage)
+  :configuration config
+  :provide (lambda (key value) (cordis:context-provide host key value))
+  :emit (eikonal.harness.native.compat:emitter-capability host)
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments)))
+  :log-error (let ((logger (cordis:context-logger host)))
+               (lambda (control &rest arguments)
+                 (apply #'cordis:logger-error logger control arguments))))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.spill-local:local-spill-store (host config)
+  :configuration config
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments))))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.user-questions:user-question-service (host config)
@@ -761,7 +790,7 @@ row, which is what shadows the deployment default inside the preset's scope."
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :facility (eikonal.harness.native.compat:host-service
-             host eikonal.harness.storage.storage-domain:+storage-domain-service-name+)
+             host eikonal.harness.native.storage-domain:+storage-domain-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host)
   :warn (let ((logger (cordis:context-logger host)))
           (lambda (control &rest arguments)

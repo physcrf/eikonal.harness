@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `spill/spill-local` | `native/spill-local`（96 个用例 = 源码 94 + 生命周期 2；root/cleanup/warn 注入，sweep 在 activate 同步执行） | **已退役（2026-12-02）**：row 换适配器并把服务 provide 回 `spill-store` seam key；consumers（spill-policy、tool-fs-search）零改动；移植系统删除 |
+| `storage/storage-domain` | `native/storage-domain`（84 个用例 = 源码 72 + 原生 JSON/桥接 12；hub/config/provide/emit/warn/log-error 注入） | **行已换、系统保留（2026-12-02）**：row 换适配器（`storage-domain` facility 仍按原 key provide）；`session-projection-cache` 的 import 与测试挂载改用原生；legacy 暂留作桥接泛函锚点 |
 | `core/tool-executor-ptc` | `native/tool-executor-ptc`（PTC executor 与三个方法原样；registry/max-parallel 注入） | **已退役（2026-12-02）**：13 个用例（源码 8 + 生命周期/上限 5）；core/tools 的 PTC 测试改用原生挂载；一处行为差异：原生行无条件选择 executor、缺 runtime 在首次使用时拒绝（源码靠 inject 挂起），测试已改写 |
 | `interaction/user-questions` | `native/user-questions`（68 个用例与源码逐项对齐；agents/context 注入） | **行已换、系统保留（2026-12-02）**：row provide 回原 key；legacy 的 ask/waits 经桥接在原生实例上验证；legacy 暂留作桥接锚点 |
 | `spill/spill-policy` | `native/spill-policy`（65 个用例与源码逐项对齐；tools 必需，spill-store/llm/attachments/fs 可选） | **已退役（2026-12-02）**：该行此前在"未移植"表里；原生移植完成后从表中移除并真正挂载（`max-inline-tokens 200`），driver 的宿主行清单与计数同步；移植系统删除 |

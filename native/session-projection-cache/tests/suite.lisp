@@ -331,6 +331,25 @@ whose disposal runs the service's DEACTIVATE."
                 :provide (lambda (key value) (cordis:context-provide ctx key value))))
          :provide nil)))
 
+(defun mount-native-storage-domain (ctx)
+  "Mount the native storage-domain service over CTX's native hub and JSON backend."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.storage-domain:make-storage-domain-service
+                :hub (eikonal.harness.native.compat:host-service
+                      ctx 'eikonal.harness.storage.storage:storage)
+                :configuration (list :backend "json")
+                :provide (lambda (key value) (cordis:context-provide ctx key value))
+                :emit (eikonal.harness.native.compat:emitter-capability ctx)
+                :warn (let ((logger (cordis:context-logger ctx)))
+                        (lambda (control &rest arguments)
+                          (apply #'cordis:logger-warn logger control arguments)))
+                :log-error (let ((logger (cordis:context-logger ctx)))
+                             (lambda (control &rest arguments)
+                               (apply #'cordis:logger-error logger control arguments)))))
+         :provide nil)))
+
 (defun harness (&key root (config (list :write-every-events 100
                                         :write-interval-ms 60000))
                        (state-version 1) (units t) (with-cache t))
@@ -339,7 +358,7 @@ whose disposal runs the service's DEACTIVATE."
          (ctx (make-context)))
     (mount-native-hub ctx)
     (mount-native-storage-json ctx root)
-    (plug ctx 'storage-domain-plugin (list :backend "json"))
+    (mount-native-storage-domain ctx)
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when units
