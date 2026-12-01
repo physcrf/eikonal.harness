@@ -427,6 +427,36 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.compaction-basic:basic-compaction-engine (host config)
+  :llm (eikonal.harness.native.compat:host-service
+        host 'eikonal.harness.llm.llm:llm)
+  :meter (eikonal.harness.native.compat:host-service
+          host eikonal.harness.native.compaction-basic:+token-meter-service-name+)
+  :sessions (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.session:+sessions-service-name+)
+  :pruner (lambda ()
+            (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host eikonal.harness.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+)
+              (error () nil)))
+  :on (eikonal.harness.native.compat:listener-capability host)
+  :on-prepend (lambda (name handler)
+                (cordis:context-on host name handler :prepend t))
+  :log (let ((logger (cordis:context-logger host)))
+         (lambda (control &rest arguments)
+           (apply #'cordis:logger-info logger control arguments)))
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments)))
+  :recover (lambda (payload)
+             (cordis:context-waterfall
+              host 'compaction/summary-error payload
+              (lambda (&rest ignored)
+                (declare (ignore ignored))
+                nil)))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.attachment-local:local-attachment-store (host config)
   :configuration config)
 
@@ -671,7 +701,11 @@ one; every row of the standard preset is the same for every deployment."
    ;; realm alongside the agent face's scope, so the realms are what keep a
    ;; second mounted preset (or a host row) from colliding on these names.
    (group "compaction"
-          (list (row "compaction-basic" "basic-compaction-engine")
+          (list (row "compaction-basic" "native-context-plugin"
+                     (list :services (vector :basic-compaction-engine)
+                           :provide (list (cons :basic-compaction-engine
+                                                eikonal.harness.compaction.compaction:+compaction-service-name+)))
+                     :inject eikonal.harness.native.compaction-basic:+compaction-inject+)
                 (row "command-compact" "native-context-plugin"
                      (list :services (vector :command-compact-service) :provide nil)
                      :inject (list eikonal.harness.interaction.commands:+commands-service-name+

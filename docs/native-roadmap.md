@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十五个行（2026-12-02 修正）**：`compaction-basic` 的 row 已换成原生——
+之前记的"隔离组内 provide 不可见"是**误诊**：真正原因是规则里 `:llm` 写成
+`eikonal.harness.llm.llm:llm`（未加引号），激活时报 "variable LLM is unbound"，
+command-compact 因此等不到 compaction。加引号后隔离组内一切正常。教训：规则里凡是
+服务名符号都要引用；报错文案会指向依赖方，要查提供方的 fiber error。
+
 **P3 第二十四/二十五个行（2026-12-02）**：`attachment-local` → 原生并**退役**
 （211 个用例对齐，row 把服务 provide 回 `"attachments"`，消费者零改动）。
 `compaction-basic` 原生实现完成（247 个用例对齐），但**未换行**：row 位于

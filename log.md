@@ -155,6 +155,8 @@
 > 第二十四个行 `attachment-local` → 原生并退役（211 用例，消费者零改动）。第二十五个
 > `compaction-basic`：原生实现 247 用例完成，但隔离组内 provide 对兄弟行不可见，行
 > 未换、系统暂存。
+> 修正：compaction-basic 换行失败的真因是规则里 llm 符号漏引号（误诊为隔离组问题）；
+> 修复后 row 换原生，legacy 暂留作 token-meter 锚点。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
