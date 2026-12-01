@@ -309,3 +309,19 @@ LLM 与 config 两个出口随各自切片接入。
 `tools/audit-native.py` 每次打印七项：四出口外 `getf`、协议层 `handler-case`、
 `context-get`、`schemastery:`、`cordis:` 插件类、image 入口、benchmark 用例数。
 不设预算，只与上月对比。
+
+**2026-12-02 快照**（HEAD `7e8e55c`，15 个原生行/切片已换、15 个移植系统已删）：
+
+| 指标 | 值 |
+|---|---|
+| 源码规模 | 175 systems / 829 files / 168,855 lines |
+| `getf`（wire 出口外） | 6582 |
+| `handler-case` 站点 | restart=9 resignal=137 codec=8 isolation=72 review=331 |
+| `context-get` | 232 |
+| `cordis:` 引用 | 1246 |
+| `defplugin-class` | 36（起点 48） |
+| schemastery 引用 | 856 |
+| bench 用例 | 3 |
+
+下一步大头：`tool-jobs`（972+1330）、`tool-skill`（927+832）、`tool-web`（2453+1498）、
+`tool-fs`、`session-title` service、`working-directory` service。
