@@ -49,6 +49,8 @@
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
+                #:tool-definition-plist
+                #:tool-argument-raw
                 #:tool-runtime-get)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+

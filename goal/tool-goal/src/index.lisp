@@ -282,47 +282,63 @@ collapsing into an absent one."
   :test #'equalp
   :documentation "Every action `update_goal' accepts, in enum order.")
 
+(define-tool get-goal
+    (:name "get_goal"
+     :slots ((ctx)))
+  ()
+  (declare (ignore args))
+  (let ((execution (goal-tool-execution (get-goal-tool-ctx tool) exec)))
+    (goal-value (goal-service-get (%goal-service (get-goal-tool-ctx tool))
+                                  (goal-tool-run-agent execution)))))
+
 (defun %get-goal-tool (ctx)
   "Build the registry-ready `get_goal' tool bound to CTX."
-  (define-tool
-    (list :name "get_goal"
-          :description +get-goal-description+
-          :parameters +empty-object+
-          :output (%goal-tool-output)
-          :execute (lambda (args exec)
-                     (declare (ignore args))
-                     (let ((execution (goal-tool-execution ctx exec)))
-                       (goal-value (goal-service-get (%goal-service ctx)
-                                                     (goal-tool-run-agent execution)))))
-          :present-call (lambda (args)
-                          (declare (ignore args))
-                          (%present "Read current goal" :read)))))
+  (tool-definition-plist
+   (make-get-goal-tool
+    :ctx ctx
+    :name "get_goal"
+    :description +get-goal-description+
+    :parameters +empty-object+
+    :output (%goal-tool-output)
+    :present-call (lambda (args)
+                    (declare (ignore args))
+                    (%present "Read current goal" :read)))))
+
+
+(define-tool create-goal
+    (:name "create_goal"
+     :slots ((ctx)))
+  ()
+  (let ((args (tool-argument-raw args))
+        (ctx (create-goal-tool-ctx tool)))
+    (let ((execution (goal-tool-execution ctx exec)))
+      (require-direct-human ctx execution)
+      (let ((agent (goal-tool-run-agent execution)))
+        (goal-value
+         (goal-service-create
+          (%goal-service ctx) agent
+          (list* :objective (%field args "objective")
+                 (when (%stated-p args "max_goal_rounds")
+                   (list :max-goal-rounds (%field args "max_goal_rounds"))))))))))
 
 (defun %create-goal-tool (ctx)
   "Build the registry-ready `create_goal' tool bound to CTX."
-  (define-tool
-    (list :name "create_goal"
-          :description +create-goal-description+
-          :parameters
-          (list "objective"
-                (list "type" "string" "required" t
-                      "description" "The concrete completion objective inferred from the direct human request.")
-                "max_goal_rounds"
-                (list "type" "number"
-                      "description" "Optional positive safe-integer limit on automatic continuation rounds."))
-          :output (%goal-tool-output)
-          :execute (lambda (args exec)
-                     (let ((execution (goal-tool-execution ctx exec)))
-                       (require-direct-human ctx execution)
-                       (let ((agent (goal-tool-run-agent execution)))
-                         (goal-value
-                          (goal-service-create
-                           (%goal-service ctx) agent
-                           (list* :objective (%field args "objective")
-                                  (when (%stated-p args "max_goal_rounds")
-                                    (list :max-goal-rounds (%field args "max_goal_rounds")))))))))
-          :present-call (lambda (args)
-                          (%present "Create goal" :other (%field args "objective"))))))
+  (tool-definition-plist
+   (make-create-goal-tool
+    :ctx ctx
+    :name "create_goal"
+    :description +create-goal-description+
+    :parameters
+    (list "objective"
+          (list "type" "string" "required" t
+                "description" "The concrete completion objective inferred from the direct human request.")
+          "max_goal_rounds"
+          (list "type" "number"
+                "description" "Optional positive safe-integer limit on automatic continuation rounds."))
+    :output (%goal-tool-output)
+    :present-call (lambda (args)
+                    (%present "Create goal" :other (%field args "objective"))))))
+
 
 (defun %update-goal-section (ctx execution args action ref)
   "Run one `pause' or `resume' action under direct human authority.
@@ -391,64 +407,75 @@ An autonomous terminal update defers the wrap-up instruction."
                                   (format nil "~a: ~a" action (getf goal :objective)))))))
       (goal-value goal))))
 
+(define-tool update-goal
+    (:name "update_goal"
+     :slots ((ctx) (blocked-after)))
+  ()
+  (let* ((args (tool-argument-raw args))
+         (ctx (update-goal-tool-ctx tool))
+         (blocked-after (update-goal-tool-blocked-after tool))
+         (execution (goal-tool-execution ctx exec))
+         (ref (goal-ref (%field args "goal_id") (%field args "revision")))
+         (action (%field args "action")))
+    (cond
+      ((equal action "edit")
+       (require-direct-human ctx execution)
+       (when (%has-text-p (%field args "blocked_reason"))
+         (error 'goal-tool-invalid-update-error
+                :message "blocked_reason is valid only with action blocked"))
+       (goal-value
+        (goal-service-edit
+         (%goal-service ctx) (goal-tool-run-agent execution) ref
+         (append (when (%has-text-p (%field args "objective"))
+                   (list :objective (%field args "objective")))
+                 (when (%has-round-cap-p (%field args "max_goal_rounds"))
+                   (list :max-goal-rounds (%field args "max_goal_rounds")))))))
+      ((or (equal action "pause") (equal action "resume"))
+       (%update-goal-section ctx execution args action ref))
+      (t (%update-goal-terminal ctx exec execution args action ref blocked-after)))))
+
 (defun %update-goal-tool (ctx blocked-after)
   "Build the registry-ready `update_goal' tool bound to CTX."
-  (define-tool
-    (list :name "update_goal"
-          :description +update-goal-description+
-          :parameters
-          (list "goal_id"
-                (list "type" "string" "required" t
-                      "description" "Exact id returned by get_goal.")
-                "revision"
-                (list "type" "number" "required" t
-                      "description" "Exact positive revision returned by get_goal.")
-                "action"
-                (list "type" "string" "required" t
-                      "enum" +update-actions+
-                      "description" "edit | pause | resume | complete | blocked")
-                "objective"
-                (list "type" "string"
-                      "description" "Replacement objective; valid only with action edit.")
-                "max_goal_rounds"
-                (list "type" "number"
-                      "description" "Replacement cap; valid only with action edit.")
-                "blocked_reason"
-                (list "type" "string"
-                      "description" "Concrete blocking condition; required only with action blocked."))
-          :output (%goal-tool-output)
-          :execute (lambda (args exec)
-                     (let* ((execution (goal-tool-execution ctx exec))
-                            (ref (goal-ref (%field args "goal_id") (%field args "revision")))
-                            (action (%field args "action")))
-                       (cond
-                         ((equal action "edit")
-                          (require-direct-human ctx execution)
-                          (when (%has-text-p (%field args "blocked_reason"))
-                            (error 'goal-tool-invalid-update-error
-                                   :message "blocked_reason is valid only with action blocked"))
-                          (goal-value
-                           (goal-service-edit
-                            (%goal-service ctx) (goal-tool-run-agent execution) ref
-                            (append (when (%has-text-p (%field args "objective"))
-                                      (list :objective (%field args "objective")))
-                                    (when (%has-round-cap-p (%field args "max_goal_rounds"))
-                                      (list :max-goal-rounds (%field args "max_goal_rounds")))))))
-                         ((or (equal action "pause") (equal action "resume"))
-                          (%update-goal-section ctx execution args action ref))
-                         (t (%update-goal-terminal ctx exec execution args action ref blocked-after)))))
-          :present-call
-          (lambda (args)
-            (%present
-             (%action-title (%field args "action"))
-             :other
-             (let ((reason (%field args "blocked_reason"))
-                   (objective (%field args "objective"))
-                   (rounds (%field args "max_goal_rounds")))
-               (cond ((%has-text-p reason) reason)
-                     ((%has-text-p objective) objective)
-                     ((%has-round-cap-p rounds) rounds)
-                     (t (%field args "goal_id")))))))))
+  (tool-definition-plist
+   (make-update-goal-tool
+    :ctx ctx
+    :blocked-after blocked-after
+    :name "update_goal"
+    :description +update-goal-description+
+    :parameters
+    (list "goal_id"
+          (list "type" "string" "required" t
+                "description" "Exact id returned by get_goal.")
+          "revision"
+          (list "type" "number" "required" t
+                "description" "Exact positive revision returned by get_goal.")
+          "action"
+          (list "type" "string" "required" t
+                "enum" +update-actions+
+                "description" "edit | pause | resume | complete | blocked")
+          "objective"
+          (list "type" "string"
+                "description" "Replacement objective; valid only with action edit.")
+          "max_goal_rounds"
+          (list "type" "number"
+                "description" "Replacement cap; valid only with action edit.")
+          "blocked_reason"
+          (list "type" "string"
+                "description" "Concrete blocking condition; required only with action blocked."))
+    :output (%goal-tool-output)
+    :present-call
+    (lambda (args)
+      (%present
+       (%action-title (%field args "action"))
+       :other
+       (let ((reason (%field args "blocked_reason"))
+             (objective (%field args "objective"))
+             (rounds (%field args "max_goal_rounds")))
+         (cond ((%has-text-p reason) reason)
+               ((%has-text-p objective) objective)
+               ((%has-round-cap-p rounds) rounds)
+               (t (%field args "goal_id")))))))))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; Registration

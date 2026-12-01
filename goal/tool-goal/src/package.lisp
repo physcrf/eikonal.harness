@@ -43,7 +43,9 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
-                #:tool-runtime-register)
+                #:tool-runtime-register
+                #:tool-definition-plist
+                #:tool-argument-raw)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order

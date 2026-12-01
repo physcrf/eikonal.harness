@@ -274,19 +274,31 @@ sees the committed outcome."
                     (list :session session :turn turn :files value-files))
               (list "turn" turn "files" value-files))))))))
 
+(define-tool present
+    (:name +present-tool-name+
+     :slots ((ctx) (pending) (max-files)))
+  ()
+  (%execute-present (present-tool-ctx tool)
+                    (present-tool-pending tool)
+                    (present-tool-max-files tool)
+                    (tool-argument-raw args)
+                    exec))
+
 (defun present-tool-definition (ctx pending max-files)
   "Build the registry-ready `present' definition bound to CTX and PENDING."
-  (define-tool
-    (list :name +present-tool-name+
-          :description +present-description+
-          :parameters (%parameters-spec)
-          :output (list :schema (%output-schema)
-                        :render (lambda (args value)
-                                  (declare (ignore args))
-                                  (vector (list :type :text
-                                                :text (%render-presented-files value)))))
-          :execute (lambda (args exec)
-                     (%execute-present ctx pending max-files args exec)))))
+  (tool-definition-plist
+   (make-present-tool
+    :ctx ctx
+    :pending pending
+    :max-files max-files
+    :name +present-tool-name+
+    :description +present-description+
+    :parameters (%parameters-spec)
+    :output (list :schema (%output-schema)
+                  :render (lambda (args value)
+                            (declare (ignore args))
+                            (vector (list :type :text
+                                          :text (%render-presented-files value))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Committing a staged delivery

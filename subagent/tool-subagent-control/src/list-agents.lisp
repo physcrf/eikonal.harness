@@ -148,6 +148,29 @@ always carries one and a children row never does."
                                                       (or config '()))
                          :tool-name)))
 
+(define-tool list-agents
+    (:name "list_agents"
+     :slots ((ctx)))
+  ()
+  (let ((arguments (tool-argument-raw args))
+        (ctx (list-agents-tool-ctx tool)))
+    (let* ((parent (%calling-agent exec +list-agents-tool-name+))
+           (runtime (cordis:context-get ctx +subagents-service-name+))
+           (agents (cordis:context-get ctx +agents-service-name+))
+           ;; The registry drains started tool bodies, so the scan observes the
+           ;; call's own signal rather than finishing a slow catalog after
+           ;; cancellation.
+           (signal (getf exec :signal)))
+      (if (string= "descendants" (resolve-list-agents-request arguments))
+          (%list-agents-entries
+           agents
+           (subagent-runtime-list-descendants runtime (agent-id parent) signal)
+           t)
+          (%list-agents-entries
+           agents
+           (subagent-runtime-list-children runtime (agent-id parent) signal)
+           nil)))))
+
 (defun list-agents-tool-definition (ctx &optional (tool-name +list-agents-tool-name+))
   "The `list_agents' definition over CTX's subagent and agent services."
   (let ((child-properties
@@ -165,48 +188,33 @@ always carries one and a children row never does."
                                "enum" (vector "corrupt" "unsupported" "unavailable"))
                 "parent" (list "type" "string")
                 "depth" (list "type" "number"))))
-    (define-tool
-      (list :name tool-name
-            :description +list-agents-description+
-            :parameters
-            (list "scope"
-                  (list "type" "string"
-                        "enum" (vector "children" "descendants")
-                        "description" (concatenate
-                                       'string
-                                       "children (default) lists direct children only; descendants walks the "
-                                       "complete tree below you.")))
-            :output
-            (list :schema
-                  (list "type" "array"
-                        "items" (list "oneOf"
-                                      (vector (list "type" "object"
-                                                    "additionalProperties" nil
-                                                    "properties" child-properties)
-                                              (list "type" "object"
-                                                    "additionalProperties" nil
-                                                    "properties" diagnostic-properties))))
-                  :render (lambda (arguments entries)
-                            (vector (list :type :text
-                                          :text (%list-agents-render arguments entries)))))
-            :execute
-            (lambda (arguments exec)
-              (let* ((parent (%calling-agent exec +list-agents-tool-name+))
-                     (runtime (cordis:context-get ctx +subagents-service-name+))
-                     (agents (cordis:context-get ctx +agents-service-name+))
-                     ;; The registry drains started tool bodies, so the scan
-                     ;; observes the call's own signal rather than finishing a
-                     ;; slow catalog after cancellation.
-                     (signal (getf exec :signal)))
-                (if (string= "descendants" (resolve-list-agents-request arguments))
-                    (%list-agents-entries
-                     agents
-                     (subagent-runtime-list-descendants runtime (agent-id parent) signal)
-                     t)
-                    (%list-agents-entries
-                     agents
-                     (subagent-runtime-list-children runtime (agent-id parent) signal)
-                     nil))))))))
+    (tool-definition-plist
+     (make-list-agents-tool
+      :ctx ctx
+      :name tool-name
+      :description +list-agents-description+
+      :parameters
+      (list "scope"
+            (list "type" "string"
+                  "enum" (vector "children" "descendants")
+                  "description" (concatenate
+                                 'string
+                                 "children (default) lists direct children only; descendants walks the "
+                                 "complete tree below you.")))
+      :output
+      (list :schema
+            (list "type" "array"
+                  "items" (list "oneOf"
+                                (vector (list "type" "object"
+                                              "additionalProperties" nil
+                                              "properties" child-properties)
+                                        (list "type" "object"
+                                              "additionalProperties" nil
+                                              "properties" diagnostic-properties))))
+            :render (lambda (arguments entries)
+                      (vector (list :type :text
+                                    :text (%list-agents-render arguments entries)))))))))
+
 
 (defun apply-tool-subagent-list-agents (ctx &optional config)
   "Register the discovery tool on CTX under CONFIG's name.

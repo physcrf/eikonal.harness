@@ -187,10 +187,17 @@ exactly as this agent's composition sees it."
                   (when base (list "resourceBase" (%resource-base-value base)))
                   (list "content" (skill-definition-content skill))))))))
 
+(define-tool skill
+    (:name +tool-name+
+     :slots ((registry)))
+  ()
+  (%execute (skill-tool-registry tool) (tool-argument-raw args) exec))
+
 (defun skill-tool-definition (registry)
   "Build the registry-ready `skill' definition over REGISTRY."
-  (define-tool
-   (list
+  (tool-definition-plist
+   (make-skill-tool
+    :registry registry
     :name +tool-name+
     :description +tool-description+
     :parameters (%parameters-spec)
@@ -200,7 +207,6 @@ exactly as this agent's composition sees it."
                             (vector (list :type :text
                                           :text (render-skill-content
                                                  (%value-as-definition value))))))
-    :execute (lambda (args exec) (%execute registry args exec))
     :present-call (lambda (args)
                     (list :card :generic
                           :title (format nil "Load skill ~a" (%field args "name"))

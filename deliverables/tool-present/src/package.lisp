@@ -29,7 +29,9 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
-                #:tool-runtime-register)
+                #:tool-runtime-register
+                #:tool-definition-plist
+                #:tool-argument-raw)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-registry-turn-boundary-of
