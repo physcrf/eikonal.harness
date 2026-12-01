@@ -61,6 +61,17 @@ def main() -> int:
     if bench.exists():
         bench_cases = len(re.findall(r'\(%bench "', bench.read_text(encoding="utf-8")))
 
+    # P3's row progress: how many rows the drivers mount through the native
+    # adapter.  The seven invariants are the judgement; this is a count that makes
+    # the Strangler's direction visible between milestones.
+    native_systems = sorted(p.parent.name
+                            for p in ROOT.glob("native/*/eikonal.harness.native.*.asd"))
+    native_rows = 0
+    for tree in (ROOT / "boot" / "standard-driver" / "src" / "tree.lisp",
+                 ROOT / "boot" / "minimal" / "src" / "tree.lisp"):
+        if tree.exists():
+            native_rows += tree.read_text(encoding="utf-8").count('"native-context-plugin"')
+
     fixtures = list((ROOT / "fixtures" / "wire").glob("*.json"))
     image_entry = count(texts, r"save-lisp-and-die")
     context_get = count(texts, r"\(cordis:context-get|\(context-get ")
@@ -98,7 +109,8 @@ def main() -> int:
                         f"defplugin-class={defplugin_class}"),
         ("I4 config", f"schemastery: refs={schemastery}"),
         ("I5 plugins", f"native systems present: {len(native_present)}/{len(NATIVE_SYSTEMS)} "
-                       f"({', '.join(native_present) or 'none'})"),
+                       f"({', '.join(native_present) or 'none'}); "
+                       f"native/* systems={len(native_systems)}, driver rows={native_rows}"),
         ("I6 image", f"save-lisp-and-die={image_entry}"),
         ("I7 perf", f"bench cases={bench_cases}"),
     ]
