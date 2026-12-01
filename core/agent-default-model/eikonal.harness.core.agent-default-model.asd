@@ -10,7 +10,7 @@ detaches.  The selection it hands back is the plist EIKONAL.HARNESS.CORE.AGENT's
 constructor builds."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.agent"
                "eikonal.harness.settings.settings"

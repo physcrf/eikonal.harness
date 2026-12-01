@@ -23,7 +23,7 @@ enforce it.  The generator effect that `create()` uses to roll a throwing
 `FIBER-EFFECT` only drains disposers a normally-returning body produced."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "cosmokit"
                "eikonal.harness.util.threads"
                "eikonal.harness.util.values"

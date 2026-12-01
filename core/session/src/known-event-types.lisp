@@ -98,9 +98,9 @@ The original spells this `KNOWN_SESSION_EVENT_TYPES.has(type)'; a predicate is
 what a Common Lisp caller asks the same question with."
   (and (gethash type +known-session-event-types+) t))
 
-(defparameter +message-projection-event-types+
-  '(:image/offload)
-  "Event types whose model-visible effects require an explicit pure interpreter.
+(alexandria:define-constant +message-projection-event-types+ '(:image/offload)
+  :test #'equalp
+  :documentation "Event types whose model-visible effects require an explicit pure interpreter.
 
 An event of one of these types cannot be folded into the surface by a reader
 that has not loaded the plugin owning it: the fold refuses rather than letting a

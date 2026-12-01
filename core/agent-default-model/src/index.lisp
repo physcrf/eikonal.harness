@@ -53,8 +53,9 @@ See EIKONAL.HARNESS.CORE.TOOLS's +TOOL-RUNTIME-SERVICE-NAME+ for why this is a s
 than the original's string: a context matches a service by the caller's own
 symbol, so the name is one exported symbol every consumer imports.")
 
-(defparameter +settings-ns+ "agent-default-model"
-  "The settings namespace this service's section is stored under.
+(alexandria:define-constant +settings-ns+ "agent-default-model"
+  :test #'equalp
+  :documentation "The settings namespace this service's section is stored under.
 
 The service's own name, which is also the section key a user's settings document
 shows.  A DEFPARAMETER rather than a DEFCONSTANT because the value is a string.")

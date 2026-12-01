@@ -14,7 +14,7 @@ scheduler default.  `src/invariant.ts' is recorded as not ported with the
 invariants service."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "cosmokit"
                "schemastery"
                "lparallel"

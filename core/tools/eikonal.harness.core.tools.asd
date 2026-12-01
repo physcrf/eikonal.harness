@@ -28,7 +28,7 @@ as not ported, so neither is a dependency; the two `invariant.ts' companions go
 with the invariants service."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "lparallel"
                "eikonal.harness.util.threads"

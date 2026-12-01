@@ -31,15 +31,17 @@
 ;;; refuses to redefine a string with DEFCONSTANT, because two spellings of the
 ;;; same text are not EQL.
 
-(defparameter +tool-not-started+ "TOOL_NOT_STARTED"
-  "Recovery code for an assistant tool request that never reached a recorded call start.")
+(alexandria:define-constant +tool-not-started+ "TOOL_NOT_STARTED"
+  :test #'equalp
+  :documentation "Recovery code for an assistant tool request that never reached a recorded call start.")
 
-(defparameter +tool-outcome-unknown+ "TOOL_OUTCOME_UNKNOWN"
-  "Recovery code for a recorded tool call whose completed outcome was not durably recorded.")
+(alexandria:define-constant +tool-outcome-unknown+ "TOOL_OUTCOME_UNKNOWN"
+  :test #'equalp
+  :documentation "Recovery code for a recorded tool call whose completed outcome was not durably recorded.")
 
-(defparameter +tool-not-started-text+
-  "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
-  "What the model is told about a call the crash left before its start.")
+(alexandria:define-constant +tool-not-started-text+ "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
+  :test #'equalp
+  :documentation "What the model is told about a call the crash left before its start.")
 
 (defparameter +tool-outcome-unknown-text+
   (concatenate 'string

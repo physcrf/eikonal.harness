@@ -71,33 +71,35 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +schema-types+
-  '("object" "array" "string" "number" "integer" "boolean" "null")
-  "The seven single-type keywords the subset accepts, in message order.")
+(alexandria:define-constant +schema-types+ '("object" "array" "string" "number" "integer" "boolean" "null")
+  :test #'equalp
+  :documentation "The seven single-type keywords the subset accepts, in message order.")
 
-(defparameter +constraint-keywords+
-  '("type" "oneOf" "properties" "required" "additionalProperties" "items" "enum" "const")
-  "Keywords that constrain a value, as opposed to carrying an annotation.")
+(alexandria:define-constant +constraint-keywords+ '("type" "oneOf" "properties" "required" "additionalProperties" "items" "enum" "const")
+  :test #'equalp
+  :documentation "Keywords that constrain a value, as opposed to carrying an annotation.")
 
-(defparameter +annotation-keywords+ '("description" "title" "default" "examples")
-  "Keywords the subset ignores for validation, after checking what they hold.")
+(alexandria:define-constant +annotation-keywords+ '("description" "title" "default" "examples")
+  :test #'equalp
+  :documentation "Keywords the subset ignores for validation, after checking what they hold.")
 
-(defparameter +one-of-sibling-keywords+
-  '("properties" "required" "additionalProperties" "items" "enum" "const")
-  "Keywords that are invalid beside ONE-OF, and that require a TYPE on their own.")
+(alexandria:define-constant +one-of-sibling-keywords+ '("properties" "required" "additionalProperties" "items" "enum" "const")
+  :test #'equalp
+  :documentation "Keywords that are invalid beside ONE-OF, and that require a TYPE on their own.")
 
-(defparameter +keyword-placement+
-  '(("properties" "object")
+(alexandria:define-constant +keyword-placement+ '(("properties" "object")
     ("required" "object")
     ("additionalProperties" "object")
     ("items" "array")
     ("enum" "string" "number" "integer" "boolean" "null")
     ("const" "string" "number" "integer" "boolean" "null"))
-  "Which types each keyword belongs to, in the original's check order.
+  :test #'equalp
+  :documentation "Which types each keyword belongs to, in the original's check order.
 An entry maps a keyword to the type list it is allowed on.")
 
-(defparameter +unsupported-schema-code+ "UNSUPPORTED_SCHEMA"
-  "Canonical code for a schema outside the enforced subset.")
+(alexandria:define-constant +unsupported-schema-code+ "UNSUPPORTED_SCHEMA"
+  :test #'equalp
+  :documentation "Canonical code for a schema outside the enforced subset.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failure

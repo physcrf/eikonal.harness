@@ -53,18 +53,16 @@
 
 (in-package #:eikonal.harness.core.tools)
 
-(defparameter +default-max-parallel-tool-calls+ 10
-  "The group cap a deployment gets when it configures none.
+(alexandria:define-constant +default-max-parallel-tool-calls+ 10
+  :test #'equalp
+  :documentation "The group cap a deployment gets when it configures none.
 
 The agent loop's configuration states it (`maxParallelToolCalls'), and the pool
 reads it through a thunk so a committed settings change caps the next group.")
 
-(defparameter +dispatch-carriers+
-  ;; Spelled with its home package because the variable is private to
-  ;; EIKONAL.HARNESS.CORE.AGENT: an unqualified name here would intern a fresh, unbound
-  ;; symbol in this package and the snapshot below would fail at run time.
-  (list 'eikonal.harness.core.agent::*initiator-scope*)
-  "The dynamic bindings a dispatched tool call must see, as special variables.
+(alexandria:define-constant +dispatch-carriers+ (list 'eikonal.harness.core.agent::*initiator-scope*)
+  :test #'equalp
+  :documentation "The dynamic bindings a dispatched tool call must see, as special variables.
 
 `*INITIATOR-SCOPE*' is the only one.  A worker thread starts with its global
 value, which would resolve every dispatched call's tool definition against no

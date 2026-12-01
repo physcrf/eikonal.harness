@@ -14,9 +14,9 @@
 
 (in-package #:eikonal.harness.core.tools)
 
-(defparameter +content-value-spec+
-  (list "type" "array" "items" (list "type" "json"))
-  "The fixture's canonical output schema: an array of unconstrained JSON.
+(alexandria:define-constant +content-value-spec+ (list "type" "array" "items" (list "type" "json"))
+  :test #'equalp
+  :documentation "The fixture's canonical output schema: an array of unconstrained JSON.
 
 The blocks a fixture returns ARE the value it declares, so the array's items are
 the author-only `json' node rather than a narrowed block schema.")

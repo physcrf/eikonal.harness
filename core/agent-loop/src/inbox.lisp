@@ -51,8 +51,9 @@
 
 (in-package #:eikonal.harness.core.agent-loop)
 
-(defparameter +inbox-projection-key+ "inbox"
-  "The projection key: the object key this unit's served value carries.")
+(alexandria:define-constant +inbox-projection-key+ "inbox"
+  :test #'equalp
+  :documentation "The projection key: the object key this unit's served value carries.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The standard fold

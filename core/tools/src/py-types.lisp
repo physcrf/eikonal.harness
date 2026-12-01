@@ -68,29 +68,32 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +py-reserved+
-  '("False" "None" "True" "and" "as" "assert" "async" "await" "break" "class"
+(alexandria:define-constant +py-reserved+ '("False" "None" "True" "and" "as" "assert" "async" "await" "break" "class"
     "continue" "def" "del" "elif" "else" "except" "finally" "for" "from" "global"
     "if" "import" "in" "is" "lambda" "nonlocal" "not" "or" "pass" "raise"
     "return" "try" "while" "with" "yield"
     ;; Not a keyword, but CPython refuses to assign it at compile time, which is
     ;; what a TypedDict field, a parameter name, and a keyword argument all are.
     "__debug__")
-  "Python hard keywords, plus the one name CPython refuses to assign.
+  :test #'equalp
+  :documentation "Python hard keywords, plus the one name CPython refuses to assign.
 
 The soft keywords (`match', `case', `type', `_') are deliberately absent: each is
 special in exactly one syntactic position, so a `match' field and a `match'
 method are both legal, and including them would degrade common regex and search
 fields for nothing.")
 
-(defparameter +py-typing-order+ '("Any" "Literal" "NotRequired" "Protocol" "TypedDict")
-  "The `typing' symbols this file may emit, in the deterministic import order.")
+(alexandria:define-constant +py-typing-order+ '("Any" "Literal" "NotRequired" "Protocol" "TypedDict")
+  :test #'equalp
+  :documentation "The `typing' symbols this file may emit, in the deterministic import order.")
 
-(defparameter +max-class-name-base+ 120
-  "Longest class-name base emitted, which keeps a deep chain's names linear in depth.")
+(alexandria:define-constant +max-class-name-base+ 120
+  :test #'equalp
+  :documentation "Longest class-name base emitted, which keeps a deep chain's names linear in depth.")
 
-(defparameter +max-list-nesting+ 180
-  "Deepest `list[' nesting emitted before the item type degrades to `Any'.
+(alexandria:define-constant +max-list-nesting+ 180
+  :test #'equalp
+  :documentation "Deepest `list[' nesting emitted before the item type degrades to `Any'.
 
 CPython's tokenizer rejects a logical line holding more than two hundred
 open brackets, so a deeper array chain would render a block that is not valid

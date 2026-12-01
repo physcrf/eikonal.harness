@@ -44,11 +44,13 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +author-annotation-keys+ '("description" "title" "default" "examples")
-  "The annotation keywords every author node may carry, in copy order.")
+(alexandria:define-constant +author-annotation-keys+ '("description" "title" "default" "examples")
+  :test #'equalp
+  :documentation "The annotation keywords every author node may carry, in copy order.")
 
-(defparameter +invalid-args-code+ "INVALID_ARGS"
-  "Canonical code for model-generated arguments that do not satisfy the schema.")
+(alexandria:define-constant +invalid-args-code+ "INVALID_ARGS"
+  :test #'equalp
+  :documentation "Canonical code for model-generated arguments that do not satisfy the schema.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failures

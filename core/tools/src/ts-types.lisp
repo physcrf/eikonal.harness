@@ -29,9 +29,9 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +ts-sdk-json-value+
-  "type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }"
-  "The JsonValue declaration the SDK block opens with, pinned as model-facing text.")
+(alexandria:define-constant +ts-sdk-json-value+ "type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }"
+  :test #'equalp
+  :documentation "The JsonValue declaration the SDK block opens with, pinned as model-facing text.")
 
 (defun ts-sdk-instructions (program-format)
   "The usage contract rendered above the declarations for PROGRAM-FORMAT.

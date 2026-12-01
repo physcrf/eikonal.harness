@@ -81,8 +81,9 @@ See EIKONAL.HARNESS.CORE.TOOLS's +TOOL-RUNTIME-SERVICE-NAME+ for why this is a s
 than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart.")
 
-(defparameter +agent-loop-settings-namespace+ "agent-loop"
-  "The settings namespace this service's section is stored under.")
+(alexandria:define-constant +agent-loop-settings-namespace+ "agent-loop"
+  :test #'equalp
+  :documentation "The settings namespace this service's section is stored under.")
 
 (defconstant +configured-agent-identities-key+ 'configured-agent-identities
   "The context property a launcher sets to fix configured agents' identities.
@@ -91,8 +92,9 @@ Set before any loader entry mounts, with `cordis:context-provide`.  A launcher o
 identity because only it knows whether a session already exists, while a
 configuration row keeps the model route as ordinary patchable config.")
 
-(defparameter +inactive-fiber-states+ '(:unloading :disposed :failed)
-  "Fiber states that cannot own or serve a new lifecycle.")
+(alexandria:define-constant +inactive-fiber-states+ '(:unloading :disposed :failed)
+  :test #'equalp
+  :documentation "Fiber states that cannot own or serve a new lifecycle.")
 
 (defconstant +max-safe-integer+ 9007199254740991
   "The largest integer JavaScript carries exactly, as the original's Number field.

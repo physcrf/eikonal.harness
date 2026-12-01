@@ -122,13 +122,13 @@ current time, and no lineage.  A session therefore always has a header."
 ;;; Message shape
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +message-role-by-type+
-  '((:system/message . :system)
+(alexandria:define-constant +message-role-by-type+ '((:system/message . :system)
     (:developer/message . :developer)
     (:user/message . :user)
     (:assistant/message . :assistant)
     (:tool/result . :tool))
-  "The conversation role each message-producing event type must carry.
+  :test #'equalp
+  :documentation "The conversation role each message-producing event type must carry.
 
 A `tool/result' is the tool's own :TOOL message in the native V4 transcript: the
 answer is something the tool said, not something the model was told.  A released
@@ -205,18 +205,18 @@ that refuses it."
 ;;; The fixed envelope
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +event-envelope-keys+
-  '(:type :seq :time :data :surface-op :source-event-seqs :ignorable)
-  "The only keys an event may carry.
+(alexandria:define-constant +event-envelope-keys+ '(:type :seq :time :data :surface-op :source-event-seqs :ignorable)
+  :test #'equalp
+  :documentation "The only keys an event may carry.
 
 The original refuses an unknown own key rather than ignoring it: a field the
 envelope does not name is a field no reader will read, so accepting it would
 mean storing something the log cannot round-trip.")
 
-(defparameter +current-llm-shape-types+
-  '(:request/header :system/message :user/message
+(alexandria:define-constant +current-llm-shape-types+ '(:request/header :system/message :user/message
     :assistant/attempt :assistant/message :tool/result)
-  "The event types whose payload is checked against the current LLM vocabulary.
+  :test #'equalp
+  :documentation "The event types whose payload is checked against the current LLM vocabulary.
 
 A log written before the current vocabulary may parse and still reconstruct a
 wrong session, so the request header and the message-carrying events are checked
@@ -232,8 +232,9 @@ and a step and carries a stream array, not what the stream holds."
                (%array-p (getf data :stream)))
     (error 'seed-settlement-fields-error :type (%type-name type) :index index)))
 
-(defparameter +allowed-adapter-default-keys+ '(:reasoning-effort :max-tokens)
-  "The config fields an adapter-default record may mark as materialized.")
+(alexandria:define-constant +allowed-adapter-default-keys+ '(:reasoning-effort :max-tokens)
+  :test #'equalp
+  :documentation "The config fields an adapter-default record may mark as materialized.")
 
 (defun assert-adapter-defaults (value config index)
   "Validate adapter-default markers imported from a durable request header.

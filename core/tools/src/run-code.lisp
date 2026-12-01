@@ -92,8 +92,7 @@ and whether retrying repeats side effects."
                    " only after evidence of a denial. Earlier effects may already have completed:"
                    " inspect them before explicitly retrying. Programs are never replayed automatically.")))
 
-(defparameter +typescript-flavor+
-  (list :description
+(alexandria:define-constant +typescript-flavor+ (list :description
         (concatenate 'string
                      "Execute a TypeScript program against the available tools. Takes two required "
                      "arguments: `code`, the BODY of an async function (erasable syntax only; top-level "
@@ -102,14 +101,14 @@ and whether retrying repeats side effects."
                      "prompt. Only what you print or return is program output — curate it. Image-bearing "
                      "subtool results are attached after the run.")
         :code-description "The program: the body of an async TypeScript function.")
-  "The TypeScript `run_code' flavor, and the fallback for a schema read with no
+  :test #'equalp
+  :documentation "The TypeScript `run_code' flavor, and the fallback for a schema read with no
 runtime mounted.
 
 A real assembly always resolves a runtime first, so the model never sees this
 fallback outside its own language.")
 
-(defparameter +python-flavor+
-  (list :description
+(alexandria:define-constant +python-flavor+ (list :description
         (concatenate 'string
                      "Execute a Python program against the available tools. Takes two required "
                      "arguments: `code`, the BODY of an async function (top-level `await` and `return` "
@@ -118,10 +117,10 @@ fallback outside its own language.")
                      "`print(...)` and/or `return <value>` for program output — curate it. Image-bearing "
                      "subtool results are attached after the run.")
         :code-description "The program: the body of an async Python function.")
-  "The Python flavor, matching the Python SDK projection's own usage instructions.")
+  :test #'equalp
+  :documentation "The Python flavor, matching the Python SDK projection's own usage instructions.")
 
-(defparameter +typescript-repl-flavor+
-  (list :description
+(alexandria:define-constant +typescript-repl-flavor+ (list :description
         (concatenate 'string
                      "Execute a TypeScript program against the available tools. Takes two required "
                      "arguments: `code`, the program to execute, and `description`, a short summary of "
@@ -129,7 +128,8 @@ fallback outside its own language.")
                      "in the system prompt. Curate the program output. Image-bearing subtool results are "
                      "attached after the run.")
         :code-description "The TypeScript program to execute, following this tool's execution instructions.")
-  "The TypeScript flavor of a REPL runtime, whose programs print their output.
+  :test #'equalp
+  :documentation "The TypeScript flavor of a REPL runtime, whose programs print their output.
 
 A REPL keeps state between evaluations, so its `code` is the program itself rather
 than the body of a function: there is no `return` position to describe.")
@@ -173,8 +173,7 @@ the registry's assembly-time check rejects it."
                    :language (ptc-runtime-language runtime)
                    :known (format nil "~{~s~^, ~}" (mapcar #'car +run-code-flavors+))))))))
 
-(defparameter +run-code-output-spec+
-  (list "type" "object" "additionalProperties" nil
+(alexandria:define-constant +run-code-output-spec+ (list "type" "object" "additionalProperties" nil
         "properties"
         (list "logs" (list "type" "array" "required" t "items" (list "type" "string"))
               "result" (list "type" "json")
@@ -185,7 +184,8 @@ the registry's assembly-time check rejects it."
                                     "denied" (list "type" "boolean" "required" t)
                                     "enforcement" (list "type" "string"
                                                         "enum" (vector "full" "partial"))))))
-  "The transport's canonical output contract, verbatim from the original.
+  :test #'equalp
+  :documentation "The transport's canonical output contract, verbatim from the original.
 
 The sandbox mode is a string enum, so the runtime seam's keyword mode is converted
 to its wire spelling at the one place the two vocabularies meet (see

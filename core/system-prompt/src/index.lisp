@@ -87,26 +87,27 @@ than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")
 
-(defparameter +persona-prefix-section+ "deployment:persona-prefix"
-  "The deployment persona prefix's section name.
+(alexandria:define-constant +persona-prefix-section+ "deployment:persona-prefix"
+  :test #'equalp
+  :documentation "The deployment persona prefix's section name.
 
 Exported because a composition can replace this slot — an agent preset shadows
 the deployment's persona with its own — and both sides naming the same section is
 what makes the replacement work rather than duplicate.
 
-A parameter rather than a constant: SBCL compares a constant's new value with the
-old one by EQL when it reloads a fasl, and two strings built from the same text are
-never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +persona-suffix-section+ "deployment:persona-suffix"
-  "The deployment persona suffix's section name, shared by global and scoped
+(alexandria:define-constant +persona-suffix-section+ "deployment:persona-suffix"
+  :test #'equalp
+  :documentation "The deployment persona suffix's section name, shared by global and scoped
 contributions.")
 
-(defparameter +tool-order-rest+ "<unlisted-tools>"
-  "The reserved tool-order marker naming where unlisted tools are inserted.")
+(alexandria:define-constant +tool-order-rest+ "<unlisted-tools>"
+  :test #'equalp
+  :documentation "The reserved tool-order marker naming where unlisted tools are inserted.")
 
-(defparameter +section-orders+
-  '(:harness-identity -1000
+(alexandria:define-constant +section-orders+ '(:harness-identity -1000
     :deployment-persona-prefix 0
     :plan-policy 500
     :team-policy 600
@@ -142,17 +143,18 @@ contributions.")
     :harness-source 10000
     :web-surface 10100
     :deployment-persona-suffix 10200)
-  "The centrally allocated prompt-section placements.
+  :test #'equalp
+  :documentation "The centrally allocated prompt-section placements.
 
 The spacing is the contract: every placement is an integer, unique, and at least
 ten away from its neighbour, so a section can be slotted between two of them.")
 
-(defparameter +context-orders+
-  '(:working-directory 100
+(alexandria:define-constant +context-orders+ '(:working-directory 100
     :sandbox-policy 110
     :approval-policy 115
     :subagent-delegation 120)
-  "The centrally allocated runtime-context placements.")
+  :test #'equalp
+  :documentation "The centrally allocated runtime-context placements.")
 
 (defparameter +runtime-context-prefix+
   (concatenate 'string

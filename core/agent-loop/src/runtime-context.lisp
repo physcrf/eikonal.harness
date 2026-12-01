@@ -39,14 +39,17 @@
 
 (in-package #:eikonal.harness.core.agent-loop)
 
-(defparameter +source+ "runtime-context"
-  "The producer kind the dynamic runtime-context snapshot is attributed to.")
+(alexandria:define-constant +source+ "runtime-context"
+  :test #'equalp
+  :documentation "The producer kind the dynamic runtime-context snapshot is attributed to.")
 
-(defparameter +system-prompt-source+ :system-prompt
-  "The native V4 producer kind a rendered system prompt is attributed to.")
+(alexandria:define-constant +system-prompt-source+ :system-prompt
+  :test #'equalp
+  :documentation "The native V4 producer kind a rendered system prompt is attributed to.")
 
-(defparameter +cleared+ "Current runtime context: none. Earlier runtime-context snapshots no longer apply."
-  "The snapshot text that replaces one whose contributions are all gone.")
+(alexandria:define-constant +cleared+ "Current runtime context: none. Earlier runtime-context snapshots no longer apply."
+  :test #'equalp
+  :documentation "The snapshot text that replaces one whose contributions are all gone.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the messages the fold looks for

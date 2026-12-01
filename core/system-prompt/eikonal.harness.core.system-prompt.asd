@@ -15,7 +15,7 @@ what it checked is either enforced where the value is used or recorded in
 system does not depend on it."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "cl-ppcre"
                "schemastery"
                "eikonal.harness.util.values"

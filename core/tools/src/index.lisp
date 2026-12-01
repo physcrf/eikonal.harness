@@ -117,13 +117,13 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +run-code-name+ "run_code"
-  "The model-facing name of the PTC mode tool.
+(alexandria:define-constant +run-code-name+ "run_code"
+  :test #'equalp
+  :documentation "The model-facing name of the PTC mode tool.
 
-A parameter rather than a constant: SBCL compares a constant's new value with the
-old one by EQL when it reloads a fasl, and two strings built from the same text are
-never EQL, so a string constant cannot be reloaded.  See EIKONAL.HARNESS.CORE.SYSTEM-PROMPT's
-+PERSONA-PREFIX-SECTION+ for the same note.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.  See
+EIKONAL.HARNESS.CORE.SYSTEM-PROMPT's +PERSONA-PREFIX-SECTION+ for the same note.")
 
 (defconstant +tool-runtime-service-name+ 'tools
   "The name the registry registers under, as a context key.
@@ -132,23 +132,29 @@ See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a sym
 than the original's string: a consumer resolves the service by the name it was
 registered under.")
 
-(defparameter +tool-aborted+ "ABORTED"
-  "Canonical error code for cancellation after a tool body was invoked.")
+(alexandria:define-constant +tool-aborted+ "ABORTED"
+  :test #'equalp
+  :documentation "Canonical error code for cancellation after a tool body was invoked.")
 
-(defparameter +tool-aborted-before-dispatch+ "ABORTED_BEFORE_DISPATCH"
-  "Canonical error code for cancellation before a tool body was invoked.")
+(alexandria:define-constant +tool-aborted-before-dispatch+ "ABORTED_BEFORE_DISPATCH"
+  :test #'equalp
+  :documentation "Canonical error code for cancellation before a tool body was invoked.")
 
-(defparameter +unknown-tool-code+ "UNKNOWN_TOOL"
-  "Canonical code for a call naming a tool the caller cannot reach.")
+(alexandria:define-constant +unknown-tool-code+ "UNKNOWN_TOOL"
+  :test #'equalp
+  :documentation "Canonical code for a call naming a tool the caller cannot reach.")
 
-(defparameter +invalid-tool-output-code+ "INVALID_TOOL_OUTPUT"
-  "Canonical code for a body or policy value that violates its declared output.")
+(alexandria:define-constant +invalid-tool-output-code+ "INVALID_TOOL_OUTPUT"
+  :test #'equalp
+  :documentation "Canonical code for a body or policy value that violates its declared output.")
 
-(defparameter +code-run-failed-code+ "CODE_RUN_FAILED"
-  "Canonical code for a PTC program that did not complete successfully.")
+(alexandria:define-constant +code-run-failed-code+ "CODE_RUN_FAILED"
+  :test #'equalp
+  :documentation "Canonical code for a PTC program that did not complete successfully.")
 
-(defparameter +tool-presentation-modes+ '(:native :ptc)
-  "Every presentation mode, for option advertisement and runtime validation.
+(alexandria:define-constant +tool-presentation-modes+ '(:native :ptc)
+  :test #'equalp
+  :documentation "Every presentation mode, for option advertisement and runtime validation.
 
 Upstream 0.2.1 removed the mixed `both' mode: a composition presents every tool
 natively or collapses the visible set to the `run_code' transport, and the
@@ -156,15 +162,17 @@ intermediate state had no distinct behavior to keep — under `both' the collaps
 section rendered empty and direct calls executed, which is `native' with an extra
 schema entry for the transport.")
 
-(defparameter +ptc-sdk-languages+ '("typescript" "python")
-  "The languages PTC mode ships a presentation for.
+(alexandria:define-constant +ptc-sdk-languages+ '("typescript" "python")
+  :test #'equalp
+  :documentation "The languages PTC mode ships a presentation for.
 
 Both per-language tables — this file's SDK renderers and PTC.LISP's `run_code'
 flavors — are checked against this list, so a language added to one and not the
 other is caught by a test instead of waiting for a runtime that reports it.")
 
-(defparameter +tool-execution-modes+ '(:parallel :exclusive)
-  "The two scheduling modes, as keywords.")
+(alexandria:define-constant +tool-execution-modes+ '(:parallel :exclusive)
+  :test #'equalp
+  :documentation "The two scheduling modes, as keywords.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failures
@@ -375,11 +383,13 @@ the policy gate stay in one owner."))
 ;;; Presenting a canonical JSON value
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +json-indent+ "  "
-  "Two-space JSON presentation, matching the shallow `run_code' text contract.")
+(alexandria:define-constant +json-indent+ "  "
+  :test #'equalp
+  :documentation "Two-space JSON presentation, matching the shallow `run_code' text contract.")
 
-(defparameter +max-json-indent-chars+ 10
-  "The total indentation, in characters, past which subtrees render compact.
+(alexandria:define-constant +max-json-indent-chars+ 10
+  :test #'equalp
+  :documentation "The total indentation, in characters, past which subtrees render compact.
 
 ECMAScript caps `JSON.stringify`'s `space' string at ten characters; capping the
 TOTAL indentation as well compacts deeper subtrees, which keeps formatted output
@@ -478,8 +488,9 @@ through the pretty printer."
 ;;; Spelling one closed vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The characters STRING-TRIM strips where the original calls `trim()'.
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The characters STRING-TRIM strips where the original calls `trim()'.
 
 JavaScript trims a wider class, including the Unicode space characters.  A
 `run_code' description made only of those is treated the same way by both — as

@@ -160,9 +160,9 @@ Entries at or beyond the candidate's own sequence are not committed inputs."
 ;;; What an event is on the surface
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +surface-event-types+
-  '(:system/message :user/message :assistant/message :tool/result)
-  "The event types that produce an LLM message and may carry a surface operation.
+(alexandria:define-constant +surface-event-types+ '(:system/message :user/message :assistant/message :tool/result)
+  :test #'equalp
+  :documentation "The event types that produce an LLM message and may carry a surface operation.
 
 Only these may appear on the surface, and only these may cite earlier events
 through `sourceEventSeqs'.")
