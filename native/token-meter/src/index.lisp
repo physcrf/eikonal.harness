@@ -11,10 +11,24 @@
 ;;;;   The service implements the compaction seam's generics
 ;;;;     Upstream `TokenMeter extends Service' and consumers reach
 ;;;;     `ctx.tokenMeter'.  This port's `token-meter' service class and its two
-;;;;     generics live in EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC, so this class subclasses
-;;;;     that seam class and registers the same service name through `:provide'.
-;;;;     A composition mounts this provider instead of the seam plugin; mounting
-;;;;     both would be a duplicate-service refusal.
+;;;;     generics live in EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC.  The native class is
+;;;;     a plain NATIVE.SERVICE:SERVICE that specializes those two generics, so a
+;;;;     composition provides the instance under the seam's key through the
+;;;;     adapter's `:provide' mapping; it is deliberately not a subclass of the
+;;;;     seam's Cordis service class.
+;;;;   The plugin tail is a native service
+;;;;     `cordis:defservice' with an `:inject' list and a `CONFIG' validator
+;;;;     becomes TOKEN-METER-SERVICE.  The registration context, the projection
+;;;;     registry, the optional llm runtime, and the configuration are constructor
+;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     ACTIVATE validates the configuration before anything is registered, then
+;;;;     installs the three units and the catch-up listener, keeping every
+;;;;     disposer; DEACTIVATE runs them in reverse.
+;;;;   The optional llm runtime is a constructor argument
+;;;;     The original read `this.ctx.get(\'llm\')' on every measurement.  This port
+;;;;     takes the instance once, as the composition's hosted rule resolves it, so
+;;;;     a deployment that mounts no adapter still prices the fixed heuristic.  The
+;;;;     seam name stays the tree's injection spelling; only the receiver moves.
 ;;;;   Per-session state is an EQ weak table, not a WeakMap
 ;;;;     The same lifetime: a collected session's fold is worth nothing.
 ;;;;   `structuredClone' plus `deepFreeze' are the measured values themselves
@@ -26,7 +40,7 @@
 ;;;;     port's loader has no package resolver, and the DeepSeek inventory
 ;;;;     contribution that used it is not ported (see log.md §4.6).
 
-(in-package #:eikonal.harness.llm.token-meter)
+(in-package #:eikonal.harness.native.token-meter)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration
@@ -34,7 +48,10 @@
 
 (alexandria:define-constant +token-meter-runtime-plugin-name+ "token-meter-runtime"
   :test #'equalp
-  :documentation "The Cordis plugin name of this provider, for Loader diagnostics.")
+  :documentation "The module's diagnostic name, as the original's plugin name spells it.
+
+Retained for parity with the source system's diagnostics while the row is not yet
+swapped; the native service itself is named by DEFINE-SERVICE.")
 
 (defparameter +config-schema+
   (schemastery:schema-object '())
@@ -57,20 +74,8 @@ refusal is here rather than in the schema, which is the original's split."
   '())
 
 ;;; ---------------------------------------------------------------------------
-;;; Optional services
+;;; The route a measurement prices
 ;;; ---------------------------------------------------------------------------
-
-(defun %llm-service (ctx)
-  "The llm service the deployment provides, or NIL when none is mounted.
-
-The read is made from the ROOT context.  `llm' is deliberately not an injection of
-this service — a composition mounts the meter BESIDE the model adapter, so a lookup
-on the meter's own context is scoped to its fiber chain, signals, and would leave
-route image and file pricing permanently unapplied while the fixed heuristic is
-reported as if it were the route's price.  The root answers NIL for a name it
-cannot resolve, which is the original's `this.ctx.get(\'llm\')'."
-  (handler-case (cordis:context-get (cordis:context-root ctx) 'llm)
-    (error () nil)))
 
 (defun %optional-header-equals (left right)
   "Whether two optional canonical envelopes are the same route."
@@ -260,21 +265,18 @@ usage is reused only when the latest successful call's envelope matches and its
 total is no lower than that call's full route-priced anchor; otherwise the
 complete envelope and surface are repriced.  Answers the seam's measurement plist."
   (let* ((state (%sync meter session))
-         (ctx (%ctx meter))
-         ;; The sibling services are read from the ROOT context, which is the one
-         ;; a deployment-wide service is visible from: the meter is mounted beside
-         ;; the adapter and the attachment store, not under them, so passing its own
-         ;; context would signal inside the helpers below.
-         (root (cordis:context-root ctx))
+         ;; The composition hands the optional runtime to the constructor, as its
+         ;; hosted rule resolves it.  The native llm seam accepts the instance
+         ;; itself, so pricing never has to re-resolve it from a context.
+         (llm (token-meter-service-llm meter))
          (header (if request-header
                      (canonical-header request-header)
                      (getf state :header)))
          (config (getf header :config))
-         (llm (%llm-service ctx))
          (pricing (when (and llm config)
-                    (llm-image-request-pricing root (getf config :provider) (getf config :model))))
+                    (llm-image-request-pricing llm (getf config :provider) (getf config :model))))
          (file-text (when llm
-                      (lambda (ref) (llm-file-request-text root ref))))
+                      (lambda (ref) (llm-file-request-text llm ref))))
          (surface (price-surface (getf state :surface) pricing file-text))
          (anchor (getf state :anchor)))
     (multiple-value-bind (baseline delta)
@@ -317,57 +319,96 @@ complete envelope and surface are repriced.  Answers the seam's measurement plis
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice token-meter-runtime (token-meter)
-    ((ctx :initform nil :accessor %ctx)
-     (states :initform (make-hash-table :test #'eq :weakness :key)
-             :accessor %states)
-     ;; The three units' handles.  Retained rather than discarded so a host reader
-     ;; can ask this service instead of the registry: `contextPressure' is state the
-     ;; meter owns, and a released handle still folds the log it names.
-     (usage-handle :initform nil :accessor %usage-handle)
-     (pressure-handle :initform nil :accessor %pressure-handle)
-     (breakdown-handle :initform nil :accessor %breakdown-handle))
-  :inject (list +session-projections-service-name+)
-  :provide +token-meter-service-name+
-  :config +config-schema+
-  :documentation
-  "The replay-aware token meter, registered as `token-meter'.
+(define-service token-meter-service
+    (:documentation
+     "The replay-aware token meter, as a native service.
 
-The projection registry is a mandatory injection: the three units this service
-registers are where a consumer reads cumulative usage, occupancy, and composition
-without re-measuring.  The service itself subclasses the compaction seam's
-`token-meter' class, so a composition that mounts this provider satisfies
-compaction's injection of that name.")
+CONTEXT is the registration context that owns the three projection units and the
+catch-up listener; REGISTRY is the session-projection registry those units are
+registered with; LLM is the optional model runtime whose route image and file
+pricing replaces the fixed heuristic; CONFIGURATION is the row's own config.
 
-(defmethod initialize-instance :after ((meter token-meter-runtime) &key &allow-other-keys)
-  "Validate the empty configuration and install the three projection units."
-  (let* ((ctx (cordis:service-ctx meter))
-         (registry (cordis:context-get ctx +session-projections-service-name+)))
-    (resolve-config (cordis:service-config meter))
-    (setf (%ctx meter) ctx)
-    (setf (%usage-handle meter)
-          (session-projection-registry-register registry ctx +token-usage-projection-definition+)
-          (%pressure-handle meter)
-          (session-projection-registry-register registry ctx +context-pressure-projection-definition+)
-          (%breakdown-handle meter)
-          (session-projection-registry-register registry ctx +context-breakdown-projection-definition+))
-    ;; Readers catch up independently; eager observation bounds ordinary read
-    ;; latency without creating state for sessions no consumer has read.
-    (cordis:context-on ctx 'session/event
-                       (lambda (session event)
-                         (declare (ignore event))
-                         (when (gethash session (%states meter))
-                           (%sync meter session))))
-    nil))
+The three units are where a consumer reads cumulative usage, occupancy, and
+composition without re-measuring, and the service specializes the compaction
+seam's TOKEN-METER-MEASURE and TOKEN-METER-ESTIMATE-MESSAGE so a composition
+that provides it under `token-meter' satisfies compaction's injection.  ACTIVATE
+validates the configuration before registering anything and keeps every disposer;
+DEACTIVATE withdraws them in reverse.  A released projection handle still folds
+the log it names, so a late context-pressure read keeps working.")
+  ((context :initarg :context :reader token-meter-service-context)
+   (registry :initarg :registry :reader token-meter-service-registry)
+   (llm :initarg :llm :initform nil :reader token-meter-service-llm)
+   (configuration :initarg :configuration :initform nil
+                  :reader token-meter-service-configuration)
+   (states :initform (make-hash-table :test #'eq :weakness :key)
+           :accessor %states)
+   ;; The three units' handles.  Retained rather than discarded so a host reader
+   ;; can ask this service instead of the registry: `contextPressure' is state the
+   ;; meter owns, and a released handle still folds the log it names.
+   (usage-handle :initform nil :accessor %usage-handle)
+   (pressure-handle :initform nil :accessor %pressure-handle)
+   (breakdown-handle :initform nil :accessor %breakdown-handle)
+   (disposers :initform '() :accessor token-meter-service-disposers)))
 
-(defmethod token-meter-measure ((meter token-meter-runtime) session &optional request-header)
+(defmethod activate ((meter token-meter-service))
+  "Validate the configuration, then install the three units and the listener.
+
+The configuration is resolved first, so a deployment that states an unsupported
+key registers nothing.  Every registration's disposer is kept as it lands, so a
+failure part way through withdraws exactly what this activation installed."
+  (handler-case
+      (progn
+        (resolve-config (token-meter-service-configuration meter))
+        (let ((ctx (token-meter-service-context meter))
+              (registry (token-meter-service-registry meter)))
+          (labels ((keep (dispose)
+                     (setf (token-meter-service-disposers meter)
+                           (append (token-meter-service-disposers meter) (list dispose)))
+                     dispose))
+            (let ((handle (session-projection-registry-register
+                           registry ctx +token-usage-projection-definition+)))
+              (setf (%usage-handle meter) handle)
+              (keep (lambda () (projection-handle-dispose handle))))
+            (let ((handle (session-projection-registry-register
+                           registry ctx +context-pressure-projection-definition+)))
+              (setf (%pressure-handle meter) handle)
+              (keep (lambda () (projection-handle-dispose handle))))
+            (let ((handle (session-projection-registry-register
+                           registry ctx +context-breakdown-projection-definition+)))
+              (setf (%breakdown-handle meter) handle)
+              (keep (lambda () (projection-handle-dispose handle))))
+            ;; Readers catch up independently; eager observation bounds ordinary
+            ;; read latency without creating state for sessions no consumer has
+            ;; read.
+            (keep (cordis:context-on ctx 'session/event
+                                     (lambda (session event)
+                                       (declare (ignore event))
+                                       (when (gethash session (%states meter))
+                                         (%sync meter session)))))))
+        meter)
+    (error (condition)
+      (deactivate meter)
+      (error condition))))
+
+(defmethod deactivate ((meter token-meter-service))
+  "Withdraw the listener and release the three projection registrations.
+
+Every disposer is idempotent, so a failed ACTIVATE rolls back safely and a second
+DEACTIVATE is a no-op.  The handles stay in their slots: a released handle still
+folds the log it names, which is what a late context-pressure read depends on."
+  (dolist (dispose (reverse (token-meter-service-disposers meter)))
+    (funcall dispose))
+  (setf (token-meter-service-disposers meter) '())
+  (values))
+
+(defmethod token-meter-measure ((meter token-meter-service) session &optional request-header)
   "The seam's measure: request pressure and surface through the durable tail.
 
 REQUEST-HEADER, when given, is the request envelope to price instead of the latest
 logged one, which is what a model switch prices."
   (token-meter-runtime-measure meter session request-header))
 
-(defmethod token-meter-estimate-message ((meter token-meter-runtime) message)
+(defmethod token-meter-estimate-message ((meter token-meter-service) message)
   "The seam's estimate: the fixed heuristic price of one message."
   (declare (ignore meter))
   (estimate-message message))

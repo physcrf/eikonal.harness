@@ -16,7 +16,7 @@
 ;;;;     it is a plist here with the three readers below; nothing about it is a
 ;;;;     struct that could not be written back.
 
-(in-package #:eikonal.harness.llm.token-meter)
+(in-package #:eikonal.harness.native.token-meter)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One armed shadow price

@@ -22,7 +22,7 @@
 ;;;;   `Math.ceil(characters / 4)' is CL:CEILING
 ;;;;     Both operands are non-negative integers, where the two agree.
 
-(in-package #:eikonal.harness.llm.token-meter)
+(in-package #:eikonal.harness.native.token-meter)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The fixed densities

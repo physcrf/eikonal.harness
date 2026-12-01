@@ -4,7 +4,7 @@
 ;;;; states; the service case mounts the session store, the projection registry,
 ;;;; and the meter, and measures a live session's durable tail.
 
-(in-package #:eikonal.harness.llm.token-meter/tests)
+(in-package #:eikonal.harness.native.token-meter/tests)
 
 (def-suite token-meter-suite
   :description "The token meter: the fixed estimator, the surface plan/commit, route pricing, the three units, and the service.")
@@ -32,6 +32,46 @@
     (error (condition) (princ-to-string condition))))
 
 (defun store-of (ctx) (context-get ctx +sessions-service-name+))
+
+(defun mount-token-meter (ctx &key llm config)
+  "Construct the native meter over CTX's registry and mount it under the seam key.
+
+The adapter's `:provide' mapping is what a compaction consumer resolves, so the
+meter is reached through HOST-SERVICE exactly as a hosted composition reads it."
+  (let* ((service (make-token-meter-service
+                   :context ctx
+                   :registry (host-service ctx +session-projections-service-name+)
+                   :llm llm
+                   :configuration config))
+         (fiber (context-plugin
+                 ctx 'eikonal.harness.native.compat:native-context-plugin
+                 (list :services (list service)
+                       :provide (list (cons (service-name service)
+                                            +token-meter-service-name+))))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    service))
+
+(defun meter-of (ctx)
+  "CTX's mounted meter, read the way a hosted composition reads it."
+  (host-service ctx +token-meter-service-name+))
+
+(defclass priced-image-adapter (llm-adapter)
+  ()
+  (:documentation
+   "A route adapter that declares one fixed image request price.
+
+The meter is expected to read this through the llm runtime instance it was
+constructed with, so registering it here is what makes route pricing observable
+at the service boundary."))
+
+(defmethod adapter-image-request-pricing
+    ((adapter priced-image-adapter) provider model)
+  (declare (ignore adapter provider model))
+  (list :price-images
+        (lambda (images)
+          (declare (ignore images))
+          (vector (list :visual-tokens 100 :text "handle")))))
 
 (defun text-block (text)
   (list :type :text :text text))
@@ -315,38 +355,55 @@
 
 (test the-service-measures-a-live-session
   "A mounted meter prices the session's surface and registers its three units."
-  (let* ((ctx (make-context))
-         (meter (progn (plug ctx 'session-store)
-                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-                       (plug ctx 'token-meter-runtime)
-                       (context-get ctx +token-meter-service-name+)))
-         (session (session-store-create (store-of ctx) ctx "meter")))
-    (session-append session :user/message
-                    (create-user-message (vector (text-block "abcd")) (list :kind :user))
-                    :surface-op :append)
-    (let ((measurement (token-meter-runtime-measure meter session)))
-      (is (= 1 (length (token-measurement-nodes measurement))))
-      (is (= 9 (token-measurement-total-tokens measurement)))
-      (is (eq :estimated (getf (getf measurement :baseline) :kind))))
-    (is (= 9 (token-meter-runtime-estimate-message
-              meter (create-user-message (vector (text-block "abcd")) (list :kind :user)))))
-    ;; The measurement is stable across a second call with the same tail.
-    (is (= 9 (token-measurement-total-tokens
-              (token-meter-runtime-measure meter session))))))
+  (let ((ctx (make-context)))
+    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (mount-token-meter ctx)
+    (let ((meter (meter-of ctx))
+          (session (session-store-create (store-of ctx) ctx "meter")))
+      (session-append session :user/message
+                      (create-user-message (vector (text-block "abcd")) (list :kind :user))
+                      :surface-op :append)
+      (let ((measurement (token-meter-runtime-measure meter session)))
+        (is (= 1 (length (token-measurement-nodes measurement))))
+        (is (= 9 (token-measurement-total-tokens measurement)))
+        (is (eq :estimated (getf (getf measurement :baseline) :kind))))
+      (is (= 9 (token-meter-runtime-estimate-message
+                meter (create-user-message (vector (text-block "abcd")) (list :kind :user)))))
+      ;; The measurement is stable across a second call with the same tail.
+      (is (= 9 (token-measurement-total-tokens
+                (token-meter-runtime-measure meter session)))))))
 
-(test a-sibling-llm-service-is-visible-to-the-meter
-  "The meter mounts BESIDE the model adapter, so `llm' is not one of its injections:
-reading it from the meter's own context answers NIL forever, and route image and
-file pricing would never apply while the fixed heuristic was reported as the price."
-  (let* ((ctx (make-context))
-         (meter (progn (plug ctx 'session-store)
-                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-                       (plug ctx 'token-meter-runtime)
-                       (context-get ctx +token-meter-service-name+))))
-    (is (null (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter))))
-    (cordis:context-provide ctx 'eikonal.harness.native.llm:llm (list :stub-llm))
-    (is (equal (list :stub-llm)
-               (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter))))))
+(test an-injected-llm-runtime-is-what-route-pricing-reads
+  "The meter prices through the llm runtime instance the composition handed it.
+
+Registering a route adapter on that instance is what makes the image heuristic be
+replaced; releasing the adapter puts the fixed heuristic back, which proves the
+read is per measurement and goes to the injected instance rather than a lookup."
+  (let ((ctx (make-context)))
+    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (multiple-value-bind (llm llm-fiber) (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
+      (declare (ignore llm-fiber))
+      (let ((dispose (llm-register-adapter llm (list "mock")
+                                           (make-instance 'priced-image-adapter))))
+        (mount-token-meter ctx :llm llm)
+        (let* ((meter (meter-of ctx))
+               (image (list :type :image :attachment (list :attachment-id "sha256:x")))
+               (session (session-store-create (store-of ctx) ctx "route")))
+          (session-append session :user/message
+                          (create-user-message (vector image) (list :kind :user))
+                          :surface-op :append)
+          (let ((header (canonical-header
+                         (list :config (list :provider "mock" :model "m")))))
+            ;; 100 visual + the replacement text's block price, plus role framing:
+            ;; the image's structural heuristic is subtracted and replaced.
+            (is (= 110 (token-measurement-total-tokens
+                        (token-meter-runtime-measure meter session header))))
+            (funcall dispose)
+            (is (= (+ (estimate-structural-block image) +role-overhead+)
+                   (token-measurement-total-tokens
+                    (token-meter-runtime-measure meter session header))))))))))
 
 (defun usage-chunk (time usage)
   "One streamed chunk carrying provider USAGE."
@@ -357,13 +414,13 @@ file pricing would never apply while the fixed heuristic was reported as the pri
 baseline's usage is the meter's own copy: rewriting the log's plist cannot move
 what was reported nor what the next call measures.  It also exercises the stream
 chunk and request-header branches, which is where an anchored usage comes from."
-  (let* ((ctx (make-context))
-         (meter (progn (plug ctx 'session-store)
-                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-                       (plug ctx 'token-meter-runtime)
-                       (context-get ctx +token-meter-service-name+)))
-         (session (session-store-create (store-of ctx) ctx "detach")))
-    (let ((usage (list :input-tokens 20 :output-tokens 7)))
+  (let ((ctx (make-context)))
+    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (mount-token-meter ctx)
+    (let ((meter (meter-of ctx))
+          (session (session-store-create (store-of ctx) ctx "detach")))
+      (let ((usage (list :input-tokens 20 :output-tokens 7)))
       (session-append session :step/start (list :turn 1 :step 1))
       (session-append session :request/header
                       (list :header (eikonal.harness.core.session:canonical-header
@@ -385,31 +442,30 @@ chunk and request-header branches, which is where an anchored usage comes from."
         ;; The folded state, not the object handed out, is what the next call reads:
         ;; with the alias in place the next call would report 999 + 7 instead.
         (is (= (token-measurement-total-tokens measurement)
-               (token-measurement-total-tokens (token-meter-runtime-measure meter session))))))))
+               (token-measurement-total-tokens
+                (token-meter-runtime-measure meter session)))))))))
 
-(test measuring-under-a-mounted-llm-runtime-needs-the-root-context
-  "Route pricing reads the llm service and its adapters through the context the
-meter passes.  The meter does not inject `llm' — it is mounted beside the adapter —
-so the read has to be made from the root; passing the meter's own context signals
-inside the helper, and the gate that decides to price at all has to read the same
-store the helper does."
-  (let* ((ctx (make-context))
-         (meter (progn (plug ctx 'session-store)
-                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-                       (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
-                       (plug ctx 'token-meter-runtime)
-                       (context-get ctx +token-meter-service-name+)))
-         (session (session-store-create (store-of ctx) ctx "route")))
-    (session-append session :user/message
-                    (create-user-message (vector (text-block "abcd")) (list :kind :user))
-                    :surface-op :append)
-    ;; An unregistered route degrades to the heuristic rather than signalling.
-    (is (= 9 (token-measurement-total-tokens
-              (token-meter-runtime-measure
-               meter session
-               (eikonal.harness.core.session:canonical-header
-                (list :config (list :provider "mock" :model "m")))))))
-    (is (not (null (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter)))))))
+(test a-meter-without-an-llm-runtime-prices-the-heuristic
+  "The llm runtime is an optional constructor argument, not a context lookup.
+
+A composition that mounts no adapter still measures: the fixed heuristic answers,
+and the service's own slot is what says no runtime travels with it."
+  (let ((ctx (make-context)))
+    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (mount-token-meter ctx)
+    (let ((meter (meter-of ctx))
+          (session (session-store-create (store-of ctx) ctx "route")))
+      (session-append session :user/message
+                      (create-user-message (vector (text-block "abcd")) (list :kind :user))
+                      :surface-op :append)
+      ;; An unregistered route degrades to the heuristic rather than signalling.
+      (is (= 9 (token-measurement-total-tokens
+                (token-meter-runtime-measure
+                 meter session
+                 (canonical-header
+                  (list :config (list :provider "mock" :model "m")))))))
+      (is (null (token-meter-service-llm meter))))))
 
 (test re-marking-an-offloaded-image-replaces-its-member
   "The original spreads the object (`{...image, offloaded: true}'), which REPLACES
@@ -425,7 +481,7 @@ appending one would need the offload plugin's projection definition mounted."
                                         :bytes 16)
                       :offloaded nil))
          (node (make-meter-surface-node :seq 0 :images (vector image)))
-         (marked (eikonal.harness.llm.token-meter::%apply-image-offload
+         (marked (eikonal.harness.native.token-meter::%apply-image-offload
                   (vector node)
                   (list :targets (vector (list :seq 0 :image-indexes (vector 0))))))
          (out (aref (meter-surface-node-images (aref marked 0)) 0))

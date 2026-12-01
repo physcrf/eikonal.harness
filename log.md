@@ -202,6 +202,8 @@
 > 留桥接锚点。全量 190/190 绿。
 > 第七十三/七十四个行：`sandbox-policy`（62，两个 driver 都换）与 `ptc-runtime`（64，
 > 换行）。全量 192/192 绿（顺带修 legacy scratch 目录碰撞）。
+> 第七十五/七十六个行：`token-meter`（70，退役）与 `agent-default-model`（12，退役）。
+> 全量 192/192 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

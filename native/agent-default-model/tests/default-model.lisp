@@ -5,8 +5,12 @@
 ;;;; provider's user layer is layered over it live, a wholesale save clears what
 ;;;; it does not restate, and losing the provider falls back to the entry rather
 ;;;; than stranding the last user value.
+;;;;
+;;;; The provider is the native settings service, mounted through the shared
+;;;; testkit; the service under test is the native instance the fixture
+;;;; constructed from it.
 
-(in-package #:eikonal.harness.core.agent-default-model/tests)
+(in-package #:eikonal.harness.native.agent-default-model/tests)
 
 (in-suite default-model-suite)
 
@@ -37,7 +41,7 @@
 (test layers-a-hand-written-partial-section-over-the-entry
   (let* ((bench (boot))
          (model (getf bench :default-model)))
-    (settings-replace (context-get (getf bench :ctx) 'settings)
+    (settings-replace (host-service (getf bench :ctx) 'settings)
                       +settings-ns+ (list :model "deepseek-reasoner"))
     ;; The provider the section does not restate still comes from the entry.
     (is (equal (list :provider "deepseek-official" :model "deepseek-reasoner")
@@ -57,14 +61,17 @@
 
 (test keeps-the-composition-entry-when-no-settings-provider-is-mounted
   (let ((ctx (make-context)))
-    (load-plugin ctx 'agent-default-model-config (list :provider "p" :model "m"))
-    (let ((model (context-get ctx +default-model-service-name+)))
+    (multiple-value-bind (model fiber)
+        (mount-agent-default-model ctx
+                                   :configuration (list :provider "p" :model "m"))
+      (declare (ignore fiber))
       ;; The write has nowhere to go, so it is skipped rather than failing, and the
       ;; entry stands.
       (agent-default-model-save-selection model (list :provider "other" :model "other"))
       (is (equal (list :provider "p" :model "m")
                  (agent-default-model-current-selection model))))
     (fiber-dispose (context-fiber ctx))))
+
 (test reads-a-selection-config-object
   (let* ((plist (list :provider "p" :model "m" :reasoning-effort "high"))
          (config (make-selection-config plist)))

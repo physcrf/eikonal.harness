@@ -15,7 +15,7 @@
 ;;;;     COMMIT-SURFACE-TOKENS answers the next vector, so the state carries that
 ;;;;     answer instead of an in-place array.
 
-(in-package #:eikonal.harness.llm.token-meter)
+(in-package #:eikonal.harness.native.token-meter)
 
 (alexandria:define-constant +context-breakdown-projection-key+ "contextBreakdown"
   :test #'equalp

@@ -34,7 +34,7 @@
                 #:llm
                 #:llm-image-request-pricing
                 #:resolve-image-attachment-access)
-  (:import-from #:eikonal.harness.llm.token-meter
+  (:import-from #:eikonal.harness.native.token-meter
                 #:estimate-content)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)

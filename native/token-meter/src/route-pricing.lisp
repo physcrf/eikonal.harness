@@ -16,7 +16,7 @@
 ;;;;     cursor advances exactly once per occurrence, which is the original's
 ;;;;     alignment; a mismatched answer count still fails loud.
 
-(in-package #:eikonal.harness.llm.token-meter)
+(in-package #:eikonal.harness.native.token-meter)
 
 (defun %node-images (nodes)
   "Every node's image occurrences in node order, as one vector."

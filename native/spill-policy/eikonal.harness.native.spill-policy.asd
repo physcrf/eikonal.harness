@@ -28,7 +28,7 @@ The components load in the order PACKAGE, NOTICE, RETENTION, INDEX."
                "eikonal.harness.util.output-retention"
                "eikonal.harness.spill.spill"
                "eikonal.harness.native.llm"
-               "eikonal.harness.llm.token-meter"
+               "eikonal.harness.native.token-meter"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.tools")

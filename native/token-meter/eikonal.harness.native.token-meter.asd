@@ -1,26 +1,29 @@
-(defsystem "eikonal.harness.llm.token-meter"
-  :description "Common Lisp port of the harness replay-aware token meter"
+(defsystem "eikonal.harness.native.token-meter"
+  :description "The replay-aware token meter as a native service"
   :long-description
-  "Port of @deepseek-ai/dsh-token-meter from TypeScript to Common Lisp.
+  "P3 migration of llm/token-meter.  The fixed estimator, the positional
+surface plan/commit, the request-time route pricing, the three projection units,
+and the per-turn accounting are unchanged; the plugin tail becomes TOKEN-METER-SERVICE,
+whose registration context, projection registry, optional llm runtime, and
+configuration arrive as constructor arguments, whose ACTIVATE validates the
+configuration and keeps every registration's disposer, and whose DEACTIVATE runs
+them in reverse.
 
-One replay-aware estimator: MEASURE prices a session's current request and context
-pressure from its durable log without any model call, and three projection units
-publish cumulative provider usage, context occupancy, and heuristic composition.
-The estimator is shared by the service and the pure composition fold, so identical
-content prices to identical numbers.
-
-The service subclasses the `token-meter' seam class in
-EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC and registers that seam's service name, which is
-what satisfies compaction-basic's injection of it.
+The native class deliberately does not subclass the compaction seam's Cordis
+service class, and is not itself a `cordis:service'.  It is a plain
+NATIVE.SERVICE:SERVICE that specializes the seam's two generics, so the adapter's
+`:provide' mapping is what makes the instance visible to a compaction injection
+under the shared `token-meter' key.
 
 The components load in the order PACKAGE, ERRORS, ESTIMATE, SURFACE-FOLD,
 ROUTE-PRICING, SURFACE-PROJECTION, USAGE-PROJECTION, BREAKDOWN-PROJECTION,
 TURN-USAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on (
-               "alexandria" "cordis"
+  :depends-on ("alexandria"
+               "cordis"
                "schemastery"
+               "eikonal.harness.native.service"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.core.session"
@@ -40,14 +43,16 @@ TURN-USAGE, INDEX."
                              (:file "breakdown-projection")
                              (:file "turn-usage")
                              (:file "index"))))
-  :in-order-to ((test-op (test-op "eikonal.harness.llm.token-meter/tests"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.token-meter/tests"))))
 
-(defsystem "eikonal.harness.llm.token-meter/tests"
-  :description "FiveAM test suite for the token-meter port"
-  :depends-on (
-               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.test-support.session-projection-testkit"
+(defsystem "eikonal.harness.native.token-meter/tests"
+  :description "FiveAM suite for the native token-meter service"
+  :depends-on ("eikonal.harness.test-support.llm-testkit"
+               "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.llm.token-meter"
+               "eikonal.harness.native.token-meter"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.native.service"
                "cordis"
                "schemastery"
                "eikonal.harness.core.session"
@@ -62,4 +67,4 @@ TURN-USAGE, INDEX."
                 :components ((:file "package")
                              (:file "suite"))))
   :perform (test-op (operation component)
-             (symbol-call '#:eikonal.harness.llm.token-meter/tests '#:run-tests)))
+             (symbol-call '#:eikonal.harness.native.token-meter/tests '#:run-tests)))

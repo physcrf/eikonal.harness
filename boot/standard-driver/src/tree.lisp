@@ -302,8 +302,12 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :user-question-service
                                      eikonal.harness.native.user-questions:+user-questions-service-name+)))
           :inject (list eikonal.harness.core.agent:+agents-service-name+))
-     (row "agent-default-model" "agent-default-model-config"
-          (list :provider provider :model model))
+     (row "agent-default-model" "native-context-plugin"
+          (list :services (vector :agent-default-model-service)
+                :provide (list (cons :agent-default-model-service
+                                     eikonal.harness.native.agent-default-model:+default-model-service-name+))
+                :config (list :provider provider :model model))
+          :inject (list 'eikonal.harness.native.settings:settings))
      (row "jobs" "native-context-plugin"
           (list :services (vector :local-job-registry)
                 :provide (list (cons :local-job-registry
@@ -372,7 +376,11 @@ and route the upstream bundle computes with an expression is read from it here."
         :inject (list eikonal.harness.core.agent:+agents-service-name+
                       eikonal.harness.goal.goal:+goal-service-name+
                       eikonal.harness.core.session:+sessions-service-name+))
-     (row "token-meter" "token-meter-runtime")
+     (row "token-meter" "native-context-plugin"
+          (list :services (vector :token-meter-service)
+                :provide (list (cons :token-meter-service
+                                     eikonal.harness.native.token-meter:+token-meter-service-name+)))
+          :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "image-offload" "native-context-plugin"
           (list :services (vector :compaction-image-offload-service)
                 :provide nil)
@@ -563,6 +571,26 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.token-meter:token-meter-service (host config)
+  :context host
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :llm (handler-case
+           (eikonal.harness.native.compat:host-service
+            host 'eikonal.harness.native.llm:llm)
+         (error () nil))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.agent-default-model:agent-default-model-service (host config)
+  :context host
+  :settings (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host 'eikonal.harness.native.settings:settings)
+              (error () nil))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service

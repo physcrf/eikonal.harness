@@ -15,9 +15,14 @@
 ;;;; stream readers and the two request-time pricing lookups, the values seam the
 ;;;; lossless snapshot and freeze, and the compaction seam's `token-meter'
 ;;;; service class with the two generics this package implements.
+;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  CORDIS is not imported:
+;;;; the registration context and the projection registry are constructor
+;;;; arguments, so the service resolves no service through a context.
 
-(defpackage #:eikonal.harness.llm.token-meter
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.token-meter
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.values
                 #:deep-freeze
                 #:snapshot-json-value)
@@ -39,7 +44,7 @@
                 #:message-event-stream
                 #:request-header-event-header)
   (:import-from #:eikonal.harness.native.session-projection
-                #:+session-projections-service-name+
+                #:projection-handle-dispose
                 #:projection-handle-state-of
                 #:make-projection-definition
                 #:session-projection-registry-register)
@@ -48,7 +53,6 @@
                 #:assembler-blocks
                 #:content-block-type
                 #:last-assistant-stream-chunk
-                #:llm
                 #:llm-file-request-text
                 #:llm-image-request-pricing
                 #:message-content
@@ -66,7 +70,6 @@
                 #:+token-meter-service-name+
                 #:make-token-measurement
                 #:make-token-measurement-node
-                #:token-meter
                 #:token-meter-estimate-message
                 #:token-meter-measure)
   (:export
@@ -110,9 +113,18 @@
    ;; per-turn accounting
    #:derive-turn-token-usage
 
-   ;; the service
+   ;; the service, its constructor arguments, and the seam's key
    #:+token-meter-runtime-plugin-name+
-   #:token-meter-runtime
+   #:+token-meter-service-name+
+   #:+config-schema+
+   #:resolve-config
+   #:token-meter-service
+   #:make-token-meter-service
+   #:token-meter-service-context
+   #:token-meter-service-registry
+   #:token-meter-service-llm
+   #:token-meter-service-configuration
+   #:token-meter-service-disposers
    #:token-meter-runtime-measure
    #:token-meter-runtime-estimate-message
    #:token-meter-runtime-context-pressure
