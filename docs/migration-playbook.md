@@ -144,6 +144,41 @@ persistence 五层。
   走 restart，确认会话没有中断。
 - benchmark：该能力的入口函数进 `tools/bench.lisp` 的用例表。
 
+## 2.7 P3 行迁移配方（2026-12 实践）
+
+一条**行**（loader entry）的迁移与纵切不同：不新增能力，只把已存在的 cordis
+插件换成一个原生服务，再接回同一棵树。19 条行迁完后，步骤已经固定：
+
+1. **复制模块**：`src/*.lisp` 与 `tests/*.lisp` 复制到 `native/<name>/`，包名改成
+   `eikonal.harness.native.<name>`；保留原模块直到新套件全绿。
+2. **类/构造器先查重**：移植模块里可能已有同名类或构造器（`ask-user-tool`、
+   `present-tool`）。原生服务类名冲突时加 `-service`。
+3. **服务化**：删除 `defplugin-class`/`cordis:activate` 尾巴，换成
+   `define-service`；**所有**原 `cordis:context-get` 的服务改由构造参数注入
+   （`:context` 只用于注册所有权）。`activate` 收集每个注册的 disposer，
+   `deactivate` 逆序撤销；监听器/投影/定时器都算注册。
+4. **测试改挂**：fixture 里的 `plug ctx 'plugin` 换成局部 `mount-<name>`：
+   通过 `native-context-plugin` 挂载、`:provide nil`、实例用
+   `native.compat:host-service` 解析（scope/preset 内可用）。插件元数据断言
+   （`find-plugin-by-name`/`plugin-spec-*`）删掉或换成行为/配置校验用例；
+   与源码套件的 check 数逐项对齐。
+5. **行切换**：驱动树里加 `define-hosted-service` 规则（`host-service` 取实例，
+   `:configuration config`），row 改成 `"native-context-plugin"` +
+   `:services #(:<name>-service)` + `:provide nil` + 行级 `:inject`（服务名）。
+   **两个驱动都要查**（standard 与 minimal），eikonal 侧有按 id 打的 patch 也要
+   同步成适配器配置形状。
+6. **退役**：先确认没有其他系统依赖移植包（`rg -l '<pkg>'`），删除移植目录，
+   `python3 tools/generate-umbrellas.py` 重生成，`check-asd-coverage.py` 通过。
+7. **验证**：新套件 + `standard-driver` + 全量 `run-tests.sh`（唯一已知红是
+   fs-sandbox 的只读 `/tmp`）+ `check-warnings.sh`（project=0）。
+
+踩过的坑（都已在框架/手册里修掉或记录）：
+
+- 行级 `:inject` 曾被 loader 的 `interpolate` 当 plist 补 NIL（已修，见 roadmap）；
+- preset 内的行必须实例注入，不能靠 context 查找；
+- 适配器提供的服务类不能继承 `cordis:service`（`CONTEXT-REFLECT NIL`）；
+- 提交时用 `git add -A`，手写路径清单已三次漏掉 `boot/` 或 `native/compat`。
+
 ## 3. 命名与形态约定
 
 - 包名 `eikonal.harness.<域>`；内部函数 `%` 前缀；导出面只放协议。
