@@ -35,11 +35,13 @@
 
 (in-package #:eikonal.harness.subagent.tool-subagent-control)
 
-(defparameter +send-message-tool-name+ "send_message"
-  "The model-facing name of the adjacent-agent messaging tool.")
+(alexandria:define-constant +send-message-tool-name+ "send_message"
+  :test #'equalp
+  :documentation "The model-facing name of the adjacent-agent messaging tool.")
 
-(defparameter +interrupt-agent-tool-name+ "interrupt_agent"
-  "The model-facing name of the ancestor-authorized interrupt tool.")
+(alexandria:define-constant +interrupt-agent-tool-name+ "interrupt_agent"
+  :test #'equalp
+  :documentation "The model-facing name of the ancestor-authorized interrupt tool.")
 
 (defparameter +send-message-description+
   (concatenate 'string

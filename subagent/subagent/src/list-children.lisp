@@ -253,10 +253,10 @@ here as NIL."
   "One unserved candidate's diagnostic row."
   (list :kind :diagnostic :id id :reason reason))
 
-(defparameter +lifecycle-witness-keys+
-  '(:version :id :created-at :cwd :parent-session :is-seeded :delegation-depth
+(alexandria:define-constant +lifecycle-witness-keys+ '(:version :id :created-at :cwd :parent-session :is-seeded :delegation-depth
     :origin :agent-preset)
-  "Immutable header members that distinguish one session lifecycle from another
+  :test #'equalp
+  :documentation "Immutable header members that distinguish one session lifecycle from another
 under the same id.
 
 The header's other members are mutable while a session runs, so they cannot

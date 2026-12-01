@@ -42,8 +42,9 @@
 ;;; Active-turn timing
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-timing-state-version+ 2
-  "The timing fold's persisted-cache invalidation version.")
+(alexandria:define-constant +subagent-timing-state-version+ 2
+  :test #'equalp
+  :documentation "The timing fold's persisted-cache invalidation version.")
 
 (defparameter +subagent-timing-state-schema+
   (schemastery:schema-object
@@ -152,8 +153,9 @@ same STATE reference, which is what makes an unchanged reference cheap."
 ;;; Identity
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-identity-state-version+ 2
-  "The identity fold's persisted-cache invalidation version, bumped when the
+(alexandria:define-constant +subagent-identity-state-version+ 2
+  :test #'equalp
+  :documentation "The identity fold's persisted-cache invalidation version, bumped when the
 identity gained its `seq' member: an older checkpoint row would replay into a
 value the schema rejects, so it must refold instead.")
 

@@ -32,8 +32,9 @@
 (defconstant +subagent-descriptor-version+ 3
   "The current descriptor format version, stamped into every appended event.")
 
-(defparameter +descriptor-base-keys+ '(:version :mode :provider :label)
-  "The members every supported descriptor payload shares.")
+(alexandria:define-constant +descriptor-base-keys+ '(:version :mode :provider :label)
+  :test #'equalp
+  :documentation "The members every supported descriptor payload shares.")
 
 (defparameter +one-shot-descriptor-keys+ +descriptor-base-keys+
   "The members a one-shot descriptor payload admits (the base set).")
@@ -44,8 +45,9 @@
             :agent-preset))
   "The members a continuable descriptor payload admits.")
 
-(defparameter +tool-filter-keys+ '(:allow :deny)
-  "The members a persisted tool restriction admits.")
+(alexandria:define-constant +tool-filter-keys+ '(:allow :deny)
+  :test #'equalp
+  :documentation "The members a persisted tool restriction admits.")
 
 (defun %field-name (key)
   "KEY rendered the way this port spells a durable field name."

@@ -13,7 +13,8 @@ continuable contribution answers a plist instead of a promise, because the port
 drives continuable creation synchronously."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria"
+               "cordis"
                "schemastery"
                "eikonal.harness.subagent.subagent")
   :serial t

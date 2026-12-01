@@ -52,8 +52,9 @@ is the parent-scoped run identity, equal to the child session id for a local run
 ;;; The closed stop-reason vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-stop-reasons+ '(:completed :aborted :error :max-tokens :refusal)
-  "Why a subagent run ended, the original's SubagentStopReasonMap keys.
+(alexandria:define-constant +subagent-stop-reasons+ '(:completed :aborted :error :max-tokens :refusal)
+  :test #'equalp
+  :documentation "Why a subagent run ended, the original's SubagentStopReasonMap keys.
 
 Merge-extensible upstream, so a backend may answer a reason outside this set and
 SUBAGENT-STOP-REASON-P is a membership test rather than a closed check.")
@@ -124,9 +125,9 @@ function."
 ;;; The start-time capabilities
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-capability-keys+
-  '(:agent-options :output-schema :depth-limit :tool-filter :persona :agent-preset)
-  "The capability flags a provider declares, one per SubagentStartRequest option.")
+(alexandria:define-constant +subagent-capability-keys+ '(:agent-options :output-schema :depth-limit :tool-filter :persona :agent-preset)
+  :test #'equalp
+  :documentation "The capability flags a provider declares, one per SubagentStartRequest option.")
 
 (defun make-subagent-capabilities (&key agent-options output-schema depth-limit tool-filter persona
                                         agent-preset)

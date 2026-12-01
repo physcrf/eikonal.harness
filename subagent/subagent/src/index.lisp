@@ -78,12 +78,13 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-settings-namespace+ "subagent"
-  "The settings section this service installs, the original's literal 'subagent'.")
+(alexandria:define-constant +subagent-settings-namespace+ "subagent"
+  :test #'equalp
+  :documentation "The settings section this service installs, the original's literal 'subagent'.")
 
-(defparameter +iana-time-zone-pattern+
-  "^[A-Za-z][A-Za-z0-9_+.-]*(?:/[A-Za-z0-9_+.-]+)+$"
-  "The strict browser-zone profile: an IANA Area/Location identifier.
+(alexandria:define-constant +iana-time-zone-pattern+ "^[A-Za-z][A-Za-z0-9_+.-]*(?:/[A-Za-z0-9_+.-]+)+$"
+  :test #'equalp
+  :documentation "The strict browser-zone profile: an IANA Area/Location identifier.
 
 Requires at least one slash, which is what tells a zone name apart from a
 fixed-offset string a browser would never report.")

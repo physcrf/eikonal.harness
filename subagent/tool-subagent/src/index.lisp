@@ -48,14 +48,17 @@
 
 (in-package #:eikonal.harness.subagent.tool-subagent)
 
-(defparameter +default-tool-name+ "subagent"
-  "The model-facing tool name a definition uses unless the deployment names one.")
+(alexandria:define-constant +default-tool-name+ "subagent"
+  :test #'equalp
+  :documentation "The model-facing tool name a definition uses unless the deployment names one.")
 
-(defparameter +max-safe-integer+ 9007199254740991
-  "The largest integer JSON carries without loss, the original's bound on maxTokens.")
+(alexandria:define-constant +max-safe-integer+ 9007199254740991
+  :test #'equalp
+  :documentation "The largest integer JSON carries without loss, the original's bound on maxTokens.")
 
-(defparameter +default-background-mode+ "one-shot"
-  "The shipped background policy: a call waits for its result unless it asks not to.")
+(alexandria:define-constant +default-background-mode+ "one-shot"
+  :test #'equalp
+  :documentation "The shipped background policy: a call waits for its result unless it asks not to.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

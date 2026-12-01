@@ -45,19 +45,22 @@
 ;;; The closed row vocabularies
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-list-entry-kinds+ '(:child :diagnostic)
-  "The two kinds of row a durable direct-child listing produces.")
+(alexandria:define-constant +subagent-list-entry-kinds+ '(:child :diagnostic)
+  :test #'equalp
+  :documentation "The two kinds of row a durable direct-child listing produces.")
 
-(defparameter +subagent-list-entry-reasons+ '(:corrupt :unsupported :unavailable)
-  "The closed reasons a diagnostic row carries.
+(alexandria:define-constant +subagent-list-entry-reasons+ '(:corrupt :unsupported :unavailable)
+  :test #'equalp
+  :documentation "The closed reasons a diagnostic row carries.
 
 `:CORRUPT' is a settled candidate whose projection fold served no identity, or
 one whose log makes a registered unit's fold throw.  `:UNAVAILABLE' is a
 candidate whose Session observation was absent or transiently unreadable, which
 the next listing retries.  `:UNSUPPORTED' is never produced.")
 
-(defparameter +subagent-list-entry-activities+ '(:running :inactive)
-  "The two ways a reader may sample a child's liveliness.
+(alexandria:define-constant +subagent-list-entry-activities+ '(:running :inactive)
+  :test #'equalp
+  :documentation "The two ways a reader may sample a child's liveliness.
 
 Neither encodes a durable outcome, and a continuable child may still reject
 delivery as an ownership conflict.")
@@ -69,17 +72,17 @@ delivery as an ownership conflict.")
 ;;; The wire failure codes
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-control-gateway-codes+
-  '(:bad-request :cancelled :internal)
-  "The `gateway/*' codes a refused control method may answer with.")
+(alexandria:define-constant +subagent-control-gateway-codes+ '(:bad-request :cancelled :internal)
+  :test #'equalp
+  :documentation "The `gateway/*' codes a refused control method may answer with.")
 
-(defparameter +subagent-control-error-codes+
-  '("subagent/invalid-time-zone"
+(alexandria:define-constant +subagent-control-error-codes+ '("subagent/invalid-time-zone"
     "subagent/parent-unavailable"
     "subagent/not-resumable"
     "subagent/unauthorized"
     "subagent/attachment-invalid"
     "subagent/delivery-unavailable"
     "subagent/projections-unavailable")
-  "The stable failure codes the subagent control surface answers with, spelled
+  :test #'equalp
+  :documentation "The stable failure codes the subagent control surface answers with, spelled
 as the wire carries them: a slash-separated code string, not a keyword.")

@@ -24,8 +24,9 @@
 
 (in-package #:eikonal.harness.subagent.subagent-spawn-in-process)
 
-(defparameter +spawn-provider-name+ "spawn"
-  "The provider key a spawn backend registers under unless configured otherwise.")
+(alexandria:define-constant +spawn-provider-name+ "spawn"
+  :test #'equalp
+  :documentation "The provider key a spawn backend registers under unless configured otherwise.")
 
 (defparameter +config-schema+
   (schemastery:schema-object

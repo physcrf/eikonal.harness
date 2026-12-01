@@ -36,8 +36,9 @@
 
 (in-package #:eikonal.harness.subagent.subagent)
 
-(defparameter +structured-output-tool+ "structured_output"
-  "The model-facing tool name a structured child must call to finish.")
+(alexandria:define-constant +structured-output-tool+ "structured_output"
+  :test #'equalp
+  :documentation "The model-facing tool name a structured child must call to finish.")
 
 (defparameter +structured-output-instruction+
   (concatenate 'string
@@ -56,8 +57,9 @@ concurrent run cannot see it.")
                "schema exactly.")
   "The tool's own model-facing description.")
 
-(defparameter +structured-output-render-text+ "Structured output recorded."
-  "The one line the accepted call answers with.")
+(alexandria:define-constant +structured-output-render-text+ "Structured output recorded."
+  :test #'equalp
+  :documentation "The one line the accepted call answers with.")
 
 (defun %structured-output-schema ()
   "The capture tool's own output contract, as a wire JSON Schema object.

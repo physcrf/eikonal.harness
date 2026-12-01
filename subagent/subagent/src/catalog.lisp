@@ -33,8 +33,9 @@
 ;;; The payload
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-catalog-version+ 0
-  "Current payload version for `subagent/catalog' events.")
+(alexandria:define-constant +subagent-catalog-version+ 0
+  :test #'equalp
+  :documentation "Current payload version for `subagent/catalog' events.")
 
 (defun %catalog-inner-schema (mode label-required-p)
   "The payload schema for one MODE's fact, as the original's discriminated arm.

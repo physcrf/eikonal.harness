@@ -28,8 +28,9 @@
 
 (in-package #:eikonal.harness.subagent.tool-subagent-control)
 
-(defparameter +list-agents-tool-name+ "list_agents"
-  "The model-facing name of the discovery tool.")
+(alexandria:define-constant +list-agents-tool-name+ "list_agents"
+  :test #'equalp
+  :documentation "The model-facing name of the discovery tool.")
 
 (defparameter +list-agents-description+
   (concatenate 'string

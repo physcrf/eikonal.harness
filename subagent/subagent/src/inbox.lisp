@@ -21,8 +21,9 @@
 
 (in-package #:eikonal.harness.subagent.subagent)
 
-(defparameter +subagent-deliveries+ '(:queue :steer)
-  "The two Agent inbox destinations a human prompt may select.")
+(alexandria:define-constant +subagent-deliveries+ '(:queue :steer)
+  :test #'equalp
+  :documentation "The two Agent inbox destinations a human prompt may select.")
 
 (defun subagent-delivery-p (delivery)
   "Whether DELIVERY is one of the admitted destinations."

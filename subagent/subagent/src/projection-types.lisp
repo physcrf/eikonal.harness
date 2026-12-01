@@ -35,8 +35,9 @@
 ;;; The closed row vocabularies
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +subagent-entry-modes+ '(:one-shot :continuable)
-  "The two child lifecycle modes a catalog row or identity value may name.")
+(alexandria:define-constant +subagent-entry-modes+ '(:one-shot :continuable)
+  :test #'equalp
+  :documentation "The two child lifecycle modes a catalog row or identity value may name.")
 
 (defun subagent-entry-mode-p (value)
   "Whether VALUE is one of the closed child lifecycle modes."

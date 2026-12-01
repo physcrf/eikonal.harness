@@ -25,8 +25,9 @@
 
 (in-package #:eikonal.harness.subagent.tool-subagent)
 
-(defparameter +list-subagent-models-name+ "list_subagent_models"
-  "The model-facing name of the child-route discovery tool.")
+(alexandria:define-constant +list-subagent-models-name+ "list_subagent_models"
+  :test #'equalp
+  :documentation "The model-facing name of the child-route discovery tool.")
 
 (defparameter +list-subagent-models-description+
   (concatenate

@@ -27,14 +27,16 @@
 
 (in-package #:eikonal.harness.subagent.tool-subagent)
 
-(defparameter +model-selection-policy-key+ "subagentModelSelectionPolicy"
-  "The projection key this unit registers and answers under.
+(alexandria:define-constant +model-selection-policy-key+ "subagentModelSelectionPolicy"
+  :test #'equalp
+  :documentation "The projection key this unit registers and answers under.
 
 It stays the original's string: the key is the object key a wire snapshot and a
 durable checkpoint row carry.")
 
-(defparameter +model-selection-policy-state-version+ 1
-  "The policy fold's persisted-cache invalidation version.")
+(alexandria:define-constant +model-selection-policy-state-version+ 1
+  :test #'equalp
+  :documentation "The policy fold's persisted-cache invalidation version.")
 
 (defparameter +model-selection-policy-state-schema+
   (schemastery:schema-union

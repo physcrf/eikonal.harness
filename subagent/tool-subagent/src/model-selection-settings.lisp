@@ -26,8 +26,9 @@
 
 (in-package #:eikonal.harness.subagent.tool-subagent)
 
-(defparameter +subagent-model-selection-namespace+ "subagent-model-selection"
-  "The settings section this service installs, the original's own string.")
+(alexandria:define-constant +subagent-model-selection-namespace+ "subagent-model-selection"
+  :test #'equalp
+  :documentation "The settings section this service installs, the original's own string.")
 
 (defconstant +subagent-model-selection-service-name+ 'subagent-model-selection
   "The service name this plugin's settings owner registers under.

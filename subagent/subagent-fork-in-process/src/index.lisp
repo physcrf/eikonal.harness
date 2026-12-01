@@ -28,8 +28,9 @@
 
 (in-package #:eikonal.harness.subagent.subagent-fork-in-process)
 
-(defparameter +fork-provider-name+ "fork"
-  "The provider key a fork backend registers under unless configured otherwise.")
+(alexandria:define-constant +fork-provider-name+ "fork"
+  :test #'equalp
+  :documentation "The provider key a fork backend registers under unless configured otherwise.")
 
 (defparameter +config-schema+
   (schemastery:schema-object
