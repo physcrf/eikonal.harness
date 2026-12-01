@@ -28,8 +28,9 @@
 
 (in-package #:eikonal.harness.fs.tool-fs)
 
-(defparameter +edit-section-name+ "tool:edit"
-  "The prompt section the `edit' tool contributes.")
+(alexandria:define-constant +edit-section-name+ "tool:edit"
+  :test #'equalp
+  :documentation "The prompt section the `edit' tool contributes.")
 
 (defun parse-edit-args (args)
   "Validate the value constraints the parameter schema cannot express.
@@ -100,13 +101,13 @@ fallback, only a literal replacement — so a UI falls back to the generic card.
    (when (fs-sandbox-controller-escalation-modes sandbox)
      (fs-sandbox-controller-schema-fields sandbox))))
 
-(defparameter +edit-output-schema+
-  (list "type" "object" "additionalProperties" nil
+(alexandria:define-constant +edit-output-schema+ (list "type" "object" "additionalProperties" nil
         "properties"
         (list "path" (list "type" "string" "required" t)
               "before" (list "type" "string" "required" t)
               "after" (list "type" "string" "required" t)))
-  "The `edit' output contract, as the author value-schema DSL spells it.")
+  :test #'equalp
+  :documentation "The `edit' output contract, as the author value-schema DSL spells it.")
 
 (defun %observe-anchored-edit-target (ctx exec fs target old-string)
   "Record an observation for TARGET when OLD-STRING really is in its current text.

@@ -17,7 +17,8 @@ and the single decision slot is a listener that simply does not call the
 waterfall's continuation, which is how first-wins is spelled without promises."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "eikonal.harness.fs.fs")
+  :depends-on ("alexandria"
+               "cordis" "eikonal.harness.fs.fs")
   :serial t
   :components ((:module "src"
                 :serial t

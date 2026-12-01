@@ -23,11 +23,13 @@
 
 (in-package #:eikonal.harness.fs.tool-fs-search)
 
-(defparameter +glob-max-results+ 100
-  "Default cap on paths retained inline by one `glob' call.")
+(alexandria:define-constant +glob-max-results+ 100
+  :test #'equalp
+  :documentation "Default cap on paths retained inline by one `glob' call.")
 
-(defparameter +glob-vcs-excludes+ '(".git" ".svn" ".hg" ".bzr" ".jj" ".sl")
-  "Directory names ripgrep must never descend into for a discovery listing.
+(alexandria:define-constant +glob-vcs-excludes+ '(".git" ".svn" ".hg" ".bzr" ".jj" ".sl")
+  :test #'equalp
+  :documentation "Directory names ripgrep must never descend into for a discovery listing.
 
 Each name is excluded with TWO negated globs: an any-depth directory glob that
 prunes the directory during traversal, and a contents glob that still excludes the
@@ -41,12 +43,13 @@ internals when the search root itself is at or inside the directory.")
                "a separator to anchor the depth.")
   "What the `pattern' parameter is described as, verbatim.")
 
-(defparameter +glob-path-description+
-  "Directory to search in. Defaults to the session workspace; a relative path resolves against it."
-  "What the `path' parameter is described as, verbatim.")
+(alexandria:define-constant +glob-path-description+ "Directory to search in. Defaults to the session workspace; a relative path resolves against it."
+  :test #'equalp
+  :documentation "What the `path' parameter is described as, verbatim.")
 
-(defparameter +glob-section-name+ "tool:glob"
-  "The prompt section the `glob' tool contributes.")
+(alexandria:define-constant +glob-section-name+ "tool:glob"
+  :test #'equalp
+  :documentation "The prompt section the `glob' tool contributes.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the model's arguments

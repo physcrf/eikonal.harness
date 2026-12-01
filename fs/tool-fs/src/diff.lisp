@@ -33,8 +33,9 @@
 ;;; The line basis
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +diff-context+ 3
-  "Context lines shown on each side of an applied hunk.")
+(alexandria:define-constant +diff-context+ 3
+  :test #'equalp
+  :documentation "Context lines shown on each side of an applied hunk.")
 
 (defun %split-diff-lines (text)
   "TEXT's lines, the original's `value.replace(/\\n$/, \"\").split(\"\\n\")'.

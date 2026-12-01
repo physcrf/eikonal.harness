@@ -11,7 +11,7 @@ answers new text or the first hunk whose anchor could not be located.  That spli
 is what lets a caller validate a whole patch before it mutates anything."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ()
+  :depends-on ("alexandria")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -22,7 +22,8 @@ is what lets a caller validate a whole patch before it mutates anything."
 
 (defsystem "eikonal.harness.fs.fs-patch/tests"
   :description "FiveAM test suite for the patch library port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("alexandria"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.fs.fs-patch" "fiveam")
   :serial t
   :components ((:module "tests"

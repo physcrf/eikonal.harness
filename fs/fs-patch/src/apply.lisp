@@ -42,11 +42,12 @@ quoted from formatted text still lands."
      'string)))
 
 (defparameter +match-passes+
-  (list #'identity
-        #'%trim-end
-        #'%trim
-        #'%normalize-punctuation)
-  "The normalization passes the original tries, in order, per search.")
+  (list #'identity #'%trim-end #'%trim #'%normalize-punctuation)
+  "The normalization passes the original tries, in order, per search.
+
+A parameter rather than a constant: the value holds function objects, which are
+not equal under EQUALP on a reload (a recompiled function is a new object), and
+the initializer would have to call the functions at compile time.")
 
 (defun %seek-sequence (lines pattern start eof)
   "Index where PATTERN occurs in LINES at or after START, or NIL.

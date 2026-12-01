@@ -51,11 +51,12 @@
 ;;; Names, description, and configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-name+ "str_replace_editor"
-  "The model-facing tool name.
+(alexandria:define-constant +tool-name+ "str_replace_editor"
+  :test #'equalp
+  :documentation "The model-facing tool name.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and two equal strings are never EQL.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defparameter +truncated-message+
   (concatenate 'string
@@ -82,8 +83,9 @@ with the old one by EQL when it reloads a fasl, and two equal strings are never 
 The original writes a template literal and `.trim()`s it; the leading and trailing
 whitespace it trims are absent here, so the text is the same.")
 
-(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The characters a blank path or description is trimmed of, the original's `trim()'.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The characters a blank path or description is trimmed of, the original's `trim()'.")
 
 (defparameter +config-schema+
   (schemastery:schema-object
@@ -570,33 +572,33 @@ deletes the match."
                        (%optional args "insert_line") (%optional args "new_str") exec))
       (t nil))))
 
-(defparameter +command-description+
-  "The commands to run. Allowed options are: `view`, `create`, `str_replace`, `insert`."
-  "What the `command' parameter is described as, verbatim.")
+(alexandria:define-constant +command-description+ "The commands to run. Allowed options are: `view`, `create`, `str_replace`, `insert`."
+  :test #'equalp
+  :documentation "What the `command' parameter is described as, verbatim.")
 
-(defparameter +path-description+
-  "Absolute path to file or directory, e.g. `/repo/file.py` or `/repo`."
-  "What the `path' parameter is described as, verbatim.")
+(alexandria:define-constant +path-description+ "Absolute path to file or directory, e.g. `/repo/file.py` or `/repo`."
+  :test #'equalp
+  :documentation "What the `path' parameter is described as, verbatim.")
 
-(defparameter +file-text-description+
-  "Required string parameter of `create` command, with the content of the file to be created. A null placeholder is treated as omitted by commands that do not use this parameter."
-  "What the `file_text' parameter is described as, verbatim.")
+(alexandria:define-constant +file-text-description+ "Required string parameter of `create` command, with the content of the file to be created. A null placeholder is treated as omitted by commands that do not use this parameter."
+  :test #'equalp
+  :documentation "What the `file_text' parameter is described as, verbatim.")
 
-(defparameter +insert-line-description+
-  "Required integer parameter of `insert` command. The `new_str` will be inserted AFTER the line `insert_line` of `path`. A null placeholder is treated as omitted by commands that do not use this parameter."
-  "What the `insert_line' parameter is described as, verbatim.")
+(alexandria:define-constant +insert-line-description+ "Required integer parameter of `insert` command. The `new_str` will be inserted AFTER the line `insert_line` of `path`. A null placeholder is treated as omitted by commands that do not use this parameter."
+  :test #'equalp
+  :documentation "What the `insert_line' parameter is described as, verbatim.")
 
-(defparameter +new-str-description+
-  "Optional string parameter of `str_replace` command containing the new string (if omitted, no string will be added). Required string parameter of `insert` command containing the string to insert. A null placeholder is accepted only by commands that do not use this parameter."
-  "What the `new_str' parameter is described as, verbatim.")
+(alexandria:define-constant +new-str-description+ "Optional string parameter of `str_replace` command containing the new string (if omitted, no string will be added). Required string parameter of `insert` command containing the string to insert. A null placeholder is accepted only by commands that do not use this parameter."
+  :test #'equalp
+  :documentation "What the `new_str' parameter is described as, verbatim.")
 
-(defparameter +old-str-description+
-  "Required string parameter of `str_replace` command containing the string in `path` to replace. A null placeholder is treated as omitted by commands that do not use this parameter."
-  "What the `old_str' parameter is described as, verbatim.")
+(alexandria:define-constant +old-str-description+ "Required string parameter of `str_replace` command containing the string in `path` to replace. A null placeholder is treated as omitted by commands that do not use this parameter."
+  :test #'equalp
+  :documentation "What the `old_str' parameter is described as, verbatim.")
 
-(defparameter +view-range-description+
-  "Optional parameter of `view` command when `path` points to a file. If omitted or null, the full file is shown. If provided, the file will be shown in the indicated line number range, e.g. [11, 12] will show lines 11 and 12. Indexing at 1 to start. Setting `[start_line, -1]` shows all lines from `start_line` to the end of the file."
-  "What the `view_range' parameter is described as, verbatim.")
+(alexandria:define-constant +view-range-description+ "Optional parameter of `view` command when `path` points to a file. If omitted or null, the full file is shown. If provided, the file will be shown in the indicated line number range, e.g. [11, 12] will show lines 11 and 12. Indexing at 1 to start. Setting `[start_line, -1]` shows all lines from `start_line` to the end of the file."
+  :test #'equalp
+  :documentation "What the `view_range' parameter is described as, verbatim.")
 
 (defun %parameters-spec ()
   "The `str_replace_editor' parameter map, as the author value-schema DSL spells it."

@@ -22,7 +22,8 @@ per-targetKey promise lock is gone with the asynchrony it existed for.  See the
 source file headers for each."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "schemastery" "eikonal.harness.fs.fs" "eikonal.harness.util.timeout"
+  :depends-on ("alexandria"
+               "cordis" "schemastery" "eikonal.harness.fs.fs" "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto" "eikonal.harness.util.home-paths" "eikonal.harness.util.atomic-write")
   :serial t
   :components ((:module "src"

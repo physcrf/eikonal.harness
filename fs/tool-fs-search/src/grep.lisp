@@ -22,26 +22,29 @@
 
 (in-package #:eikonal.harness.fs.tool-fs-search)
 
-(defparameter +grep-max-matches+ 250
-  "Default cap on flat matches retained inline by one `grep' call.")
+(alexandria:define-constant +grep-max-matches+ 250
+  :test #'equalp
+  :documentation "Default cap on flat matches retained inline by one `grep' call.")
 
-(defparameter +grep-max-line-bytes+ 2000
-  "Default cap in bytes on one matched-line preview.")
+(alexandria:define-constant +grep-max-line-bytes+ 2000
+  :test #'equalp
+  :documentation "Default cap in bytes on one matched-line preview.")
 
-(defparameter +grep-section-name+ "tool:grep"
-  "The prompt section the `grep' tool contributes.")
+(alexandria:define-constant +grep-section-name+ "tool:grep"
+  :test #'equalp
+  :documentation "The prompt section the `grep' tool contributes.")
 
-(defparameter +grep-pattern-description+
-  "Regular expression to search for (ripgrep syntax)."
-  "What the `pattern' parameter is described as, verbatim.")
+(alexandria:define-constant +grep-pattern-description+ "Regular expression to search for (ripgrep syntax)."
+  :test #'equalp
+  :documentation "What the `pattern' parameter is described as, verbatim.")
 
-(defparameter +grep-path-description+
-  "File or directory to search. Defaults to the session workspace; a relative path resolves against it."
-  "What the `path' parameter is described as, verbatim.")
+(alexandria:define-constant +grep-path-description+ "File or directory to search. Defaults to the session workspace; a relative path resolves against it."
+  :test #'equalp
+  :documentation "What the `path' parameter is described as, verbatim.")
 
-(defparameter +grep-include-description+
-  "One glob filter for which files to search (e.g. \"*.ts\", \"*.{js,jsx}\"). Not a list; negation is not supported."
-  "What the `include' parameter is described as, verbatim.")
+(alexandria:define-constant +grep-include-description+ "One glob filter for which files to search (e.g. \"*.ts\", \"*.{js,jsx}\"). Not a list; negation is not supported."
+  :test #'equalp
+  :documentation "What the `include' parameter is described as, verbatim.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the model's arguments

@@ -70,8 +70,9 @@
 ;;; The service name
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +fs-service-name+ "fs"
-  "The name this service registers under.
+(alexandria:define-constant +fs-service-name+ "fs"
+  :test #'equalp
+  :documentation "The name this service registers under.
 
 A string, not a symbol, because the original's context property is `ctx.fs` and
 EIKONAL.HARNESS.LLM.LLM's filesystem seam resolves it as the string \"fs\" through the

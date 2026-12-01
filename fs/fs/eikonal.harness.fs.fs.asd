@@ -25,7 +25,8 @@ mutation may carry is accepted and documented as a plist, not declared as a type
 because this batch has no sandboxing backend.  See src/service.lisp for the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "eikonal.harness.llm.llm")
+  :depends-on ("alexandria"
+               "cordis" "eikonal.harness.llm.llm")
   :serial t
   :components ((:module "src"
                 :serial t

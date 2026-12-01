@@ -37,17 +37,21 @@
 ;;; The search failure family
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +search-invalid-pattern+ "SEARCH_INVALID_PATTERN"
-  "ripgrep rejected the regex or the glob.")
+(alexandria:define-constant +search-invalid-pattern+ "SEARCH_INVALID_PATTERN"
+  :test #'equalp
+  :documentation "ripgrep rejected the regex or the glob.")
 
-(defparameter +search-failed+ "SEARCH_FAILED"
-  "The search could not run, or its output could not be parsed.")
+(alexandria:define-constant +search-failed+ "SEARCH_FAILED"
+  :test #'equalp
+  :documentation "The search could not run, or its output could not be parsed.")
 
-(defparameter +search-raw-output-overflow+ "SEARCH_RAW_OUTPUT_OVERFLOW"
-  "Raw ripgrep output exceeded the parse cap or stayed truncated.")
+(alexandria:define-constant +search-raw-output-overflow+ "SEARCH_RAW_OUTPUT_OVERFLOW"
+  :test #'equalp
+  :documentation "Raw ripgrep output exceeded the parse cap or stayed truncated.")
 
-(defparameter +search-aborted+ "SEARCH_ABORTED"
-  "The cooperative tool timeout or caller cancellation cut the search short.")
+(alexandria:define-constant +search-aborted+ "SEARCH_ABORTED"
+  :test #'equalp
+  :documentation "The cooperative tool timeout or caller cancellation cut the search short.")
 
 (define-harness-error search-error (harness.error)
     (:dynamic-code t

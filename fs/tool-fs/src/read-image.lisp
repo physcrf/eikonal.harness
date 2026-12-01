@@ -73,8 +73,7 @@ Answers the detected supported media type, or NIL for other bytes."
          "image/webp")
         (t nil)))
 
-(defparameter +image-value-schema+
-  (list "type" "object" "additionalProperties" nil "required" t
+(alexandria:define-constant +image-value-schema+ (list "type" "object" "additionalProperties" nil "required" t
         "properties"
         (list "attachmentId" (list "type" "string" "required" t)
               "mediaType" (list "type" "string" "required" t
@@ -89,7 +88,8 @@ Answers the detected supported media type, or NIL for other bytes."
                     "properties"
                     (list "width" (list "type" "integer" "required" t)
                           "height" (list "type" "integer" "required" t)))))
-  "The structured image outcome declared by the `read_image' output schema.")
+  :test #'equalp
+  :documentation "The structured image outcome declared by the `read_image' output schema.")
 
 (defun image-media-type-for-path (file-path)
   "Map a model-supplied path to its declared image media type by extension."

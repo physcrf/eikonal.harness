@@ -225,54 +225,67 @@ HARNESS.ERROR.CAUSE read it, and EIKONAL.HARNESS.LLM.LLM:ERROR-CHAIN renders its
 
 Build one with MAKE-FS-ERROR, which enforces the closed code set."))
 
-(defparameter +fs-not-found-code+ "FS_NOT_FOUND"
-  "The target, or a parent path segment of it, does not exist.")
+(alexandria:define-constant +fs-not-found-code+ "FS_NOT_FOUND"
+  :test #'equalp
+  :documentation "The target, or a parent path segment of it, does not exist.")
 
-(defparameter +fs-not-directory-code+ "FS_NOT_DIRECTORY"
-  "A listing was requested of a target that is not a directory.")
+(alexandria:define-constant +fs-not-directory-code+ "FS_NOT_DIRECTORY"
+  :test #'equalp
+  :documentation "A listing was requested of a target that is not a directory.")
 
-(defparameter +fs-not-text-code+ "FS_NOT_TEXT"
-  "The content is not UTF-8 text: invalid encoding, or a NUL byte in the sample.")
+(alexandria:define-constant +fs-not-text-code+ "FS_NOT_TEXT"
+  :test #'equalp
+  :documentation "The content is not UTF-8 text: invalid encoding, or a NUL byte in the sample.")
 
-(defparameter +fs-not-regular-file-code+ "FS_NOT_REGULAR_FILE"
-  "A file operation was requested of something that is not a regular file.")
+(alexandria:define-constant +fs-not-regular-file-code+ "FS_NOT_REGULAR_FILE"
+  :test #'equalp
+  :documentation "A file operation was requested of something that is not a regular file.")
 
-(defparameter +fs-too-large-code+ "FS_TOO_LARGE"
-  "The content exceeds the byte cap the caller stated.")
+(alexandria:define-constant +fs-too-large-code+ "FS_TOO_LARGE"
+  :test #'equalp
+  :documentation "The content exceeds the byte cap the caller stated.")
 
-(defparameter +fs-permission-denied-code+ "FS_PERMISSION_DENIED"
-  "The kernel refused the operation for want of permission.")
+(alexandria:define-constant +fs-permission-denied-code+ "FS_PERMISSION_DENIED"
+  :test #'equalp
+  :documentation "The kernel refused the operation for want of permission.")
 
-(defparameter +fs-sandbox-denied-code+ "FS_SANDBOX_DENIED"
-  "A confinement policy refused the operation.
+(alexandria:define-constant +fs-sandbox-denied-code+ "FS_SANDBOX_DENIED"
+  :test #'equalp
+  :documentation "A confinement policy refused the operation.
 
 No backend in this batch raises it; a sandboxing backend would, and the code is
 part of the shared vocabulary so both raise the same one.")
 
-(defparameter +fs-io-error-code+ "FS_IO_ERROR"
-  "The operation failed for a reason outside the codes above.")
+(alexandria:define-constant +fs-io-error-code+ "FS_IO_ERROR"
+  :test #'equalp
+  :documentation "The operation failed for a reason outside the codes above.")
 
-(defparameter +fs-stale-version-code+ "FS_STALE_VERSION"
-  "The file moved, or vanished, since the version the caller observed.
+(alexandria:define-constant +fs-stale-version-code+ "FS_STALE_VERSION"
+  :test #'equalp
+  :documentation "The file moved, or vanished, since the version the caller observed.
 
 Also the code a guarded or unconditional edit reports for a missing target, so
 an edit built on an old read never reports a literal-match failure against
 content the reader never saw.")
 
-(defparameter +fs-not-observed-code+ "FS_NOT_OBSERVED"
-  "A guarded create would clobber a file the caller never read.
+(alexandria:define-constant +fs-not-observed-code+ "FS_NOT_OBSERVED"
+  :test #'equalp
+  :documentation "A guarded create would clobber a file the caller never read.
 
 The observation policy decides this; a bare provider only reaches it through a
 :CREATE-IF-ABSENT intent against an existing target.")
 
-(defparameter +fs-ambiguous-edit-code+ "FS_AMBIGUOUS_EDIT"
-  "The edit's old text matched more than once without replace-all.")
+(alexandria:define-constant +fs-ambiguous-edit-code+ "FS_AMBIGUOUS_EDIT"
+  :test #'equalp
+  :documentation "The edit's old text matched more than once without replace-all.")
 
-(defparameter +fs-edit-not-found-code+ "FS_EDIT_NOT_FOUND"
-  "The edit's old text is empty or matched nothing.")
+(alexandria:define-constant +fs-edit-not-found-code+ "FS_EDIT_NOT_FOUND"
+  :test #'equalp
+  :documentation "The edit's old text is empty or matched nothing.")
 
-(defparameter +fs-aborted-code+ "FS_ABORTED"
-  "The caller's cancellation signal was already aborted, or fired mid-operation.")
+(alexandria:define-constant +fs-aborted-code+ "FS_ABORTED"
+  :test #'equalp
+  :documentation "The caller's cancellation signal was already aborted, or fired mid-operation.")
 
 (defparameter +fs-error-codes+
   (list +fs-not-found-code+ +fs-not-directory-code+ +fs-not-text-code+

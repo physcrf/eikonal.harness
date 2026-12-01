@@ -108,9 +108,9 @@ for the same reason."
 ;;; Projections
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +file-url-literal-characters+
-  "!$&'()*+,-./0123456789:;=@ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
-  "The characters a `file:` URI leaves as they are.
+(alexandria:define-constant +file-url-literal-characters+ "!$&'()*+,-./0123456789:;=@ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
+  :test #'equalp
+  :documentation "The characters a `file:` URI leaves as they are.
 
 Every other character is percent-encoded, one octet at a time: the space and the
 C0 controls, `\"`, `#`, `%`, `<`, `>`, `?`, `[`, the backslash, `]`, `^`, the

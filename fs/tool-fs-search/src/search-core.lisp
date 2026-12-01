@@ -48,32 +48,39 @@
 
 (in-package #:eikonal.harness.fs.tool-fs-search)
 
-(defparameter +raw-output-max-bytes+ 20000000
-  "Default cap on the complete raw ripgrep stdout the tools will parse.")
+(alexandria:define-constant +raw-output-max-bytes+ 20000000
+  :test #'equalp
+  :documentation "Default cap on the complete raw ripgrep stdout the tools will parse.")
 
-(defparameter +search-timeout-ms+ 30000
-  "Default cooperative tool-call timeout budget in milliseconds.")
+(alexandria:define-constant +search-timeout-ms+ 30000
+  :test #'equalp
+  :documentation "Default cooperative tool-call timeout budget in milliseconds.")
 
 (defparameter +search-stderr-max-bytes+ (* 64 1024)
   "Default cap in bytes on the retained stderr diagnostic tail of one run.")
 
-(defparameter +search-grace-ms+ 3000
-  "Default terminate grace period for a search process, in milliseconds.")
+(alexandria:define-constant +search-grace-ms+ 3000
+  :test #'equalp
+  :documentation "Default terminate grace period for a search process, in milliseconds.")
 
-(defparameter +search-meta-max-bytes+ 65536
-  "Default cap in bytes on one search's serialized presentation metadata.")
+(alexandria:define-constant +search-meta-max-bytes+ 65536
+  :test #'equalp
+  :documentation "Default cap in bytes on one search's serialized presentation metadata.")
 
-(defparameter +rg-binary-name+ "rg"
-  "The ripgrep executable this port resolves from PATH.
+(alexandria:define-constant +rg-binary-name+ "rg"
+  :test #'equalp
+  :documentation "The ripgrep executable this port resolves from PATH.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and two equal strings are never EQL.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The characters a blank argument is trimmed of, the original's `trim()'.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The characters a blank argument is trimmed of, the original's `trim()'.")
 
-(defparameter +raw-output-narrow-hint+ "narrow pattern, path, or include and retry"
-  "The recovery sentence an over-cap search appends, verbatim.")
+(alexandria:define-constant +raw-output-narrow-hint+ "narrow pattern, path, or include and retry"
+  :test #'equalp
+  :documentation "The recovery sentence an over-cap search appends, verbatim.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Small string helpers

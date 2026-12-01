@@ -19,8 +19,9 @@
 
 (in-package #:eikonal.harness.fs.tool-fs)
 
-(defparameter +write-section-name+ "tool:write"
-  "The prompt section the `write' tool contributes.")
+(alexandria:define-constant +write-section-name+ "tool:write"
+  :test #'equalp
+  :documentation "The prompt section the `write' tool contributes.")
 
 (defun parse-write-args (args)
   "Validate the value constraints the parameter schema cannot express.
@@ -87,8 +88,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
    (when (fs-sandbox-controller-escalation-modes sandbox)
      (fs-sandbox-controller-schema-fields sandbox))))
 
-(defparameter +write-output-schema+
-  (list "type" "object" "additionalProperties" nil
+(alexandria:define-constant +write-output-schema+ (list "type" "object" "additionalProperties" nil
         "properties"
         (list "path" (list "type" "string" "required" t)
               "operation" (list "type" "string" "required" t
@@ -97,7 +97,8 @@ for a create, an unchanged overwrite, or malformed replay metadata."
                              "oneOf" (vector (list "type" "string")
                                              (list "type" "null")))
               "after" (list "type" "string" "required" t)))
-  "The `write' output contract, as the author value-schema DSL spells it.")
+  :test #'equalp
+  :documentation "The `write' output contract, as the author value-schema DSL spells it.")
 
 (defun register-write-tool (ctx sandbox)
   "Register the `write' tool and its scope-aware system-prompt guidance."

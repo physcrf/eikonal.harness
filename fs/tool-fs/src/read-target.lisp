@@ -33,8 +33,9 @@
   "VALUE with the JSON null folded into NIL, the original's `value ?? fallback'."
   (if (json-null-p value) nil value))
 
-(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The characters the tools trim where the original calls `trim()'.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The characters the tools trim where the original calls `trim()'.")
 
 (defun %blank-p (value)
   "Whether VALUE is not a string, or a string holding only whitespace."

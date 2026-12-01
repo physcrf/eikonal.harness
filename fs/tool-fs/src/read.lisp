@@ -24,8 +24,9 @@
 
 (in-package #:eikonal.harness.fs.tool-fs)
 
-(defparameter +read-limit+ 2000
-  "Default and maximum number of lines returned by one `read' call.")
+(alexandria:define-constant +read-limit+ 2000
+  :test #'equalp
+  :documentation "Default and maximum number of lines returned by one `read' call.")
 
 (defparameter +stream-min-size+ (* 10 1024 1024)
   "Default streaming threshold: files at or above this size stream, smaller files
@@ -73,8 +74,9 @@ a replay may carry an older shape."
 Built with FORMAT rather than a literal: a Common Lisp string has no backslash
 escapes, so the original's `\\n' has to be spelled as the character it names.")
 
-(defparameter +read-envelope-tail+ "</content>"
-  "The read envelope's closing element.")
+(alexandria:define-constant +read-envelope-tail+ "</content>"
+  :test #'equalp
+  :documentation "The read envelope's closing element.")
 
 (defun %strip-read-envelope (text)
   "TEXT's body when it is a read envelope, else NIL.
@@ -163,8 +165,9 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
 ;;; The definition
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +read-section-name+ "tool:read"
-  "The prompt section the `read' tool contributes.")
+(alexandria:define-constant +read-section-name+ "tool:read"
+  :test #'equalp
+  :documentation "The prompt section the `read' tool contributes.")
 
 (defparameter +read-guidance+
   (concatenate
@@ -174,8 +177,7 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
    "files.")
   "What the `read' tool's prompt section says, verbatim.")
 
-(defparameter +read-output-schema+
-  (list "type" "object" "additionalProperties" nil
+(alexandria:define-constant +read-output-schema+ (list "type" "object" "additionalProperties" nil
         "properties"
         (list "path" (list "type" "string" "required" t)
               "offset" (list "type" "integer" "required" t)
@@ -185,7 +187,8 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
                                           (list "number" (list "type" "integer" "required" t)
                                                 "text" (list "type" "string" "required" t))))
               "totalLines" (list "type" "integer" "required" t)))
-  "The `read' output contract, as the author value-schema DSL spells it.")
+  :test #'equalp
+  :documentation "The `read' output contract, as the author value-schema DSL spells it.")
 
 (define-tool read
     (:name "read"

@@ -33,8 +33,7 @@
                "working directory. Read existing files before updating or deleting them.")
   "The `input' parameter's description.")
 
-(defparameter +apply-patch-output-schema+
-  (list "type" "object" "additionalProperties" nil
+(alexandria:define-constant +apply-patch-output-schema+ (list "type" "object" "additionalProperties" nil
         "properties"
         (list "phase" (list "type" "string" "enum" (vector "commit") "required" t)
               "cancelled" (list "type" "boolean" "required" t)
@@ -54,7 +53,8 @@
                                 "status" (list "type" "string" "required" t
                                                "enum" (vector "completed" "failed" "skipped"))
                                 "message" (list "type" "string"))))))
-  "The commit value's contract, narrowed to the operations this port commits.")
+  :test #'equalp
+  :documentation "The commit value's contract, narrowed to the operations this port commits.")
 
 (defun %patch-kind-name (kind)
   (string-downcase (symbol-name kind)))
@@ -133,8 +133,9 @@
                           lines))))
               (format nil "~{~a~^~%~}" (nreverse lines)))))))
 
-(defparameter +apply-patch-section-name+ "tool:apply_patch"
-  "The prompt section naming when to prefer a patch over separate edits.")
+(alexandria:define-constant +apply-patch-section-name+ "tool:apply_patch"
+  :test #'equalp
+  :documentation "The prompt section naming when to prefer a patch over separate edits.")
 
 (defparameter +apply-patch-guidance+
   (concatenate 'string

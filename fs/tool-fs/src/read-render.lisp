@@ -32,8 +32,9 @@
 ;;; The default caps
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +read-max-line-length+ 2000
-  "Default maximum characters returned for a single line (the `readMaxLineLength'
+(alexandria:define-constant +read-max-line-length+ 2000
+  :test #'equalp
+  :documentation "Default maximum characters returned for a single line (the `readMaxLineLength'
 config).")
 
 (defparameter +read-max-bytes+ (* 50 1024)

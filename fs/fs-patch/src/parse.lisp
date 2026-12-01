@@ -67,9 +67,9 @@
 ;;; Text
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The whitespace the original's Unicode White_Space class covers in practice.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The whitespace the original's Unicode White_Space class covers in practice.")
 
 (defun %whitespace-char-p (character)
   (member character +whitespace+ :test #'char=))
@@ -142,13 +142,20 @@
 ;;; Update hunks
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +begin+ "*** Begin Patch")
-(defparameter +end+ "*** End Patch")
-(defparameter +eof+ "*** End of File")
-(defparameter +move+ "*** Move to: ")
-(defparameter +add+ "*** Add File: ")
-(defparameter +delete+ "*** Delete File: ")
-(defparameter +update+ "*** Update File: ")
+(alexandria:define-constant +begin+ "*** Begin Patch"
+  :test #'equalp)
+(alexandria:define-constant +end+ "*** End Patch"
+  :test #'equalp)
+(alexandria:define-constant +eof+ "*** End of File"
+  :test #'equalp)
+(alexandria:define-constant +move+ "*** Move to: "
+  :test #'equalp)
+(alexandria:define-constant +add+ "*** Add File: "
+  :test #'equalp)
+(alexandria:define-constant +delete+ "*** Delete File: "
+  :test #'equalp)
+(alexandria:define-constant +update+ "*** Update File: "
+  :test #'equalp)
 
 (defun %prefix-p (prefix text)
   (and (<= (length prefix) (length text))
