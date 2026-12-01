@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `compaction/compaction-image-offload` | `native/compaction-image-offload`（192 个用例与源码逐项对齐；sessions/agents 注入，两个 waterfall 监听） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`），唯一消费者 `session-format-catalog` 的常量 import 改到 native；移植系统删除 |
+| `compaction/compaction-tool-result-pruner` | `native/compaction-tool-result-pruner`（65 个用例 = 源码 61 + 4 个桥接检查；legacy `prune-session` 泛函在原生类上有方法） | **行已换、系统保留（2026-12-02）**：row 在 compaction 隔离组内换适配器并 provide 回原 key；native compaction-basic 的 import 改到 native 包；legacy 暂留作桥接泛函锚点 |
 | `attachment/attachment-local` | `native/attachment-local`（provider 的 15 个 seam 方法重挂到原生类；配置注入） | **已退役（2026-12-02）**：211 个用例与源码逐项对齐；row 换适配器并把服务 provide 回 `"attachments"` key，消费者零改动，移植系统删除 |
 | `compaction/compaction-basic` | `native/compaction-basic`（247 个用例与源码逐项对齐；三个 `compaction-engine-*` 泛函在原生类上实现） | **行已换、系统保留（2026-12-02）**：row 在 compaction 隔离组内正常工作（隔离组不是问题，真正的原因是规则里 `:llm` 的符号没加引号，报 "variable LLM is unbound"）。原生系统依赖 legacy 的 token-meter seam（类+泛函），暂留作锚点 |
 | `session/working-directory` | `native/working-directory`（服务对象实现同一组协议函数，row 把服务 provide 回原 cordis key；`+working-directory-service-name+` 仍从旧包再导出） | **行已迁移、系统保留（2026-12-02）**：39 个用例与源码逐项对齐；移植系统暂留作协议/符号锚点（原生系统依赖它），消费者一行未改 |

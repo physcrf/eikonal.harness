@@ -17,7 +17,7 @@
                 #:+plan-mode-service-name+)
   (:import-from #:eikonal.harness.compaction.compaction
                 #:+compaction-service-name+)
-  (:import-from #:eikonal.harness.compaction.compaction-tool-result-pruner
+  (:import-from #:eikonal.harness.native.compaction-tool-result-pruner
                 #:+tool-result-pruner-service-name+)
   (:export
    ;; the tree

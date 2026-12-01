@@ -40,7 +40,7 @@
   (:import-from #:eikonal.harness.llm.llm
                 #:create-assistant-message
                 #:create-tool-result-message)
-  (:import-from #:eikonal.harness.compaction.compaction-image-offload
+  (:import-from #:eikonal.harness.native.compaction-image-offload
                 #:+image-offload-projection+
                 #:make-image-offload-target)
   (:import-from #:eikonal.harness.compaction.compaction-tool-result-pruner

@@ -3,17 +3,23 @@
 ;;;; The one package this system defines.  It reads the message-projection
 ;;;; protocol and the session log from EIKONAL.HARNESS.CORE.SESSION, the LLM failure
 ;;;; vocabulary and the agent/session service names its recovery listeners match
-;;;; on, and the two value helpers it needs from EIKONAL.HARNESS.UTIL.VALUES; each is imported
-;;;; rather than `:use'd, because a handful of names is not a vocabulary to adopt
-;;;; wholesale (the reading EIKONAL.HARNESS.CORE.SESSION and EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
-;;;; already take).
+;;;; on, and the two value helpers it needs from EIKONAL.HARNESS.UTIL.VALUES; each is
+;;;; imported rather than `:use'd, because a handful of names is not a vocabulary to
+;;;; adopt wholesale (the reading EIKONAL.HARNESS.CORE.SESSION and
+;;;; EIKONAL.HARNESS.NATIVE.SESSION-PROJECTION already take).
 ;;;;
 ;;;; The empty-object keyword is not imported: this package's one durable value
 ;;;; is a targets array, and the predicate that validates a record refuses the
 ;;;; empty object on its own terms rather than spelling it.
+;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  The service takes the
+;;;; session store, the agent registry, the registration context, and the host's
+;;;; listener capability as constructor arguments, so no body resolves a service
+;;;; through `cordis:context-get'.
 
-(defpackage #:eikonal.harness.compaction.compaction-image-offload
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.compaction-image-offload
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.values
                 #:deep-freeze)
   (:import-from #:eikonal.harness.util.timeout
@@ -45,8 +51,17 @@
                 #:llm-error-offload-images
                 #:llm-failure-offload-images)
   (:export
-   ;; index.ts: the plugin itself
-   #:compaction-image-offload
+   ;; index.ts: the service itself and the reads its constructor states
+   #:compaction-image-offload-service
+   #:make-compaction-image-offload-service
+   #:compaction-image-offload-service-sessions
+   #:compaction-image-offload-service-agents
+   #:compaction-image-offload-service-context
+   #:compaction-image-offload-service-on
+   #:compaction-image-offload-service-disposers
+
+   ;; the service name and the row's inject spelling
+   #:+compaction-image-offload-inject+
 
    ;; project-message.ts: immutable application of one decision
    #:offload-message-images

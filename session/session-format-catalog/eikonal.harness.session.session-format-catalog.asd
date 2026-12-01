@@ -26,7 +26,7 @@ current-artifact validators pass through."
                "eikonal.harness.session.session-format-v2-to-v3"
                "eikonal.harness.session.session-format-v3-to-v4"
                "eikonal.harness.core.session"
-               "eikonal.harness.compaction.compaction-image-offload")
+               "eikonal.harness.native.compaction-image-offload")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -43,7 +43,7 @@ current-artifact validators pass through."
                "eikonal.harness.session.session-format-catalog"
                "eikonal.harness.session.session-format"
                "eikonal.harness.core.session"
-               "eikonal.harness.compaction.compaction-image-offload"
+               "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"

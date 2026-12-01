@@ -30,7 +30,7 @@
 ;;;;     with; the durable write path then applies IMAGE-OFFLOAD-ERROR's
 ;;;;     validation through the registered projection.
 
-(in-package #:eikonal.harness.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.native.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The depth-first occurrence collector

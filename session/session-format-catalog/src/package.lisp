@@ -69,7 +69,7 @@
                 #:session-log-offset
                 #:known-session-event-type-p
                 #:make-projection-list)
-  (:import-from #:eikonal.harness.compaction.compaction-image-offload
+  (:import-from #:eikonal.harness.native.compaction-image-offload
                 #:+image-offload-projection+)
   (:export
    ;; the composed catalog value, renamed from the seam's structure type

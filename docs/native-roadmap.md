@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十七/二十八个行（2026-12-02）**：`compaction-image-offload` → 原生并
+**退役**（192 个用例对齐；唯一消费者 `session-format-catalog` 改 import；移植系统删除）。
+`compaction-tool-result-pruner` → 原生、**行已换**（65 个用例 = 源码 61 + 4 个桥接；
+legacy `prune-session` 泛函在原生类上有方法），legacy 暂留作桥接锚点。
+
 **P3 第二十六个行（2026-12-02）**：`session-projection` 的**消费者迁移波次**完成。
 119 个文件的包引用改到 `native.session-projection`；52 处"挂载旧插件"的测试改用新的
 `test-support/session-projection-testkit`（通过适配器挂原生 registry 并 provide 回消费者

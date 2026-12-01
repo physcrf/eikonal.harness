@@ -21,8 +21,16 @@
 ;;;;   * `leaves every other failure to downstream recovery' and `delegates
 ;;;;     IMAGE_OFFLOAD_REQUIRED once nothing remains to offload' are ported in
 ;;;;     full, for both listeners.
+;;;;
+;;;; The native service is mounted through the compat bridge with `:provide nil'.
+;;;; Its session store and agent registry arrive through HOST-SERVICE and its
+;;;; listener capability through LISTENER-CAPABILITY, so no atom resolves a
+;;;; service through `cordis:context-get'.  Disposing the mounted fiber runs the
+;;;; service's DEACTIVATE, which withdraws the projection registration and both
+;;;; listeners; the mount case observes the projection half, exactly as the
+;;;; original's disposition case does.
 
-(in-package #:eikonal.harness.compaction.compaction-image-offload/tests)
+(in-package #:eikonal.harness.native.compaction-image-offload/tests)
 
 (in-suite image-offload-suite)
 
@@ -37,8 +45,27 @@
       (cordis:fiber-await fiber))
     fiber))
 
+(defun mount-image-offload (ctx)
+  "Mount the native image-offload service over CTX and answer its fiber.
+
+The store and agent registry are the instances HOST-SERVICE resolves; the service
+publishes nothing back to the tree, so the fixture needs only the fiber that owns
+its lifecycle."
+  (let ((service
+          (make-compaction-image-offload-service
+           :sessions (host-service ctx +sessions-service-name+)
+           :agents (host-service ctx +agents-service-name+)
+           :context ctx
+           :on (listener-capability ctx))))
+    (let ((fiber (cordis:context-plugin
+                  ctx 'native-context-plugin
+                  (list :services (list service) :provide nil))))
+      (when (eq :failed (cordis:fiber-state fiber))
+        (cordis:fiber-await fiber))
+      fiber)))
+
 (defun plugin-context ()
-  "A context carrying the two services the plugin injects."
+  "A context carrying the two services the service takes as constructor arguments."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
@@ -70,7 +97,7 @@
          (store (store-of ctx)))
     (is (null (projection-list-find (session-store-message-projections store)
                                     :image/offload)))
-    (let ((fiber (plug ctx 'compaction-image-offload)))
+    (let ((fiber (mount-image-offload ctx)))
       (is (not (null (projection-list-find (session-store-message-projections store)
                                            :image/offload))))
       (cordis:fiber-dispose fiber)

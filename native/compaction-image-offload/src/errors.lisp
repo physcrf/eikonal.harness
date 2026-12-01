@@ -27,7 +27,7 @@
 ;;;;     condition has no such message of its own, so it reports the code; every
 ;;;;     subclass that is ever signalled states its own report.
 
-(in-package #:eikonal.harness.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.native.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

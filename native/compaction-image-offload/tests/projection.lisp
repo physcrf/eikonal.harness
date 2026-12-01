@@ -12,7 +12,7 @@
 ;;;; sites, not in a checkable fact.  See EIKONAL.HARNESS.UTIL.VALUES and the port's own
 ;;;; `project-message.lisp'.
 
-(in-package #:eikonal.harness.compaction.compaction-image-offload/tests)
+(in-package #:eikonal.harness.native.compaction-image-offload/tests)
 
 (in-suite image-offload-suite)
 

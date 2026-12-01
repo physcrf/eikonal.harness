@@ -105,7 +105,7 @@
                 #:make-llm-error
                 #:error-chain
                 #:+context-window-exceeded-code+)
-  (:import-from #:eikonal.harness.compaction.compaction-tool-result-pruner
+  (:import-from #:eikonal.harness.native.compaction-tool-result-pruner
                 ;; The optional pruner's service name and its prune-session entry
                 ;; point, for the same identity reason as `#:llm' above: a symbol
                 ;; of this package's own spelling would never match the

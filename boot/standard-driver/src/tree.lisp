@@ -296,7 +296,11 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "goal" "goal-service")
      (row "goal-round-driver" "goal-round-driver")
      (row "token-meter" "token-meter-runtime")
-     (row "image-offload" "compaction-image-offload")
+     (row "image-offload" "native-context-plugin"
+          (list :services (vector :compaction-image-offload-service)
+                :provide nil)
+          :inject (list eikonal.harness.core.agent:+agents-service-name+
+                        eikonal.harness.core.session:+sessions-service-name+))
      (row "session-checkpoint-policy" "native-context-plugin"
           (list :services (vector :checkpoint-policy) :provide nil)
           :inject (list 'eikonal.harness.llm.llm:llm
@@ -428,6 +432,25 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.compaction-image-offload:compaction-image-offload-service (host config)
+  :sessions (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.session:+sessions-service-name+)
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+)
+  :context host
+  :on (eikonal.harness.native.compat:listener-capability host))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.compaction-tool-result-pruner:tool-result-pruner (host config)
+  :estimate-message
+  (let ((meter (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.compaction-basic:+token-meter-service-name+)))
+    (lambda (message)
+      (eikonal.harness.native.compaction-basic:token-meter-estimate-message
+       meter message)))
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.session-projection:session-projection-registry (host config)
@@ -717,7 +740,11 @@ one; every row of the standard preset is the same for every deployment."
                      (list :services (vector :command-compact-service) :provide nil)
                      :inject (list eikonal.harness.interaction.commands:+commands-service-name+
                                    eikonal.harness.compaction.compaction:+compaction-service-name+))
-                (row "tool-result-pruner" "tool-result-pruner"))
+                (row "tool-result-pruner" "native-context-plugin"
+                     (list :services (vector :tool-result-pruner)
+                           :provide (list (cons :tool-result-pruner
+                                                eikonal.harness.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
+                     :inject eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-inject+))
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))
    (row "tool-ask-user" "native-context-plugin"

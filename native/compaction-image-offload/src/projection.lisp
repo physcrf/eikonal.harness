@@ -54,7 +54,7 @@
 ;;;;     alist, which preserves that order; the fresh table below is only the
 ;;;;     duplicate-target detector.
 
-(in-package #:eikonal.harness.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.native.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The exact selection shape

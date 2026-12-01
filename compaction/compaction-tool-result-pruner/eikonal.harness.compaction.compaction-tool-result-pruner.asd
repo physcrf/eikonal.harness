@@ -47,7 +47,7 @@ no counterpart."
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.llm.llm"
-               "eikonal.harness.compaction.compaction-image-offload"
+               "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "fiveam")

@@ -33,7 +33,7 @@
 ;;;;     A block is an image or a tool-result or neither, and the two branches are
 ;;;;     mutually exclusive, so a `cond' states the same three cases.
 
-(in-package #:eikonal.harness.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.native.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; A plist with one entry replaced
