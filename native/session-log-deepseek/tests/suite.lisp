@@ -2,8 +2,15 @@
 ;;;;
 ;;;; Port of `packages/session/session-log-deepseek/tests/upload.spec.ts' and
 ;;;; `config.spec.ts'.  One fixture mounts the session store and the request-field
-;;;; registry over a fresh context, and each case installs the contributing plugin
-;;;; with its own configuration before preparing a request.
+;;;; registry over a fresh context, and each case mounts the native service through
+;;;; the bridge with its own configuration before preparing a request.
+;;;;
+;;;; The cases are the plugin suite's, with the plugin mounts replaced by
+;;;; MOUNT-SESSION-LOG-DEEPSEEK — the row's own construction: the store instance
+;;;; resolved with HOST-SERVICE, the registration context the bridge activated in,
+;;;; and the row's configuration.  The plugin-metadata case is gone with the
+;;;; plugin, and configuration validation takes its place; the lifecycle case
+;;;; disposes the bridge fiber, which is what withdraws the field now.
 ;;;;
 ;;;; Not ported:
 ;;;;
@@ -35,7 +42,7 @@
 ;;;;     cannot arise from a real log, whose contiguity contract every append
 ;;;;     keeps.
 
-(in-package #:eikonal.harness.session.session-log-deepseek/tests)
+(in-package #:eikonal.harness.native.session-log-deepseek/tests)
 
 (def-suite session-log-deepseek-suite
   :description "The incremental DeepSeek session-log contribution: the wire translation, the acceptance fold, and disposal.")
@@ -58,9 +65,31 @@
       (fiber-await fiber))
     fiber))
 
+(defun mount-session-log-deepseek (ctx config)
+  "Mount the native incremental session-log service over CTX, as the tree's row does.
+
+The store instance is resolved with the bridge's HOST-SERVICE — the same rule the
+driver's hosted rule uses — and the bridge mounts the service with `:provide nil',
+because nothing above this row reads the service object.  Answers the bridge
+fiber, re-signalling a refused activation, which is how a malformed configuration
+is observed."
+  (let ((fiber
+          (context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (make-session-log-deepseek-service
+                        :context ctx
+                        :store (eikonal.harness.native.compat:host-service
+                                ctx +sessions-service-name+)
+                        :configuration config))
+                 :provide nil))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    fiber))
+
 (defun dependencies ()
   "A fresh context with the session store and the request-field registry, and no
-contributing plugin.
+contributing service.
 
 The registry carries no injected dependency, and the store's own plugin is loaded
 before the contribution so the `sessions' service is resolvable."
@@ -70,9 +99,9 @@ before the contribution so the `sessions' service is resolvable."
     ctx))
 
 (defun mounted (&key (config '()))
-  "A fresh context with both services and the contributing plugin installed."
+  "A fresh context with both services and the native contribution installed."
   (let ((ctx (dependencies)))
-    (load-plugin ctx 'session-log-deepseek config)
+    (mount-session-log-deepseek ctx config)
     ctx))
 
 (defun store-of (ctx)
@@ -413,26 +442,41 @@ before the contribution so the `sessions' service is resolvable."
       (is (search "malformed acceptance watermark" (princ-to-string condition))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Lifecycle and metadata
+;;; Lifecycle and configuration
 ;;; ---------------------------------------------------------------------------
 
-(test withdraws-its-request-field-when-the-contributing-plugin-reloads
+(test withdraws-its-request-field-when-the-service-is-disposed
   (let* ((ctx (dependencies))
-         (session (create ctx "hmr")))
+         (session (create ctx "disposed")))
     (session-append session :turn/start (list :turn 1))
-    (let ((fiber (load-plugin ctx 'session-log-deepseek)))
+    (let ((fiber (mount-session-log-deepseek ctx '())))
       (is (not (null (log-field (api-extensions-prepare ctx (request :session-id (session-id session)))))))
       (fiber-dispose fiber)
       (is (null (log-field (api-extensions-prepare ctx (request :session-id (session-id session)))))))))
 
-(test keeps-its-name-inject-list-and-callback-in-the-plugin-spec
-  (let ((spec (find-plugin-by-name "session-log-deepseek")))
-    (is (equal "session-log-deepseek" (plugin-spec-name spec)))
-    (is (equal "session-log-deepseek"
-               (string-downcase (string +session-log-deepseek-name+))))
-    (is (equal +session-log-deepseek-inject+ (plugin-spec-inject spec)))
-    (is (or (functionp (plugin-spec-callback spec))
-            (typep (plugin-spec-callback spec) 'class)))))
+(test validates-and-defaults-the-enabled-flag
+  ;; The plugin channel's validator applied the schema's default before the body
+  ;; ran; the service resolves the same shape itself.
+  (multiple-value-bind (value issues) (validate-config '())
+    (is (null issues))
+    (is (eq t (getf value :enabled))))
+  (multiple-value-bind (value issues) (validate-config '(:enabled nil))
+    (is (null issues))
+    (is (null (getf value :enabled))))
+  (is (not (null (nth-value 1 (validate-config '(:enabled "yes"))))))
+  (is (not (null (nth-value 1 (validate-config '(:enabled 1)))))))
+
+(test refuses-a-malformed-configuration-at-activation
+  (let ((ctx (dependencies)))
+    (let ((condition
+            (signalled (lambda ()
+                         (mount-session-log-deepseek ctx (list :enabled "yes"))))))
+      ;; The composition wraps the service's refusal, as it does for every
+      ;; activation failure; the cause is the schema's own condition.
+      (is (typep condition 'service-activation-failed))
+      (is (typep (service-activation-failed-cause condition) 'cordis:validation-error)))
+    ;; The refusal lands before the registration, so the field is not contributed.
+    (is (null (log-field (api-extensions-prepare ctx (request)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

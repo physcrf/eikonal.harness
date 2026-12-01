@@ -19,7 +19,7 @@
 ;;;;     rendered sentence once at construction and keep it in a MESSAGE slot
 ;;;;     rather than re-deriving it in a reporter.
 
-(in-package #:eikonal.harness.session.session-log-deepseek)
+(in-package #:eikonal.harness.native.session-log-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -29,7 +29,7 @@
   ((code :initarg :code :reader session-log-deepseek-error-code)
    (message :initarg :message :reader session-log-deepseek-error-message))
   (:documentation
-   "Base for every refusal this plugin authors itself.
+   "Base for every refusal this module authors itself.
 
 CODE is the stable machine-readable tag — `:missing-event',
 `:malformed-acceptance-format-version', `:malformed-acceptance-watermark' — and

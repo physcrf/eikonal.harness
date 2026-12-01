@@ -12,12 +12,15 @@
 ;;;; official DeepSeek request is contributed to, and the position admitters a
 ;;;; watermark is validated with.
 ;;;;
-;;;; CORDIS and SCHEMASTERY stay qualified in index.lisp, as the sibling service
-;;;; packages keep them, so the frameworks' shadowed names never reach this
-;;;; namespace.
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE and DEACTIVATE are specializations, and the service's
+;;;; constructor and readers are exported for the composition root that states
+;;;; the hosted rule.  CORDIS and SCHEMASTERY stay qualified in index.lisp, as
+;;;; the sibling service packages keep them, so the frameworks' shadowed names
+;;;; never reach this namespace.
 
-(defpackage #:eikonal.harness.session.session-log-deepseek
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.session-log-deepseek
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p)
   (:import-from #:eikonal.harness.core.session
@@ -65,9 +68,17 @@
    ;; the incremental watermark fold
    #:accepted-through
 
-   ;; the plugin and its installer
+   ;; the configuration and its resolution
+   #:+config-schema+
+   #:validate-config
+   #:resolve-session-log-deepseek-config
+
+   ;; the installer and the native service
    #:apply-session-log-deepseek
-   #:session-log-deepseek
+   #:session-log-deepseek-service #:make-session-log-deepseek-service
+   #:session-log-deepseek-service-context #:session-log-deepseek-service-store
+   #:session-log-deepseek-service-configuration
+   #:session-log-deepseek-service-disposers
 
    ;; the refusals this module authors itself
    #:session-log-deepseek-error

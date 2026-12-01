@@ -1,26 +1,27 @@
 ;;;; package.lisp --- package definition for the test suite
 ;;;;
-;;;; The module under test is used, because the cases reach the plugin, its
-;;;; exported names, its acceptance-fold reader, and its condition classes by the
-;;;; names a consumer would read.  CORDIS, the two mounted services, the session
-;;;; readers a fixture builds a log through, the message constructors the wire
-;;;; cases seed with, the request-field registry the contribution is read from,
-;;;; and FIVEAM are imported, because each mounted fixture or each case drives
-;;;; one of them.
+;;;; The module under test is used, because the cases reach its exported names,
+;;;; its acceptance-fold reader, its configuration resolver, and its condition
+;;;; classes by the names a consumer would read.  CORDIS, the two mounted
+;;;; services, the session readers a fixture builds a log through, the message
+;;;; constructors the wire cases seed with, the request-field registry the
+;;;; contribution is read from, and FIVEAM are imported, because each mounted
+;;;; fixture or each case drives one of them.  The native service constructor is
+;;;; reached through the module's own exports; the bridge it is mounted through
+;;;; stays package-qualified, as the sibling native suites keep it.
 
-(defpackage #:eikonal.harness.session.session-log-deepseek/tests
-  (:use #:cl #:fiveam #:eikonal.harness.session.session-log-deepseek)
+(defpackage #:eikonal.harness.native.session-log-deepseek/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.session-log-deepseek)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
                 #:context-get
                 #:fiber-state
                 #:fiber-await
-                #:fiber-dispose
-                #:find-plugin-by-name
-                #:plugin-spec-name
-                #:plugin-spec-inject
-                #:plugin-spec-callback)
+                #:fiber-dispose)
+  (:import-from #:eikonal.harness.native.service
+                #:service-activation-failed
+                #:service-activation-failed-cause)
   (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:+session-format-version+
