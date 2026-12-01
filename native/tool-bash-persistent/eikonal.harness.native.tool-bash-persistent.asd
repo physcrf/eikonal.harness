@@ -1,30 +1,27 @@
-(defsystem "eikonal.harness.shell.tool-bash-persistent"
-  :description "Common Lisp port of the harness persistent-bash model-facing tool"
+(defsystem "eikonal.harness.native.tool-bash-persistent"
+  :description "The model-facing persistent bash tool as a native service"
   :long-description
-  "Port of @deepseek-ai/dsh-tool-bash-persistent from TypeScript to Common Lisp.
-
-The `bash' tool: one command at a time through an owner-scoped persistent shell,
-with the command wrapped between two private markers so its output, and only its
-output, is what the model reads back.  A shell is created on first use, kept
-live for that exact agent, reset whenever it exits, times out, or is cancelled,
-and torn down when the plugin or the owner unloads.
+  "P3 migration of shell/tool-bash-persistent.  One command at a time through an
+owner-scoped persistent shell, with the command wrapped between two private markers
+so its output, and only its output, is what the model reads back; a shell is
+created on first use, kept live for that exact agent, reset whenever it exits,
+times out, or is cancelled, and torn down when the owner or the service unloads.
+The marker vocabulary, the output formatting, the owner-scoped table, the command
+execution loop, and the tool definition are unchanged; the tool registry and the
+terminal registry are constructor-injected instead of resolved from the context,
+and the plugin tail becomes a native service whose activate keeps every disposer
+and whose deactivate withdraws them in reverse.
 
 The components load in the order PACKAGE, ERRORS, CONFIG, INDEX.  The original is
 one source file, so INDEX carries everything else: the marker vocabulary and the
 output formatting, the owner-scoped shell table, the command execution loop, the
-tool definition, and the plugin.
-
-`eikonal.harness.terminal.terminal' is a dependency because a shell IS a PTY session there:
-this module spawns, sends to, reads, and kills exactly what that registry owns.
-`eikonal.harness.core.tools' supplies DEFINE-TOOL and the registry a tool is registered in,
-`eikonal.harness.core.agent' the owner a shell belongs to, `eikonal.harness.core.session' the session
-whose cwd seeds a spawned shell, `eikonal.harness.util.timeout' the per-command deadline, and
-`eikonal.harness.util.crypto' the marker nonce — the original's `randomUUID'."
+tool definition, and the native service."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
                "schemastery"
+               "eikonal.harness.native.service"
                "eikonal.harness.core.tools"
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.core.agent"
@@ -40,12 +37,13 @@ whose cwd seeds a spawned shell, `eikonal.harness.util.timeout' the per-command 
                              (:file "errors")
                              (:file "config")
                              (:file "index"))))
-  :in-order-to ((test-op (test-op "eikonal.harness.shell.tool-bash-persistent/tests"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.tool-bash-persistent/tests"))))
 
-(defsystem "eikonal.harness.shell.tool-bash-persistent/tests"
-  :description "FiveAM test suite for the persistent-bash tool port"
-  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
-               "eikonal.harness.shell.tool-bash-persistent"
+(defsystem "eikonal.harness.native.tool-bash-persistent/tests"
+  :description "FiveAM test suite for the native persistent-bash tool"
+  :depends-on ("eikonal.harness.native.tool-bash-persistent"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.terminal.terminal-bash"
                "eikonal.harness.subprocess.subprocess"
@@ -70,4 +68,4 @@ whose cwd seeds a spawned shell, `eikonal.harness.util.timeout' the per-command 
                              (:file "tool")
                              (:file "local"))))
   :perform (test-op (operation component)
-             (symbol-call '#:eikonal.harness.shell.tool-bash-persistent/tests '#:run-tests)))
+             (symbol-call '#:eikonal.harness.native.tool-bash-persistent/tests '#:run-tests)))

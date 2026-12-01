@@ -42,8 +42,16 @@
 ;;;;     `args.command.trim().length === 0' and `exec.agent === undefined' are two
 ;;;;     bare throws upstream; they are named conditions here, on the pattern the
 ;;;;     rest of this checkout follows.
+;;;;
+;;;; This file is the P3 native migration of `shell/tool-bash-persistent'.  The
+;;;; command loop, the marker vocabulary, the output formatting, and the tool
+;;;; definition are unchanged; the plugin tail is gone.  The terminal registry and
+;;;; the tool registry are constructor arguments of the native service, the table's
+;;;; cleanup effect is installed by ACTIVATE and kept as a disposer, and the tool
+;;;; registration is withdrawn in reverse on DEACTIVATE.  Nothing in the tool body
+;;;; resolves a service through `cordis:context-get'.
 
-(in-package #:eikonal.harness.shell.tool-bash-persistent)
+(in-package #:eikonal.harness.native.tool-bash-persistent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The marker and message vocabulary
@@ -367,7 +375,7 @@ checks does not read it twice."
    (lock :initform (eikonal.harness.threads:make-mutex :name "tool-bash-persistent shells")
          :reader %shells-lock))
   (:documentation
-   "One plugin load's owner-scoped shells and the per-owner serialization over them.
+   "One service lifetime's owner-scoped shells and the per-owner serialization over them.
 
 LIVE maps an owner to the id of the shell it currently has; OWNER-CLEANUPS records
 which owners already had their own cleanup effect installed, and QUEUES holds the
@@ -375,23 +383,32 @@ per-owner mutex the tool body serializes on.  Both tables are weak-keyed, so an
 owner nothing else holds is not remembered — the original's `WeakMap'/`WeakSet'
 statement, the same one the PTY registry makes of its disposed owners.
 
-LIFECYCLE is fused into every spawn and setup send, so the plugin's own disposal
+LIFECYCLE is fused into every spawn and setup send, so the service's own disposal
 reaches a shell that is still being created."))
 
 (defmacro %with-shells-lock ((shells) &body body)
   "Run BODY holding SHELLS's lock.  Callers must not nest this."
   `(eikonal.harness.threads:with-mutex ((%shells-lock ,shells)) ,@body))
 
-(defun make-persistent-shells (ctx config)
-  "Build the table and install its teardown on CTX's fiber."
-  (let ((shells (make-instance 'persistent-shells
-                               :service (cordis:context-get ctx +terminals-service-name+)
-                               :config config)))
-    (cordis:context-effect
-     ctx
-     (lambda () (lambda () (%dispose-shells shells)))
-     "tool-bash-persistent shell cleanup")
-    shells))
+(defun make-persistent-shells (service config)
+  "Build the table over SERVICE, the terminal registry, and CONFIG.
+
+Answers the table alone: a caller that owns the table's lifetime installs its
+teardown with INSTALL-PERSISTENT-SHELLS-CLEANUP, which is what the native
+service's ACTIVATE does.  The registry is a constructor argument, so the table
+never resolves a sibling service through the context."
+  (make-instance 'persistent-shells :service service :config config))
+
+(defun install-persistent-shells-cleanup (ctx shells)
+  "Install SHELLS's teardown on CTX's fiber and answer the disposer.
+
+Disposing the fiber aborts a creation in flight and closes every live shell — the
+source plugin's own cleanup effect.  The service keeps the returned disposer, so a
+native DEACTIVATE withdraws it in the same reverse order the plugin fiber did."
+  (cordis:context-effect
+   ctx
+   (lambda () (lambda () (%dispose-shells shells)))
+   "tool-bash-persistent shell cleanup"))
 
 (defun shells-live-id (shells owner)
   "The id of OWNER's live shell, or NIL."
@@ -445,8 +462,8 @@ here — it is simply not there to close."
 (defun %ensure-owner-cleanup (shells owner)
   "Install OWNER's cache cleanup on OWNER's own scope, once.
 
-The effect belongs to the owner, not to the plugin, so an owner that unwinds drops
-its cached id even when the plugin is still loaded."
+The effect belongs to the owner, not to the service, so an owner that unwinds drops
+its cached id even when the service is still loaded."
   (%with-shells-lock (shells)
     (unless (gethash owner (%owner-cleanups shells))
       (setf (gethash owner (%owner-cleanups shells))
@@ -695,31 +712,90 @@ overrides; the static DEFINE-TOOL form owns the args class and the body."
                     (list :card :terminal
                           :title (json-object-field args "command"))))))
 
-(defun register-persistent-bash (ctx config)
+(defun register-persistent-bash (ctx services config)
   "Install the shell table and register the `bash' tool through CTX.
 
-Answers the shell table, which the plugin's fiber owns through the effect built
-with it."
-  (let ((shells (make-persistent-shells ctx config)))
-    (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
-                           ctx
-                           (bash-tool-definition shells config))
-    shells))
+CTX is the registration context; SERVICES is the plist of the tool registry and
+the terminal registry the composition supplies, so neither the table nor the tool
+body looks a service up.  Answers the disposers, in registration order, that
+withdraw everything this call started: the table's cleanup effect, then the tool
+registration.
+
+The configuration is schema-resolved and its bounds asserted before either
+registration, so an unusable setting — or a composition missing a required
+service — leaves the tool registry and the shell table untouched.  A failure
+between the two registrations withdraws the one that landed, which is what makes
+ACTIVATE safe to collect disposers from."
+  (dolist (key '(:tools :terminals))
+    (unless (getf services key)
+      (error "tool-bash-persistent: the ~a service was not supplied" key)))
+  (multiple-value-bind (schema-resolved issues) (check-config (or config '()))
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    ;; The configuration is resolved before the bounds are asserted, so the four
+    ;; defaults are part of what gets validated — the original's own order in `apply'.
+    (let* ((resolved (resolve-config schema-resolved)))
+      (validate-config resolved)
+      (let* ((shells (make-persistent-shells (getf services :terminals) resolved))
+             (definition (bash-tool-definition shells resolved))
+             (cleanup (install-persistent-shells-cleanup ctx shells)))
+        (handler-case
+            ;; Registration order is the answer's order: the table's cleanup first,
+            ;; then the tool registration, so DEACTIVATE's reverse closes the table
+            ;; last.
+            (list cleanup
+                  (tool-runtime-register (getf services :tools) ctx definition))
+          (error (condition)
+            (funcall cleanup)
+            (error condition)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; The native service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin-class tool-bash-persistent () ()
-  :inject (list +tool-runtime-service-name+
-                +terminals-service-name+)
-  :config #'check-config)
+(alexandria:define-constant +tool-bash-persistent-inject+
+    (list +tool-runtime-service-name+ +terminals-service-name+)
+  :test #'equalp
+  :documentation "The required services the original plugin declared, in its own order.
 
-(defmethod cordis:activate ((plugin tool-bash-persistent) scope)
-  ;; The configuration is resolved before the bounds are asserted, so the four
-  ;; defaults are part of what gets validated — the original's own order in `apply'.
-  (declare (ignore scope))
-  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
-         (resolved (resolve-config (cordis:lifecycle-plugin-config plugin))))
-    (validate-config resolved)
-    (register-persistent-bash ctx resolved)))
+A list rather than a vector: the inject resolver reads a list as service names.
+The native service takes the instances as constructor arguments; this constant is
+the row's dependency spelling, and the hosted rule resolves exactly these two
+services from the host.")
+
+(define-service tool-bash-persistent-service
+    (:documentation
+     "The model-facing persistent `bash' tool and the owner-scoped shell table it
+drives.
+
+CONTEXT is the registration context; SERVICES is the plist of the tool registry and
+the terminal registry the table and the tool read, so the composition wires the
+dependencies instead of the tool looking them up.  ACTIVATE resolves and validates
+the configuration, installs the table's cleanup effect, registers the tool, and
+keeps every disposer; DEACTIVATE withdraws them in reverse order.")
+  ((context :initarg :context :reader tool-bash-persistent-service-context)
+   (services :initarg :services :reader tool-bash-persistent-service-services)
+   (configuration :initarg :configuration :initform nil
+                  :reader tool-bash-persistent-service-configuration)
+   (disposers :initform '() :accessor tool-bash-persistent-service-disposers)))
+
+(defmethod activate ((service tool-bash-persistent-service))
+  "Install the shell table's cleanup and register the `bash' tool.
+
+The configuration is validated first, so a deployment with unusable bounds
+registers nothing at all; a failure after the cleanup effect landed is withdrawn by
+REGISTER-PERSISTENT-BASH before the error escapes."
+  (setf (tool-bash-persistent-service-disposers service)
+        (register-persistent-bash (tool-bash-persistent-service-context service)
+                                  (tool-bash-persistent-service-services service)
+                                  (tool-bash-persistent-service-configuration service)))
+  service)
+
+(defmethod deactivate ((service tool-bash-persistent-service))
+  "Withdraw the tool registration, then close every shell the table still owns.
+
+A failed ACTIVATE calls this too, so an empty disposer list is harmless."
+  (dolist (dispose (reverse (tool-bash-persistent-service-disposers service)))
+    (funcall dispose))
+  (setf (tool-bash-persistent-service-disposers service) '())
+  (values))

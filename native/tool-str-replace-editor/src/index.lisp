@@ -16,12 +16,14 @@
 ;;;;     The original reads properties off typed objects; here they are the
 ;;;;     plists EIKONAL.HARNESS.FS.FS's readers answer, and the readers are called where the
 ;;;;     original writes a property.
-;;;;   `ctx.fs' and `ctx.sandboxPolicy' are context reads at use time
+;;;;   `ctx.fs' and `ctx.sandboxPolicy' are constructor arguments
 ;;;;     `ctx.fs.resolve(…)' and `ctx.get('sandboxPolicy')' read services the
-;;;;     original reaches through a traceable proxy.  Here the filesystem is read
-;;;;     with CONTEXT-GET under the seam's own name, and the policy from the ROOT
-;;;;     context, where a deployment-wide service is visible from every scope —
-;;;;     the context EIKONAL.HARNESS.CORE.TOOLS reaches for the same reason.
+;;;;     original reaches through a traceable proxy.  The native service receives
+;;;;     the filesystem and the optional sandbox-policy resolver as constructor
+;;;;     arguments and threads them through every command, so no tool body calls
+;;;;     `cordis:context-get'.  The registration context is still the instance's
+;;;;     own slot: it owns the `fs/observed' emissions and the `fs/*-intent'
+;;;;     waterfalls the surrounding tree listens on.
 ;;;;   The `fs/*' actor carries the calling session as its agent member
 ;;;;     EIKONAL.HARNESS.FS.FS-OBSERVATION-POLICY's owner seam reads `actor.agent.session'; the
 ;;;;     ambient tool execution this port hands the events carries a LIVE AGENT
@@ -38,14 +40,20 @@
 ;;;;   `apply' is REGISTER-STR-REPLACE-EDITOR
 ;;;;     The original exports an `apply(ctx, config)' function.  `apply' is
 ;;;;     CL:APPLY, which the package lock forbids rebinding, so the entry point is
-;;;;     REGISTER-STR-REPLACE-EDITOR; the plugin calls the same function.
+;;;;     REGISTER-STR-REPLACE-EDITOR; the native service calls the same function.
+;;;;   The plugin tail is a native service
+;;;;     `export const name', `inject', `Config', and `apply' become
+;;;;     TOOL-STR-REPLACE-EDITOR-SERVICE: the tool registry, the filesystem, and
+;;;;     the optional sandbox-policy resolver are constructor arguments, ACTIVATE
+;;;;     keeps every disposer, and DEACTIVATE withdraws them in reverse.  Every
+;;;;     `cordis:context-get' for a service disappears from the tool bodies.
 ;;;;   The null placeholders are presence-aware readers
 ;;;;     `args.file_text ?? undefined' treats a stated null and an absent key the
 ;;;;     same way, so the argument readers ask for the wire value and fold `null'
 ;;;;     into `omitted'.  `str_replace.new_str' is the one place the original keeps
 ;;;;     the two apart — a stated null is refused there — so it reads the raw value.
 
-(in-package #:eikonal.harness.fs.tool-str-replace-editor)
+(in-package #:eikonal.harness.native.tool-str-replace-editor)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names, description, and configuration
@@ -92,15 +100,26 @@ whitespace it trims are absent here, so the text is the same.")
    (list :max-output-chars (schemastery:schema-default (schemastery:schema-number) 16000)
          :description (schemastery:schema-default (schemastery:schema-string)
                                                   +default-description+)))
-  "The plugin's configuration shape.
+  "The service's configuration shape.
 
 Both members declare the defaults the original declares, so an omitted key
 resolves to the same value and an explicit one stands — including a stated
 `maxOutputChars` of zero, which the constructor then refuses.")
 
 (defun check-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
+  "Validate CONFIG against the service's schema, for the service's configuration slot."
   (schemastery:schema-validate +config-schema+ config))
+
+(defun resolve-tool-str-replace-editor-config (config)
+  "Validate CONFIG and answer the deployment plist the service registers under.
+
+The original plugin's `CONFIG' channel ran the schema before `apply', so an
+omitted key took its declared default.  ACTIVATE calls this first, which is what
+makes an unusable cap register nothing at all."
+  (multiple-value-bind (value issues) (check-config (or config '()))
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    value))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the model's arguments
@@ -156,16 +175,16 @@ with no agent (or one already shaped as a plist) is returned unchanged."
 A backend that reports no sandbox mode confines nothing, so no resolver is
 needed; a confining backend without the shared policy service fails the load."))
 
-(defun make-mutation-policy (ctx)
-  "Build the mutation policy the mounted filesystem requires, or NIL.
+(defun make-mutation-policy (services)
+  "Build the mutation policy the injected filesystem requires, or NIL.
 
-A filesystem that confines but has no shared sandbox-policy resolver fails the
-load, because every mutation would have to guess the per-call policy."
-  (let* ((fs (cordis:context-get ctx +fs-service-name+))
+SERVICES is the plist the service was constructed from: the filesystem instance
+and the optional sandbox-policy resolver.  A filesystem that confines but has no
+shared sandbox-policy resolver fails the load, because every mutation would have
+to guess the per-call policy."
+  (let* ((fs (getf services :fs))
          (mode (file-system-sandbox-mode fs))
-         (policy (and mode
-                      (cordis:context-get (cordis:context-root ctx)
-                                          +sandbox-policy-service-name+))))
+         (policy (and mode (getf services :sandbox-policy))))
     (when (and mode (null policy))
       (error 'sandbox-policy-missing-composition-error))
     (make-instance 'mutation-policy :service policy)))
@@ -368,10 +387,9 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
   "The path after the type tab of a listing ROW."
   (subseq row (1+ (position #\Tab row))))
 
-(defun view-path (ctx path view-range max-output-chars exec)
-  "The `view' command's rendering for PATH."
-  (let* ((fs (cordis:context-get ctx +fs-service-name+))
-         (signal (execution-signal exec))
+(defun view-path (ctx fs path view-range max-output-chars exec)
+  "The `view' command's rendering for PATH through FS."
+  (let* ((signal (execution-signal exec))
          (target (resolve-target fs path signal))
          (info (%stat-existing ctx fs target :view exec)))
     (cond
@@ -395,10 +413,9 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
 ;;; Mutating
 ;;; ---------------------------------------------------------------------------
 
-(defun create-file (ctx policy path file-text exec)
-  "The `create' command's rendering for PATH."
+(defun create-file (ctx fs policy path file-text exec)
+  "The `create' command's rendering for PATH through FS."
   (let* ((content (%required-for-command file-text "file_text" "create" t))
-         (fs (cordis:context-get ctx +fs-service-name+))
          (signal (execution-signal exec))
          (sandbox-policy (mutation-policy-resolve policy exec))
          (target (resolve-target fs path signal)))
@@ -417,15 +434,14 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
                            (%actor exec))
       (format nil "New file created successfully at: ~a" (fs-target-display-path target)))))
 
-(defun replace-in-file (ctx policy path old-str new-str exec)
-  "The `str_replace' command's rendering for PATH.
+(defun replace-in-file (ctx fs policy path old-str new-str exec)
+  "The `str_replace' command's rendering for PATH through FS.
 
 NEW-STR is the raw wire value: a stated null is refused, while an omitted one
 deletes the match."
   (when (json-null-p new-str)
     (error 'replace-new-str-null-error))
-  (let* ((fs (cordis:context-get ctx +fs-service-name+))
-         (signal (execution-signal exec))
+  (let* ((signal (execution-signal exec))
          (sandbox-policy (mutation-policy-resolve policy exec))
          (target (resolve-target fs path signal))
          (intent (cordis:context-waterfall
@@ -468,12 +484,11 @@ deletes the match."
                              (%actor exec))
         (format nil "The file ~a has been edited successfully." (fs-target-display-path target))))))
 
-(defun insert-in-file (ctx policy path insert-line new-str exec)
-  "The `insert' command's rendering for PATH."
+(defun insert-in-file (ctx fs policy path insert-line new-str exec)
+  "The `insert' command's rendering for PATH through FS."
   (when (null insert-line)
     (error 'required-parameter-error :parameter "insert_line" :command "insert"))
   (let* ((value (%required-for-command new-str "new_str" "insert" t))
-         (fs (cordis:context-get ctx +fs-service-name+))
          (signal (execution-signal exec))
          (sandbox-policy (mutation-policy-resolve policy exec))
          (target (resolve-target fs path signal))
@@ -558,19 +573,21 @@ deletes the match."
 ;;; The body and the definition
 ;;; ---------------------------------------------------------------------------
 
-(defun %execute (ctx policy max-output-chars args exec)
+(defun %execute (ctx fs policy max-output-chars args exec)
   "The `str_replace_editor' body: dispatch on the selected command."
   (let ((command (%wire args "command")))
     (cond
       ((equal command "view")
-       (view-path ctx (%wire args "path") (%optional args "view_range") max-output-chars exec))
+       (view-path ctx fs (%wire args "path") (%optional args "view_range")
+                  max-output-chars exec))
       ((equal command "create")
-       (create-file ctx policy (%wire args "path") (%optional args "file_text") exec))
+       (create-file ctx fs policy (%wire args "path")
+                    (%optional args "file_text") exec))
       ((equal command "str_replace")
-       (replace-in-file ctx policy (%wire args "path")
+       (replace-in-file ctx fs policy (%wire args "path")
                         (%optional args "old_str") (%wire args "new_str") exec))
       ((equal command "insert")
-       (insert-in-file ctx policy (%wire args "path")
+       (insert-in-file ctx fs policy (%wire args "path")
                        (%optional args "insert_line") (%optional args "new_str") exec))
       (t nil))))
 
@@ -622,8 +639,8 @@ deletes the match."
                                       (list "type" "null"))
                       "description" +view-range-description+)))
 
-(defun editor-tool-definition (ctx policy max-output-chars description)
-  "Build the registry-ready `str_replace_editor' definition for CTX."
+(defun editor-tool-definition (ctx fs policy max-output-chars description)
+  "Build the registry-ready `str_replace_editor' definition for CTX over FS."
   (define-tool
    (list
     :name +tool-name+
@@ -634,34 +651,78 @@ deletes the match."
                             (declare (ignore args))
                             (vector (list :type :text :text value))))
     :execute (lambda (args exec)
-               (%execute ctx policy max-output-chars args exec))
+               (%execute ctx fs policy max-output-chars args exec))
     :present-call #'present-editor-call)))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; The native service
 ;;; ---------------------------------------------------------------------------
 
-(defun register-str-replace-editor (ctx config)
+(alexandria:define-constant +tool-str-replace-editor-inject+
+    (list +tool-runtime-service-name+ +fs-service-name+)
+  :test #'equalp
+  :documentation "The required services the original plugin declared, in its own order.
+
+A list rather than a vector: the inject resolver reads a list as service names.
+The native service takes the instances as constructor arguments; this constant is
+the row's dependency spelling.  The sandbox-policy resolver is an optional
+instance the hosted rule also passes, because the source resolved it per call and
+only when the mounted filesystem confines.")
+
+(defun register-str-replace-editor (ctx services config)
   "Register the `str_replace_editor' tool through CTX.
 
-Answers the definition, which the plugin's fiber owns."
-  (let* ((max-output-chars (or (getf config :max-output-chars) 16000))
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+filesystem, and the optional sandbox-policy resolver the composition supplies, so
+no tool body looks a service up.  CONFIG is the raw deployment configuration,
+resolved here before anything registers.  Answers the disposers, in registration
+order, that withdraw what this call started."
+  (dolist (key '(:tools :fs))
+    (unless (getf services key)
+      (error "tool-str-replace-editor: the ~a service was not supplied" key)))
+  (let* ((config (resolve-tool-str-replace-editor-config config))
+         (max-output-chars (or (getf config :max-output-chars) 16000))
          (description (or (getf config :description) +default-description+)))
     (unless (and (%safe-integer-p max-output-chars) (plusp max-output-chars))
       (error 'invalid-max-output-chars-error))
     (when (zerop (length (string-trim +whitespace+ description)))
       (error 'empty-description-error))
-    (let ((policy (make-mutation-policy ctx)))
-      (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
-                             ctx
-                             (editor-tool-definition ctx policy max-output-chars description)))))
+    (let ((policy (make-mutation-policy services)))
+      (list (tool-runtime-register
+             (getf services :tools)
+             ctx
+             (editor-tool-definition ctx (getf services :fs) policy
+                                     max-output-chars description))))))
 
-(cordis:defplugin-class tool-str-replace-editor () ()
-  :inject (list +tool-runtime-service-name+ +fs-service-name+)
-  :config #'check-config)
+(define-service tool-str-replace-editor-service
+    (:documentation
+     "The model-facing `str_replace_editor' tool over the injected filesystem.
 
-(defmethod cordis:activate ((plugin tool-str-replace-editor) scope)
-  "Load the str_replace_editor tool plugin: register the `str_replace_editor' tool."
-  (declare (ignore scope))
-  (register-str-replace-editor (cordis:lifecycle-plugin-ctx plugin)
-                               (cordis:lifecycle-plugin-config plugin)))
+CONTEXT is the registration context; SERVICES is the plist of the tool registry,
+the filesystem, and the optional sandbox-policy resolver the tool reads, so the
+composition wires the dependencies instead of the tool looking them up.
+ACTIVATE resolves the configuration, registers the tool, and keeps every disposer;
+DEACTIVATE withdraws them in reverse order.")
+  ((context :initarg :context :reader tool-str-replace-editor-service-context)
+   (services :initarg :services :reader tool-str-replace-editor-service-services)
+   (configuration :initarg :configuration :initform nil
+                  :reader tool-str-replace-editor-service-configuration)
+   (disposers :initform '() :accessor tool-str-replace-editor-service-disposers)))
+
+(defmethod activate ((service tool-str-replace-editor-service))
+  "Register the `str_replace_editor' tool.
+
+The configuration is resolved first, so a deployment with an unusable cap
+registers nothing at all."
+  (setf (tool-str-replace-editor-service-disposers service)
+        (register-str-replace-editor
+         (tool-str-replace-editor-service-context service)
+         (tool-str-replace-editor-service-services service)
+         (tool-str-replace-editor-service-configuration service)))
+  service)
+
+(defmethod deactivate ((service tool-str-replace-editor-service))
+  (dolist (dispose (reverse (tool-str-replace-editor-service-disposers service)))
+    (funcall dispose))
+  (setf (tool-str-replace-editor-service-disposers service) '())
+  (values))

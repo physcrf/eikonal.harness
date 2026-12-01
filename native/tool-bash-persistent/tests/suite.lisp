@@ -6,12 +6,14 @@
 ;;;; session store, the projection registry, the sandbox policy, and — because the
 ;;;; `bash' tool drives a REAL shell here — the shell backend over the local
 ;;;; subprocess provider, with a scratch HOME so an interactive bash writes
-;;;; nothing to the real one.
+;;;; nothing to the real one.  The module is mounted as a native service through
+;;;; the compat bridge: its constructor receives the tool and terminal instances
+;;;; HOST-SERVICE resolves, and `:provide nil' keeps it a pure tool row.
 
-(in-package #:eikonal.harness.shell.tool-bash-persistent/tests)
+(in-package #:eikonal.harness.native.tool-bash-persistent/tests)
 
 (def-suite tool-bash-persistent-suite
-  :description "The persistent-bash tool: the marker vocabulary and output formatting, the owner-scoped shell table, the command execution loop, the tool definition, and the plugin.")
+  :description "The native persistent-bash service: the marker vocabulary and output formatting, the owner-scoped shell table, the command execution loop, the tool definition, and the service's registration and disposal.")
 
 (in-suite tool-bash-persistent-suite)
 
@@ -192,6 +194,50 @@ needs no backend at all."
   "The subprocess provider mounted on CTX."
   (cordis:context-get ctx +subprocess-service-name+))
 
+;;; ---------------------------------------------------------------------------
+;;; Mounting the native service
+;;; ---------------------------------------------------------------------------
+
+(defun tool-bash-persistent-services (ctx)
+  "The instances the native persistent-bash service is constructed from.
+
+HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
+performs.  Both services are required: the table owns the PTY registry and the tool
+registers into the tool registry, so a composition missing either cannot construct
+the service at all."
+  (list :tools (eikonal.harness.native.compat:host-service
+                ctx +tool-runtime-service-name+)
+        :terminals (eikonal.harness.native.compat:host-service
+                    ctx +terminals-service-name+)))
+
+(defun mount-tool-bash-persistent-fiber (ctx &optional config)
+  "Mount the service through the compat bridge and answer the plugin's fiber.
+
+This is the raw mount: a refused configuration leaves the fiber in `:failed' state
+instead of re-signalling, which is what the refusal case asserts on."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-tool-bash-persistent-service
+                :context ctx
+                :services (tool-bash-persistent-services ctx)
+                :configuration config))
+         :provide nil)))
+
+(defun mount-tool-bash-persistent (ctx &optional config)
+  "Mount the native persistent-bash service over CTX's instances, as a row does.
+
+The bridge constructs the service from TOOL-BASH-PERSISTENT-SERVICES and provides
+nothing to the surrounding tree: the tool registers itself into the tool registry,
+so a scoped mount behaves like the source plugin's.  Answers the plugin's fiber,
+whose disposal stops the service, withdraws the tool, and closes every shell the
+table still owns.  A refused configuration is re-signalled here, as PLUG does for a
+failed plugin load."
+  (let ((fiber (mount-tool-bash-persistent-fiber ctx config)))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
+
 (defclass test-agent (agent)
   ((ctx :initarg :ctx :initform nil :accessor test-agent-ctx)
    (inbox :initform nil))
@@ -264,10 +310,10 @@ created — including the shell fixtures' home directories."
          (let ((results (run 'tool-bash-persistent-suite)))
            (setf passed (results-status results))
            (explain! results)
-           (format t "~&~:[FAILED~;PASSED~]: Harness persistent-bash tool Common Lisp port~%"
+           (format t "~&~:[FAILED~;PASSED~]: Harness native persistent-bash tool Common Lisp port~%"
                    passed)
            (unless passed
-             (error "The harness persistent-bash tool test suite failed."))
+             (error "The harness native persistent-bash tool test suite failed."))
            passed)
       (dolist (directory *scratch-dirs*)
         (unless (remove-scratch directory) (incf leaked))))

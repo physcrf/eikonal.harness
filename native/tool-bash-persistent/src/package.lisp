@@ -6,19 +6,29 @@
 ;;;; checkout settled on: this is a consumer of those vocabularies and not an
 ;;;; extension of them.
 ;;;;
-;;;; The tool registry lends the definition builder and the registration call, the
-;;;; terminal registry lends the owner-scoped sessions a shell IS, the agent
-;;;; vocabulary lends the owner, the session vocabulary the cwd a spawned shell
-;;;; starts in, the timeout package the per-command deadline, and the crypto
-;;;; package the marker nonce.
+;;;; The tool registry lends the definition builder, the registration call, the
+;;;; service name a consumer resolves, and the execution record the body reads;
+;;;; the terminal registry lends the owner-scoped sessions a shell IS; the agent
+;;;; vocabulary lends the owner and its own scope; the session vocabulary the cwd a
+;;;; spawned shell starts in; the timeout package the per-command deadline; and the
+;;;; crypto package the marker nonce.
+;;;;
+;;;; The native service protocol is USEd rather than imported: the module defines
+;;;; one service, and ACTIVATE/DEACTIVATE are the two generic functions it
+;;;; specializes on.  CORDIS stays qualified: the service still owns a registration
+;;;; context — its effect on the fiber and the validation error a refused
+;;;; configuration raises — but no service is ever resolved through
+;;;; `cordis:context-get'.
 
-(defpackage #:eikonal.harness.shell.tool-bash-persistent
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-bash-persistent
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
-                #:tool-definition-plist)
+                #:tool-definition-plist
+                #:execution-agent
+                #:execution-signal)
   (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:terminal-list
@@ -70,8 +80,14 @@
   (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
   (:export
-   ;; the plugin
-   #:tool-bash-persistent
+   ;; the native service and its configuration
+   #:tool-bash-persistent-service
+   #:make-tool-bash-persistent-service
+   #:tool-bash-persistent-service-context
+   #:tool-bash-persistent-service-services
+   #:tool-bash-persistent-service-configuration
+   #:tool-bash-persistent-service-disposers
+   #:+tool-bash-persistent-inject+
 
    ;; the configuration
    #:+default-description+
@@ -117,6 +133,7 @@
    #:persistent-shells-config
    #:persistent-shells-live
    #:make-persistent-shells
+   #:install-persistent-shells-cleanup
    #:shells-get
    #:shells-reset
    #:shells-close
@@ -126,7 +143,7 @@
    #:respond-to-session-exit
    #:execute-command
 
-   ;; the tool and the plugin
+   ;; the tool and the service's registration
    #:register-persistent-bash
    #:bash-tool-definition
 
@@ -139,7 +156,4 @@
    #:empty-description-error
    #:empty-command-error
    #:missing-owner-error
-   #:shell-not-initialized-error)
-  (:import-from #:eikonal.harness.core.tools
-                #:execution-agent
-                #:execution-signal))
+   #:shell-not-initialized-error))

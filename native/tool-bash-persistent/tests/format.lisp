@@ -6,7 +6,7 @@
 ;;;; looks like, how a completed command is parsed out of the scrollback, and what
 ;;;; the model actually reads in each of the four endings.
 
-(in-package #:eikonal.harness.shell.tool-bash-persistent/tests)
+(in-package #:eikonal.harness.native.tool-bash-persistent/tests)
 
 (in-suite tool-bash-persistent-suite)
 

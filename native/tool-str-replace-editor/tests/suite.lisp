@@ -3,8 +3,20 @@
 ;;;; The fixtures are the scratch directories every port uses, a deployment that
 ;;;; mounts the local backend (or a test backend that can stub one primitive),
 ;;;; and detached agents over real sessions.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `tool-str-replace-editor'.  Here
+;;;;     MOUNT-TOOL-STR-REPLACE-EDITOR constructs
+;;;;     TOOL-STR-REPLACE-EDITOR-SERVICE from the instances the mount resolves
+;;;;     with the compat bridge's HOST-SERVICE and provides nothing back to the
+;;;;     tree: the tool registers itself into the tool registry, so a scoped
+;;;;     mount behaves like the plugin's.  The sandbox-policy resolver is an
+;;;;     optional instance, resolved best-effort because a non-confining
+;;;;     deployment mounts none.
 
-(in-package #:eikonal.harness.fs.tool-str-replace-editor/tests)
+(in-package #:eikonal.harness.native.tool-str-replace-editor/tests)
 
 (def-suite editor-suite
   :description "The model-facing str_replace_editor tool: its schema, its four commands, and its read-before-edit and sandbox fences.")
@@ -140,6 +152,59 @@
   "The filesystem backend CTX provides."
   (context-get ctx +fs-service-name+))
 
+;;; ---------------------------------------------------------------------------
+;;; Mounting the native service
+;;; ---------------------------------------------------------------------------
+
+(defun optional-host-service (ctx name)
+  "The service NAME as CTX sees it, or NIL when this composition mounts none.
+
+HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
+performs.  The sandbox-policy resolver is the one optional member of the native
+service's plist: the source resolved it per call and only when the mounted
+filesystem confines, so a deployment without one keeps a non-confining
+filesystem working."
+  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+    (error () nil)))
+
+(defun tool-str-replace-editor-services (ctx)
+  "The service instances the native str_replace_editor tool is constructed from.
+
+CTX is the context the registrations land in.  The tool registry and the
+filesystem are required; the sandbox-policy resolver is optional, which is how
+the source treated a root `context-get' that could answer nothing.
+
+HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
+in a scope where a root-provided sibling is not visible without an inject
+declaration — the same read the tree's hosted rule performs."
+  (flet ((service (name)
+           (eikonal.harness.native.compat:host-service ctx name)))
+    (list :tools (service +tool-runtime-service-name+)
+          :fs (service +fs-service-name+)
+          :sandbox-policy (optional-host-service ctx +sandbox-policy-service-name+))))
+
+(defun mount-tool-str-replace-editor (ctx &optional config)
+  "Mount the native str_replace_editor tool over CTX's services, as the tree's row does.
+
+The bridge constructs the service from the instances
+TOOL-STR-REPLACE-EDITOR-SERVICES reads and provides nothing to the surrounding
+tree: the tool registers itself into the tool registry, so a scoped mount behaves
+like the plugin's.  Answers the plugin's fiber, whose disposal stops the service
+and withdraws the registration.  A refused configuration or composition is
+re-signalled here, as PLUG does for a failed plugin load."
+  (let ((fiber
+          (cordis:context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (make-tool-str-replace-editor-service
+                        :context ctx
+                        :services (tool-str-replace-editor-services ctx)
+                        :configuration config))
+                 :provide nil))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
+
 (defvar *agent-counter* 0
   "Makes every owner id this run mints distinct.")
 
@@ -182,7 +247,7 @@ is mounted."
       (plug ctx 'sandbox-policy (list :mode sandbox-mode :workspace-root root)))
     (when fs-policy
       (mount-native-gate ctx))
-    (let ((fiber (plug ctx 'tool-str-replace-editor config)))
+    (let ((fiber (mount-tool-str-replace-editor ctx config)))
       (list :ctx ctx :root root :fiber fiber :owner (make-owner root)))))
 
 (defun mount-native-gate (ctx)

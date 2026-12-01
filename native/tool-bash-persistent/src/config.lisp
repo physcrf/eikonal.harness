@@ -24,7 +24,7 @@
 ;;;;     `resolved.timeoutMs' and `resolved.maxOutputChars' are checked by name
 ;;;;     here, so the sentence is built from one table rather than spelled twice.
 
-(in-package #:eikonal.harness.shell.tool-bash-persistent)
+(in-package #:eikonal.harness.native.tool-bash-persistent)
 
 (defparameter +default-description+
   (concatenate 'string
@@ -45,7 +45,7 @@
          :max-output-chars (schemastery:schema-default (schemastery:schema-number) 16000)
          :description (schemastery:schema-default (schemastery:schema-string)
                                                   +default-description+)))
-  "The plugin's configuration shape.
+  "The service's configuration shape.
 
 Every default is the original's.  `:DESCRIPTION' is what a deployment overrides to
 describe its own environment to the model.")
@@ -76,7 +76,7 @@ actually about."
        (<= (abs value) (1- (ash 1 53)))))
 
 (defun check-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot.
+  "Validate CONFIG against the service's schema, for the service's configuration slot.
 
 Answers the schema-resolved configuration, so a deployment that states nothing
 gets every default."

@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `shell/tool-bash-persistent` | `native/tool-bash-persistent`（PTY 池、清理、工具注册原样；tools/terminals 注入） | **已退役（2026-12-02）**：118 个用例与源码逐项对齐；minimal 驱动的 row 换适配器，移植系统删除 |
+| `fs/tool-str-replace-editor` | `native/tool-str-replace-editor`（113 个用例与源码逐项对齐；tools/fs 注入，sandbox-policy 可选） | **移植完成但无行**：本仓与 eikonal 都不挂载它（upstream 行的省略是有意的）；原生系统保留作行就绪的移植，**移植系统删除** |
 | `fs/tool-fs-search` | `native/tool-fs-search`（glob/grep 工具、presentation、spill、argv/解析原样；tools/prompts/subprocess 注入，spill 可选） | **已退役（2026-12-02）**：369 个用例与源码逐项对齐；row 换适配器，移植系统删除 |
 | `web/web-search-deepseek` | `native/web-search-deepseek`（provider 行为与 policy 原样；web/credentials/agents 注入） | **已退役（2026-12-02）**：99 个用例（源码 92 + 生命周期/配置），row 换适配器（`:provide nil`），移植系统删除 |
 | `web/web-fetch-http` | `native/web-fetch-http`（78 个用例与源码逐项对齐；注册的仍是 `http-fetch-provider`，seam 协议无变化） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`，效果是把 provider 注册进 web seam），移植系统删除 |

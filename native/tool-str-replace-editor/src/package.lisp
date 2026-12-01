@@ -11,9 +11,15 @@
 ;;;; marker; the sandbox-policy seam the per-call policy resolver; the agent
 ;;;; vocabulary the caller's session the policy is resolved for; and the two
 ;;;; string-path helpers stand in for `node:path'.
+;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS stays qualified: the
+;;;; service still owns a registration context, and the `fs/observed' /
+;;;; `fs/*-intent' event channels are the surrounding tree's, not a service
+;;;; lookup.
 
-(defpackage #:eikonal.harness.fs.tool-str-replace-editor
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-str-replace-editor
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -58,11 +64,18 @@
                 #:json-null-p
                 #:json-object-field)
   (:export
-   ;; the plugin and its configuration
-   #:tool-str-replace-editor
+   ;; the native service and its configuration
+   #:tool-str-replace-editor-service
+   #:make-tool-str-replace-editor-service
+   #:tool-str-replace-editor-service-context
+   #:tool-str-replace-editor-service-services
+   #:tool-str-replace-editor-service-configuration
+   #:tool-str-replace-editor-service-disposers
+   #:+tool-str-replace-editor-inject+
    #:+tool-name+
    #:+config-schema+
    #:check-config
+   #:resolve-tool-str-replace-editor-config
    #:register-str-replace-editor
 
    ;; the model-facing description

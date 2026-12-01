@@ -5,11 +5,18 @@
 ;;;; package: the tool registry, the terminal registry, the agent registry, the
 ;;;; session store, and — for the end-to-end cases — the shell backend and the
 ;;;; local subprocess provider, mounted exactly as a deployment mounts them.
+;;;;
+;;;; The module is mounted as a native service through the compat bridge, so the
+;;;; suite also needs that bridge and the tool registry it resolves the instances
+;;;; with; the service-name constants are imported so a fixture can spell the read
+;;;; a hosted rule performs.
 
-(defpackage #:eikonal.harness.shell.tool-bash-persistent/tests
+(defpackage #:eikonal.harness.native.tool-bash-persistent/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.shell.tool-bash-persistent
-                #:tool-bash-persistent
+  (:import-from #:eikonal.harness.native.tool-bash-persistent
+                #:tool-bash-persistent-service
+                #:make-tool-bash-persistent-service
+                #:+tool-bash-persistent-inject+
                 #:+default-description+
                 #:+config-schema+
                 #:+numeric-config-fields+
@@ -45,6 +52,7 @@
                 #:render-shell-exit-status
                 #:persistent-shells
                 #:make-persistent-shells
+                #:install-persistent-shells-cleanup
                 #:shells-get
                 #:shells-reset
                 #:shells-close

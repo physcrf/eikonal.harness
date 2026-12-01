@@ -53,6 +53,16 @@
              host eikonal.harness.core.tools:+tool-runtime-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-bash-persistent:tool-bash-persistent-service (host config)
+  :context host
+  :services
+  (list :tools (eikonal.harness.native.compat:host-service
+                host eikonal.harness.core.tools:+tool-runtime-service-name+)
+        :terminals (eikonal.harness.native.compat:host-service
+                    host eikonal.harness.terminal.terminal:+terminals-service-name+))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.llm-retry:llm-retry-service (host config)
   :context host
   :registry (eikonal.harness.native.compat:host-service
@@ -170,7 +180,10 @@ agent-loop injects all precede it."
      ;; carried here because the one turn a driver runs reaches the shell through
      ;; the `bash' tool; it is a consumer of the `tools' and `terminals' services
      ;; mounted above, so it comes after them.
-     (list :id "persistent-bash" :name "tool-bash-persistent")
+     (list :id "persistent-bash" :name "native-context-plugin"
+           :config (list :services (vector :tool-bash-persistent-service)
+                         :provide nil)
+           :inject eikonal.harness.native.tool-bash-persistent:+tool-bash-persistent-inject+)
      (list :id "llm-runtime" :name "llm-runtime")
      ;; Upstream's `deepseek-llm-api-extensions' row.  Carried because
      ;; llm-deepseek reads the registry when it is present, as upstream's adapter

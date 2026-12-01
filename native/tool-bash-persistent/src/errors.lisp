@@ -3,7 +3,7 @@
 ;;;; Port of the `throw new Error(…)' sites in `shell/tool-bash-persistent/src/
 ;;;; index.ts'.  Upstream writes seven of them, all bare, and the two the tool
 ;;;; body raises reach the model as a tool error; the five in `apply' fail the
-;;;; plugin load.
+;;;; service activation.
 ;;;;
 ;;;; Three differences from the original:
 ;;;;
@@ -23,7 +23,7 @@
 ;;;;     reason and the session status of that settlement are what a reader would
 ;;;;     have looked at next, so they are slots here rather than gone.
 
-(in-package #:eikonal.harness.shell.tool-bash-persistent)
+(in-package #:eikonal.harness.native.tool-bash-persistent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

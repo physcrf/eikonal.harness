@@ -168,6 +168,8 @@
 > 第三十三/三十四个行 `web-fetch-http`（退役）与 `subagent-spawn-in-process`（原生，
 > eikonal 行）；补上 fork/spawn 的 hosted rule 并加回归测试。
 > 第三十五/三十六个行 `web-search-deepseek`（退役）与 `tool-fs-search`（退役）。
+> 第三十七/三十八个行 `tool-bash-persistent`（退役，minimal 行换）与
+> `tool-str-replace-editor`（原生就绪但无行，移植系统删除）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

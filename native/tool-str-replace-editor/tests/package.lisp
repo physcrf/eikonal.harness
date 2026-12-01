@@ -6,10 +6,12 @@
 ;;;; local backend, the observation policy, the sandbox and sandbox-policy seams,
 ;;;; the session store, and the agent vocabulary.
 
-(defpackage #:eikonal.harness.fs.tool-str-replace-editor/tests
+(defpackage #:eikonal.harness.native.tool-str-replace-editor/tests
   (:use #:cl #:fiveam #:cordis)
-  (:import-from #:eikonal.harness.fs.tool-str-replace-editor
-                #:tool-str-replace-editor
+  (:import-from #:eikonal.harness.native.tool-str-replace-editor
+                #:tool-str-replace-editor-service
+                #:make-tool-str-replace-editor-service
+                #:+tool-str-replace-editor-inject+
                 #:+tool-name+
                 #:+config-schema+
                 #:check-config

@@ -10,7 +10,7 @@
 ;;;; `ctx.fs.stat' and `ctx.fs.writeText'; the port's backend is a CLOS service,
 ;;;; so the cases mount a subclass whose one method is overridden.
 
-(in-package #:eikonal.harness.fs.tool-str-replace-editor/tests)
+(in-package #:eikonal.harness.native.tool-str-replace-editor/tests)
 
 (in-suite editor-suite)
 
@@ -417,7 +417,7 @@
     (is (string= (format nil "target:~%~akept~%~anew~%" #\Tab #\Tab)
                  (read-text-file path)))))
 
-(test reports-missing-sandbox-policy-composition-during-plugin-startup
+(test reports-missing-sandbox-policy-composition-during-service-startup
   (let ((root (make-scratch-dir))
         (ctx (make-context)))
     (plug ctx 'system-prompt)
@@ -425,7 +425,7 @@
     (plug ctx 'test-file-system (list :cwd root))
     (setf (test-sandbox-mode-value (backend-of ctx)) :read-only)
     (is (signalled-with "the mounted filesystem confines but ctx.sandboxPolicy is missing"
-                        (lambda () (plug ctx 'tool-str-replace-editor))))))
+                        (lambda () (mount-tool-str-replace-editor ctx))))))
 
 (test maps-unexpected-backend-write-failures-for-replace-and-insert
   (let* ((bench (boot :backend 'test-file-system :write-failure t))
@@ -442,10 +442,19 @@
       (is (eq t (getf insert :is-error)))
       (is (search "backend write failed" (text insert))))))
 
-(test rejects-invalid-plugin-config
+(defun mount-refused-config (config)
+  "Mount the native tool in a minimal composition, re-signalling CONFIG's refusal.
+
+The tool registry and the filesystem are mounted so the refusal can only come
+from the configuration, which is resolved before anything registers."
+  (let ((ctx (make-context)))
+    (plug ctx 'system-prompt)
+    (plug ctx 'tool-runtime)
+    (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
+    (mount-tool-str-replace-editor ctx config)))
+
+(test rejects-invalid-service-config
   (is (signalled-with "maxOutputChars must be a positive safe integer"
-                      (lambda () (register-str-replace-editor (make-context)
-                                                              (list :max-output-chars 0)))))
+                      (lambda () (mount-refused-config (list :max-output-chars 0)))))
   (is (signalled-with "description must be non-empty"
-                      (lambda () (register-str-replace-editor (make-context)
-                                                              (list :description " "))))))
+                      (lambda () (mount-refused-config (list :description " "))))))

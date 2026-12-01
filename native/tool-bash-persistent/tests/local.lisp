@@ -6,7 +6,7 @@
 ;;;; a timeout is recognized and answered, and whether the shell a disposal closes
 ;;;; really goes away.  Those are the cases here.
 ;;;;
-;;;; Every case tears its deployment down when it ends: the plugin's effect closes
+;;;; Every case tears its deployment down when it ends: the table's cleanup effect closes
 ;;;; the shells it owns, so a case never leaves a bash process behind for the next
 ;;;; one to share a process table with.
 ;;;;
@@ -14,7 +14,7 @@
 ;;;; "could not find a pty", which is why LOG.MD's §五 reports the full cold build
 ;;;; in two images.
 
-(in-package #:eikonal.harness.shell.tool-bash-persistent/tests)
+(in-package #:eikonal.harness.native.tool-bash-persistent/tests)
 
 (in-suite tool-bash-persistent-suite)
 
@@ -37,13 +37,16 @@ Answers (VALUES CTX HOME AGENT SHELLS DEFINITION CONFIG)."
          (ctx (boot-deployment :home home
                                :config (list* :timeout-ms 60000 config)))
          (agent (make-agent ctx "agent" :cwd home))
-         (shells (make-persistent-shells ctx config)))
+         (shells (make-persistent-shells (terminals ctx) config)))
+    ;; The table's teardown belongs to the owner of its lifetime, as it did in the
+    ;; source: this fixture owns the table, so it installs the effect itself.
+    (install-persistent-shells-cleanup ctx shells)
     (values ctx home agent shells (bash-tool-definition shells config) config)))
 
 (defun call-with-local-deployment (overrides body)
   "Run BODY over a fresh real-shell deployment and tear it down afterwards.
 
-The teardown disposes the root fiber, which is what a plugin unload does: the
+The teardown disposes the root fiber, which is what a native service unload does: the
 table's own effect closes every shell it still owns.  BODY receives the six values
 LOCAL-DEPLOYMENT answers, and being a function is what lets a case declare which
 of them it does not use: a declaration belongs at the top of the lambda that binds
@@ -134,7 +137,7 @@ does not accept it."
   (let* ((ctx (boot-deployment :tools nil))
          (config (resolved :backend-type "no-such-backend"))
          (agent (make-agent ctx "agent" :cwd "/tmp"))
-         (shells (make-persistent-shells ctx config)))
+         (shells (make-persistent-shells (terminals ctx) config)))
     (is (signalled-with "no PTY backend registered"
                         (lambda () (shells-get shells agent (make-abort-signal)))))
     (is (null (shells-live-id shells agent)))
@@ -167,8 +170,8 @@ does not accept it."
           ;; the REGISTRY holds, not what the context can still resolve.
           (registry (terminals ctx)))
       (is (equal (list id) (live-shell-ids ctx agent)))
-      ;; The plugin's teardown is the effect the table installed on its own fiber;
-      ;; disposing that fiber is what a plugin unload does.
+      ;; The table's teardown is the effect the fixture installed on the root
+      ;; fiber; disposing that fiber is what a native service unload does.
       (cordis:fiber-dispose (cordis:context-fiber ctx))
       (is (equal '() (mapcar #'terminal-session-snapshot-session-id
                              (terminal-list registry agent))))
@@ -183,6 +186,6 @@ does not accept it."
         (is (not (null id)))
         (is (equal id (shells-live-id shells other)))
         ;; The owner's own scope carries the cache cleanup, so unwinding it drops
-        ;; the entry without closing the plugin at all.
+        ;; the entry without stopping the service at all.
         (cordis:fiber-dispose fiber)
         (is (null (shells-live-id shells other)))))))
