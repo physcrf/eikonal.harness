@@ -158,7 +158,9 @@
    #:unprepared-execution-error
    #:post-execute-replaces-both-error
    #:post-execute-replaces-failed-value-error
-   #:tool-arguments-not-lossless-error
+   #:tool-argument
+   #:tool-argument-raw
+   #:tool-argument-raws-not-lossless-error
    #:tool-arguments-not-detachable-error
    #:run-over-not-dispatched-error
    #:run-over-not-dispatched-error-reason

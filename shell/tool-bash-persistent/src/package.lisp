@@ -17,7 +17,8 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
-                #:tool-runtime-register)
+                #:tool-runtime-register
+                #:tool-definition-plist)
   (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:terminal-list

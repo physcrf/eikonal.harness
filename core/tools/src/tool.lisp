@@ -22,9 +22,14 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass tool-argument ()
-  ()
+  ((raw :initarg :raw :initform nil :reader tool-argument-raw))
   (:documentation
    "Base class of one tool's decoded arguments.
+
+RAW is the wire plist the instance was decoded from, for a body that needs a
+field the static parameter spec could not name — a deployment-computed parameter
+map.  It is an escape hatch, not the normal access path: a declared parameter is
+read through its generated reader.
 
 A generated subclass carries one slot per declared parameter plus a
 `<NAME>-PRESENT-P' slot per parameter, because NIL is a legal JSON value and an
@@ -222,6 +227,7 @@ false, and the compiler would refuse it as a parameter map."
 (defun %typed-argument-decoder-form (args-class parameters)
   "The form of ARGS-CLASS's decoder, one SLOT/PRESENT pair per parameter."
   `(make-instance ',args-class
+                  :raw plist
                   ,@(loop for spec in parameters
                           append (%typed-argument-decoder-pair spec))))
 

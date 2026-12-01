@@ -654,39 +654,46 @@ the previous send while its exit event is still in flight."
   :test #'equalp
   :documentation "What the `command' parameter is described as, verbatim.")
 
+(define-tool persistent-bash
+    (:name +tool-name+
+     :slots ((shells) (config)))
+  ((command string :required t
+            :description +command-parameter-description+))
+  (let ((command (persistent-bash-args-command args)))
+    (when (blank-p command)
+      (error 'empty-command-error))
+    (let ((owner (getf exec :agent)))
+      (unless owner
+        (error 'missing-owner-error))
+      (let ((signal (getf exec :signal))
+            (shells (persistent-bash-tool-shells tool))
+            (config (persistent-bash-tool-config tool)))
+        (call-serialized
+         shells owner
+         (lambda ()
+           (%throw-if-aborted signal)
+           (execute-command shells owner command config signal)))))))
+
 (defun bash-tool-definition (shells config)
   "The registry-ready `bash' definition over SHELLS and CONFIG.
 
-The three callbacks are bound first so the definition literal stays a flat list;
-the body's nesting is then shallow enough to read at a glance."
-  (let ((render (lambda (args value)
-                  (declare (ignore args))
-                  (vector (list :type :text :text value))))
-        (execute (lambda (args exec)
-                   (let ((command (json-object-field args "command")))
-                     (when (blank-p command)
-                       (error 'empty-command-error))
-                     (let ((owner (getf exec :agent)))
-                       (unless owner
-                         (error 'missing-owner-error))
-                       (let ((signal (getf exec :signal)))
-                         (call-serialized
-                          shells owner
-                          (lambda ()
-                            (%throw-if-aborted signal)
-                            (execute-command shells owner command config signal))))))))
-        (present-call (lambda (args)
-                        (list :card :terminal
-                              :title (json-object-field args "command")))))
-    (define-tool
-     (list :name +tool-name+
-           :description (getf config :description)
-           :parameters (list "command"
-                             (list "type" "string" "required" t
-                                   "description" +command-parameter-description+))
-           :output (list :schema (list "type" "string") :render render)
-           :execute execute
-           :present-call present-call))))
+The configuration-dependent description and the output render are constructor
+overrides; the static DEFINE-TOOL form owns the args class and the body."
+  (tool-definition-plist
+   (make-persistent-bash-tool
+    :shells shells
+    :config config
+    :description (getf config :description)
+    :parameters (list "command"
+                      (list "type" "string" "required" t
+                            "description" +command-parameter-description+))
+    :output (list :schema (list "type" "string")
+                  :render (lambda (args value)
+                            (declare (ignore args))
+                            (vector (list :type :text :text value))))
+    :present-call (lambda (args)
+                    (list :card :terminal
+                          :title (json-object-field args "command"))))))
 
 (defun register-persistent-bash (ctx config)
   "Install the shell table and register the `bash' tool through CTX.
