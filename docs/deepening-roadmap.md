@@ -75,7 +75,9 @@ definition 对象化）按 2026-12-01 的决定不做。
 **判据**：`exec` 的生产 `getf` 为 0（已达成）；审批 `decision` 为对象（已达成）。
 `tools/stats.py` 的 `decision getf` 仍计 44，来自 `agent/pre-step` 与
 `tools/post-execute` 两套**另外的** decision 形状，不是 D1.3 的审批决定；D3 只做
-恢复点，没有改这两套，所以计数保留。工具作者看不到 execution plist；168 个套件全绿。
+恢复点，没有改这两套，所以计数保留；P2 已把“保留”写成决定，见
+[`decision-protocols.md`](decision-protocols.md)。工具作者看不到 execution plist；
+168 个套件全绿。
 
 ### D2 探针：一个 500 行的垂直切片（已完成 2026-12-01）
 

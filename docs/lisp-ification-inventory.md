@@ -1,6 +1,7 @@
 # harness 的 Lisp 化：四桶清单与基线
 
-> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+> 2026-12-01：当前数字以 `tools/stats.py` 为准（170 系统 / 168,028 行）；本文
+> 的 168 / 165,949 是 2026-11 快照。本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
 
 > 状态：2026-11-06 建立。这是 `eikonal/documentation/refoundation-roadmap.md` §10 第 2 项
 > （baseline + inventory + 四桶）的交付。

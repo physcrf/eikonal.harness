@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bzip2 ca-certificates curl build-essential python3 \
+            libssl-dev libffi-dev libzstd-dev bubblewrap
+
+      - name: Install SBCL 2.6.0
+        run: |
+          curl -fsSL -o /tmp/sbcl.tar.bz2 \
+            https://downloads.sourceforge.net/project/sbcl/sbcl/2.6.0/sbcl-2.6.0-x86-64-linux-binary.tar.bz2
+          mkdir -p /tmp/sbcl
+          tar -xjf /tmp/sbcl.tar.bz2 -C /tmp/sbcl --strip-components=1
+          (cd /tmp/sbcl && sudo sh install.sh)
+          sbcl --version
+
+      - name: Cache Quicklisp
+        uses: actions/cache@v4
+        with:
+          path: ~/.quicklisp
+          key: quicklisp-${{ runner.os }}-${{ hashFiles('tools/quicklisp-dist.txt') }}-v1
+          restore-keys: |
+            quicklisp-${{ runner.os }}-
+
+      - name: Install pinned Quicklisp
+        run: ./tools/ci-install-quicklisp.sh
+
+      - name: Install Common Lisp dependencies
+        run: sbcl --non-interactive --load tools/ci-setup.lisp
+
+      - name: Run the full suite
+        run: ./tools/ci-test.sh
+
+      - name: Build both umbrellas with zero project warnings
+        run: ./check-warnings.sh
+
+      - name: Check generated umbrellas
+        run: python3 tools/generate-umbrellas.py --check
+
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-test-logs
+          path: |
+            ci-tests.log
+            _harness-fasl/warnings/
+          if-no-files-found: ignore

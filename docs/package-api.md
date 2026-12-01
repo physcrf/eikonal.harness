@@ -3,7 +3,9 @@
 > 状态：measured（2026-11-07）。回答 `eikonal/documentation/refoundation-roadmap.md`
 > §4.6 P2 的第二条（「168 个包导出 6,025 个符号，测试直接驱动内部名字」）。
 > 2026-12-01：`check-package-internals.py` 与 allow / budget 已随静态门禁撤销；
-> 本文的测量与规则保留为历史与评审准则。
+> 本文的测量与规则保留为历史与评审准则。**当前规模以 `tools/stats.py` 为准
+> （170 个生产系统 / 168 个测试系统）；本文的 168 个包 / 6,025 个导出是
+> 2026-11 快照。**
 
 ## 0. 结论
 

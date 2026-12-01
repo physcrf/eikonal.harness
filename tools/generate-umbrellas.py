@@ -124,6 +124,12 @@ def source_systems():
     """Map system name -> path, taking only the first defsystem of each file."""
     systems = {}
     for path in glob.glob(os.path.join(ROOT, "**", "*.asd"), recursive=True):
+        relative = os.path.relpath(path, ROOT)
+        parts = relative.split(os.sep)
+        if any(part.startswith(".") for part in parts[:-1]):
+            continue
+        if parts[0] == "_reference":
+            continue
         if os.sep + "deepseek-harness" + os.sep in path:
             continue
         with open(path, encoding="utf-8", errors="replace") as handle:

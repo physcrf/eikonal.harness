@@ -25,6 +25,19 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP = {".git", "tests", "docs", "vendor", "_reference", ".qlot",
         "deepseek-harness"}
+
+
+def ignored_directory(name):
+    """Whether NAME is a metadata directory, including a checkout-local HOME.
+
+    A writable HOME inside the checkout (`.scratch-home`, `.ci-home`) holds a
+    whole Quicklisp installation, whose `src/*.lisp` are not this port's
+    sources.  `tools/run-tests.lisp` already ignores every dot-directory for the
+    same reason; this script must agree with it.
+    """
+    return name in SKIP or name.startswith(".")
+
+
 FILE_COMPONENT = re.compile(r':file\s+"([^"]+)"')
 
 
@@ -65,10 +78,12 @@ def main() -> int:
     failures = []
     for directory, subdirectories, files in os.walk(ROOT):
         parts = directory.split(os.sep)
-        if "src" not in parts or any(part in SKIP for part in parts):
+        relative_parts = os.path.relpath(directory, ROOT).split(os.sep)
+        if "src" not in parts or any(ignored_directory(part)
+                                     for part in relative_parts):
             continue
         subdirectories[:] = [part for part in subdirectories
-                             if part not in SKIP]
+                             if not ignored_directory(part)]
         asds = nearest_asds(directory)
         src_index = len(parts) - 1 - parts[::-1].index("src")
         source_directory = os.path.join(*parts[:src_index + 1])

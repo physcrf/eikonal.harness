@@ -107,6 +107,49 @@ model was shown."
                (funcall execute (list "text" "hi" "times" 2) nil)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; The compiled argument predicate
+;;; ---------------------------------------------------------------------------
+
+(test typed-tools-carry-a-compiled-argument-predicate
+  "One author spec generates both the schema and a fast predicate over the wire."
+  (let* ((tool (make-typed-echo-tool :output (%echo-output) :label "L"))
+         (validator (eikonal.harness.core.tools::%typed-tool-args-validator tool)))
+    (is (functionp validator))
+    (is (funcall validator (list "text" "hi")))
+    (is (funcall validator (list "text" "hi" "times" 2)))
+    (is (not (funcall validator (list "text" 42))))
+    (is (not (funcall validator (list "text" "hi" "times" "many"))))
+    (is (not (funcall validator (list))))
+    (is (not (funcall validator (vector "text" "hi"))))))
+
+(test a-runtime-parameter-override-disables-the-compiled-predicate
+  "A constructor that replaces :PARAMETERS has no predicate for the new shape."
+  (let* ((tool (make-typed-echo-tool
+                :output (%echo-output)
+                :label "L"
+                :parameters (list "text" (list "type" "string" "required" t)))))
+    (is (null (eikonal.harness.core.tools::%typed-tool-args-validator tool)))
+    (let ((execute (field (tool-definition-plist tool) "execute")))
+      (is (equal '(:echo "hi" :times 1 :times-present nil :label "L")
+                 (funcall execute (list "text" "hi") nil))))))
+
+(define-tool typed-collection
+    (:name "typed_collection"
+     :description "Exercise enum and array predicates.")
+  ((mode (enum "fast" "full") :required t)
+   (tags (array string) :required t))
+  (list :mode (typed-collection-args-mode args)
+        :tags (typed-collection-args-tags args)))
+
+(test the-compiled-predicate-covers-enum-and-array
+  (let* ((tool (make-typed-collection-tool :output (%echo-output)))
+         (validator (eikonal.harness.core.tools::%typed-tool-args-validator tool)))
+    (is (funcall validator (list "mode" "fast" "tags" #("a" "b"))))
+    (is (not (funcall validator (list "mode" "bogus" "tags" #("a")))))
+    (is (not (funcall validator (list "mode" "fast" "tags" '("a")))))
+    (is (not (funcall validator (list "mode" "fast"))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; The boundary stays a plist
 ;;; ---------------------------------------------------------------------------
 

@@ -4,9 +4,9 @@
 ;;;; definition plist from an options plist at activation time: a tool's schema,
 ;;;; its argument reads, and its body were three hand-kept copies of one shape.
 ;;;; DEFINE-TOOL is now a top-level macro that emits a tool class, an argument
-;;;; class, an EXECUTE-TOOL method, a decoder, and a constructor; the plugin's
-;;;; apply creates an instance and asks TOOL-DEFINITION-PLIST for the same wire
-;;;; definition the registry reads.
+;;;; class, an EXECUTE-TOOL method, a decoder, a macroexpansion-time argument
+;;;; predicate, and a constructor; the plugin's apply creates an instance and asks
+;;;; TOOL-DEFINITION-PLIST for the same wire definition the registry reads.
 ;;;;
 ;;;; Two representations, frozen (2026-12-01)
 ;;;;   A TOOL instance is the authoring object: name, description, parameters,
@@ -53,6 +53,12 @@ reads by hand."))
    (output :initarg :output :reader %typed-tool-output)
    (args-class :initarg :args-class :reader %typed-tool-args-class)
    (args-decoder :initarg :args-decoder :reader %typed-tool-args-decoder)
+   ;; A macroexpansion-time predicate over the wire arguments.  NIL means the
+   ;; constructor's runtime parameter map differs from the compiled one, so the
+   ;; generated predicate would not describe it; the execute wrapper then falls
+   ;; back to VALIDATE-ARGS for the exact diagnostics.
+   (args-validator :initarg :args-validator :initform nil
+                   :reader %typed-tool-args-validator)
    (timeout-ms :initarg :timeout-ms :initform nil :reader %typed-tool-timeout-ms)
    (retryable :initarg :retryable :initform nil :reader %typed-tool-retryable)
    (defer-loading :initarg :defer-loading :initform nil :reader %typed-tool-defer-loading)
@@ -260,6 +266,68 @@ false, and the compiler would refuse it as a parameter map."
                           append (%typed-argument-decoder-pair spec))))
 
 ;;; ---------------------------------------------------------------------------
+;;; The compiled argument predicate
+;;; ---------------------------------------------------------------------------
+;;; The D2 probe showed the value of generating the schema and the predicate from
+;;; one author spec at macroexpansion time.  DEFINE-TOOL already generates the
+;;; schema; this adds the predicate.  It is a FAST ACCEPT only: a false answer
+;;; falls back to VALIDATE-ARGS, which produces the same path-qualified
+;;; diagnostics as before.  The predicate is attached only when the constructor's
+;;; runtime parameter map is EQUAL to the compiled map; a runtime override (bash's
+;;; escalation fields, a configured description) disables it, so the fast path can
+;;; never claim a schema it does not describe.
+
+(defun %parameter-type-predicate (type)
+  "A predicate form over VALUE for the scalar TYPE, or NIL for fallback.
+
+NIL means \"cannot prove this is valid\", which makes the caller run
+VALIDATE-ARGS rather than accept the value.  JSON is deliberately NIL: its
+lossiness rules live in the schema validator and are not duplicated here."
+  (let ((name (%parameter-type-name type)))
+    (cond
+      ((and name (string= name "string")) '(stringp value))
+      ((and name (string= name "number")) '(%json-number-p value))
+      ((and name (string= name "integer")) '(%json-integer-p value))
+      ((and name (string= name "boolean")) '(or (eq value t) (null value)))
+      ((and name (string= name "json")) nil)
+      ((and (consp type) (string= (string-downcase (symbol-name (car type))) "array"))
+       (let ((item (and (= 2 (length type)) (%parameter-type-predicate (second type)))))
+         (when item
+           `(and (is-plain-json-array value)
+                 (every (lambda (item)
+                          (let ((value item)) ,item))
+                        value)))))
+      ((and (consp type) (string= (string-downcase (symbol-name (car type))) "enum"))
+       (let ((values (cdr type)))
+         `(and (stringp value)
+               (member value ',values :test #'equal))))
+      (t nil))))
+
+(defun %typed-argument-validator-form (parameters)
+  "The form of a predicate over the wire argument plist.
+
+One check per parameter: absent optional members pass, absent required members
+fail, and present members get the compiled type check.  A parameter whose type
+cannot be compiled returns NIL, which makes the whole predicate false and the
+execute wrapper fall back to VALIDATE-ARGS."
+  `(and (json-object-p plist)
+        ,@(loop for spec in parameters
+                  collect
+                  (destructuring-bind (slot type &key
+                                          (wire nil wire-p)
+                                          (required nil)
+                                          &allow-other-keys)
+                      spec
+                    (let ((wire-name (if wire-p wire
+                                         (string-downcase (symbol-name slot))))
+                          (type-form (%parameter-type-predicate type)))
+                      `(let ((present (%stated-p plist ,wire-name)))
+                         (if (not present)
+                             ,(not required)
+                             (let ((value (%field plist ,wire-name)))
+                               ,(or type-form nil)))))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; DEFINE-TOOL
 ;;; ---------------------------------------------------------------------------
 
@@ -284,7 +352,7 @@ built with it twice."
             (if descriptions-tail (second descriptions-tail) nil)
             (loop for (key value) on initargs by #'cddr
                   unless (member key '(:name :description :parameters
-                                       :parameter-descriptions))
+                                       :parameter-descriptions :args-validator))
                     append (list key value)))))
 
 (defun %apply-parameter-descriptions (parameters descriptions)
@@ -336,7 +404,8 @@ Typed:
 
 emits a `WEB-FETCH-ARGS' class (one slot and one presence slot per parameter), a
 `WEB-FETCH-TOOL' class (TOOL plus the declared context slots), the EXECUTE-TOOL
-method BODY, a decoder, and `MAKE-WEB-FETCH-TOOL'.  The constructor takes the
+method BODY, a decoder, a macroexpansion-time argument predicate, and
+`MAKE-WEB-FETCH-TOOL'.  The constructor takes the
 per-activation members as initargs -- `:output' is always required; `:timeout-ms',
 `:retryable', `:project-content', `:finalize-content', `:present-call',
 `:present-result', and `:is-concurrency-safe' are optional -- plus one initarg per
@@ -358,6 +427,8 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                (tool-class (intern (format nil "~A-TOOL" (symbol-name first)) package))
                (args-class (intern (format nil "~A-ARGS" (symbol-name first)) package))
                (decoder (intern (format nil "DECODE-~A-ARGS" (symbol-name first)) package))
+               (validator (intern (format nil "%~A-ARGS-VALID-P" (symbol-name first))
+                                  package))
                (constructor (intern (format nil "MAKE-~A-TOOL" (symbol-name first))
                                     package))
                (name (or (%option-value options :name)
@@ -410,6 +481,8 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                ,@body)
              (defun ,decoder (plist)
                ,(%typed-argument-decoder-form args-class parameters))
+             (defun ,validator (plist)
+               ,(%typed-argument-validator-form parameters))
              (defun ,constructor (&rest initargs)
                (multiple-value-bind (name description parameters descriptions initargs)
                    (%effective-tool-options initargs ,name ,description
@@ -421,6 +494,9 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                                            :description description
                                            :args-class ',args-class
                                            :args-decoder #',decoder
+                                           :args-validator
+                                           (and (equal parameters ',compiled-parameters)
+                                                #',validator)
                                            :parameters parameters
                                            initargs))))
                    (setf (%typed-tool-definition-options tool)
@@ -437,13 +513,17 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                                            ;; reached the body and failed later
                                            ;; with whatever the body's first use
                                            ;; of the value happened to signal.
-                                           (let ((violations
-                                                   (validate-args
-                                                    (%typed-tool-parameters tool)
-                                                    arguments)))
-                                             (when violations
-                                               (error (make-tool-args-error
-                                                       violations))))
+                                           (let ((validator
+                                                   (%typed-tool-args-validator tool)))
+                                             (unless (and validator
+                                                          (funcall validator arguments))
+                                               (let ((violations
+                                                       (validate-args
+                                                        (%typed-tool-parameters tool)
+                                                        arguments)))
+                                                 (when violations
+                                                   (error (make-tool-args-error
+                                                           violations))))))
                                            (execute-tool tool
                                                          (funcall (%typed-tool-args-decoder tool)
                                                                   arguments)

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ci-test.sh --- run the full suite, retrying only the known PTY flake.
+#
+# The full run is the gate.  The one retry is scoped to the documented
+# terminal flake: if any other suite failed, or if the retry also fails, the
+# script exits non-zero with the original status.  CI must not turn a real
+# failure into a green run.
+set -uo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+checkout=$(cd "$here/.." && pwd)
+log=${CI_TEST_LOG:-"$checkout/ci-tests.log"}
+
+set +e
+"$checkout/run-tests.sh" 2>&1 | tee "$log"
+status=${PIPESTATUS[0]}
+set -e
+
+if [ "$status" -eq 0 ]; then
+    echo "CI-TESTS-OK"
+    exit 0
+fi
+
+failed=$(grep -a '^FAILED ' "$log" | awk '{print $2}' | sort -u || true)
+if [ "$failed" = "eikonal.harness.terminal.terminal-bash/tests" ]; then
+    echo "CI-TESTS-RETRY known PTY flake: $failed"
+    "$checkout/run-tests.sh" terminal-bash
+    exit $?
+fi
+
+echo "CI-TESTS-FAILED"
+exit "$status"

@@ -1,13 +1,14 @@
 # Deepseek Harness 核心的 Common Lisp 移植
 
 > **2026-12-01 当前口径**：170 个生产系统 / 168 个测试系统 / 815 个生产文件 /
-> 167,948 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
+> 168,028 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
 > 数字都是当时快照，不要再引用为现状。
 >
 > **平台**：只支持 SBCL + Linux（见 [`README.md`](README.md)）。**上游**：不再
 > 考虑与 dsh 的 wire 兼容（[`docs/upstream-strategy.md`](docs/upstream-strategy.md) §6）。
 > **验证**：没有静态门禁，只有 tests + 编译零 warning + asd coverage（见
-> [`docs/lispification-status.md`](docs/lispification-status.md) §11）。**下一步**：
+> [`docs/lispification-status.md`](docs/lispification-status.md) §11）；CI 在
+> [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。**下一步**：
 > [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)。
 >
 > 2026-12-01 D1 完成：`execution` 对象贯穿 scheduler → pipeline → body，生产
@@ -28,6 +29,19 @@
 > 2026-12-01 D4 完成：`inspect-session`/`inspect-turn`、tool/decision 的
 > `print-object`，以及可复现的
 > [`docs/repl-workflow.md`](docs/repl-workflow.md)（起树 → inspect → restart 恢复）。
+>
+> 2026-12-01 P0–P2 工程化收口：P0 推送 master 并新增
+> `.github/workflows/ci.yml`（SBCL 2.6.0 + pinned Quicklisp 2026-01-01 + 全量测试
+> + 零 warning + 伞表检查；`tools/ci-test.sh` 只重试已知的 PTY flake，
+> `tools/ci-install-quicklisp.sh`/`quicklisp-dist.txt` 固定 dist）。P1 新增
+> [`docs/architecture.md`](docs/architecture.md)、
+> [`docs/hotspots.md`](docs/hotspots.md)，并刷新 concurrency/lispification/
+> package-api 的过期计数。P2 让 `define-tool` 在宏展开期同时生成参数 predicate
+> （fast accept + `validate-args` 回退；runtime `:parameters` 覆盖时自动禁用），
+> 用 [`docs/decision-protocols.md`](docs/decision-protocols.md) 把剩余 44 处
+> decision `getf` 定为有意保留的插件协议，并新增 32-call 并行 dispatch 压力用例。
+> 同时修掉 `check-asd-coverage.py`、`tools/bootstrap.lisp` 与伞生成器把
+> checkout 内 `.scratch-home` / `.ci-home` 的 Quicklisp 当作本仓源码扫描的问题。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

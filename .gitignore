@@ -11,6 +11,7 @@ __pycache__/
 
 # 可写 HOME（run-tests.sh 的 fs-sandbox 套件用）
 /.scratch-home/
+/.ci-home/
 
 # 本地测试/门禁日志
 /*.log

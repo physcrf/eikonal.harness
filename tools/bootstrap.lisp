@@ -63,7 +63,13 @@
     (labels ((walk (directory)
                (dolist (sub (uiop:subdirectories directory))
                  (let ((name (car (last (pathname-directory sub)))))
-                   (unless (member name ignored :test #'string-equal)
+                   ;; A checkout-local HOME (`.scratch-home`, `.ci-home`) can
+                   ;; hold a whole Quicklisp tree; its `.asd' files are not this
+                   ;; checkout's systems.  Skip every dot-directory, as
+                   ;; tools/run-tests.lisp and tools/check-asd-coverage.py do.
+                   (unless (or (member name ignored :test #'string-equal)
+                               (and (plusp (length name))
+                                    (char= (char name 0) #\.)))
                      (when (directory (merge-pathnames "*.asd" sub))
                        (pushnew sub result :test #'equal))
                      (walk sub))))))

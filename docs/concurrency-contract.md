@@ -49,10 +49,25 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 - **并发压力（模型样例）**：eikonal 侧的 `check-chat-log` 用 8 线程 × 50 条追加，
   断言消息一条不丢、事件序号连续；同一形状可以搬到 harness 的服务注册表上
   （当前未做，列为后续项）。
-- **运行**：`./run-tests.sh` 的全部 167 个 `/tests` system 必须绿。
+- **运行**：`./run-tests.sh` 的全部 168 个 `/tests` system 必须绿；CI 见 `.github/workflows/ci.yml`。
 
-## 5. 后续
+## 5. 压力测试与后续
 
-1. 给 harness 的会话日志/工具注册表各加一个同形状的多线程压力测试；
-2. 把「持锁不回调」做成静态检查（`with-mutex` 体内出现 `funcall` / 方法调用就红）；
-3. 用 `lparallel` 的并行 dispatch 跑一次真实的多工具并发用例，记录锁序。
+2026-12-01 P2 收口后：
+
+1. **会话日志**已有 `handle-parallel-drains-persist-each-routed-event-exactly-once`
+   （`session/session-persistence-jsonl/tests/storage.lisp`）：2 个 drainer × 12 轮
+   × 20,000 条事件，断言每个 seq 恰好落一次、游标不漂移。这覆盖的是**存储层的
+   受支持并发**；`session-append` 本身仍是单写者，直接多线程写不在契约内。
+2. **工具注册表**没有新增并发写测试：R1 明确注册是单写者。运行时只读快照由
+   现有注册/解析套件覆盖；不要为“看起来有并发”给哈希表加锁。
+3. **并行 dispatch**新增
+   `a-large-parallel-group-keeps-model-order-without-leaving-workers`
+   （`core/agent-loop/tests/tool-calls.lisp`）：32 个 parallel-safe 调用、cap 8，
+   断言 call/result 模型序、每个 body 恰好一次、无遗留 worker。既有的
+   rendezvous 用例（3 个 body 必须同时到齐、后完成先提交仍按模型序）继续保留。
+4. **持锁不回调**仍未做成静态检查。`check-*` 系列已撤销；若要做，应作为新的
+   可选 lint，而不是恢复全局门禁。
+
+真正的未支持项仍是 §3 列出的三项；§5 的测试只证明受支持路径，不把未定义行为
+变成承诺。

@@ -79,6 +79,12 @@ registry 与现有 `define-tool` 的注册协议；后续若要继续，先把
 不做的：把 47 个工具逐个改写成探针这种无 registry 的类；那会同时重写注册、投影、
 presentation 与生命周期，超出探针证明的范围。
 
+**后续（2026-12-01 P2）**：探针里“参数 spec 同时生成 schema 与 predicate”的那一半
+已经并回 `core/tools/src/tool.lisp` 的 `define-tool`：宏展开期生成一个 fast-accept
+predicate，成功时跳过每次调用的 `validate-args`；失败时回退到原校验以保留
+path-qualified 诊断。constructor 的 runtime `:parameters` 覆盖与编译期 map 不等时，
+predicate 自动关闭，避免用旧形状接受新 schema。service 容器与注册协议未改。
+
 ## 5. 风险与回退
 
 - **探针被误当成重写**：它不在伞的运行时路径上，也不被任何插件注入；删掉

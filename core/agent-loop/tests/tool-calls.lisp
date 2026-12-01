@@ -366,3 +366,31 @@ failure leaves — so the session stays replayable."
     ;; The started call keeps its `tool/call' row; no result is invented for it.
     (is (equal '("c1") (event-call-ids session :tool/call)))
     (is (null (event-call-ids session :tool/result)))))
+
+(test a-large-parallel-group-keeps-model-order-without-leaving-workers
+  ;; A real stress case for the supported concurrency path: one parallel group
+  ;; larger than the cap must recycle pool workers, keep every call/result in
+  ;; model order, and return after every body has settled.  It does not claim
+  ;; concurrent session/registry writes, which the concurrency contract leaves
+  ;; to the single writer.
+  (let* ((ctx (loop-ctx))
+         (journal (make-journal))
+         (session (create-session ctx "scheduler-stress"))
+         (count 32)
+         (ids (loop for index from 0 below count
+                    collect (format nil "c~d" index))))
+    (tool-runtime-register (tools-of ctx) ctx
+                           (note-tool "p" :journal journal :parallel t))
+    (run-scheduled ctx session
+                   (coerce (loop for index from 0 below count
+                                 collect (call-block (format nil "c~d" index) "p"
+                                                     (list :id (format nil "~d" index))))
+                           'vector)
+                   :cap 8)
+    (is (equal ids (event-call-ids session :tool/call)))
+    (is (equal ids (event-call-ids session :tool/result)))
+    (is (= (* 2 count) (length (journal-entries journal))))
+    (loop for index from 0 below count
+          for id = (format nil "c~d" index)
+          do (is (equal (format nil "p-~d" index) (result-text session id)))
+             (is (null (result-error-p session id))))))
