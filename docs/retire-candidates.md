@@ -38,6 +38,8 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
+| `credentials/credentials-local` | `native/credentials-local`（157 个用例与源码逐项对齐；context/environment/config 注入，seam 泛函直接特化） | **已退役（2026-12-02）**：row 换适配器，provide 回 `credentials` seam key；移植系统删除 |
+| `fs/fs-local` | `native/fs-local`（423 个用例 = 源码 418 + 桥接/配置 5；可显式 `:name`，config 校验在构造期） | **未退役（2026-12-02）**：native fs-sandbox 的 base 已切到原生；但 `core/tools` 的 PTC 测试、legacy `session/working-directory` 测试、`native/tool-working-directory` 测试仍引用旧包，等这些挂载点迁移后再删 |
 | `fs/fs-sandbox` | `native/fs-sandbox`（51 个用例与源码逐项对齐；组合 base backend + sandbox policy） | **已退役（2026-12-02）**：row 换适配器，`fs` key provide 到原生 seam；移植系统删除 |
 | `sandbox/sandbox-local` | `native/sandbox-local`（86 个用例与源码逐项对齐；只吃配置） | **已退役（2026-12-02）**：row 换适配器，provide 回 `sandbox` seam key；移植系统删除 |
 | `settings/settings` | `native/settings`（273 个用例 = 源码 269 + 桥接 4；settings-service 与 settings-file 两个原生服务） | **行已换（2026-12-02）**：`settings` 行换适配器挂 `settings-file-service`（注册名 `:settings-service`）；9 个消费者的 import/asd/测试挂载切到原生 + `settings-testkit`；legacy 暂留作桥接锚点 |

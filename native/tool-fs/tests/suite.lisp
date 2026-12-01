@@ -143,22 +143,26 @@ falls back to EQUAL for atoms."
 ;;; The recording filesystem
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice recording-file-system (local-file-system)
-    ((stat-count :initform 0 :accessor %stat-count)
-     (read-count :initform 0 :accessor %read-count)
-     (stream-count :initform 0 :accessor %stream-count)
-     (write-intents :initform '() :accessor %write-intents)
-     (edit-intents :initform '() :accessor %edit-intents)
-     (stat-override :initform nil :accessor %stat-override)
-     (write-failure :initform nil :accessor %write-failure)
-     (reject-with :initform nil :accessor %reject-with)
-     (deny-writes :initform nil :accessor %deny-writes)
-     (policy-log :initform '() :accessor %policy-log)
-     (sandbox-mode-value :initform nil :accessor %sandbox-mode-value))
-  :config #'validate-config
-  :documentation
-  "The local backend with its metadata, read routing, and mutation intents
-observable, plus the two stubs a case needs (a reported type, a failing write).")
+(defclass recording-file-system (local-file-system)
+  ((stat-count :initform 0 :accessor %stat-count)
+   (read-count :initform 0 :accessor %read-count)
+   (stream-count :initform 0 :accessor %stream-count)
+   (write-intents :initform '() :accessor %write-intents)
+   (edit-intents :initform '() :accessor %edit-intents)
+   (stat-override :initform nil :accessor %stat-override)
+   (write-failure :initform nil :accessor %write-failure)
+   (reject-with :initform nil :accessor %reject-with)
+   (deny-writes :initform nil :accessor %deny-writes)
+   (policy-log :initform '() :accessor %policy-log)
+   (sandbox-mode-value :initform nil :accessor %sandbox-mode-value))
+  (:documentation
+   "The local backend with its metadata, read routing, and mutation intents
+observable, plus the two stubs a case needs (a reported type, a failing write).
+
+The source fixture mounted this as a Cordis plugin that inherited the ported local
+service's config validator.  It is a plain subclass of the native backend here,
+constructed from the row's configuration and mounted through the compat adapter,
+so its inherited INITIALIZE-INSTANCE still validates the configuration."))
 
 (defmethod file-system-sandbox-mode ((filesystem recording-file-system))
   (%sandbox-mode-value filesystem))
@@ -208,6 +212,25 @@ observable, plus the two stubs a case needs (a reported type, a failing write)."
       (cordis:fiber-await fiber))
     fiber))
 
+(defun mount-local-backend (ctx &key cwd recording)
+  "Mount the native local backend (or its RECORDING subclass) over CTX.
+
+The source fixture loaded the local service as a Cordis plugin with a `:cwd'
+config.  The native backend is a native service now: construct it from the row's
+configuration with an explicit :NAME, then mount it through the compat adapter's
+`:PROVIDE' mapping so the consumer key answers the same instance.  Answers the
+compat fiber."
+  (nth-value
+   1
+   (eikonal.harness.test-support.fs-testkit:mount-native-fs
+    ctx
+    (if recording
+        (make-instance 'recording-file-system
+                       :name :recording-file-system
+                       :configuration (list :cwd cwd))
+        (make-local-file-system :name :fs-local-test
+                                :configuration (list :cwd cwd))))))
+
 (defun registry-of (ctx)
   "The tool registry CTX provides."
   (cordis:context-get ctx +tool-runtime-service-name+))
@@ -251,8 +274,8 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (if recording
-        (plug ctx 'recording-file-system (list :cwd root))
-        (plug ctx 'local-file-system (list :cwd root)))
+        (mount-local-backend ctx :cwd root :recording t)
+        (mount-local-backend ctx :cwd root))
     (when recording
       (let ((fs (backend-of ctx)))
         (setf (%stat-override fs) stat-override

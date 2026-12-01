@@ -4,16 +4,20 @@
 ;;;; needs from it is visible in one place — except the service itself, which a
 ;;;; consumer resolves by the caller's own symbol.
 ;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  The registration context,
+;;;; the launch environment, and the row's configuration arrive as constructor
+;;;; arguments, so no body resolves a service through `cordis:context-get'.
+;;;;
 ;;;; SBCL's POSIX layer is loaded here rather than assumed: INDEX.LISP inspects
 ;;;; the document's permission bits before it reads a byte of the document.
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:eikonal.harness.credentials.credentials-local
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.credentials-local
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.credentials.credentials
-                #:credentials
                 #:credential-ref
                 #:parse-credential-key
                 #:credential-record-kind
@@ -59,6 +63,10 @@
                 #:launch-environment-entry-value
                 #:launch-environment-entry-source)
   (:export
+   ;; the consumer-visible service key, re-exported for a composition's provide
+   ;; mapping and the test fixture
+   #:+credentials-service-name+
+
    ;; the refusals the provider authors itself
    #:credentials-local-error
    #:credentials-local-error-code
@@ -84,6 +92,7 @@
    ;; configuration and location
    #:+credentials-document-name+
    #:+document-version+
+   #:+config-schema+
    #:resolve-spec
    #:validate-config
    ;; the document
@@ -92,7 +101,12 @@
    #:render-ref
    #:render-record
    ;; the provider
-   #:credentials-local-provider
+   #:credentials-local-service
+   #:make-credentials-local-service
+   #:credentials-local-service-context
+   #:credentials-local-service-environment
+   #:credentials-local-service-configuration
+   #:credentials-local-service-disposers
    #:credentials-local-filename
    #:credentials-local-text
    #:credentials-local-refs

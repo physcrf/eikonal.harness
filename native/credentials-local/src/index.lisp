@@ -1,7 +1,7 @@
 ;;;; index.lisp --- the file-backed credentials provider
 ;;;;
 ;;;; Port of `packages/credentials/credentials-local/src/index.ts`, the half that
-;;;; needs Cordis and the filesystem.
+;;;; needs the host and the filesystem, now mounted as a native service.
 ;;;;
 ;;;; One document under the user's harness home is the provider-managed writable
 ;;;; source, layered against the launching environment by how much each layer is
@@ -19,7 +19,20 @@
 ;;;; configuration surface writes takes effect immediately even when an older key
 ;;;; sits in the user's `.env'.
 ;;;;
-;;;; Five differences from the original:
+;;;; Six differences from the original:
+;;;;
+;;;;   The plugin tail is a native service
+;;;;     `cordis:defservice credentials-local-provider (credentials)' becomes
+;;;;     CREDENTIALS-LOCAL-SERVICE, a plain EIKONAL.HARNESS.NATIVE.SERVICE service.
+;;;;     The registration context, the launch environment, and the row's
+;;;;     configuration are constructor arguments, so no body resolves a service
+;;;;     through `cordis:context-get'; ACTIVATE resolves the configuration and
+;;;;     reads the document, and DEACTIVATE marks the provider closed in place of
+;;;;     the constructor's teardown effect.  The class does not inherit the seam's
+;;;;     `credentials' class, so the protocol methods below specialize the seam's
+;;;;     generic functions on it directly; the seam's own notification functions
+;;;;     reach the registration context through the SERVICE-CTX specialization at
+;;;;     the end of this file, which is the one bridge the seam still needs.
 ;;;;
 ;;;;   There is no watcher
 ;;;;     The original watches the document with `chokidar' and hot-publishes an
@@ -66,7 +79,7 @@
 ;;;;     component that is a file reports ENOTDIR rather than concluding "no
 ;;;;     credentials yet".
 
-(in-package #:eikonal.harness.credentials.credentials-local)
+(in-package #:eikonal.harness.native.credentials-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
@@ -82,11 +95,11 @@
 so a key that only configured one would be a key nothing reads.")
 
 (defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
+  "Validate CONFIG against the service's schema, for the service's CONFIGURATION slot."
   (schemastery:schema-validate +config-schema+ config))
 
 (defun resolve-spec (config)
-  "Resolve the document path from plugin CONFIG and return it as an absolute string.
+  "Resolve the document path from row CONFIG and return it as an absolute string.
 
 An explicit `:path' wins; otherwise the document lives at
 `<harness home>/.credentials.json', the home coming from `:dsh-home' or from
@@ -162,31 +175,55 @@ inspect, and this port does not target Windows."
 ;;; The provider
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice credentials-local-provider (credentials)
-    ((filename :initform nil :accessor credentials-local-filename)
-     (text :initform nil :accessor credentials-local-text)
-     (refs :initform nil :accessor credentials-local-refs)
-     (records :initform nil :accessor credentials-local-records)
-     (closed :initform nil :accessor credentials-local-closed))
-  :config #'validate-config
-  :documentation
-  "File-backed credentials provider, registered as the `credentials` service.
+(alexandria:define-constant +credentials-service-name+
+    'eikonal.harness.credentials.credentials:credentials
+  :test #'eq
+  :documentation "The key a consumer resolves the credentials seam by.
 
-The document is JSON at FILENAME, defaulting to `.credentials.json` under the
-harness home.  TEXT caches the raw text of the last successfully parsed or
-persisted document and is NIL while the file is absent; REFS and RECORDS are the
-parsed snapshots, replaced wholesale on every reload so a deleted entry never
-lingers in memory.  CLOSED is set at teardown, when every write through a
-captured handle starts failing.")
+The adapter's `:provide' alist maps this service's keyword name onto this symbol;
+the seam package exports it, so a consumer keeps importing the symbol it always
+imported.  The constant names the one symbol both sides must share.")
 
-(defmethod initialize-instance :before ((provider credentials-local-provider)
-                                        &key config &allow-other-keys)
-  "Resolve the document path before the base class registers anything.
+(defun %resolve-configuration (configuration)
+  "Validate CONFIGURATION and answer the resolved plist ACTIVATE installs.
 
-A :BEFORE method runs before the slots are bound from the initargs, so the
-configuration is read from the keyword arguments; the slot it sets is not
-overwritten afterwards, because SHARED-INITIALIZE leaves a bound slot alone."
-  (setf (credentials-local-filename provider) (resolve-spec config)))
+The legacy plugin's `:config' validator ran before construction; here the schema
+runs at activation, before a document path is resolved, so a row outside the
+shape is refused rather than given a document path the caller never named."
+  (multiple-value-bind (resolved issues) (validate-config configuration)
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    resolved))
+
+(define-service credentials-local-service
+    (:documentation
+     "File-backed credentials provider, provided to the surrounding tree as
+`credentials`.
+
+CONTEXT is the registration context the seam's committed-change notification
+fans out through; ENVIRONMENT is the launch environment the reference half layers
+against, defaulting to the context's snapshot when NIL; CONFIGURATION is the row's
+own configuration plist.  All three are constructor arguments, so no body resolves
+a service through `cordis:context-get'.
+
+The document is JSON at FILENAME, defaulting to `.credentials.json' under the
+harness home.  ACTIVATE validates CONFIGURATION, resolves FILENAME, and reads the
+document; DEACTIVATE marks the provider closed, when every write through a
+captured handle starts failing.  TEXT caches the raw text of the last successfully
+parsed or persisted document and is NIL while the file is absent; REFS and RECORDS
+are the parsed snapshots, replaced wholesale on every reload so a deleted entry
+never lingers in memory.")
+  ((context :initarg :context :reader credentials-local-service-context)
+   (environment :initarg :environment :initform nil
+                :accessor credentials-local-service-environment)
+   (configuration :initarg :configuration :initform nil
+                  :reader credentials-local-service-configuration)
+   (filename :initform nil :accessor credentials-local-filename)
+   (text :initform nil :accessor credentials-local-text)
+   (refs :initform nil :accessor credentials-local-refs)
+   (records :initform nil :accessor credentials-local-records)
+   (closed :initform nil :accessor credentials-local-closed)
+   (disposers :initform '() :accessor credentials-local-service-disposers)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Boot
@@ -215,7 +252,8 @@ document text this boot should parse."
               current
               (progn
                 (write-file-atomic filename migrated :mode #o600 :dir-mode #o700)
-                (let ((logger (cordis:context-logger (cordis:service-ctx provider))))
+                (let ((logger (cordis:context-logger
+                               (credentials-local-service-context provider))))
                   (cordis:logger-info
                    logger
                    "credentials-local: migrated ~a to the version ~d layout; values are unchanged"
@@ -226,9 +264,9 @@ document text this boot should parse."
 (defun %load-initial (provider)
   "Read the document, upgrading the recognized flat layout first.
 
-An absent file is an empty store; an invalid one fails the plugin's activation,
-because a credentials document that exists but cannot be trusted must never be
-treated as \"no credentials stored\"."
+An absent file is an empty store; an invalid one fails activation, because a
+credentials document that exists but cannot be trusted must never be treated as
+\"no credentials stored\"."
   (let ((filename (credentials-local-filename provider)))
     (%assert-owner-only filename)
     (multiple-value-bind (text present) (%read-document-text filename)
@@ -242,23 +280,53 @@ treated as \"no credentials stored\"."
               (credentials-local-records provider) records))))
   (values))
 
-(defmethod initialize-instance :after ((provider credentials-local-provider)
-                                       &key &allow-other-keys)
-  "Install the teardown effect, then read the document.
+(defmethod activate ((provider credentials-local-service))
+  "Validate the configuration, resolve the document, and read it.
 
-The original yields the drain disposer before it awaits its initial load; a
-superclass :AFTER method runs first, so the service has registered itself by the
-time this runs.  A document that exists but cannot be parsed fails activation
-here rather than serving an empty store."
-  (cordis:context-effect (cordis:service-ctx provider)
-                         (lambda ()
-                           (lambda () (setf (credentials-local-closed provider) t)))
-                         "credentials-local teardown")
-  (%load-initial provider))
+The configuration is validated before a document path is resolved, so an
+unusable extension or field fails the mount rather than leaving a provider that
+would answer from a document the caller never named.  The launch environment is
+not resolved here: the reference half reads the injected snapshot, or the
+registration context's snapshot, at each resolution, so a composition that
+refreshes the context's environment is observed the way the source provider
+observed it.  A document that exists but cannot be parsed fails activation here
+rather than serving an empty store."
+  (setf (credentials-local-closed provider) nil)
+  (setf (credentials-local-service-disposers provider) '())
+  (let ((configuration (%resolve-configuration
+                        (credentials-local-service-configuration provider))))
+    (setf (credentials-local-filename provider) (resolve-spec configuration))
+    (%load-initial provider))
+  provider)
+
+(defmethod deactivate ((provider credentials-local-service))
+  "Mark the provider closed and withdraw everything ACTIVATE started.
+
+The legacy plugin installed a teardown effect that set the same flag; a native
+service has no effect stack, so the flag is set here.  Running the disposer list
+in reverse is still the native lifetime's contract, and it keeps a future
+registration honest; the list is normally empty because the adapter owns the
+service's provide and the seam owns the listeners a consumer registers."
+  (dolist (dispose (reverse (credentials-local-service-disposers provider)))
+    (funcall dispose))
+  (setf (credentials-local-service-disposers provider) '())
+  (setf (credentials-local-closed provider) t)
+  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Layering the launching environment
 ;;; ---------------------------------------------------------------------------
+
+(defun %environment (provider)
+  "The launch environment the reference half resolves against.
+
+An injected snapshot wins; otherwise the registration context's snapshot is
+read at each resolution, and LAUNCH-ENVIRONMENT-OF falls back to the inherited
+process environment exactly as the source provider did.  Resolving per call,
+rather than caching in ACTIVATE, keeps a composition that refreshes the context's
+environment observable at the next operation."
+  (or (credentials-local-service-environment provider)
+      (launch-environment-of (credentials-local-service-context provider))))
 
 (defun %inherited (provider ref)
   "The inherited-environment value for REF, or NIL when empty or unset.
@@ -266,7 +334,7 @@ here rather than serving an empty store."
 An empty environment value is absent, so a shell that exported an empty variable
 does not shadow the store."
   (let ((entry (launch-environment-get-from
-                (launch-environment-of (cordis:service-ctx provider)) ref '(:process))))
+                (%environment provider) ref '(:process))))
     (when (and entry (plusp (length (launch-environment-entry-value entry))))
       (launch-environment-entry-value entry))))
 
@@ -277,7 +345,7 @@ The invoking project ranks over the user's home file, matching the environment
 layering: the more specific location wins.  Only the entry is answered, because
 the source layer is part of what a describe reports."
   (let ((entry (launch-environment-get-from
-                (launch-environment-of (cordis:service-ctx provider))
+                (%environment provider)
                 ref '(:project-env :user-env))))
     (when (and entry (plusp (length (launch-environment-entry-value entry))))
       entry)))
@@ -302,7 +370,7 @@ A launch-environment layer is a keyword here and a string upstream; the seam's
 ;;; The reference half
 ;;; ---------------------------------------------------------------------------
 
-(defmethod credential-resolve ((provider credentials-local-provider) ref)
+(defmethod credential-resolve ((provider credentials-local-service) ref)
   "Resolve REF against the environment, the document, then the `.env' fallbacks."
   (let ((inherited (%inherited provider ref)))
     (cond
@@ -314,7 +382,7 @@ A launch-environment layer is a keyword here and a string upstream; the seam's
              (list :value (launch-environment-entry-value fallback)
                    :source (%entry-source-name fallback))))))))
 
-(defmethod credential-describe ((provider credentials-local-provider) ref)
+(defmethod credential-describe ((provider credentials-local-service) ref)
   "Describe REF without exposing its value.
 
 Only the inherited environment is unwritable: it is the one layer this process
@@ -389,13 +457,13 @@ over."
       (credential-notify-updated provider ref)))
   (values))
 
-(defmethod credential-set ((provider credentials-local-provider) ref value)
+(defmethod credential-set ((provider credentials-local-service) ref value)
   "Store VALUE for REF, refusing the empty value the seam reads as absent."
   (when (zerop (length value))
     (error 'empty-value-error :ref ref))
   (%write provider ref value))
 
-(defmethod credential-unset ((provider credentials-local-provider) ref)
+(defmethod credential-unset ((provider credentials-local-service) ref)
   "Remove REF from the document; removing an absent reference is a no-op."
   (%write provider ref nil))
 
@@ -403,11 +471,11 @@ over."
 ;;; The record half
 ;;; ---------------------------------------------------------------------------
 
-(defmethod credential-read-record ((provider credentials-local-provider) key)
+(defmethod credential-read-record ((provider credentials-local-service) key)
   "Read the record stored for KEY, exactly as its owner wrote it."
   (%stored-record provider key))
 
-(defmethod credential-describe-record ((provider credentials-local-provider) key)
+(defmethod credential-describe-record ((provider credentials-local-service) key)
   "Describe the record stored for KEY without exposing its value.
 
 Presence is the whole fact: no layer ranks above this document for a record, and
@@ -418,13 +486,13 @@ statement rather than a blank."
         (list :configured t :kind (credential-record-kind stored) :writable t)
         (list :configured nil :writable t))))
 
-(defmethod credential-list-records ((provider credentials-local-provider))
+(defmethod credential-list-records ((provider credentials-local-service))
   "Enumerate stored records by address and tag, never by value."
   (coerce (loop for (key . record) in (credentials-local-records provider)
                 collect (list :key key :kind (credential-record-kind record)))
           'vector))
 
-(defmethod credential-modify-record ((provider credentials-local-provider) key mutate)
+(defmethod credential-modify-record ((provider credentials-local-service) key mutate)
   "Serialized read-modify-write over one record, the only write path.
 
 MUTATE is called with the record as it stands at the moment the write is
@@ -462,7 +530,7 @@ credential since."
       (credential-notify-record-updated provider key))
     result))
 
-(defmethod credential-delete-record ((provider credentials-local-provider) key)
+(defmethod credential-delete-record ((provider credentials-local-service) key)
   "Remove the record stored for KEY; removing an absent record is a no-op."
   (when (credentials-local-closed provider)
     (error 'disposed-error :subject key :verb "delete"))
@@ -548,3 +616,18 @@ runs with no writer lock held."
   (dolist (key folded-records)
     (credential-notify-record-updated provider key))
   (values))
+
+;;; ---------------------------------------------------------------------------
+;;; The registration-context bridge
+;;; ---------------------------------------------------------------------------
+;;; CREDENTIAL-NOTIFY-UPDATED and CREDENTIAL-NOTIFY-RECORD-UPDATED are plain
+;;; functions of the seam, not generic functions: they read the provider's
+;;; registration context through CORDIS:SERVICE-CTX to reach the host's event bus.
+;;; This class is not a framework service, so the accessor answers the constructor
+;;; argument instead of a framework slot.  Every other seam operation is a generic
+;;; function and dispatches to the methods above, so this is the only adaptation a
+;;; legacy caller needs — and it disappears with the seam package.
+
+(defmethod cordis:service-ctx ((provider credentials-local-service))
+  "The registration context the seam's notification fan-out dispatches through."
+  (credentials-local-service-context provider))

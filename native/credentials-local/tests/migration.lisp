@@ -1,6 +1,6 @@
 ;;;; migration.lisp --- the one-shot boot upgrade of the pre-release flat layout
 
-(in-package #:eikonal.harness.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.native.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 
@@ -17,7 +17,7 @@
          (path (document-path directory)))
     (write-document path +flat+)
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (string= +migrated+ (read-text path)))
       (is (= #o600 (permission-bits path)))
       (is (same (list :value "stored" :source "file")
@@ -32,7 +32,7 @@
     (boot (list :path path))
     (let ((migrated (read-text path)))
       (let* ((ctx (boot (list :path path)))
-             (provider (cordis:context-get ctx 'credentials)))
+             (provider (host-credentials ctx)))
         (is (string= migrated (read-text path)))
         (is (same (list :value "stored" :source "file")
                   (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))))))
@@ -53,7 +53,7 @@
          (path (document-path directory)))
     (write-document path "{}")
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (string= "{}" (read-text path)))
       (is (null (credential-resolve provider (credential-ref "DSH_CRED_TEST")))))))
 

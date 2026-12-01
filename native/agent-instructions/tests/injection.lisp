@@ -72,7 +72,7 @@
   (let* ((root (scratch-dir))
          (home (scratch-dir))
          (ctx (make-context)))
-    (plug ctx 'local-file-system (list :cwd "/"))
+    (mount-local-filesystem ctx "/")
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (mount-agent-instructions

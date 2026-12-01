@@ -28,7 +28,7 @@
 ;;;;     class supplies the `credentials-local: ' prefix and the rest of the
 ;;;;     condition's type; the sentence stays where the facts are.
 
-(in-package #:eikonal.harness.credentials.credentials-local)
+(in-package #:eikonal.harness.native.credentials-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

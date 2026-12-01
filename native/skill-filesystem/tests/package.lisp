@@ -58,7 +58,7 @@
                 #:fs-target-target-key
                 #:make-fs-error
                 #:+fs-not-found-code+)
-  (:import-from #:eikonal.harness.fs.fs-local
+  (:import-from #:eikonal.harness.native.fs-local
                 #:directory-entry-names
                 #:probe
                 #:probe-no-follow

@@ -86,8 +86,9 @@
                 #:listener-capability)
   (:import-from #:eikonal.harness.native.service
                 #:service-active-p)
-  (:import-from #:eikonal.harness.fs.fs-local
-                #:local-file-system)
+  (:import-from #:eikonal.harness.native.fs-local
+                #:local-file-system
+                #:make-local-file-system)
   (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:file-system

@@ -16,7 +16,7 @@
         #:fiveam
         #:eikonal.harness.native.fs-sandbox
         #:eikonal.harness.native.fs
-        #:eikonal.harness.fs.fs-local)
+        #:eikonal.harness.native.fs-local)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin

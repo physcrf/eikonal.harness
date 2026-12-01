@@ -1,6 +1,6 @@
 ;;;; local.lisp --- the reference half: layering, validation, and writes
 
-(in-package #:eikonal.harness.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.native.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 
@@ -27,7 +27,7 @@
 (test an-absent-document-is-an-empty-writable-store
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (is (null (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))
     (is (same (list :configured nil :writable t)
               (credential-describe provider (credential-ref "DSH_CRED_TEST"))))))
@@ -38,7 +38,7 @@
            (path (document-path directory)))
       (write-document path text)
       (let* ((ctx (boot (list :path path)))
-             (provider (cordis:context-get ctx 'credentials)))
+             (provider (host-credentials ctx)))
         (is (null (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))))))
 
 (test the-document-serves-its-reference-entries
@@ -47,7 +47,7 @@
     (write-document path
                     "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"plain\",\"DSH_CRED_OTHER\":\"with space\"}}")
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value "plain" :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))
       (is (same (list :value "with space" :source "file")
@@ -65,7 +65,7 @@
     (write-document path "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"from-file\"}}")
     (let* ((ctx (boot (list :path path)
                       (environment :process '(("DSH_CRED_TEST" . "from-env")))))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value "from-env" :source "env")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))
       (is (same (list :configured t :source "env" :writable nil)
@@ -83,7 +83,7 @@
     (write-document path "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"stored\"}}")
     (let* ((ctx (boot (list :path path)
                       (environment :process '(("DSH_CRED_TEST" . "")))))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value "stored" :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST")))))))
 
@@ -94,7 +94,7 @@
     (write-document path "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"stored\"}}")
     (let* ((ctx (boot (list :path path)
                       (environment :user '(("DSH_CRED_TEST" . "older-user-env")))))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value "stored" :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))
       (is (same (list :configured t :source "file" :writable t)
@@ -106,7 +106,7 @@
 (test the-user-dotenv-is-served-only-when-nothing-is-stored
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory (environment :user '(("DSH_CRED_TEST" . "from-user-env")))))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (is (same (list :value "from-user-env" :source "user-env")
               (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))
     ;; Writable: storing a key replaces it as the effective one.
@@ -119,14 +119,14 @@
          (layers (environment :project '(("DSH_CRED_TEST" . "from-project"))
                               :user '(("DSH_CRED_TEST" . "from-user")))))
     (let* ((ctx (boot (list :path path) layers))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value "from-project" :source "project-env")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))
       (is (same (list :configured t :source "project-env" :writable t)
                 (credential-describe provider (credential-ref "DSH_CRED_TEST")))))
     (write-document path "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"stored\"}}")
     (let* ((ctx (boot (list :path path) layers))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value "stored" :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST")))))))
 
@@ -173,7 +173,7 @@
          (path (document-path directory)))
     (write-document path "{\"version\":1.0,\"refs\":{\"DSH_CRED_TEST\":\"stored\"}}")
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value "stored" :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST")))))))
 
@@ -241,7 +241,7 @@
   (let* ((directory (make-scratch-dir))
          (path (document-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials))
+         (provider (host-credentials ctx))
          (seen (reference-updates ctx)))
     (credential-set provider (credential-ref "DSH_CRED_TEST") "sk-fresh")
     (is (string= "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"sk-fresh\"}}"
@@ -257,7 +257,7 @@
     (write-document path
                     "{\"version\":1,\"refs\":{\"DSH_CRED_OTHER\":\"keep\",\"DSH_CRED_TEST\":\"old\"}}")
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (credential-set provider (credential-ref "DSH_CRED_TEST") "new value!")
       (is (same (list :value "keep" :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_OTHER"))))
@@ -270,11 +270,11 @@
          (multi-line (format nil "line one~%line two"))
          (mixed-quotes "both ' and \"")
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (credential-set provider (credential-ref "DSH_CRED_TEST") multi-line)
     (credential-set provider (credential-ref "DSH_CRED_OTHER") mixed-quotes)
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :value multi-line :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))
       (is (same (list :value mixed-quotes :source "file")
@@ -288,7 +288,7 @@
     (write-document path
                     "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"gone\",\"DSH_CRED_OTHER\":\"stays\"}}")
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials))
+           (provider (host-credentials ctx))
            (seen (reference-updates ctx)))
       (credential-unset provider (credential-ref "DSH_CRED_TEST"))
       (is (string= "{\"version\":1,\"refs\":{\"DSH_CRED_OTHER\":\"stays\"}}"
@@ -301,18 +301,18 @@
          (path (document-path directory)))
     (write-document path "{\"version\":1,\"refs\":{\"DSH_CRED_TEST\":\"only\"}}")
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (credential-unset provider (credential-ref "DSH_CRED_TEST"))
       ;; An emptied section is `{}', not the empty plist the writer spells false.
       (is (string= "{\"version\":1,\"refs\":{}}" (read-text path)))
       (let* ((ctx (boot (list :path path)))
-             (provider (cordis:context-get ctx 'credentials)))
+             (provider (host-credentials ctx)))
         (is (null (credential-resolve provider (credential-ref "DSH_CRED_TEST"))))))))
 
 (test an-empty-value-is-refused
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (is (search "empty value"
                 (error-text (lambda ()
                               (credential-set provider (credential-ref "DSH_CRED_TEST") "")))))))
@@ -323,7 +323,7 @@
   (let* ((directory (make-scratch-dir))
          (path (document-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (write-document path "{\"DSH_CRED_TEST\": \"unterminated")
     (is (search "invalid document"
                 (error-text (lambda ()
@@ -336,7 +336,7 @@
   (let* ((directory (make-scratch-dir))
          (path (document-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials))
+         (provider (host-credentials ctx))
          (seen (reference-updates ctx)))
     (credential-set provider (credential-ref "DSH_REVIEW_ALPHA") "one")
     ;; The external edit landed on disk with no watcher to report it.
@@ -358,14 +358,14 @@
          (first (boot (list :path path)))
          (second (boot (list :path path))))
     (dotimes (index 3)
-      (credential-set (cordis:context-get first 'credentials)
+      (credential-set (host-credentials first)
                       (credential-ref "DSH_REVIEW_ALPHA")
                       (princ-to-string (1+ index)))
-      (credential-set (cordis:context-get second 'credentials)
+      (credential-set (host-credentials second)
                       (credential-ref "DSH_REVIEW_BETA")
                       (princ-to-string (1+ index))))
     (let* ((third (boot (list :path path)))
-           (provider (cordis:context-get third 'credentials)))
+           (provider (host-credentials third)))
       (is (same (list :value "3" :source "file")
                 (credential-resolve provider (credential-ref "DSH_REVIEW_ALPHA"))))
       (is (same (list :value "3" :source "file")
@@ -375,6 +375,6 @@
   (let* ((directory (make-scratch-dir))
          (home (format nil "~a/home" directory))
          (ctx (boot (list :path (document-path home))))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (credential-set provider (credential-ref "DSH_REVIEW_ALPHA") "one")
     (is (= #o700 (permission-bits home)))))

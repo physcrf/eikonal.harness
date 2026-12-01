@@ -23,7 +23,7 @@
   "A context whose filesystem backend is rooted at a fresh scratch directory."
   (let* ((root (make-scratch-dir))
          (ctx (cordis:make-context)))
-    (plug ctx 'local-file-system (list :cwd root))
+    (mount-local-backend ctx :cwd root)
     (values (backend-of ctx) root ctx)))
 
 (defun plan-error-code (thunk)

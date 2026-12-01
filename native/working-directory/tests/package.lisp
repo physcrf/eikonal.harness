@@ -21,8 +21,9 @@
                 #:agent-session)
   (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+)
-  (:import-from #:eikonal.harness.fs.fs-local
-                #:local-file-system)
+  (:import-from #:eikonal.harness.native.fs-local
+                #:local-file-system
+                #:make-local-file-system)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:render-context-snapshot

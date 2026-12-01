@@ -201,7 +201,7 @@ dangling symbolic link this sweep must still see.  A directory that cannot be
 opened answers no names, which is what UIOP's walks answered too; the callers
 check existence first, so this is the race in which the directory went away
 between that check and this read."
-  (handler-case (eikonal.harness.fs.fs-local:directory-entry-names directory)
+  (handler-case (eikonal.harness.native.fs-local:directory-entry-names directory)
     (sb-posix:syscall-error () '())))
 
 ;;; ---------------------------------------------------------------------------

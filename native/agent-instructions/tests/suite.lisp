@@ -77,6 +77,20 @@
       (fiber-await fiber))
     fiber))
 
+(defun mount-local-filesystem (ctx &optional (cwd "/"))
+  "Mount the native local filesystem backend over CTX under the consumer's `fs' key.
+
+The source fixture loaded the backend as a Cordis plugin with a `:cwd' config.  The
+native service is constructed from that configuration with an explicit :NAME and
+mounted through the compat adapter, which provides it under the consumer key;
+answers the compat fiber."
+  (nth-value
+   1
+   (eikonal.harness.test-support.fs-testkit:mount-native-fs
+    ctx
+    (make-local-file-system :name :fs-local-test
+                            :configuration (list :cwd cwd)))))
+
 (defun optional-host-service (ctx name)
   "The service NAME as CTX sees it, or NIL when this composition mounts none.
 
@@ -168,7 +182,7 @@ plugin load."
 FS, when true, also mounts the local filesystem backend rooted at `/`."
   (let ((ctx (make-context)))
     (when fs
-      (plug ctx 'local-file-system (list :cwd "/")))
+      (mount-local-filesystem ctx "/"))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     ;; The agent registry owns the turn-boundary unit and registers it itself.
     (plug ctx 'agent-registry)

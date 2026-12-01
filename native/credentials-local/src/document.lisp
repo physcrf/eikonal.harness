@@ -35,7 +35,7 @@
 ;;;;     key is rewritten with the last value, where the original declines the
 ;;;;     recognition and lets the ordinary parse refuse the document.
 
-(in-package #:eikonal.harness.credentials.credentials-local)
+(in-package #:eikonal.harness.native.credentials-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The layout

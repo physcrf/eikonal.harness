@@ -132,7 +132,7 @@
   ;; the surrounding tree gets no service key to resolve.
   (let* ((ctx (make-context))
          (home (scratch-dir)))
-    (plug ctx 'local-file-system (list :cwd "/"))
+    (mount-local-filesystem ctx "/")
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (multiple-value-bind (fiber service)

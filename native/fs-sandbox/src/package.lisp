@@ -60,7 +60,7 @@
                 #:file-system-write-text
                 #:file-system-edit-text
                 #:file-system-delete)
-  (:import-from #:eikonal.harness.fs.fs-local
+  (:import-from #:eikonal.harness.native.fs-local
                 #:validate-config)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:writable-roots)

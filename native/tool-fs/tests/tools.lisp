@@ -655,7 +655,7 @@
     (let ((ctx (cordis:make-context)))
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
-      (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
+      (mount-local-backend ctx :cwd (make-scratch-dir))
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (plug ctx 'working-directory-service)
       (is (signalled-with "must be a positive integer"
@@ -683,7 +683,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'recording-file-system (list :cwd (make-scratch-dir)))
+    (mount-local-backend ctx :cwd (make-scratch-dir) :recording t)
     ;; The row requires the working-directory service, so it is mounted here too.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'working-directory-service)

@@ -128,7 +128,7 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
          (ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'local-file-system (list :cwd root))
+    (mount-local-backend ctx :cwd root)
     ;; Since 0.2.1 the filesystem tools require the working-directory service.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'working-directory-service)

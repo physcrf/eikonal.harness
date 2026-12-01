@@ -1,6 +1,6 @@
 ;;;; fanout.lisp --- committed-change containment and teardown
 
-(in-package #:eikonal.harness.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.native.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 
@@ -10,7 +10,7 @@ failed."
   (let* ((directory (make-scratch-dir))
          (path (document-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials))
+         (provider (host-credentials ctx))
          (second-run nil))
     (cordis:context-on ctx 'credentials/reference-updated
                        (lambda (ref)
@@ -28,7 +28,7 @@ failed."
   (let* ((directory (make-scratch-dir))
          (path (document-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials))
+         (provider (host-credentials ctx))
          (second-run nil))
     (cordis:context-on ctx 'credentials/record-updated
                        (lambda (key)
@@ -48,7 +48,7 @@ failed."
   (let* ((directory (make-scratch-dir))
          (path (document-path directory)))
     (multiple-value-bind (ctx fiber) (boot-fiber (list :path path))
-      (let ((provider (cordis:context-get ctx 'credentials)))
+      (let ((provider (host-credentials ctx)))
         (cordis:fiber-dispose fiber)
         (is (search "disposed"
                     (error-text (lambda ()

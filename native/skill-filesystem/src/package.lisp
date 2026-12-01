@@ -51,7 +51,7 @@
                 #:+fs-not-found-code+
                 #:+fs-not-directory-code+
                 #:+fs-not-text-code+)
-  (:import-from #:eikonal.harness.fs.fs-local
+  (:import-from #:eikonal.harness.native.fs-local
                 #:directory-entry-names
                 #:probe
                 #:probe-no-follow

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:eikonal.harness.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.native.credentials-local/tests)
 
 (def-suite credentials-local-suite
   :description "The file-backed credentials provider: layering, document, records, migration.")
@@ -122,31 +122,61 @@ wants a process layer states one; a test that wants none omits it."
          (list :source :project-env :path "/work/.env" :values project)
          (list :source :user-env :path "/home/.dsh/.env" :values user))))
 
-(defun boot-fiber (config &optional environment)
-  "Load the provider with CONFIG and answer (VALUES CTX FIBER).
+(defun activation-cause (condition)
+  "CONDITION with the compat adapter's native-context activation wrapper peeled away.
 
-A rejected configuration or a failing load leaves the fiber in the :FAILED state
-rather than signalling, so this is what a test uses when it expects a mount to go
-wrong."
-  (let ((ctx (cordis:make-context)))
-    (when environment
-      (cordis:context-provide ctx +dsh-launch-environment-key+ environment))
-    (values ctx (cordis:context-plugin ctx 'credentials-local-provider config))))
+The native service resolves its configuration and reads its document in ACTIVATE
+and signals the provider's own refusal; the compat adapter's native context start
+wraps that in SERVICE-ACTIVATION-FAILED before the Cordis fiber records it.  A
+failure case unwraps back to the condition the source suite asserted, so the
+provider's own class and sentence stay the observable facts."
+  (if (typep condition 'service-activation-failed)
+      (activation-cause (service-activation-failed-cause condition))
+      condition))
+
+(defun boot-fiber (config &optional environment)
+  "Mount the native provider with CONFIG and answer (VALUES CTX FIBER).
+
+The instance is constructed from the row's own configuration and the launch
+environment the caller names, then mounted through the compat bridge with the
+`:provide' alist that maps its service keyword onto the seam's `credentials'
+symbol.  The adapter starts the native context, so a rejected configuration or a
+failing load leaves the fiber in the :FAILED state rather than signalling; this
+is what a test uses when it expects a mount to go wrong."
+  (let* ((ctx (cordis:make-context))
+         (service (make-credentials-local-service
+                   :context ctx
+                   :environment environment
+                   :configuration config)))
+    (values ctx
+            (cordis:context-plugin
+             ctx 'eikonal.harness.native.compat:native-context-plugin
+             (list :services (list service)
+                   :provide (list (cons :credentials-local-service
+                                        +credentials-service-name+)))))))
+
+(defun host-credentials (ctx)
+  "The credentials provider CTX's tree provides, resolved through the adapter.
+
+HOST-SERVICE asks CTX and falls back to its root, which is how a sibling native
+fixture resolves an instance a composition provides under the consumer-visible
+key.  A missing service signals rather than answering NIL."
+  (eikonal.harness.native.compat:host-service ctx +credentials-service-name+))
 
 (defun boot (config &optional environment)
   "Load the provider with CONFIG and answer CTX, requiring the service."
   (multiple-value-bind (ctx fiber) (boot-fiber config environment)
     (when (cordis:fiber-error fiber)
-      (error (cordis:fiber-error fiber)))
-    (unless (cordis:context-get ctx 'credentials)
-      (error "the file credentials provider did not mount"))
+      (error (activation-cause (cordis:fiber-error fiber))))
+    (host-credentials ctx)
     ctx))
 
 (defun boot-error (config &optional environment)
   "The error a mount with CONFIG failed with, or NIL when it succeeded."
   (multiple-value-bind (ctx fiber) (boot-fiber config environment)
     (declare (ignore ctx))
-    (cordis:fiber-error fiber)))
+    (let ((error (cordis:fiber-error fiber)))
+      (and error (activation-cause error)))))
 
 (defun boot-at (directory &optional environment)
   "Load the provider over DIRECTORY's document and answer CTX."

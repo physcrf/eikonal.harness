@@ -18,9 +18,9 @@
 ;;;;     with NATIVE.COMPAT:HOST-SERVICE, the same route production code takes.
 ;;;;     The base backend and the policy are injected into the native
 ;;;;     constructor, so the fixture builds them first: the local backend is a
-;;;;     legacy Cordis service and lives in its own context (it is the base's
-;;;;     mechanics, not a second `fs' provider in the test tree), while the policy
-;;;;     stays in the main context because the sandbox service holds its instance.
+;;;;     native service mounted in its own context (it is the base's mechanics, not
+;;;;     a second `fs' provider in the test tree), while the policy stays in the
+;;;;     main context because the sandbox service holds its instance.
 ;;;;
 ;;;;   The scratch tree is allocated the way upstream's helper allocates it
 ;;;;     Both the workspace and its sibling must be OUTSIDE the automatic temp
@@ -284,16 +284,21 @@ takes."
   (eikonal.harness.native.compat:host-service ctx +sandbox-policy-service-name+))
 
 (defun mount-base (workspace)
-  "Mount a legacy local backend in its own context and answer the instance.
+  "Mount the native local backend in its own context and answer the instance.
 
-The base is the source sandbox's inherited local implementation.  It is a Cordis
-service, so it needs a context, but it is mechanics rather than the test tree's
-`fs' provider: keeping it out of the main context leaves exactly one provider
-under +FS-SERVICE-NAME+ — the native sandbox the adapter provides."
+The base is the source sandbox's inherited local implementation, ported to a
+native service: it is constructed from the row's configuration (with :NAME, the
+way every native provider is) and mounted through the compat adapter, exactly as
+the tree's hosted rule constructs it.  It is mechanics rather than the test
+tree's `fs' provider: keeping it out of the main context leaves exactly one
+provider under +FS-SERVICE-NAME+ — the native sandbox the adapter provides."
   (let ((ctx (make-context)))
     (push ctx *mounted-contexts*)
-    (load-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system
-                 (list :cwd workspace))
+    (eikonal.harness.test-support.fs-testkit:mount-native-fs
+     ctx
+     (make-local-file-system
+      :name :fs-local-test-base
+      :configuration (validate-config (list :cwd workspace))))
     (eikonal.harness.native.compat:host-service ctx +fs-service-name+)))
 
 (defun make-sandbox (base policy workspace)

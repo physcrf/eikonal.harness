@@ -112,9 +112,9 @@
                 #:+fs-not-found-code+
                 #:+fs-stale-version-code+
                 #:+fs-not-observed-code+)
-  (:import-from #:eikonal.harness.fs.fs-local
+  (:import-from #:eikonal.harness.native.fs-local
                 #:local-file-system
-                #:validate-config)
+                #:make-local-file-system)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-denial-marker)
   (:import-from #:eikonal.harness.sandbox.sandbox-policy

@@ -119,6 +119,20 @@ RUN-TESTS sweeps anything a failed case left behind.")
       (cordis:fiber-await fiber))
     fiber))
 
+(defun mount-local-filesystem (ctx cwd)
+  "Mount the native local filesystem backend over CTX, rooted at CWD.
+
+The source fixture loaded the backend as a Cordis plugin; the native service is
+constructed from the row's configuration with an explicit :NAME and mounted
+through the compat adapter, which provides it under the consumer's `fs' key.
+Answers the compat fiber."
+  (nth-value
+   1
+   (eikonal.harness.test-support.fs-testkit:mount-native-fs
+    ctx
+    (make-local-file-system :name :fs-local-test
+                            :configuration (list :cwd cwd)))))
+
 (defun warn-capability (ctx)
   "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger.
 
@@ -161,7 +175,7 @@ cases create their Agents from."
   (let* ((root (make-scratch-dir))
          (ctx (cordis:make-context)))
     (mount-agent-loop-test-dependencies ctx)
-    (plug ctx 'local-file-system (list :cwd root))
+    (mount-local-filesystem ctx root)
     (multiple-value-bind (service fiber)
         (mount-working-directory ctx :default-directory default-directory)
       (let ((harness (mount-agent-loop-test-harness ctx)))

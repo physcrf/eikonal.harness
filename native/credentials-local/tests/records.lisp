@@ -1,6 +1,6 @@
 ;;;; records.lisp --- the record half: storage, mutation, and admission
 
-(in-package #:eikonal.harness.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.native.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 
@@ -26,12 +26,12 @@
          (path (record-path directory))
          (payload (list "type" "oauth" "access" "at" "expires" 1786000000000))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload payload))
     (is (same (list :kind :grant :payload payload)
               (credential-read-record provider "llm-pi-ai/openai-codex")))
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :kind :grant :payload payload)
                 (credential-read-record provider "llm-pi-ai/openai-codex"))))))
 
@@ -40,7 +40,7 @@
   ;; discovery.  That is a stored decision, not a blank.
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/amazon-bedrock" (list :kind :api-key))
     (is (same (list :configured t :kind :api-key :writable t)
               (credential-describe-record provider "llm-pi-ai/amazon-bedrock")))
@@ -50,7 +50,7 @@
 (test an-absent-record-is-unconfigured-but-writable
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (is (same (list :configured nil :writable t)
               (credential-describe-record provider "llm-pi-ai/openai-codex")))
     (is (null (credential-read-record provider "llm-pi-ai/openai-codex")))))
@@ -58,7 +58,7 @@
 (test an-api-key-record-stores-environment-values-beside-a-key
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/amazon-bedrock"
          (list :kind :api-key :env (list "AWS_PROFILE" "prod")))
     (is (same (list :kind :api-key :env (list "AWS_PROFILE" "prod"))
@@ -68,7 +68,7 @@
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (credential-set provider (credential-ref "DSH_RECORDS_KEY") "sk-live")
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload (list "token" "t")))
     (is (string= (format nil "{\"version\":1,\"refs\":{\"DSH_RECORDS_KEY\":\"sk-live\"},~
@@ -93,7 +93,7 @@
                   "\"llm-pi-ai/both\":{\"kind\":\"api-key\",\"key\":\"sk-both\",\"env\":{\"REGION\":\"eu\"}},"
                   "\"llm-pi-ai/ambient\":{\"kind\":\"api-key\"}}}"))
     (let* ((ctx (boot (list :path path)))
-           (provider (cordis:context-get ctx 'credentials)))
+           (provider (host-credentials ctx)))
       (is (same (list :kind :grant :payload (list "access" "at"))
                 (credential-read-record provider "llm-pi-ai/openai-codex")))
       (is (same (list :kind :api-key :env (list "AWS_PROFILE" "prod"))
@@ -109,7 +109,7 @@
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload (vector "a")))
     (let ((seen (record-updates ctx)))
       ;; A sequence where a mapping stood, then a mapping that gained a field:
@@ -129,7 +129,7 @@
 (test two-owners-of-the-same-provider-id-stay-apart
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload (list "owner" "pi-ai")))
     (put provider "llm-kimi/openai-codex" (list :kind :grant :payload (list "owner" "kimi")))
     (is (same (list :kind :grant :payload (list "owner" "pi-ai"))
@@ -143,7 +143,7 @@ keyword and not the empty list; the write normalizes it away rather than failing
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/amazon-bedrock"
          (list :kind :api-key :key "sk-empty-env" :env eikonal.harness.util.json:+empty-object+))
     (is (same (list :kind :api-key :key "sk-empty-env")
@@ -159,7 +159,7 @@ the write."
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials))
+         (provider (host-credentials ctx))
          (relayed nil))
     (cordis:context-on ctx 'credentials/reference-updated
                        (lambda (ref)
@@ -167,7 +167,7 @@ the write."
                            (setf relayed t)
                            (credential-set provider (credential-ref "DSH_INNER") "relayed"))))
     ;; A regression fails in a second rather than waiting out the production bound.
-    (let ((eikonal.harness.credentials.credentials-local::*document-lock-wait-seconds* 1))
+    (let ((eikonal.harness.native.credentials-local::*document-lock-wait-seconds* 1))
       (credential-set provider (credential-ref "DSH_OUTER") "outer"))
     (is (eq t relayed))
     (is (same (list :value "outer" :source "file")
@@ -190,7 +190,7 @@ failing at the file-work default."
             (sb-thread:make-thread
              (lambda ()
                (credential-modify-record
-                (cordis:context-get holder 'credentials) "llm-pi-ai/slow"
+                (host-credentials holder) "llm-pi-ai/slow"
                 (lambda (current)
                   (declare (ignore current))
                   (sb-thread:signal-semaphore entered)
@@ -200,9 +200,9 @@ failing at the file-work default."
       (let ((writers
               (sb-thread:make-thread
                (lambda ()
-                 (credential-set (cordis:context-get waiter 'credentials)
+                 (credential-set (host-credentials waiter)
                                  (credential-ref "DSH_LOCK_WAIT") "waited")
-                 (credential-delete-record (cordis:context-get waiter 'credentials)
+                 (credential-delete-record (host-credentials waiter)
                                            "llm-pi-ai/slow")
                  (setf done t)))))
         ;; While the mutation holds the lock, neither writer has landed.
@@ -213,7 +213,7 @@ failing at the file-work default."
         (sb-thread:join-thread writers)))
     (is (eq t done))
     (let* ((third (boot (list :path path)))
-           (provider (cordis:context-get third 'credentials)))
+           (provider (host-credentials third)))
       (is (same (list :value "waited" :source "file")
                 (credential-resolve provider (credential-ref "DSH_LOCK_WAIT"))))
       (is (null (credential-read-record provider "llm-pi-ai/slow"))))))
@@ -225,7 +225,7 @@ failing at the file-work default."
 (test a-mutation-sees-the-record-as-it-stands-and-commits-its-replacement
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload (list "expires" 1)))
     (let ((seen '()))
       (let ((next (credential-modify-record
@@ -240,7 +240,7 @@ failing at the file-work default."
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload (list "expires" 1)))
     (let ((before (read-text path))
           (seen (record-updates ctx)))
@@ -255,7 +255,7 @@ failing at the file-work default."
 (test a-committed-write-and-delete-are-announced-and-an-absent-delete-is-silent
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials))
+         (provider (host-credentials ctx))
          (seen (record-updates ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload 1))
     (credential-delete-record provider "llm-pi-ai/openai-codex")
@@ -267,7 +267,7 @@ failing at the file-work default."
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload (list "v" 1)))
     (write-document
      path
@@ -287,12 +287,12 @@ failing at the file-work default."
          (first (boot (list :path path)))
          (second (boot (list :path path))))
     (dotimes (index 3)
-      (put (cordis:context-get first 'credentials) "llm-pi-ai/openai-codex"
+      (put (host-credentials first) "llm-pi-ai/openai-codex"
            (list :kind :grant :payload (list "v" (1+ index))))
-      (put (cordis:context-get second 'credentials) "llm-pi-ai/amazon-bedrock"
+      (put (host-credentials second) "llm-pi-ai/amazon-bedrock"
            (list :kind :grant :payload (list "v" (1+ index)))))
     (let* ((third (boot (list :path path)))
-           (provider (cordis:context-get third 'credentials)))
+           (provider (host-credentials third)))
       (is (same (list :kind :grant :payload (list "v" 3))
                 (credential-read-record provider "llm-pi-ai/openai-codex")))
       (is (same (list :kind :grant :payload (list "v" 3))
@@ -301,7 +301,7 @@ failing at the file-work default."
 (test records-are-enumerated-by-address-and-tag-never-by-value
   (let* ((directory (make-scratch-dir))
          (ctx (boot-at directory))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (put provider "llm-pi-ai/openai-codex" (list :kind :grant :payload (list "secret" "do-not-list")))
     (put provider "llm-pi-ai/amazon-bedrock" (list :kind :api-key :key "sk-listed"))
     (let ((listed (credential-list-records provider)))
@@ -320,7 +320,7 @@ failing at the file-work default."
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (dolist (payload (list (list "ratio" 1/2)
                            (list "run" (lambda () nil))
                            (list "size" 'not-a-keyword)
@@ -336,7 +336,7 @@ failing at the file-work default."
   (let* ((directory (make-scratch-dir))
          (path (record-path directory))
          (ctx (boot (list :path path)))
-         (provider (cordis:context-get ctx 'credentials)))
+         (provider (host-credentials ctx)))
     (is (search "empty key"
                 (error-text (lambda ()
                               (put provider "llm-pi-ai/openai-codex"

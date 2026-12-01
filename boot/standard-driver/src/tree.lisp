@@ -248,7 +248,10 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :settings-service)
                 :provide (list (cons :settings-service
                                      'eikonal.harness.native.settings:settings))))
-     (row "credentials" "credentials-local-provider")
+     (row "credentials" "native-context-plugin"
+          (list :services (vector :credentials-local-service)
+                :provide (list (cons :credentials-local-service
+                                     'eikonal.harness.native.credentials-local:+credentials-service-name+))))
      (row "session-persistence-jsonl" "jsonl-session-persistence"
           (list :root (join-path home "sessions")))
      (row "attachment-local" "native-context-plugin"
@@ -534,14 +537,18 @@ is the base's, so the service resolves relative paths exactly as the ported
 provider did."
   (declare (ignore name))
   (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
-   :base (make-instance 'eikonal.harness.fs.fs-local:local-file-system
-                        :ctx host
+   :base (make-instance 'eikonal.harness.native.fs-local:local-file-system
                         :name :fs-local-base
-                        :config (eikonal.harness.fs.fs-local:validate-config config))
+                        :config (eikonal.harness.native.fs-local:validate-config config))
    :sandbox-policy (eikonal.harness.native.compat:host-service
                     host
                     eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
    :configuration config))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.credentials-local:credentials-local-service (host config)
+  :context host
+  :configuration config)
 
 (defmethod eikonal.harness.native.compat:instantiate-hosted-service
     ((name (eql :local-sandbox-provider)) host config)

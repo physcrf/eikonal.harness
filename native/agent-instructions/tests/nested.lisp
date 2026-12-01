@@ -154,7 +154,7 @@ Answers (VALUES CTX FS)."
 (defun boot-local (config)
   "Mount the local filesystem, the harness, and the loader; answers CTX."
   (let ((ctx (make-context)))
-    (plug ctx 'local-file-system (list :cwd "/"))
+    (mount-local-filesystem ctx "/")
     (setf *harness* (boot-base ctx))
     (mount-agent-instructions ctx config)
     ctx))
@@ -376,7 +376,7 @@ Answers (VALUES CTX FS)."
 
 (test cleans-up-its-tools-result-listener-when-the-plugin-fiber-is-disposed
   (let ((ctx (make-context)))
-    (plug ctx 'local-file-system (list :cwd "/"))
+    (mount-local-filesystem ctx "/")
     (setf *harness* (boot-base ctx))
     (let* ((root (scratch-dir))
            (fiber (mount-agent-instructions
