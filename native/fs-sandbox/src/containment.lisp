@@ -23,7 +23,7 @@
 ;;;;     whose only segment is the root, which is the parent `dirname("/")'
 ;;;;     answers and the termination the walk needs.
 
-(in-package #:eikonal.harness.fs.fs-sandbox)
+(in-package #:eikonal.harness.native.fs-sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The lexical fast path

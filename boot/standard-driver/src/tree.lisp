@@ -200,7 +200,10 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; `workspace-write' command died instead of being wrapped; a host that
      ;; cannot run bwrap still fails closed rather than running unconfined.  See
      ;; log.md §4.8.
-     (row "sandbox" "local-sandbox-provider")
+     (row "sandbox" "native-context-plugin"
+          (list :services (vector :local-sandbox-provider)
+                :provide (list (cons :local-sandbox-provider
+                                     eikonal.harness.sandbox.sandbox:+sandbox-service-name+))))
      ;; EXTRA-ROOTS 是这一行在原始版本之外的成员：`workspace-write' 时除工作区
      ;; root 之外还允许写的绝对目录（eikonal 把 local-projects 放进来）。没有就
      ;; 整格不写 —— 成员缺失与空数组是两件事，和 :WORKSPACE-ROOT 的理由一样。
@@ -298,7 +301,11 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "fs-observation-policy" "native-context-plugin"
           (list :services (vector :fs-observation)
                 :provide nil))
-     (row "fs-sandbox" "sandboxed-file-system")
+     (row "fs-sandbox" "native-context-plugin"
+          (list :services (vector :sandboxed-file-system)
+                :provide (list (cons :sandboxed-file-system
+                                     eikonal.harness.native.fs:+fs-service-name+)))
+          :inject (list eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))
      ;; Upstream 0.2.x mounts the session working directory and its tool in the
      ;; shared base tree, ahead of the projections that fold it and the tools that
      ;; read it; both inject, so the order here is the file's, not a requirement.
@@ -519,6 +526,30 @@ row, which is what shadows the deployment default inside the preset's scope."
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
   :configuration config)
+
+(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+    ((name (eql :sandboxed-file-system)) host config)
+  "The sandboxed filesystem composes a private base backend; the row's own config
+is the base's, so the service resolves relative paths exactly as the ported
+provider did."
+  (declare (ignore name))
+  (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
+   :base (make-instance 'eikonal.harness.fs.fs-local:local-file-system
+                        :ctx host
+                        :name :fs-local-base
+                        :config (eikonal.harness.fs.fs-local:validate-config config))
+   :sandbox-policy (eikonal.harness.native.compat:host-service
+                    host
+                    eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+   :configuration config))
+
+(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+    ((name (eql :local-sandbox-provider)) host config)
+  "The local sandbox provider needs only its configuration; it registers nothing
+and confines through the seam generic."
+  (declare (ignore name))
+  (eikonal.harness.native.sandbox-local:make-local-sandbox-provider
+   :configuration config))
 
 (defmethod eikonal.harness.native.compat:instantiate-hosted-service
     ((name (eql :settings-service)) host config)

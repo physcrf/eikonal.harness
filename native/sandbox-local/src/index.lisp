@@ -6,7 +6,7 @@
 ;;;; backend's enforcement completeness, denial dialect, and runner-failure rules
 ;;;; beside the wrap.
 ;;;;
-;;;; Six differences from the original:
+;;;; Seven differences from the original:
 ;;;;
 ;;;;   Only the Linux rung is ported, and only its bubblewrap dialect
 ;;;;     Upstream's `PLATFORM-CHAINS' names `bwrap' then a Landlock launcher on
@@ -48,8 +48,20 @@
 ;;;;     the dispose effect that revokes them all belong to the win32 rung's ACL
 ;;;;     runner, which this port does not carry.  The bubblewrap rung owns no
 ;;;;     server-lifetime state, so the provider registers no disposer.
+;;;;
+;;;;   The plugin tail is a native service
+;;;;     `cordis:defservice' with a `:config' validator becomes a plain
+;;;;     EIKONAL.HARNESS.NATIVE.SERVICE service: the row's configuration is a
+;;;;     constructor argument, ACTIVATE resolves it and fixes the provider's
+;;;;     settings, and the provider implements the seam's SANDBOX-CONFINE generic
+;;;;     directly.  The class deliberately does NOT inherit the seam's
+;;;;     SANDBOX-PROVIDER, which is a `cordis:service'; the composition provides
+;;;;     this instance under EIKONAL.HARNESS.SANDBOX.SANDBOX:+SANDBOX-SERVICE-NAME+
+;;;;     through the compat adapter's `:provide' alist, the counterpart of the base
+;;;;     class's pinned service name.  No body resolves a service through
+;;;;     `cordis:context-get'.
 
-(in-package #:eikonal.harness.sandbox.sandbox-local)
+(in-package #:eikonal.harness.native.sandbox-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared spellings
@@ -207,7 +219,7 @@ default to empty, which means the platform chain decides; the probe bound defaul
 to upstream's five seconds.")
 
 (defun validate-config (config)
-  "Validate CONFIG against the provider's schema, for the service's CONFIG slot."
+  "Validate CONFIG against the provider's schema, for its configuration slot."
   (schemastery:schema-validate +config-schema+ config))
 
 (defun assert-probe-timeout (value)
@@ -225,65 +237,102 @@ INVALID-PROBE-TIMEOUT-ERROR, whose report names the caller-facing field."
     (error 'invalid-probe-timeout-error))
   value)
 
+(defun resolve-configuration (configuration)
+  "Validate CONFIGURATION and answer the settings ACTIVATE applies.
+
+The plugin channel's `:config' validator ran VALIDATE-CONFIG before activation;
+here ACTIVATE runs the same schema before the first wrap, then the cross-field
+checks a schema cannot state.  The custom runner and its failure signatures are
+validated together, because each half without the other is unusable: a runner
+whose failures cannot be recognised would let a broken sandbox pass for a denied
+command.  Signals a refusal before any slot is written, so a failed mount leaves
+no half-configured provider behind."
+  (multiple-value-bind (validated issues) (validate-config configuration)
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    (let ((runner (getf validated :runner-command))
+          (signatures (getf validated :runner-failure-signatures))
+          (timeout (getf validated :probe-timeout-ms)))
+      (when (and (zerop (length runner)) (plusp (length signatures)))
+        (error 'runner-signatures-without-runner-error))
+      (when (and (plusp (length runner)) (zerop (length signatures)))
+        (error 'runner-without-signatures-error))
+      (dolist (signature (coerce signatures 'list))
+        (when (or (zerop (length (string-trim +whitespace+ signature)))
+                  (find #\Return signature)
+                  (find #\Newline signature))
+          (error 'invalid-runner-signature-error)))
+      (assert-probe-timeout timeout)
+      (list :runner-command (if (plusp (length runner)) runner nil)
+            :runner-failure-signatures signatures
+            :probe-timeout-ms timeout))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice local-sandbox-provider (sandbox-provider)
-    ((runner-command :initform nil
-                     :accessor local-sandbox-provider-runner-command)
-     (configured-runner-failure-signatures
-      :initform #()
-      :accessor local-sandbox-provider-configured-runner-failure-signatures)
-     (probe-timeout-ms :initform +default-probe-timeout-ms+
-                       :accessor local-sandbox-provider-probe-timeout-ms)
-     (selected-runner :initform :unset
-                      :accessor local-sandbox-provider-selected-runner)
-     (internals :initform nil
-                :accessor local-sandbox-provider-internals))
-  :config #'validate-config
-  :documentation
-  "The local process-sandbox backend, registered as the `sandbox' service.
+(define-service local-sandbox-provider
+    (:documentation
+     "The local process-sandbox backend, the native implementation of the `sandbox'
+seam.
 
 It selects this platform's runner chain once — the verdict is cached for the
 service's lifetime, as upstream caches it — and wraps every execution under the
 policy it is handed.  A host with no usable runner fails closed with
 SANDBOX_UNAVAILABLE when a wrap is attempted, so a command never runs unconfined.
 
-RUNNER-COMMAND is a custom runner argv, which is an operator assertion: it is
-spawned with a bwrap-compatible profile and its failures are recognised by the
-configured signatures rather than by a probe.  INTERNALS carries the test seam
-(`:PLATFORM', `:CHAIN', `:PROBE-BWRAP'), the counterpart of upstream's `internals'.")
+CONFIGURATION is the row's own configuration plist: `:RUNNER-COMMAND' is a custom
+runner argv, an operator assertion spawned with a bwrap-compatible profile and
+recognised by the configured `:RUNNER-FAILURE-SIGNATURES' rather than by a probe;
+`:PROBE-TIMEOUT-MS' bounds each functional probe.  INTERNALS carries the test seam
+(`:PLATFORM', `:CHAIN', `:PROBE-BWRAP'), the counterpart of upstream's `internals'.
 
-(defmethod initialize-instance :after ((provider local-sandbox-provider)
-                                       &key &allow-other-keys)
-  "Read and assert the provider configuration before the service registers.
+ACTIVATE resolves the configuration before any wrap, so an unusable pair fails the
+mount rather than the first command.  The class implements the seam's
+SANDBOX-CONFINE generic directly; it does not inherit SANDBOX-PROVIDER because
+that class is a `cordis:service', and the composition provides this instance under
+EIKONAL.HARNESS.SANDBOX.SANDBOX:+SANDBOX-SERVICE-NAME+ instead.")
+  ((configuration :initarg :configuration :initform nil
+                  :reader local-sandbox-provider-configuration)
+   (runner-command :initform nil
+                   :accessor local-sandbox-provider-runner-command)
+   (configured-runner-failure-signatures
+    :initform #()
+    :accessor local-sandbox-provider-configured-runner-failure-signatures)
+   (probe-timeout-ms :initform +default-probe-timeout-ms+
+                     :accessor local-sandbox-provider-probe-timeout-ms)
+   (selected-runner :initform :unset
+                    :accessor local-sandbox-provider-selected-runner)
+   (internals :initarg :internals :initform nil
+              :accessor local-sandbox-provider-internals)))
 
-The custom runner and its failure signatures are validated together, because each
-half without the other is unusable: a runner whose failures cannot be recognised
-would let a broken sandbox pass for a denied command.  A malformed configuration
-signals here, so the fiber fails rather than the first command."
-  (let* ((config (cordis:service-config provider))
-         (runner (getf config :runner-command))
-         (signatures (getf config :runner-failure-signatures))
-         (timeout (getf config :probe-timeout-ms)))
-    (when (and (zerop (length runner)) (plusp (length signatures)))
-      (error 'runner-signatures-without-runner-error))
-    (when (and (plusp (length runner)) (zerop (length signatures)))
-      (error 'runner-without-signatures-error))
-    (dolist (signature (coerce signatures 'list))
-      (when (or (zerop (length (string-trim +whitespace+ signature)))
-                (find #\Return signature)
-                (find #\Newline signature))
-        (error 'invalid-runner-signature-error)))
-    (assert-probe-timeout timeout)
+(defmethod activate ((provider local-sandbox-provider))
+  "Resolve CONFIGURATION and fix the provider's settings for its lifetime.
+
+The configuration is resolved before a slot is written, so a refused
+custom-runner pair or probe bound leaves the provider unactivated and the mount
+fails.  A fresh activation resets the cached chain verdict, because the
+configuration may have changed the runner selection consults."
+  (let ((resolved (resolve-configuration
+                   (local-sandbox-provider-configuration provider))))
     (setf (local-sandbox-provider-runner-command provider)
-          (if (plusp (length runner)) runner nil)
+          (getf resolved :runner-command)
           (local-sandbox-provider-configured-runner-failure-signatures provider)
-          signatures
+          (getf resolved :runner-failure-signatures)
           (local-sandbox-provider-probe-timeout-ms provider)
-          timeout)
-    nil))
+          (getf resolved :probe-timeout-ms)
+          (local-sandbox-provider-selected-runner provider)
+          :unset)
+    provider))
+
+(defmethod deactivate ((provider local-sandbox-provider))
+  "Release nothing: the provider owns no registration.
+
+The compat adapter withdraws the service key it provided, and the bubblewrap rung
+owns no server-lifetime state (see the file header), so this is the native
+service protocol's counterpart of the source's absent dispose effect."
+  (declare (ignore provider))
+  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Runner selection

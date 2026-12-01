@@ -182,6 +182,8 @@
 > 双向桥接锚点）。
 > 第五十三/五十四个行 `fs` seam（原生 + wave，未换行）与 `settings` seam（原生 + 换行，
 > 9 个消费者 wave）。
+> 第五十五/五十六个行 `fs-sandbox`（退役，fs 行生效）与 `sandbox-local`（退役）。
+> 全量首次 184/184 全绿（原 fs-sandbox 环境红随 legacy 删除消失）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

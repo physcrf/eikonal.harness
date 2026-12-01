@@ -1,6 +1,6 @@
 ;;;; local.lisp --- the provider cases: selection, the wrap, its facts, and its refusals
 
-(in-package #:eikonal.harness.sandbox.sandbox-local/tests)
+(in-package #:eikonal.harness.native.sandbox-local/tests)
 
 (in-suite sandbox-local-suite)
 
@@ -184,16 +184,19 @@
     (is (= 1234 (local-sandbox-provider-probe-timeout-ms provider)))))
 
 (test the-service-registers-under-the-seam-s-own-name
-  (let* ((ctx (cordis:make-context))
-         (fiber (cordis:context-plugin ctx 'local-sandbox-provider)))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+  ;; The seam's name is the handle: the provider is published under
+  ;; +SANDBOX-SERVICE-NAME+, which is why a consumer reads that constant rather
+  ;; than the provider's class name.  The source suite asserted the plugin's
+  ;; registration metadata; the native case asserts the same lifetime
+  ;; behaviorally — the reachable instance confines, and disposing the mount's
+  ;; fiber withdraws the key.
+  (multiple-value-bind (ctx fiber) (mount-fiber '())
     (let ((provider (service-provider ctx)))
-      (is (typep provider 'sandbox-provider))
-      ;; The seam's name is the handle: the class's own name resolves nothing,
-      ;; which is why a consumer reads +SANDBOX-SERVICE-NAME+ rather than the
-      ;; provider's class name.
-      (is (null (cordis:context-get ctx 'local-sandbox-provider))))))
+      (setf (local-sandbox-provider-internals provider)
+            (list :chain '(:bwrap) :probe-bwrap (lambda () t)))
+      (is (eq :full (getf (confine provider) :enforcement)))
+      (cordis:fiber-dispose fiber)
+      (is (null (handler-case (service-provider ctx) (error () nil)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The probe itself

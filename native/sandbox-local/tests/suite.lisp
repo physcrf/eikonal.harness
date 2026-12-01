@@ -4,8 +4,31 @@
 ;;;; so what a case asserts does not depend on the host it runs on.  The one case
 ;;;; that does depend on the host — whether this machine can really run bubblewrap —
 ;;;; asserts whichever of the two honest outcomes applies, and says so.
+;;;;
+;;;; Difference from the source suite:
+;;;;
+;;;;   The module is mounted as a native service
+;;;;     The source loaded the Cordis class plugin `local-sandbox-provider' with its
+;;;;     config.  Here the fixture constructs MAKE-LOCAL-SANDBOX-PROVIDER from the
+;;;;     row's configuration and mounts it through NATIVE-CONTEXT-PLUGIN, whose
+;;;;     `:provide' alist publishes the instance under the sandbox seam's exact
+;;;;     service key — the counterpart of the legacy base class pinning its service
+;;;;     name to `sandbox'.  HOST-SERVICE is the read a consumer performs, and
+;;;;     disposing the mount's fiber withdraws the key.
+;;;;
+;;;;   The class is not the seam's SANDBOX-PROVIDER
+;;;;     The seam's abstract class is a `cordis:service', so inheriting it would be
+;;;;     activated twice once the compat adapter provides the instance.  The native
+;;;;     class implements the SANDBOX-CONFINE generic directly; the cases assert
+;;;;     behavior, not the supertype.
+;;;;
+;;;;   A refused configuration is unwrapped from the adapter's activation failure
+;;;;     The native service resolves its configuration in ACTIVATE, so the native
+;;;;     context wraps the provider's refusal in SERVICE-ACTIVATION-FAILED before the
+;;;;     Cordis fiber records it.  ACTIVATION-CAUSE peels that wrapper off so the
+;;;;     cases still assert the provider's own condition and wording.
 
-(in-package #:eikonal.harness.sandbox.sandbox-local/tests)
+(in-package #:eikonal.harness.native.sandbox-local/tests)
 
 (def-suite sandbox-local-suite
   :description "The local process-sandbox provider: its bubblewrap profile, its runner selection, its facts, its configuration refusals, and its fail-closed wrap.")
@@ -84,25 +107,58 @@ trailing separator — the spelling a caller names as a workspace root."
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
+(defun activation-cause (condition)
+  "CONDITION with the compat adapter's native-context activation wrapper peeled away.
+
+The native service resolves its configuration in ACTIVATE and signals the
+provider's own refusal; the compat adapter's native context start wraps that in
+SERVICE-ACTIVATION-FAILED before the Cordis fiber records it.  A configuration case
+unwraps back to the condition the source suite asserted."
+  (if (typep condition 'service-activation-failed)
+      (activation-cause (service-activation-failed-cause condition))
+      condition))
+
+(defun mount-fiber (config)
+  "Mount a local-sandbox-provider with CONFIG and answer (VALUES CTX FIBER).
+
+The provider is constructed from CONFIG, the row's own configuration, and mounted
+with a `:provide' alist mapping its native service key to the sandbox seam's own
+key.  That mapping is what makes the instance reachable under the seam's key,
+exactly as the legacy base class's pinned service name did, and disposing the
+fiber withdraws it."
+  (let ((ctx (cordis:make-context)))
+    (values
+     ctx
+     (cordis:context-plugin
+      ctx 'eikonal.harness.native.compat:native-context-plugin
+      (list :services (list (make-local-sandbox-provider :configuration config))
+            :provide (list (cons :local-sandbox-provider
+                                 +sandbox-service-name+)))))))
+
+(defun mount-provider (config)
+  "Mount a provider with CONFIG and answer (VALUES CTX FIBER PROVIDER)."
+  (multiple-value-bind (ctx fiber) (mount-fiber config)
+    (values ctx fiber
+            (eikonal.harness.native.compat:host-service ctx +sandbox-service-name+))))
+
 (defun plug-provider (config)
-  "A provider plugged into a fresh context with CONFIG, or the condition that refused it.
+  "A provider mounted with CONFIG, or the condition that refused it.
 
 The error is a value, not a signal, because the configuration cases assert on the
 refusal's type and wording.  Cordis records a startup failure on the fiber instead
-of signalling out of the load, so a failed load is re-signalled by FIBER-AWAIT —
+of signalling out of the mount, so a failed mount is re-signalled by FIBER-AWAIT —
 the mounting idiom the other service suites use — and a successful one is read back
-from the context under the seam's own service name, where a class plugin's instance
-lives (`context-plugin' itself answers the fiber)."
-  (let ((ctx (cordis:make-context)))
-    (handler-case
-        (let ((fiber (cordis:context-plugin ctx 'local-sandbox-provider config)))
-          (when (eq :failed (cordis:fiber-state fiber))
-            (cordis:fiber-await fiber))
-          (cordis:context-get ctx +sandbox-service-name+))
-      (error (condition) condition))))
+through HOST-SERVICE.  The adapter's wrapper is peeled off so a case sees the
+provider's own refusal, as the source fixture did."
+  (handler-case
+      (multiple-value-bind (ctx fiber) (mount-fiber config)
+        (when (eq :failed (cordis:fiber-state fiber))
+          (cordis:fiber-await fiber))
+        (eikonal.harness.native.compat:host-service ctx +sandbox-service-name+))
+    (error (condition) (activation-cause condition))))
 
 (defun make-provider (&key platform chain probe-bwrap config)
-  "A plugged-in provider whose selection seam is pinned by the keyword arguments.
+  "A mounted provider whose selection seam is pinned by the keyword arguments.
 
 PLATFORM, CHAIN, and PROBE-BWRAP are the `:PLATFORM', `:CHAIN', and `:PROBE-BWRAP'
 internals; a case that states none of them leaves the host's own answer in place."
@@ -122,8 +178,8 @@ internals; a case that states none of them leaves the host's own answer in place
 ;;; ---------------------------------------------------------------------------
 
 (defun service-provider (ctx)
-  "The provider CTX registered under the seam's own service name."
-  (cordis:context-get ctx +sandbox-service-name+))
+  "The provider CTX publishes under the seam's own service name."
+  (eikonal.harness.native.compat:host-service ctx +sandbox-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

@@ -9,15 +9,29 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
+;;;;   The backend is a native service, mounted through the compat adapter
+;;;;     The source fixture mounted `sandboxed-file-system' as a Cordis plugin and
+;;;;     read it back with `context-get'.  The native provider is mounted through
+;;;;     EIKONAL.HARNESS.TEST-SUPPORT.FS-TESTKIT, whose `:provide' mapping puts the
+;;;;     native service's own name onto EIKONAL.HARNESS.NATIVE.FS:+FS-SERVICE-NAME+
+;;;;     — the string key every consumer resolves — and the fixture reads it back
+;;;;     with NATIVE.COMPAT:HOST-SERVICE, the same route production code takes.
+;;;;     The base backend and the policy are injected into the native
+;;;;     constructor, so the fixture builds them first: the local backend is a
+;;;;     legacy Cordis service and lives in its own context (it is the base's
+;;;;     mechanics, not a second `fs' provider in the test tree), while the policy
+;;;;     stays in the main context because the sandbox service holds its instance.
+;;;;
 ;;;;   The scratch tree is allocated the way upstream's helper allocates it
 ;;;;     Both the workspace and its sibling must be OUTSIDE the automatic temp
 ;;;;     write grants, or a containment denial would be meaningless.  The
 ;;;;     original's `outsideTempWorkspaceParent' prefers the temporary
 ;;;;     directory's parent and falls back to the home directory when that parent
 ;;;;     is the filesystem root or the temp area's own ancestor; this port
-;;;;     reproduces that rule, then asserts the result is genuinely outside every
-;;;;     `workspace-write' root before any case runs (upstream's
-;;;;     `assertWorkspaceOutsideTemp').
+;;;;     reproduces that rule, then walks to the next writable candidate when that
+;;;;     spelling is read-only (a sandboxed run can mount HOME read-only), and
+;;;;     asserts the result is genuinely outside every `workspace-write' root
+;;;;     before any case runs (upstream's `assertWorkspaceOutsideTemp').
 ;;;;
 ;;;;   `mkdtemp' is a counter-checked SB-POSIX:MKDIR
 ;;;;     The scratch names carry the pid and a counter, so two runs and two
@@ -33,7 +47,7 @@
 ;;;;     exercised directly here because this port runs on POSIX, where the
 ;;;;     default is case-sensitive.
 
-(in-package #:eikonal.harness.fs.fs-sandbox/tests)
+(in-package #:eikonal.harness.native.fs-sandbox/tests)
 
 (def-suite fs-sandbox-suite
   :description "The sandbox-enforcing filesystem backend: the per-call policy fence on write, edit, and delete, reads passing through, and path containment.")
@@ -51,8 +65,14 @@
 (defparameter *scratch-counter* 0
   "How many scratch directories this process has made, for unique names.")
 
+(defparameter *probe-counter* 0
+  "How many writability probes this process has made, for unique names.")
+
 (defparameter *scratch-roots* '()
   "Every scratch base this process has made and not yet removed.")
+
+(defparameter *mounted-contexts* '()
+  "Every helper context this process mounted for a base backend, for teardown.")
 
 (defun remove-tree (path)
   "Remove PATH and everything below it, without following a symlink."
@@ -80,24 +100,67 @@
           (and (> (length path) (length prefix))
                (string= prefix path :end2 (length prefix)))))))
 
+(defun %writable-directory-p (directory)
+  "Whether DIRECTORY exists and accepts a new child directory."
+  (and directory
+       (plusp (length directory))
+       (not (string= directory "/"))
+       (handler-case
+           (let ((probe (format nil "~a/.dsh-fssbx-probe-~d-~d"
+                                directory (sb-posix:getpid)
+                                (incf *probe-counter*))))
+             (sb-posix:mkdir probe #o700)
+             (sb-posix:rmdir probe)
+             t)
+         (sb-posix:syscall-error () nil))))
+
+(defun %outside-writable-roots-p (path)
+  "Whether PATH is outside every `workspace-write' root this suite pins."
+  (let ((canonical (canonical-path (string-right-trim "/" path))))
+    (not (some (lambda (root) (%contains-path-p root canonical))
+               (writable-roots (list :mode :workspace-write
+                                     :workspace-root "/tmp"))))))
+
+(defun scratch-parent-candidates ()
+  "Parents that could host a scratch tree, upstream's preference first.
+
+The first entry is upstream's `outsideTempWorkspaceParent' rule.  The rest are
+this port's fallbacks for a run where that spelling is read-only: the system's
+own directory, the process working directory, then HOME.  Every entry is checked
+for writability and for being outside the temp grants before it is used."
+  (let* ((temporary (canonical-path (namestring (uiop:temporary-directory))))
+         (system-temporary (canonical-path "/tmp"))
+         (parent (string-right-trim
+                  "/"
+                  (subseq temporary 0
+                          (or (position #\/ temporary :from-end t)
+                              (length temporary))))))
+    (list (if (or (string= temporary system-temporary)
+                  (string= parent "/")
+                  (string= parent "")
+                  (%contains-path-p system-temporary parent))
+              (string-right-trim "/" (namestring (user-homedir-pathname)))
+              parent)
+          (string-right-trim
+           "/"
+           (namestring
+            (or (ignore-errors
+                  (asdf:system-source-directory
+                   "eikonal.harness.native.fs-sandbox"))
+                (uiop:getcwd))))
+          (string-right-trim "/" (namestring (uiop:getcwd)))
+          (string-right-trim "/" (namestring (user-homedir-pathname))))))
+
 (defun outside-temp-parent ()
   "A writable parent outside the automatic temporary write grants.
 
-The counterpart of upstream's `outsideTempWorkspaceParent': the temporary area's
-parent when it can host siblings, else the home directory.  The parent is refused
-when the temp area IS the system temp root, when its parent is the filesystem
-root, or when the system temp root contains it."
-  (let* ((temporary (canonical-path (namestring (uiop:temporary-directory))))
-         (system-temporary (canonical-path "/tmp"))
-         (parent (string-right-trim "/" (subseq temporary 0
-                                                (or (position #\/ temporary :from-end t)
-                                                    (length temporary))))))
-    (if (or (string= temporary system-temporary)
-            (string= parent "/")
-            (string= parent "")
-            (%contains-path-p system-temporary parent))
-        (string-right-trim "/" (namestring (user-homedir-pathname)))
-        parent)))
+The counterpart of upstream's `outsideTempWorkspaceParent', with a fallback for
+a read-only HOME or a temp area whose own parent is not writable."
+  (or (loop for candidate in (scratch-parent-candidates)
+            when (and (%outside-writable-roots-p candidate)
+                      (%writable-directory-p candidate))
+              return candidate)
+      (error "no writable scratch parent outside the workspace-write grants")))
 
 (defun assert-outside-temp (path)
   "Signal unless PATH is outside every `workspace-write' root.
@@ -136,6 +199,19 @@ verdict rather than letting a leftover tree pass unnoticed."
           (incf failures)
           (format t "~&could not remove scratch root ~a: ~a~%" root condition))))
     failures))
+
+(defun remove-mounted-contexts ()
+  "Dispose the helper contexts this process mounted for base backends."
+  (dolist (ctx (shiftf *mounted-contexts* '()))
+    (ignore-errors (fiber-dispose (context-fiber ctx))))
+  (values))
+
+(defun remove-test-resources ()
+  "The runner's cleanup: remove the scratch trees, then dispose helper contexts.
+
+Answers the number of scratch roots that could not be removed."
+  (prog1 (remove-scratch-roots)
+    (remove-mounted-contexts)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Small filesystem helpers
@@ -183,6 +259,10 @@ verdict rather than letting a leftover tree pass unnoticed."
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
+;;; The native service takes its base backend, its policy, and its configuration
+;;; as constructor arguments.  The fixture therefore mounts the two live Cordis
+;;; dependencies first and hands them over; only the sandbox itself goes through
+;;; the compat adapter, under the consumer-visible `fs' key.
 
 (defun load-plugin (ctx plugin &optional config)
   "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
@@ -192,22 +272,58 @@ verdict rather than letting a leftover tree pass unnoticed."
       (fiber-await fiber))
     fiber))
 
+(defun mount-policy (ctx mode workspace)
+  "Mount the projection registry and the policy service, answering the policy.
+
+The registry is mounted first because the policy service registers its mode fold
+at construction; the policy instance is what the native sandbox constructor
+takes."
+  (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+  (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
+               (list :mode mode :workspace-root workspace))
+  (eikonal.harness.native.compat:host-service ctx +sandbox-policy-service-name+))
+
+(defun mount-base (workspace)
+  "Mount a legacy local backend in its own context and answer the instance.
+
+The base is the source sandbox's inherited local implementation.  It is a Cordis
+service, so it needs a context, but it is mechanics rather than the test tree's
+`fs' provider: keeping it out of the main context leaves exactly one provider
+under +FS-SERVICE-NAME+ — the native sandbox the adapter provides."
+  (let ((ctx (make-context)))
+    (push ctx *mounted-contexts*)
+    (load-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system
+                 (list :cwd workspace))
+    (eikonal.harness.native.compat:host-service ctx +fs-service-name+)))
+
+(defun make-sandbox (base policy workspace)
+  "A native sandbox service decorating BASE from POLICY, resolving under WORKSPACE."
+  (make-sandboxed-file-system
+   :base base
+   :policy policy
+   :configuration (list :cwd workspace)))
+
+(defun mount-sandbox (ctx base policy workspace)
+  "Mount a fresh native sandbox over CTX and answer its compat fiber."
+  (nth-value 1
+             (eikonal.harness.test-support.fs-testkit:mount-native-fs
+              ctx (make-sandbox base policy workspace))))
+
 (defun mounted (mode workspace)
   "A context with the projection registry, the policy service, and this backend.
 
-The registry is mounted first because the policy service registers its mode fold
-at construction; the policy is mounted before the backend because the backend
-injects it."
-  (let ((ctx (make-context)))
-    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
-                 (list :mode mode :workspace-root workspace))
-    (load-plugin ctx 'sandboxed-file-system (list :cwd workspace))
+The policy is mounted before the backend because the native constructor captures
+its default mode; the base backend is mounted before both consumers because the
+native constructor holds its instance."
+  (let* ((ctx (make-context))
+         (policy (mount-policy ctx mode workspace))
+         (base (mount-base workspace)))
+    (mount-sandbox ctx base policy workspace)
     ctx))
 
 (defun fs-of (ctx)
   "The filesystem CTX provides, read by the name every consumer resolves."
-  (context-get ctx +fs-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +fs-service-name+))
 
 (defun target (fs path)
   "Resolve PATH through the backend and answer its target."
@@ -513,18 +629,17 @@ fails only on file type."
 (test registers-as-fs-and-unregisters-cleanly-from-a-child-fiber
   (let* ((base (make-scratch-base))
          (workspace (join-path base "ws"))
-         (ctx (make-context)))
-    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
-                 (list :mode :workspace-write :workspace-root workspace))
-    (let ((fiber (load-plugin ctx 'sandboxed-file-system (list :cwd workspace))))
+         (ctx (make-context))
+         (policy (mount-policy ctx :workspace-write workspace))
+         (backend (mount-base workspace)))
+    (let ((fiber (mount-sandbox ctx backend policy workspace)))
       (is (typep (fs-of ctx) 'sandboxed-file-system))
       (fiber-dispose fiber)
       ;; The service is gone once its own fiber unloads: a root-context lookup
       ;; answers NIL for a name whose providing fiber is no longer active.
-      (is (null (context-get ctx +fs-service-name+)))
+      (is (null (fs-of ctx)))
       ;; Re-mount below the disposed one to prove no lingering registration.
-      (load-plugin ctx 'sandboxed-file-system (list :cwd workspace))
+      (mount-sandbox ctx backend policy workspace)
       (is (typep (fs-of ctx) 'sandboxed-file-system)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -594,5 +709,5 @@ ancestor shares the root's device and inode."
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.harness.util.test-support:define-test-runner
-    run-tests fs-sandbox-suite "Harness filesystem sandbox backend Common Lisp port"
-  :cleanup #'remove-scratch-roots)
+    run-tests fs-sandbox-suite "Native sandbox filesystem backend"
+  :cleanup #'remove-test-resources)

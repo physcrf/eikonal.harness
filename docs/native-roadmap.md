@@ -84,6 +84,13 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第五十五/五十六个行（2026-12-02）**：`fs-sandbox` → 原生并**退役**（51 个用例；
+`fs` key 现在由原生 provider provide 映射到原生 seam，`fs` 行由此真正生效）。
+`sandbox-local` → 原生并**退役**（86 个用例）。两个 row 都换适配器。
+
+**全量首次 184/184 全绿**：删掉 legacy `fs-sandbox` 后，之前唯一的已知红（sandbox
+测试在只读 `/tmp` 下的环境失败）随之消失；原生套件用可写父目录回退，不再依赖该环境。
+
 **P3 第五十三/五十四个行（2026-12-02）**：`fs` seam → 原生（37 个用例；双向桥接 +
 消费者 wave + `fs-testkit`），但**未换行**——树上的 `fs` 行仍是 legacy `fs-local`
 provider，等 `fs-local` 原生后再换。`settings` seam → 原生并**换行**（273 个用例；
