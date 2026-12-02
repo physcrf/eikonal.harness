@@ -408,43 +408,90 @@ own fiber, so disposing the entry withdraws the keys without touching the realm.
                                  (entry-id entry) spec)))))
     nil))
 
+(defun %disable-entry (entry)
+  "Mark ENTRY and everything below it :DISABLED."
+  (setf (entry-state entry) :disabled)
+  (dolist (child (entry-children entry))
+    (%disable-entry child))
+  nil)
+
 (defun %mount-service-entry (entry)
   "Construct, mount, and publish the services of ENTRY.
 
 Answers :ACTIVE, :PENDING (a dependency is not available yet; the loader may
-retry), or :FAILED."
-  (let* ((realm (%entry-realm entry))
-         (scope (context-extend realm :name (entry-id entry) :share t))
-         (config (getf (entry-options entry) :config)))
-    (setf (entry-scope entry) scope
-          (entry-fiber entry) (context-fiber scope)
-          (fiber-state (context-fiber scope)) :loading)
-    (handler-case
-        (let ((services (%instantiate-entry-services entry scope config)))
-          (setf (entry-services entry) services
-                (entry-service entry) (first services))
-          (context-mount-services scope services)
-          (%provide-entry-services entry realm)
-          (setf (fiber-state (context-fiber scope)) :active
-                (entry-state entry) :active
-                (entry-missing entry) '())
-          :active)
-      (error (condition)
-        ;; Withdraw everything the failed attempt registered, including the
-        ;; services' own provisions and listeners.
-        (ignore-errors (dispose-context scope))
-        (if (typep condition 'missing-dependency)
-            (progn
-              (setf (entry-state entry) :pending
-                    (entry-error entry) nil
-                    (entry-missing entry)
-                    (list (missing-dependency-dependency condition)))
-              :pending)
-            (progn
-              (setf (entry-state entry) :failed
-                    (entry-error entry) condition
-                    (entry-missing entry) '())
-              :failed))))))
+retry), :FAILED, or :SKIPPED.
+
+A failure other than a missing dependency signals ENTRY-MOUNT-FAILED — carrying
+the typed SERVICE-ACTIVATION-FAILED value — while RETRY-SERVICE, SKIP-SERVICE, and
+ABORT-START are available from the same dynamic extent.  Without a handler the
+signal returns and the entry is recorded :FAILED: that is this boundary's
+documented isolation, because one broken subsystem must not stop its siblings from
+mounting.  A handler may instead retry this entry (the failed scope has been
+disposed, so the retry starts clean), disable it, or abort the whole mount by
+re-signalling the failure."
+  (let ((realm (%entry-realm entry))
+        (config (getf (entry-options entry) :config))
+        (failure nil))
+    (labels ((attempt ()
+               (let ((scope (context-extend realm :name (entry-id entry) :share t)))
+                 (setf (entry-scope entry) scope
+                       (entry-fiber entry) (context-fiber scope)
+                       (fiber-state (context-fiber scope)) :loading)
+                 (handler-case
+                     (let ((services (%instantiate-entry-services entry scope config)))
+                       (setf (entry-services entry) services
+                             (entry-service entry) (first services))
+                       (context-mount-services scope services)
+                       (%provide-entry-services entry realm)
+                       (setf (fiber-state (context-fiber scope)) :active
+                             (entry-state entry) :active
+                             (entry-missing entry) '())
+                       :active)
+                   (missing-dependency (condition)
+                     ;; A dependency that has not mounted yet is a scheduling
+                     ;; state, not a failure: the fixpoint retries the entry.
+                     (ignore-errors (dispose-context scope))
+                     (setf (entry-state entry) :pending
+                           (entry-error entry) nil
+                           (entry-missing entry)
+                           (list (missing-dependency-dependency condition)))
+                     :pending)
+                   (error (condition)
+                     ;; Withdraw everything the failed attempt registered,
+                     ;; including the services' own provisions and listeners.
+                     (ignore-errors (dispose-context scope))
+                     ;; MOUNT-SERVICES already reports an activation failure as
+                     ;; SERVICE-ACTIVATION-FAILED; re-wrapping it would put two
+                     ;; identical frames on one cause chain, so a typed cause is
+                     ;; re-homed rather than wrapped again.
+                     (setf failure
+                           (if (typep condition 'service-activation-failed)
+                               condition
+                               (make-condition 'service-activation-failed
+                                               :service (entry-name entry)
+                                               :cause condition)))
+                     ;; A handler may transfer control here; with none the
+                     ;; signal returns and the isolation fallback below runs.
+                     (signal 'entry-mount-failed
+                             :name (entry-name entry)
+                             :failure failure)
+                     (setf (entry-state entry) :failed
+                           (entry-error entry) failure
+                           (entry-missing entry) '())
+                     :failed)))))
+      (restart-case (attempt)
+        (retry-service ()
+          :report "Retry mounting this loader entry."
+          (setf (entry-scope entry) nil
+                (entry-fiber entry) nil)
+          (attempt))
+        (skip-service ()
+          :report "Leave this entry disabled and continue mounting its siblings."
+          (%disable-entry entry)
+          :skipped)
+        (abort-start ()
+          :report "Abort the mount, re-signalling this entry's activation failure."
+          (error failure))))))
 
 (defun %mount-group-entry (entry)
   "Create the isolation realm ENTRY's children mount into."
@@ -459,13 +506,6 @@ retry), or :FAILED."
         (setf (entry-state entry) :failed
               (entry-error entry) condition)
         nil))))
-
-(defun %disable-entry (entry)
-  "Mark ENTRY and everything below it :DISABLED."
-  (setf (entry-state entry) :disabled)
-  (dolist (child (entry-children entry))
-    (%disable-entry child))
-  nil)
 
 (defun %fail-entry (entry condition phase)
   "Mark ENTRY and everything below it :FAILED for CONDITION."

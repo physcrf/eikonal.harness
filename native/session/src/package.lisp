@@ -34,6 +34,10 @@
                 #:assert-never
                 #:deep-equal-json
                 #:deep-freeze
+                ;; The canonical JSON-value domain type lives with the walker
+                ;; that enforces it; this module imports it rather than
+                ;; declaring a second, weaker spelling.
+                #:json-value
                 #:snapshot-json-value)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
@@ -67,6 +71,7 @@
    #:+empty-object+
 
    ;; reading one event
+   #:event
    #:event-type
    #:event-seq
    #:event-time

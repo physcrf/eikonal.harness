@@ -517,3 +517,50 @@ adapter that cannot stream says so rather than answering an empty chunk vector."
   (:report (lambda (condition stream)
              (format stream "~a does not implement STREAM"
                      (adapter-stream-not-implemented-error-adapter-class condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The service boundary's recoverable failures (P4)
+;;; ---------------------------------------------------------------------------
+
+(define-condition llm-service-unavailable-error (llm-vocabulary-error)
+  ((name :initarg :name :initform nil :reader llm-service-unavailable-error-name)
+   (cause :initarg :cause :initform nil :reader llm-service-unavailable-error-cause))
+  (:default-initargs :code :llm-service-unavailable)
+  (:documentation
+   "Resolving the LLM seam from a context failed for a reason other than absence.
+
+The lookup is optional: a context that provides no LLM under either key answers
+NIL and the caller reports NO_ADAPTER, which is a composition fact.  Anything
+else — a context that is not a context, a broken provider chain — is a failure,
+and it is reported as this class with CAUSE instead of being folded into the
+`no adapter' answer.")
+  (:report (lambda (condition stream)
+             (let ((cause (llm-service-unavailable-error-cause condition)))
+               (format stream "the LLM service~@[ ~s~] could not be resolved~@[: ~a~]"
+                       (llm-service-unavailable-error-name condition)
+                       cause)))))
+
+(define-condition provider-request-failed (condition)
+  ((provider :initarg :provider :initform nil :reader provider-request-failed-provider)
+   (model :initarg :model :initform nil :reader provider-request-failed-model)
+   (failure :initarg :failure :initform nil :reader provider-request-failed-failure)
+   (cause :initarg :cause :initform nil :reader provider-request-failed-cause))
+  (:documentation
+   "A model request failed at the adapter boundary.
+
+Signalled from inside the `RESTART-CASE' %STREAM-WITH-REGISTRATION establishes,
+before the failure is projected into the terminal `error' finish chunk.  It is a
+plain CONDITION rather than an ERROR: with no handler the signal returns, the
+chunk is produced, and the durable retry policy sees exactly the failure it saw
+before.  A handler may invoke RETRY-MODEL-REQUEST to re-run the whole request
+from the waterfall (safe even for a prepared call, because the retry starts a
+fresh dispatch) or USE-FALLBACK-CHUNKS to substitute a chunk vector it owns.
+
+FAILURE is the provider-neutral snapshot the finish chunk carries, so a handler
+reads the provider's status and code without re-deriving them; CAUSE is the
+original condition.")
+  (:report (lambda (condition stream)
+             (format stream "model request for provider ~s blocked: ~a"
+                     (provider-request-failed-provider condition)
+                     (or (getf (provider-request-failed-failure condition) :message)
+                         (provider-request-failed-cause condition))))))

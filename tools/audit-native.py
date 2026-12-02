@@ -60,6 +60,12 @@ def main() -> int:
     bench = ROOT / "tools" / "bench.lisp"
     if bench.exists():
         bench_cases = len(re.findall(r'\(%bench "', bench.read_text(encoding="utf-8")))
+    # P5 adds a second, gated suite: four native hot paths plus one control pair.
+    bench_native = ROOT / "tools" / "bench-native.lisp"
+    if bench_native.exists():
+        bench_cases += len(re.findall(
+            r'\(cons "(?:event-dispatch|session-append|tool-lookup|jsonl-encode)',
+            bench_native.read_text(encoding="utf-8")))
 
     # P3's row progress: how many rows the drivers mount through the native
     # adapter.  The seven invariants are the judgement; this is a count that makes

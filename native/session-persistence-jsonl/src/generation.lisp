@@ -59,19 +59,6 @@
 ;;; Filesystem errnos
 ;;; ---------------------------------------------------------------------------
 
-(defun %errno-name (errno)
-  "ERRNO's symbolic name, upper case, or `ERRNOn' when this table lacks it."
-  (cond ((= errno sb-posix:enoent) "ENOENT")
-        ((= errno sb-posix:eexist) "EEXIST")
-        ((= errno sb-posix:enotdir) "ENOTDIR")
-        ((= errno sb-posix:eisdir) "EISDIR")
-        ((= errno sb-posix:eacces) "EACCES")
-        ((= errno sb-posix:eio) "EIO")
-        ((= errno sb-posix:ebusy) "EBUSY")
-        ((= errno sb-posix:eloop) "ELOOP")
-        ((= errno sb-posix:enospc) "ENOSPC")
-        (t (format nil "ERRNO~d" errno))))
-
 (defun %filesystem-condition (condition path)
   "Signal CONDITION, an `SB-POSIX:SYSCALL-ERROR', as this port's errno condition."
   (error 'jsonl-filesystem-error

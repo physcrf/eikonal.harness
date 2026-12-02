@@ -298,6 +298,17 @@
    #:llm-error-retry-after-not-positive-finite-error
    #:adapter-stream-not-implemented-error
    #:adapter-stream-not-implemented-error-adapter-class
+   ;; the service boundary's recoverable failures (P4)
+   #:retry-model-request
+   #:use-fallback-chunks
+   #:llm-service-unavailable-error
+   #:llm-service-unavailable-error-name
+   #:llm-service-unavailable-error-cause
+   #:provider-request-failed
+   #:provider-request-failed-provider
+   #:provider-request-failed-model
+   #:provider-request-failed-failure
+   #:provider-request-failed-cause
    ;; the typed LLM error
    #:llm-error
    #:llm-error-status

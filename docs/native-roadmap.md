@@ -100,6 +100,18 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P4 第一轮（2026-12-03）**：条件协议文档（`docs/condition-protocol.md`）+ 三个协议层
+offender 改造（JSONL 持久化、LLM 边界、host loader），typed conditions + restarts
+（`retry-append`/`abort-append`、`retry-model-request`/`use-fallback-chunks`、
+`retry-service`/`skip-service`/`abort-start`）；新增 `fault-injection` 套件（provider 500、
+JSONL 损坏、磁盘满、PTY 断连，33 checks）。restart 覆盖表 8 forms / 20 clauses。
+
+**P5 第一轮（2026-12-03）**：类型约定文档（`docs/type-conventions.md`）+ 两个试点模块
+（host 事件分发、session append/seq）加 `deftype`/`ftype`/边界 `check-type`/热循环声明；
+新增 `tools/bench-native.lisp`（6 个用例、墙钟中位数、可配预算、超预算 exit 1）。
+实测提升：`event-dispatch-100` −23.3%、`session-append+seq` −32.9%，控制组持平；
+`BENCH-OK cases=6`。CI **CI-TESTS-OK**（164/164）、warnings 0。
+
 **P3 出口达成（2026-12-03）**：删除 `boot/app-boot`（无消费者）与全部 vendor 框架目录
 `cordis/`、`cordis-loader/`、`cordis-include/`、`cordis-logger-console/`、`schemastery/`；
 `tools/check-warnings.lisp`/`ci-setup.lisp` 的 vendor 列表清理；eikonal 的最后 11 个
@@ -650,6 +662,28 @@ LLM 与 config 两个出口随各自切片接入。
 按 inventory 四分类批量处理；补故障注入套件（PTY 断连、JSONL 损坏、provider
 500、磁盘满、预算耗尽）；dev image 的 `:debug` 策略下 `invoke-debugger` + Slynk。
 
+**P4 第一个 tranche（2026-12-03）**：协议规则落成
+[`condition-protocol.md`](condition-protocol.md)（五种合法 `handler-case`、
+typed condition + restart 配方、命名/`:code`/cause 链/restart 导出约定）。
+三个协议层 offender 转换完成：
+
+- **JSONL durable append** — `jsonl-append-failed-error` / `jsonl-disk-full-error`
+  （ENOSPC/EDQUOT）/ `jsonl-append-aborted-error`；`retry-append`、`abort-append`
+  建在 `%persist-contiguous`；`%append-octets` 不再漏出裸 `SB-POSIX:SYSCALL-ERROR`。
+- **LLM 服务边界** — `provider-request-failed`（signal-only，带 failure/cause）+
+  `retry-model-request` / `use-fallback-chunks`；`llm-service-unavailable-error`
+  替换 `%context-llm` 的 `(error () nil)`，坏 provider 链不再折叠成 `NO_ADAPTER`。
+- **host loader** — `entry-mount-failed`（signal-only；failure 是
+  `service-activation-failed`）+ `retry-service` / `skip-service` / `abort-start`；
+  无 handler 时 entry 记 `:failed` 并继续挂兄弟行（文档化隔离），cause 不双重包装。
+
+故障注入骨架 `test-support/fault-injection/` 落地：共享 fixture 可注入 provider
+500、JSONL 头/已提交行损坏、磁盘满（storage double 抛 `ENOSPC`）、PTY 断连
+（terminal-handle double 抛 `pty-session-exited-error`），首批 **4 条行为用例、
+33 checks** 全绿；三个模块套件全绿；inventory 重新生成（restart 桶 10、
+`handler-bind` 10）。下一步：`format.lisp`/`generation.lisp` 的 resignal 收口、
+`llm-deepseek` 传输层 typed 化、`agent-loop`/`subagent` 复核（见协议文档 §7）。
+
 **出口**：restart 覆盖表；注入故障全部可恢复或明确降级；协议层零裸 `handler-case`。
 
 ### P5 类型与性能（约 4 周）
@@ -716,3 +750,17 @@ LLM 与 config 两个出口随各自切片接入。
 
 下一步大头：`tool-jobs`（972+1330）、`tool-skill`（927+832）、`tool-web`（2453+1498）、
 `tool-fs`、`session-title` service、`working-directory` service。
+
+**P5 进展（2026-12-03）**：类型/性能 pilot 落地。`docs/type-conventions.md`
+成为 P5 的规范（域类型 owner、边界 `check-type`、公共 `ftype`、热循环声明、
+例外与度量方法）；`tools/bench-native.lisp` 六条用例（dispatch 1/10/100、
+session append+seq、tool lookup、JSONL encode）三 run median、可配置预算、
+超预算非零退出，并作为门禁输入。两个模块加声明：`native/host` 事件分发
+（`event-name`/`event-listener` 域类型、`events-emit` 原地遍历 + hook 列表
+持久化、key 复用）与 `native/session` append/seq（`event`/`event-seq`/
+`session-id` 域类型、`json-value` 从 `util.values` 导入、append 路径 3 处
+按 profile 的显式修正，以及 seq 读取器不加 `check-type` 的度量例外）。干净 `HEAD` vs 工作树：dispatch-100 **0.857 →
+0.657 µs/op（−23.3%）**，session append+seq **2.422 → 1.625 µs/op
+（−32.9%）**，两个对照用例在 ≤1% 噪声内；回退会被预算门禁拒绝。剩余：tools
+的 `tool-call`、llm 的 `message`、JSONL/seq-ranges、bench 接 CI、audit I7 计数
+（见 type-conventions.md §8）。

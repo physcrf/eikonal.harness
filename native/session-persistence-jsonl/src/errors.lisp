@@ -59,6 +59,26 @@
 (in-package #:eikonal.harness.native.session-persistence-jsonl)
 
 ;;; ---------------------------------------------------------------------------
+;;; Filesystem errnos
+;;; ---------------------------------------------------------------------------
+;;; The table lives here rather than beside the byte helpers because a report
+;;; computes it, and a report must not depend on a file that loads later.
+
+(defun %errno-name (errno)
+  "ERRNO's symbolic name, upper case, or `ERRNOn' when this table lacks it."
+  (cond ((= errno sb-posix:enoent) "ENOENT")
+        ((= errno sb-posix:eexist) "EEXIST")
+        ((= errno sb-posix:enotdir) "ENOTDIR")
+        ((= errno sb-posix:eisdir) "EISDIR")
+        ((= errno sb-posix:eacces) "EACCES")
+        ((= errno sb-posix:eio) "EIO")
+        ((= errno sb-posix:ebusy) "EBUSY")
+        ((= errno sb-posix:eloop) "ELOOP")
+        ((= errno sb-posix:enospc) "ENOSPC")
+        ((= errno sb-posix:edquot) "EDQUOT")
+        (t (format nil "ERRNO~d" errno))))
+
+;;; ---------------------------------------------------------------------------
 ;;; The base condition
 ;;; ---------------------------------------------------------------------------
 
@@ -389,8 +409,74 @@ The built sentence is carried in the base's MESSAGE slot."))
 ERRNO is the integer `SB-POSIX:SYSCALL-ERRNO' answered and PATH the artifact the
 call named; the base's MESSAGE slot holds the errno's symbolic name in upper
 case, which is what a caller matching the original's `code' strings reads.  The
-name is rendered at signal time because the errno table lives past this file.")
+name is rendered at signal time from the table above.")
   (:report (lambda (condition stream)
              (format stream "~a~@[: ~a~]"
                      (jsonl-error-message condition)
                      (jsonl-filesystem-error-path condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The append boundary (P4)
+;;; ---------------------------------------------------------------------------
+;;; The durable append path used to pass a raw `SB-POSIX:SYSCALL-ERROR' (or a
+;;; storage implementation's own error) straight to the caller: no class, no
+;;; code, and no recovery option.  These three classes are the protocol the
+;;; handle's append path now speaks; RETRY-APPEND and ABORT-APPEND are the
+;;; restarts offered from the same dynamic extent (see STORAGE.LISP).
+
+(define-condition jsonl-append-failed-error (jsonl-error)
+  ((operation :initarg :operation :initform "append"
+              :reader jsonl-append-failed-error-operation)
+   (path :initarg :path :initform nil :reader jsonl-append-failed-error-path)
+   (session-id :initarg :session-id :initform nil
+               :reader jsonl-append-failed-error-session-id)
+   (errno :initarg :errno :initform nil :reader jsonl-append-failed-error-errno)
+   (cause :initarg :cause :initform nil :reader jsonl-append-failed-error-cause))
+  (:default-initargs :code :append-failed)
+  (:documentation
+   "One durable append failed before its bytes became part of the log.
+
+OPERATION is `append' or `materialize', PATH the artifact when the failing layer
+knew it, SESSION-ID the session being written, ERRNO the `SB-POSIX' errno when the
+failure came from the platform, and CAUSE the original condition.  The append
+boundary classifies a failure into this class, so a caller never has to match a
+provider's or a storage implementation's wording.  RETRY-APPEND and ABORT-APPEND
+are offered from inside the same `RESTART-CASE'.")
+  (:report (lambda (condition stream)
+             (let ((session (jsonl-append-failed-error-session-id condition))
+                   (path (jsonl-append-failed-error-path condition))
+                   (errno (jsonl-append-failed-error-errno condition))
+                   (cause (jsonl-append-failed-error-cause condition)))
+               (format stream "~a failed~@[ for session ~s~]~@[ at ~a~]~@[ (~a)~]~@[: ~a~]"
+                       (jsonl-append-failed-error-operation condition)
+                       session
+                       path
+                       (and errno (%errno-name errno))
+                       cause)))))
+
+(define-condition jsonl-disk-full-error (jsonl-append-failed-error)
+  ()
+  (:default-initargs :code :disk-full)
+  (:documentation
+   "A durable append failed because the filesystem has no space left.
+
+The classified subclass of JSONL-APPEND-FAILED-ERROR for `ENOSPC' and `EDQUOT'.
+It is separate because the recovery is different: the bytes are intact and the
+same batch can succeed once space is reclaimed, which is exactly what
+RETRY-APPEND is for.  A caller that only wants to report the failure can handle
+the base class instead."))
+
+(define-condition jsonl-append-aborted-error (jsonl-error)
+  ((cause :initarg :cause :reader jsonl-append-aborted-error-cause))
+  (:default-initargs :code :append-aborted)
+  (:documentation
+   "A handler invoked ABORT-APPEND and declined to retry the failed append.
+
+Deliberately not a JSONL-APPEND-FAILED-ERROR: the abort is a distinct terminal
+outcome, so a handler that matched the failure class cannot accidentally catch
+its own abort and re-enter the restart.  CAUSE is the classified append failure
+the handler declined to recover from, which is what a diagnostic renders.")
+  (:report (lambda (condition stream)
+             (format stream "append aborted: ~a"
+                     (jsonl-append-aborted-error-cause condition)))))
+

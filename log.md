@@ -255,6 +255,8 @@
 > eikonal 标准 profile + delegation 全 ACTIVE。CI-TESTS-OK，169/169 绿。
 > P3 出口：删除 app-boot 与 cordis*/schemastery 全部 vendor 目录；eikonal 最后 11 处
 > cordis 调用改 host。CI-TESTS-OK，warnings 0，两 driver + eikonal 正常。
+> P4 第一轮：条件协议 + 3 个 offender + 故障注入套件（33 checks）。P5 第一轮：类型约定 +
+> host/session 试点 + bench-native（−23%/−33%），BENCH-OK。CI-TESTS-OK，164/164 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

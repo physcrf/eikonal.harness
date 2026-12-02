@@ -42,6 +42,17 @@ ENCODE-EVENT returns the source unchanged, so a newer harness's event survives a
 read/write round trip.  The `ignorable' marker still decides whether a reader may
 skip it: this class never changes that decision."))
 
+;;; ---------------------------------------------------------------------------
+;;; Domain types (P5; see docs/type-conventions.md)
+;;; ---------------------------------------------------------------------------
+;;; SESSION-EVENT is the typed view and the plist is the wire view; both are one
+;;; domain value, so EVENT is the union rather than a synonym for either.  The
+;;; accessor generics below read whichever representation they are handed.
+
+(deftype event ()
+  "One session event: a typed SESSION-EVENT or the wire plist a log carries."
+  '(or session-event list))
+
 (defun session-event-p (value)
   "Whether VALUE is a SESSION-EVENT."
   (typep value 'session-event))
@@ -90,9 +101,13 @@ The default keeps the decoded payload unchanged.  A DEFINE-EVENT subclass states
 its own order from its data slots."))
 
 (defmethod encode-event-data ((event session-event))
+  (declare (optimize (speed 3) (safety 1))
+           (type session-event event))
   (event-data event))
 
 (defmethod encode-event ((event session-event))
+  (declare (optimize (speed 3) (safety 1))
+           (type session-event event))
   (or (session-event-raw event)
       (append (list :type (%event-type event)
                     :seq (%event-seq event)
@@ -106,6 +121,8 @@ its own order from its data slots."))
                 (list :ignorable t)))))
 
 (defmethod encode-event ((event raw-session-event))
+  (declare (optimize (speed 3) (safety 1))
+           (type raw-session-event event))
   (or (session-event-raw event)
       (call-next-method)))
 
@@ -120,20 +137,23 @@ RAW-SESSION-EVENT by DECODE-EVENT.")
 
 An unknown type answers a RAW-SESSION-EVENT holding PLIST, which is the forward
 compatibility the `ignorable' marker builds on."
-  (let ((decoder (gethash (nth-value 0 (json-object-field plist :type))
-                          *event-decoders*)))
-    (if decoder
-        (funcall decoder plist)
-        (make-instance 'raw-session-event
-                       :type (nth-value 0 (json-object-field plist :type))
-                       :seq (nth-value 0 (json-object-field plist :seq))
-                       :time (nth-value 0 (json-object-field plist :time))
-                       :data (nth-value 0 (json-object-field plist :data))
-                       :surface-op (nth-value 0 (json-object-field plist :surface-op))
-                       :source-event-seqs (nth-value 0 (json-object-field
-                                                        plist :source-event-seqs))
-                       :ignorable (nth-value 0 (json-object-field plist :ignorable))
-                       :raw plist))))
+  (declare (optimize (speed 3) (safety 1))
+           (type list plist))
+  (the session-event
+    (let ((decoder (gethash (nth-value 0 (json-object-field plist :type))
+                            *event-decoders*)))
+      (if decoder
+          (funcall decoder plist)
+          (make-instance 'raw-session-event
+                         :type (nth-value 0 (json-object-field plist :type))
+                         :seq (nth-value 0 (json-object-field plist :seq))
+                         :time (nth-value 0 (json-object-field plist :time))
+                         :data (nth-value 0 (json-object-field plist :data))
+                         :surface-op (nth-value 0 (json-object-field plist :surface-op))
+                         :source-event-seqs (nth-value 0 (json-object-field
+                                                          plist :source-event-seqs))
+                         :ignorable (nth-value 0 (json-object-field plist :ignorable))
+                         :raw plist)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Handling
@@ -546,15 +566,40 @@ into the typed slot and re-encoded on the way out."
   "Whether a MESSAGE object occurs anywhere in VALUE's plist/vector tree.
 
 Cycle-safe, and strings are skipped before the vector branch for the reason the
-walker below states."
-  (let ((seen (make-hash-table :test #'eq)))
-    (labels ((scan (value)
+walker below states.
+
+The visited set starts as a list and only becomes a hash table after 64 distinct
+containers.  A session append asks this question of every payload, and a typical
+payload holds a handful of containers, so allocating a hash table up front made
+the common case pay the uncommon case's cost.  The answer is unchanged: the list
+and the table hold the same objects, and both are only consulted to break a
+cycle."
+  (let ((seen '())
+        (seen-count 0)
+        (seen-table nil))
+    (labels ((known-p (object)
+               (if seen-table
+                   (gethash object seen-table)
+                   (member object seen :test #'eq)))
+             (remember (object)
+               (cond
+                 (seen-table
+                  (setf (gethash object seen-table) t))
+                 ((>= seen-count 64)
+                  (let ((table (make-hash-table :test #'eq)))
+                    (dolist (item seen) (setf (gethash item table) t))
+                    (setf (gethash object table) t)
+                    (setf seen-table table)))
+                 (t
+                  (push object seen)
+                  (incf seen-count))))
+             (scan (value)
                (cond
                  ((message-p value) t)
                  ((stringp value) nil)
                  ((or (consp value) (vectorp value))
-                  (unless (gethash value seen)
-                    (setf (gethash value seen) t)
+                  (unless (known-p value)
+                    (remember value)
                     (if (vectorp value)
                         (some #'scan value)
                         (loop for (key item) on value by #'cddr
@@ -629,3 +674,20 @@ handed in."
             (message-event-turn event)
             (message-event-step event)
             (not (null (message-event-stream event))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Public API types (P5)
+;;; ---------------------------------------------------------------------------
+;;; These proclamations follow the DEFGENERIC forms they describe: a later
+;;; DEFGENERIC would clobber an earlier FTYPE with its default (FUNCTION (T) *),
+;;; which is a style warning and a lost declaration.  DECODE-EVENT states its
+;;; values list the way SBCL normalizes a FUNCTION result type, so recompiling
+;;; does not report the two spellings as different proclamations.
+
+(declaim
+ ;; EVENT's accessors are generic functions with methods over both
+ ;; representations; SBCL derives their declared type as (FUNCTION (T) *), and a
+ ;; narrower return type is a style warning the warning gate would report.  So the
+ ;; public generic accessors carry their method-level (DECLARE (TYPE SESSION-EVENT
+ ;; EVENT)) instead, and the plain entry points below carry real FTYPEs.
+ (ftype (function (list) (values &optional session-event &rest t)) decode-event))

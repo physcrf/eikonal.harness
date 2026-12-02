@@ -42,6 +42,38 @@ CASE_TYPES = {"type-error", "program-error", "simple-error", "simple-condition",
 PROTOCOL = re.compile(
     r"\(invoke-restart|\(find-restart|\(restart-case|\(retry-|\(resume-"
     r"|\(continue-|\(signal |\(cerror ", re.I)
+
+# The P4 tranche converted these three boundaries.  The rows are stated here,
+# beside the classifier that decides the buckets, because the generated docs are
+# the one place a reader looks for "what is left"; a hand-written note in either
+# generated file would be overwritten by the next run.
+P4_CONVERSIONS = [
+    (
+        "JSONL durable append",
+        "native/session-persistence-jsonl/src/storage.lisp, src/index.lisp",
+        "jsonl-append-failed-error, jsonl-disk-full-error, jsonl-append-aborted-error",
+        "retry-append, abort-append",
+        "%persist-contiguous classifies the failure and offers both; without a "
+        "handler the typed failure is re-signalled after %append-lines rolls back",
+    ),
+    (
+        "LLM service boundary",
+        "native/llm/src/service.lisp, src/errors.lisp",
+        "provider-request-failed (signal-only), llm-service-unavailable-error",
+        "retry-model-request, use-fallback-chunks",
+        "the terminal :finish error chunk is unchanged; a failed service lookup "
+        "is no longer folded into NO_ADAPTER",
+    ),
+    (
+        "host loader",
+        "native/host/src/loader.lisp, src/conditions.lisp",
+        "entry-mount-failed (signal-only), failure is service-activation-failed",
+        "retry-service, skip-service, abort-start",
+        "the entry is recorded :failed with its typed entry-error and siblings "
+        "keep mounting",
+    ),
+]
+
 BOUNDARY = re.compile(
     r"project-|outcome-|to-outcome|to-plist|from-plist|tool-result|encode-|decode-"
     r"|json-|wire|serialize|:is-error|to-wire|from-wire", re.I)
@@ -242,6 +274,11 @@ def production_files() -> list[Path]:
         rel = path.relative_to(ROOT)
         if rel.parts[0] in SKIP_TOP or "tests" in rel.parts:
             continue
+        # A root-level `_name.lisp' is an agent's scratch/bench probe, not a
+        # production source; counting it made the generated inventory depend on
+        # whichever experiments happened to be lying around.
+        if len(rel.parts) == 1 and rel.name.startswith("_"):
+            continue
         files.append(path)
     return sorted(files)
 
@@ -324,6 +361,19 @@ def render(sites: list[Site]) -> tuple[str, str]:
     lines += ["", "## 站点最多的文件", "", "| 文件 | 站点 |", "|---|---:|"]
     for f, n in per_file.most_common(15):
         lines.append(f"| `{f}` | {n} |")
+    lines += [
+        "",
+        "## P4 转换记录（2026-12-03）",
+        "",
+        "以下三个边界已从裸 `handler-case` 迁到 typed condition + restart；每一条"
+        "都有 `test-support/fault-injection/` 的行为用例。协议与判据见 "
+        "`docs/condition-protocol.md` §6；这里记录的是**分类结果**，不是计划。",
+        "",
+        "| 边界 | 文件 | 条件 | restart | 无 handler 时 |",
+        "|---|---|---|---|---|",
+    ]
+    for row in P4_CONVERSIONS:
+        lines.append("| " + " | ".join(row) + " |")
     lines += ["", "## 完整清单", "",
               "`docs/handler-case-inventory.tsv` 含每个站点的文件、行号、所属 def、"
               "条件类型、桶和正文摘要；复核时以它为准。", ""]

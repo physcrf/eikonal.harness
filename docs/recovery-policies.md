@@ -3,10 +3,12 @@
 > 状态：D3 收口（2026-12-01）；起点是 2026-11-16 的 measured 快照。D3 新增
 > `request-approval`、`retry-compaction`/`skip-compaction`、
 > `retry-checkpoint`/`skip-checkpoint` 三组恢复点，并给插件激活失败加了
-> `plugin-activation-failed` 条件。本文继续记录**谁真的用了**它们；没有生产
-> handler 的 restart 仍然明确标成宿主可选。
+> `plugin-activation-failed` 条件。P4（2026-12-03）新增 JSONL 追加、LLM 请求、
+> host loader 三组恢复点；`skip-plugin` 随 P3 删除 cordis registry 退出生产。
+> 本文继续记录**谁真的用了**它们；没有生产 handler 的 restart 仍然明确标成宿主可选。
 > 条件与投影见 [`condition-outcome.md`](condition-outcome.md)、
-> [`error-projection.md`](error-projection.md)。
+> [`error-projection.md`](error-projection.md)、
+> [`condition-protocol.md`](condition-protocol.md)。
 
 ## 0. 一句话
 
@@ -28,10 +30,14 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
 | `skip-compaction` | 压缩 summarizer 失败 | 无默认 policy | 否，宿主显式跳过本次压缩 | 同文件的 restart 可用性由 `retry-compaction` 用例覆盖 |
 | `retry-checkpoint` | durable flush 失败 | `session/session-checkpoint-policy/src/index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `session-checkpoint-policy/tests/suite.lisp` 的 `retries-a-transient-checkpoint-failure-once` |
 | `skip-checkpoint` | durable flush 失败 | 无默认 policy | 否，宿主显式跳过本次检查点 | 同文件的 retry 用例覆盖重新抛出路径 |
-| `retry-service` | 原生服务 `activate` 失败 | 无默认 policy；**测试里有 handler**（`native/service/tests`） | 否，组合决定 | `retry-service-re-enters-activation` |
-| `skip-service` | 原生服务 `activate` 失败 | 无默认 policy；测试里有 handler | 否，可选服务用降级 | `skip-service-lets-the-start-continue` |
-| `abort-start` | 原生服务 `activate` 失败 | 无默认 policy；测试里有 handler | 否，显式中止 | `abort-start-rolls-back-what-started` |
-| `skip-plugin` | 插件 `activate` 失败 | `cordis/src/registry.lisp` 的 `handler-bind` 先 signal `plugin-activation-failed`；没有默认 skip | 否，宿主显式 `invoke-restart` 才禁用插件 | `cordis/tests/lifecycle.lisp` 的 `the-activation-failure-is-signalled-before-the-error`、`a-failing-activation-can-be-skipped-with-a-restart` |
+| `retry-service` | 原生服务 `activate` 失败 | host loader 的 `entry-mount-failed` 让宿主决定（`native/host/src/loader.lisp`）；`native/service` 的 `context-start` 同义 | 否，组合决定 | `retry-service-re-enters-activation`；`fault-injection` 的 `a-pty-disconnect-…` |
+| `skip-service` | 原生服务 `activate` 失败 | 同上，宿主显式跳过 | 否，可选服务/行用降级 | `skip-service-lets-the-start-continue`；`fault-injection` 的同一用例 |
+| `abort-start` | 原生服务 `activate` 失败 | 同上，显式中止 | 否 | `abort-start-rolls-back-what-started` |
+| `retry-append` | durable append 失败（含 ENOSPC） | 无默认 policy；`fault-injection` 用例演示宿主重试 | 否，宿主决定 | `jsonl-disk-full-is-classified-and-retry-append-lands-the-batch` |
+| `abort-append` | durable append 失败 | 无默认 policy | 否，宿主给终止结果 | 同上用例的 abort 段 |
+| `retry-model-request` | provider 请求失败 | 无默认 policy；durable 重试由 `llm-retry` 的 `agent/request-error` 负责 | 否，宿主显式重发 | `a-provider-500-…` 用例的 retry 段 |
+| `use-fallback-chunks` | provider 请求失败 | 无默认 policy | 否，宿主给降级 chunk | 同上用例的 fallback 段 |
+| ~~`skip-plugin`~~ | 插件 `activate` 失败 | **P3 已删除**（`cordis/src/registry.lisp` 退役） | — | 历史行，仅存档 |
 
 ## 2. 为什么只有 `retry-tool-call` 自动
 
@@ -46,8 +52,9 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
 ## 3. 怎么验证
 
 ```sh
-./run-tests.sh core.tools      # restart 协议 + 自动 retryable 策略
-./run-tests.sh cordis          # skip-plugin 的可用性
+./run-tests.sh native.tools      # restart 协议 + 自动 retryable 策略
+./run-tests.sh fault-injection   # P4 的四条故障注入行为用例
+./run-tests.sh native.host/tests # loader 的 retry/skip/abort
 # eikonal 侧
 cd ../eikonal && ./dev/check-all.sh --changed
 ```

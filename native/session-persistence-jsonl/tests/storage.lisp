@@ -301,7 +301,11 @@
     (let ((condition (signalled-condition (lambda () (jsonl-backend-tracker-flush-all tracker)))))
       (is (typep condition 'jsonl-aggregate-error))
       (is (= 1 (length (jsonl-aggregate-error-errors condition))))
-      (is (eq failure (first (jsonl-aggregate-error-errors condition)))))
+      ;; The append boundary classifies the storage failure, so the aggregate
+      ;; carries the typed refusal and its cause rather than the raw simple-error.
+      (let ((first (first (jsonl-aggregate-error-errors condition))))
+        (is (typep first 'jsonl-append-failed-error))
+        (is (eq failure (jsonl-append-failed-error-cause first)))))
     ;; The healthy session flushed despite its neighbor's failure.
     (is (same (vector (turn-start 0)) (coerce (mem-events healthy) 'vector)))
     (setf (mem-failure failing) nil)
@@ -373,7 +377,8 @@
     (sleep 0.1)
     (enqueue-silently handle (turn-end 1))
     (sb-thread:join-thread drainer)
-    (is (typep failure 'simple-error) "the refusing write did not reach the drainer: ~a" failure)
+    (is (typep failure 'jsonl-append-failed-error)
+        "the refusing write did not reach the drainer as a typed append failure: ~a" failure)
     ;; The retry persists both events in order: the failed batch's restore kept
     ;; the event that was routed while the write was in flight.
     (setf (concurrent-refuse-p storage) nil

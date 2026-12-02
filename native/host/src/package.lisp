@@ -43,6 +43,8 @@
                 #:service-not-active
                 #:service-activation-failed #:service-activation-failed-service
                 #:service-activation-failed-cause
+                ;; recovery restart names the protocol pins
+                #:retry-service #:skip-service #:abort-start
                 #:unknown-service #:unknown-service-name)
   (:export
    ;; ------------------------------------------------------------------
@@ -62,6 +64,9 @@
    #:service-not-active
    #:service-activation-failed #:service-activation-failed-service
    #:service-activation-failed-cause
+   ;; the recovery restarts MOUNT-TREE establishes, re-exported so a handler
+   ;; spells them once
+   #:retry-service #:skip-service #:abort-start
    #:unknown-service #:unknown-service-name
 
    ;; refusals this host authors itself
@@ -70,6 +75,7 @@
    #:inactive-effect-error
    #:invalid-effect-error #:invalid-effect-error-value
    #:service-entry-error #:service-entry-error-name
+   #:entry-mount-failed #:entry-mount-failed-name #:entry-mount-failed-failure
    #:startup-error #:startup-error-entries #:startup-error-cause
 
    ;; ------------------------------------------------------------------
@@ -94,6 +100,7 @@
    #:context-waterfall
    #:listener-capability #:emitter-capability
    #:event-bus #:event-bus-p #:make-event-bus #:event-key
+   #:event-name #:event-listener
    #:events-add-hook #:events-remove-hook #:events-dispatch
    #:events-listeners
 

@@ -296,4 +296,17 @@
    #:jsonl-backend-error
    #:jsonl-filesystem-error
    #:jsonl-filesystem-error-errno
-   #:jsonl-filesystem-error-path))
+   #:jsonl-filesystem-error-path
+
+   ;; the append boundary's recoverable refusals (P4)
+   #:retry-append
+   #:abort-append
+   #:jsonl-append-failed-error
+   #:jsonl-append-failed-error-operation
+   #:jsonl-append-failed-error-path
+   #:jsonl-append-failed-error-session-id
+   #:jsonl-append-failed-error-errno
+   #:jsonl-append-failed-error-cause
+   #:jsonl-disk-full-error
+   #:jsonl-append-aborted-error
+   #:jsonl-append-aborted-error-cause))

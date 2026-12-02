@@ -125,8 +125,40 @@ through the surface."))
   "Whether VALUE is a session."
   (typep value 'session))
 
+;;; ---------------------------------------------------------------------------
+;;; Public API types (P5; see docs/type-conventions.md)
+;;; ---------------------------------------------------------------------------
+;;; The owning package declares the shapes; these declarations are what the
+;;; compiler can use at a call site.  They are checked by the boundary tests and
+;;; by the benchmark in tools/bench-native.lisp, not by a runtime wrapper.
+
+(declaim (inline session-id session-next-seq))
+
+(declaim
+ (ftype (function (t) boolean) session-p)
+ (ftype (function (session) session-id) session-id)
+ (ftype (function (session) event-seq) session-next-seq)
+ ;; SESSION-AT accepts any integer and answers NIL outside the log (the seeded
+ ;; path relies on (SESSION-AT session -1) answering NIL), so its position type is
+ ;; INTEGER, not the non-negative EVENT-SEQ.  SESSION-EVENTS clamps both ends and
+ ;; is deliberately left unproclaimed: its own &OPTIONAL-plus-&KEY lambda list
+ ;; already draws SBCL's style note, and a second one here would only duplicate it.
+ (ftype (function (session integer &key (:decode t))
+                  (or null list session-event))
+         session-at)
+ (ftype (function (session) vector) session-own-events)
+ (ftype (function (session event-seq) boolean) session-is-own-seq)
+ (ftype (function (session list) list) %log-push)
+ (ftype (function (session (or session-event symbol string) &optional t
+                   &key (:surface-op t) (:source-event-seqs t))
+                  list)
+         session-append))
+
 (defun session-id (session)
   "SESSION's identity, from its durable header's single copy."
+  (declare (optimize (speed 3) (safety 1))
+           (type session session))
+  (check-type session session)
   (session-header-id (session-header session)))
 
 (defun session-surface (session)
@@ -141,6 +173,12 @@ caller comparing generations holds one reference."
 
 Always the log length, which is the `seq = log.length' contiguity contract the
 whole system relies on."
+  (declare (optimize (speed 3) (safety 1))
+           (type session session))
+  ;; No CHECK-TYPE: this reader is on SESSION-APPEND's hot path, its FTYPE states
+  ;; the argument, and every caller reaches it with a session the append boundary
+  ;; already admitted.  A check here measured 7.3 -> 12.8 ns per call, which is
+  ;; 75% of a call that only reads a fill pointer.
   (length (%session-log session)))
 
 (defun %log-push (session event)
@@ -306,6 +344,9 @@ plist a codec or a surface fold needs; the wire view is one keyword away.
 calls: a durable log is read through the `session/event' feed and a storage
 backend, not by reaching into a live session.  The port keeps it because the fork
 path and every test of a log read one of these three readers."
+  (declare (optimize (speed 3) (safety 1))
+           (type session session))
+  (check-type session session)
   (let ((event (%events-at (%session-log session) seq)))
     (if (and decode event)
         (decode-event event)
@@ -339,6 +380,9 @@ live log and the counters behind SESSION-NEXT-SEQ belong to appends, which are
 serialized per session (see SESSION-APPEND) — an append writes the element and
 then moves the fill pointer, so a reader that never looks past a snapshot cannot
 observe a half-written event."
+  (declare (optimize (speed 3) (safety 1))
+           (type session session))
+  (check-type session session)
   (let* ((log (%session-log session))
          (limit (length log))
          (start (min (max from 0) limit))
@@ -451,7 +495,13 @@ while another is being published."
           (error 'event-payload-not-serializable-error
                  :type (%type-name type)
                  :part "data"))
-        (multiple-value-bind (metadata-snapshot metadata-present) (snapshot-json-value metadata)
+        (multiple-value-bind (metadata-snapshot metadata-present)
+            ;; The common append states no surface metadata.  SNAPSHOT-JSON-VALUE
+            ;; would walk NIL and allocate its visited table; the empty metadata
+            ;; has one detached answer and it is NIL.
+            (if (null metadata)
+                (values nil t)
+                (snapshot-json-value metadata))
           (unless metadata-present
             (error 'event-payload-not-serializable-error
                    :type (%type-name type)
@@ -473,8 +523,11 @@ while another is being published."
                                              metadata-snapshot))))
               (validate-session-event-data
                event
-               (format nil "session event ~a at seq ~a"
-                       (%type-name type) (%seq-text (event-seq event))))
+               ;; A thunk: the subject text is only needed when a condition is
+               ;; signalled, and this line is on every append.
+               (lambda ()
+                 (format nil "session event ~a at seq ~a"
+                         (%type-name type) (%seq-text (event-seq event)))))
               (surface-manager-validate-next (%session-surface-manager session) event)
               (when entry (setf (session-entry-appending entry) t))
               (unwind-protect

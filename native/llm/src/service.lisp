@@ -425,16 +425,25 @@ summarizer take — keeps working against the native instance."
 ;;; one adapter that knows the container — and never through a
 ;;; `cordis:context-get' written here.
 
+(defun %optional-llm (ctx key)
+  "The LLM seam CTX provides under KEY, or NIL when it provides none.
+
+Absence is a composition fact and stays NIL.  Any other lookup failure is an
+LLM-SERVICE-UNAVAILABLE-ERROR carrying CAUSE, so a broken provider chain cannot
+masquerade as `no adapter registered'."
+  (handler-case (host:host-service ctx key)
+    (unknown-service () nil)
+    (error (condition)
+      (error 'llm-service-unavailable-error :name key :cause condition))))
+
 (defun %context-llm (ctx)
   "The LLM seam CTX provides, or NIL when it provides none.
 
 Two keys are tried: the exported LLM key the adapter's `:provide' mapping uses,
 and `:LLM-RUNTIME', the service's own name for a composition that provides it
 under that instead."
-  (or (handler-case (host:host-service ctx 'llm)
-        (error () nil))
-      (handler-case (host:host-service ctx :llm-runtime)
-        (error () nil))))
+  (or (%optional-llm ctx 'llm)
+      (%optional-llm ctx :llm-runtime)))
 
 (defun %llm-context (source)
   "The context a registration or a waterfall dispatch through SOURCE uses.
@@ -1245,7 +1254,15 @@ request."
                          :on-chunk on-chunk)
                 (funcall dispatch (%for-adapter service projected-options adapter))))))
     (error (condition)
-      (vector (%adapter-failure-chunk condition (getf options :signal))))))
+      (let ((chunks (vector (%adapter-failure-chunk condition (getf options :signal)))))
+        ;; The projection stays the default outcome; the signal is what lets a
+        ;; handler choose RETRY-MODEL-REQUEST or USE-FALLBACK-CHUNKS first.
+        (signal 'provider-request-failed
+                :provider (getf options :provider)
+                :model (getf options :model)
+                :failure (getf (getf (aref chunks 0) :reason) :failure)
+                :cause condition)
+        chunks))))
 
 (defun %stream-with-registration (ctx options prepared &key on-chunk)
   "Wrap one dispatch in the `llm/stream` waterfall.
@@ -1253,14 +1270,27 @@ request."
 The last argument is the innermost continuation, which reaches the adapter's
 stream when every listener has passed the request along; a listener that returns
 without calling `next` replaces the stream instead.  A listener receives the
-request and the continuation, and returns the chunk vector."
-  (host:context-waterfall
-   ctx
-   'llm/stream
-   options
-   (lambda (options next)
-     (declare (ignore next))
-     (%adapter-stream ctx options prepared :on-chunk on-chunk))))
+request and the continuation, and returns the chunk vector.
+
+RETRY-MODEL-REQUEST and USE-FALLBACK-CHUNKS are established around the whole
+waterfall, so a handler for PROVIDER-REQUEST-FAILED — which %ADAPTER-STREAM
+signals before projecting the terminal failure chunk — can choose a recovery
+instead of the default.  The retry starts a fresh dispatch, which is why it is
+safe even for a prepared call whose one-shot handle has already dispatched."
+  (restart-case
+      (host:context-waterfall
+       ctx
+       'llm/stream
+       options
+       (lambda (options next)
+         (declare (ignore next))
+         (%adapter-stream ctx options prepared :on-chunk on-chunk)))
+    (retry-model-request ()
+      :report "Retry the model request from the top of the llm/stream waterfall."
+      (%stream-with-registration ctx options nil :on-chunk on-chunk))
+    (use-fallback-chunks (chunks)
+      :report "Use the supplied chunk vector as this request's result."
+      chunks)))
 
 (defun %llm-stream (ctx options &key on-chunk)
   "Stream one model call as raw chunks, as a vector, or through ON-CHUNK.

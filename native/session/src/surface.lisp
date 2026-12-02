@@ -218,37 +218,53 @@ step's usage."
 ;;; Event-local payload validation
 ;;; ---------------------------------------------------------------------------
 
+(defun %subject-text (subject)
+  "SUBJECT as the string a condition carries.
+
+The append path passes a thunk: formatting `session event TYPE at seq N' on every
+append only to discard it on the normal path was measurable, so the thunk is
+called only when a condition is actually signalled.  A string is passed through,
+which is what every other caller supplies."
+  (if (functionp subject) (funcall subject) subject))
+
 (defun validate-session-event-data (event subject)
   "Reject noncanonical request-header fields and contradictory tool failures.
 
-SUBJECT locates the event in the message.  This does not validate complete event
-payloads or embedded provider streams; it checks the two payload fields whose
-noncanonical spellings would make two events that mean the same thing compare
-differently, or make a failure look like a success."
+SUBJECT locates the event in the message: a string, or a thunk that builds one
+for a caller on the hot path.  This does not validate complete event payloads or
+embedded provider streams; it checks the two payload fields whose noncanonical
+spellings would make two events that mean the same thing compare differently, or
+make a failure look like a success."
   (let ((data (event-data event)))
     (case (event-type event)
       (:request/header
-       (unless (%record-p data) (error 'event-data-not-record-error :subject subject))
+       (unless (%record-p data)
+         (error 'event-data-not-record-error :subject (%subject-text subject)))
        (let ((header (getf data :header)))
-         (unless (%record-p header) (error 'event-header-not-record-error :subject subject))
+         (unless (%record-p header)
+           (error 'event-header-not-record-error :subject (%subject-text subject)))
          (when (%stated-key-p header :system)
-           (error 'header-system-present-error :subject subject))
+           (error 'header-system-present-error :subject (%subject-text subject)))
          (let ((tools (getf header :tools)))
            (when (and (%array-p tools) (zerop (length tools)))
-             (error 'header-empty-tools-error :subject subject)))
+             (error 'header-empty-tools-error :subject (%subject-text subject))))
          (let ((defaults (getf header :adapter-defaults)))
            ;; An empty object is +EMPTY-OBJECT+ here, because an empty plist is
            ;; NIL and NIL is what false is spelled with.
            (when (or (eq defaults +empty-object+)
                      (and (%record-p defaults) (null (%plist-keys defaults))))
-             (error 'header-empty-adapter-defaults-error :subject subject)))))
+             (error 'header-empty-adapter-defaults-error
+                    :subject (%subject-text subject))))))
       (:tool/result
-       (unless (%record-p data) (error 'event-data-not-record-error :subject subject))
+       (unless (%record-p data)
+         (error 'event-data-not-record-error :subject (%subject-text subject)))
        (when (%stated-key-p data :error)
          (let ((message (getf data :message)))
            ;; The native answer states the failure on the message itself.
-           (unless (and (%record-p message) (eq (eikonal.harness.native.llm:message-is-error message) t))
-             (error 'tool-result-error-block-error :subject subject))))))))
+           (unless (and (%record-p message)
+                        (eq (eikonal.harness.native.llm:message-is-error message) t))
+             (error 'tool-result-error-block-error
+                    :subject (%subject-text subject)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Event-local surface metadata

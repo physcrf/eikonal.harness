@@ -871,22 +871,31 @@ header-only reader costs one frame, a batch frame only when there are events."
   (values))
 
 (defun %append-octets (path octets)
-  "Append OCTETS to PATH, creating it at #o600 if absent."
-  (let ((descriptor (sb-posix:open path
-                                   (logior sb-posix:o-wronly sb-posix:o-creat sb-posix:o-append)
-                                   #o600)))
-    (handler-case
-        (let ((stream (sb-sys:make-fd-stream descriptor :output t
-                                                        :element-type '(unsigned-byte 8)
-                                                        :name path)))
-          (unwind-protect
-               (progn (write-sequence octets stream)
-                      (force-output stream)
-                      (sb-posix:fsync descriptor))
-            (close stream)))
-      (error (condition)
-        (ignore-errors (sb-posix:close descriptor))
-        (error condition)))))
+  "Append OCTETS to PATH, creating it at #o600 if absent.
+
+A platform failure is reported as the append boundary's typed condition —
+JSONL-APPEND-FAILED-ERROR, or JSONL-DISK-FULL-ERROR when the errno is `ENOSPC' or
+`EDQUOT' — so the raw `SB-POSIX:SYSCALL-ERROR' never escapes the file mechanics.
+The rollback in %APPEND-LINES and the RETRY-APPEND restart in
+%PERSIST-CONTIGUOUS both match that class rather than the wording."
+  (handler-case
+      (let ((descriptor (sb-posix:open path
+                                       (logior sb-posix:o-wronly sb-posix:o-creat sb-posix:o-append)
+                                       #o600)))
+        (handler-case
+            (let ((stream (sb-sys:make-fd-stream descriptor :output t
+                                                            :element-type '(unsigned-byte 8)
+                                                            :name path)))
+              (unwind-protect
+                   (progn (write-sequence octets stream)
+                          (force-output stream)
+                          (sb-posix:fsync descriptor))
+                (close stream)))
+          (error (condition)
+            (ignore-errors (sb-posix:close descriptor))
+            (error (%append-failure-condition condition :path path)))))
+    (sb-posix:syscall-error (condition)
+      (error (%append-failure-condition condition :path path)))))
 
 (defun %truncate-file (path size)
   "Truncate PATH to SIZE bytes."

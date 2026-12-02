@@ -22,18 +22,24 @@
 - code 不是散落的字符串：**33 个 `defparameter` + 78 个 `:code` 字面量**（多数在
   `:default-initargs`），实测 **110 个唯一值**（`FS_*` 13 个、`GOAL_*` 16 个、`WEB_*` 13 个、
   `SESSION_*` 10 个…）。
-- `handler-case` 仍是边界投影的主力；2026-12-01 D3 之后生产代码有 **5 个
-  `restart-case` 形式、11 条 restart**：工具体重试三件套在
-  `core/tools/src/execution-pipeline.lisp`，审批三件套（`request-approval` /
+- `handler-case` 仍是边界投影的主力；2026-12-03 P4 起手之后生产代码有 **8 个
+  `restart-case` 形式、20 条 restart**（口径见本节末）：工具体重试三件套在
+  `native/tools/src/execution-pipeline.lisp`，审批三件套（`request-approval` /
   `retry-approval` / `deny-approval`）在同文件的 `service-ask`，
-  `retry-compaction`/`skip-compaction` 在 `compaction-basic`，
-  `retry-checkpoint`/`skip-checkpoint` 在 `session-checkpoint-policy`，
-  `skip-plugin` 在 `cordis/src/registry.lisp`。生产 `handler-bind` 6 处。
+  `retry-compaction`/`skip-compaction` 在 `native/compaction-basic`，
+  `retry-checkpoint`/`skip-checkpoint` 在 `native/checkpoint-policy`，
+  服务启动三件套 `retry-service`/`skip-service`/`abort-start` 在
+  `native/service/src/context.lisp`，P4 新增的 `retry-append`/`abort-append` 在
+  `native/session-persistence-jsonl/src/storage.lisp`、
+  `retry-model-request`/`use-fallback-chunks` 在
+  `native/llm/src/service.lisp`、host loader 的
+  `retry-service`/`skip-service`/`abort-start` 在 `native/host/src/loader.lisp`。
   `tool-call-failed`、`tool-approval-refused`、`compaction-failed`、
-  `checkpoint-failed`、`plugin-activation-failed` 都用 `signal` 而不是 `error`
-  抛出，正是为了让 restart 可见——这个先例要保住。**计数口径：按 restart 条目
-  （clause）计，不按 `restart-case` 形式计**，因为一次 `restart-case` 可以给出
-  多个互相独立的恢复选择；形式数只是容器数。
+  `checkpoint-failed`、`entry-mount-failed`、`provider-request-failed` 都用
+  `signal` 而不是 `error` 抛出，正是为了让 restart 可见——这个先例要保住。
+  **计数口径：按 restart 条目（clause）计，不按 `restart-case` 形式计**，
+  因为一次 `restart-case` 可以给出多个互相独立的恢复选择；形式数只是容器数。
+  P3 删除 `cordis/registry.lisp` 后，`skip-plugin` 不再是生产 restart。
 
 ## 2. 三层
 
@@ -85,11 +91,17 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 | `request-approval` | `:allow-once` | 宿主直接给出本次审批决定，不再往返通道 |
 | `retry-approval` | `:retry-approval` | 重新问一次审批通道 |
 | `deny-approval` | `:deny` | 不再问，按拒绝收尾 |
-| `skip-plugin` | `:skip` | 禁用激活失败的插件，启动继续（与 eikonal 包加载失败同义） |
 | `retry-compaction` | `:retry` | 重跑一次压缩摘要 |
 | `skip-compaction` | `:cancel` | 跳过本次压缩，保留原历史 |
 | `retry-checkpoint` | `:retry` | 重跑一次 durable flush |
 | `skip-checkpoint` | `:cancel` | 跳过本次检查点 |
+| `retry-service` | `:retry` | 重新激活服务 / 重新挂载 loader entry |
+| `skip-service` | `:skip` | 跳过该服务或 entry，启动继续 |
+| `abort-start` | `:cancel` | 中止启动并重抛失败 |
+| `retry-append` | `:retry` | 重跑一次 durable append（同一批事件） |
+| `abort-append` | `:cancel` | 放弃本次 append，以 `APPEND_ABORTED` 收尾 |
+| `retry-model-request` | `:retry` | 从 `llm/stream` waterfall 顶部重发一次模型请求 |
+| `use-fallback-chunks` | `:use-value` | 用 handler 给出的 chunk 向量作为本次结果 |
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
 `dev/audits/check-restarts.lisp`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /
@@ -132,8 +144,8 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
 - restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致（人工核对）；原
-  `check-restarts.py` 已随门禁撤销。当前 11 条 / 5 个 `restart-case`。新增 restart
-  必须同时加 §5 一行。
+  `check-restarts.py` 已随门禁撤销。当前 20 条 / 8 个 `restart-case`（P4，2026-12-03）。
+  新增 restart 必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试；三者缺一即视为未完成。
 
 ## 8. 两套关键字 code 的归属（D3.4，2026-12-01）

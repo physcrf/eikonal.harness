@@ -55,6 +55,24 @@
              (format stream "no hosted service rule is registered for ~s"
                      (service-entry-error-name condition)))))
 
+(define-condition entry-mount-failed (condition)
+  ((name :initarg :name :initform nil :reader entry-mount-failed-name)
+   (failure :initarg :failure :reader entry-mount-failed-failure))
+  (:documentation
+   "One loader entry failed to mount; RETRY-SERVICE, SKIP-SERVICE, and ABORT-START
+are available to a handler.
+
+A plain CONDITION rather than an ERROR, so signalling it does not trip an ambient
+handler for `error' (a test runner's, for example) before this boundary can
+decide.  Without a handler the loader records the entry :FAILED and keeps
+mounting its siblings — the documented isolation.  A handler may retry the entry,
+disable it, or abort the whole mount, in which case FAILURE — the typed
+SERVICE-ACTIVATION-FAILED condition — is what is re-signalled.")
+  (:report (lambda (condition stream)
+             (format stream "mounting entry ~s failed: ~a"
+                     (entry-mount-failed-name condition)
+                     (entry-mount-failed-failure condition)))))
+
 (define-condition startup-error (host-error)
   ((entries :initarg :entries :initform '() :reader startup-error-entries)
    (cause :initarg :cause :initform nil :reader startup-error-cause))

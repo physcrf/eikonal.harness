@@ -1,0 +1,194 @@
+# 条件协议：`handler-case` 的合法边界与 restart 约定
+
+> 状态：P4 起手（2026-12-03）。本文是 [`condition-outcome.md`](condition-outcome.md)
+> 的**写法规则**：那一篇定义 condition / tool-result / outcome 三层与投影表，
+> 本篇定义**生产代码里什么时候允许 `handler-case`、什么时候必须换成
+> typed condition + `restart-case`/`with-simple-restart`**，以及条件的命名、
+> `:code`、cause 链和 restart 导出约定。
+>
+> 分类真源：[`handler-case-inventory.md`](handler-case-inventory.md) /
+> [`handler-case-inventory.tsv`](handler-case-inventory.tsv)（`tools/classify-handler-case.py`
+> 生成）。restart 的生产用户表：[`recovery-policies.md`](recovery-policies.md)。
+> 先例：[`../RESTARTS-AND-TYPED-BOUNDARIES.md`](../RESTARTS-AND-TYPED-BOUNDARIES.md)。
+
+## 0. 一句话
+
+**`handler-case` 只在五个地方合法：边界投影、清理回滚、有记录的隔离、断言、
+以及测试替身。** 其余失败点必须先把失败变成**归属包导出的 typed condition**
+（带 `:code`、带 cause），再在同一个动态范围内提供 restart；没有 handler 时
+走文档写明的 fallback，**不允许把失败变成 NIL / 空串 / 状态位后继续**。
+
+## 1. 五个合法形态（保留 `handler-case`）
+
+| # | 形态 | 判据 | 写法要求 | 例子 |
+|---|---|---|---|---|
+| L1 | **边界投影** | 失败要跨出当前子系统，变成 wire / result / finish chunk / outcome | 投影函数是唯一出口；codec 保持纯 | `%adapter-stream` 把 adapter 抛出投影成 terminal `:finish` chunk |
+| L2 | **清理回滚** | 捕获后要撤销部分写入、释放锁、收回注册，再原样重抛 | 处理体只做清理；最后 `(error condition)` 或聚合 | `%append-lines` 截断部分写入后重抛 |
+| L3 | **有记录的隔离** | 一个子系统坏了，边界必须继续（loader 挂兄弟行、通知监听器） | 必须记录 typed 记录/状态，禁止 `(error () nil)` | host loader 把失败行记成 `:failed` 并继续；`%emit-adapters-updated` 逐监听器隔离 |
+| L4 | **断言** | 只接 `type-error`/`program-error` 等编程错误，或只重抛 | 不得顺手吞掉业务失败 | `%is-directory-p` 的 `syscall-error → nil`（"不存在"语义） |
+| L5 | **测试替身** | 测试夹具模拟故障 | 不进生产代码 | `test-support/fault-injection/` 的 storage / PTY / adapter double |
+
+L3 是唯一允许"继续"的形态，但有两条硬约束：
+
+1. 失败必须留下**能被读到的 typed 记录**（condition 对象、状态槽、聚合错误），
+   不能只剩 `nil`；
+2. 隔离点必须是**真正拥有该子系统生命周期**的边界（loader、dispatcher、
+   teardown sweep、listener 列表），不是"懒得处理"。
+
+## 2. 必须转换的形态
+
+| 违反 | 现在的样子 | 为什么是协议层问题 |
+|---|---|---|
+| 恢复语义被吞掉 | `(handler-case (write ...) (error () nil))` | 调用方无法知道"没写成"，也无法重试 |
+| 失败折叠成 nil | 查服务失败 → `nil` → 再报 `NO_ADAPTER` | 真正原因（坏 provider 链、坏 context）丢失 |
+| 裸字符串错误 | `(error "write failed")` | 无类型、无 code、无法路由 |
+| 状态位代替条件 | 只 `setf state :failed`，不给 handler 机会 | 无法重试 / 跳过 / 中止 |
+| 错误类型不归属 | 在 A 包定义 B 包该拥有的条件 | re-home 而不是复制 |
+
+## 3. 转换配方
+
+```lisp
+;;; 1) 条件在归属包（errors.lisp）里定义，带 :code 与 cause。
+(define-condition write-failed-error (module-error)
+  ((operation :initarg :operation :reader ...)
+   (cause     :initarg :cause :reader ...))
+  (:default-initargs :code :write-failed)
+  (:report (lambda (c s) (format s "~a failed: ~a" ... ...))))
+
+;;; 2) 在失败点包一层：把任意失败分类成 typed condition，再原样抛出。
+(defun %classify (condition path)
+  (if (typep condition 'write-failed-error)
+      condition                                  ; 已 typed：re-home，别包第二层
+      (make-condition 'write-failed-error :cause condition :path path)))
+
+;;; 3) restart-case 包住会产生失败的调用；handler 在动态范围内看到 restart。
+(defun write-boundary (...) 
+  (let ((failure nil))
+    (restart-case
+        (handler-case (perform-write ...)
+          (error (condition)
+            (setf failure (%classify condition path))
+            (error failure)))
+      (retry-write ()
+        :report "Retry writing this batch."
+        (write-boundary ...))
+      (abort-write ()
+        :report "Abandon this write and report an explicit abort."
+        (error 'write-aborted-error :cause failure)))))
+```
+
+规则：
+
+- **可恢复通知用 `condition`，不继承 `error`。** `signal` 一个 `error` 子类会
+  触发环境里所有 `handler-case`/`handler-bind`（测试框架就有一个），在边界
+  决定之前被当成失败。工具重试三件套、`compaction-failed`、`checkpoint-failed`
+  都是这个形状；host loader 的 `entry-mount-failed` 也必须是。
+- **restart 与 handler 同域。** restart 必须建立在会 signal/error 的调用的外层
+  动态范围内；handler 里的 `invoke-restart` 按**符号 EQ** 查找，跨包时必须用
+  归属包的符号（协议包导出 restart 名）。
+- **默认行为不回归。** 没 handler 时：`signal` 返回，随后走文档 fallback（例如
+  投影成 finish chunk、把 entry 记成 `:failed`、重抛原 typed error）。不要因为
+  加了 restart 就自动重试；自动重试是 policy 的决定（见 `recovery-policies.md`）。
+- **重试的边界自己保证幂等。** `retry-append` 假定失败尝试没有留下已提交字节；
+  `retry-service` 假定 `deactivate` 契约让部分激活可重入。
+- **`abort-*` 要跟失败类区分开。** 若 `abort-*` 重抛同一个 error 条件，handler
+  会再次看到它并可能再次 `invoke-restart`。终止结果用**另一个类**
+  （`jsonl-append-aborted-error`）或重抛**cause**（`abort-start` 重抛 cause）。
+
+## 4. 命名与 DB 约定
+
+### 4.1 条件归属
+
+- 条件由**拥有该失败点**的 native 系统定义并导出；跨系统只 import，不复制。
+  例：`jsonl-append-failed-error` 在 `native.session-persistence-jsonl`，
+  `pty-session-exited-error` 在 `native.terminal-bash`，
+  `provider-request-failed` 在 `native.llm`，`entry-mount-failed` 在 `native.host`。
+- 类名：`<subject>-<what-went-wrong>-error`；只用于可恢复通知的用 `-failed`
+  （`compaction-failed`、`checkpoint-failed`、`entry-mount-failed`）。
+- 基类按模块一个（`jsonl-error`、`llm-vocabulary-error`、`host-error`…）。
+  只有要跨进程/跨仓投影的失败才继承 `harness.error`；模块内投影用模块基类。
+- re-home 时**搬类不搬字符串**：类名、`:code`、report 一起搬，旧名字不保留别名
+  （P3 已按这条清理）。
+
+### 4.2 `:code`
+
+- 每个**具体** `harness.error` 子类必须有 `:code`（`define-harness-error` 强制
+  `:code` / `:abstract` / `:no-outcome` / `:dynamic-code` 四选一）。
+- 跨界的 code 是 `SCREAMING_SNAKE` 字符串（`PROVIDER_ERROR`、`FS_NOT_FOUND`）；
+  **只在本进程内路由**的 code 允许关键字（`jsonl-*`、`plan-mode`、`jobs`），
+  见 `condition-outcome.md` §8；新 code 同时要声明、加族归属、加测试。
+- 不新增 `GENERIC_ERROR` 之类的兜底同义词；兜底只有 `UNKNOWN`。
+
+### 4.3 cause 链
+
+- 每个包装条件带 `:cause`（`jsonl-append-failed-error-cause`、
+  `service-activation-failed-cause`、`session-persistence-corruption-error-cause`…），
+  report 必须把 cause 渲染出来。
+- **每个边界只包一层。** 收到已 typed 的 cause 时 re-home（原样保留），不要
+  `SAF(SAF(pty-exited))`。判定：`(if (typep condition 'our-typed) condition
+  (make-condition ...))`。
+- cause 是"原始失败"，不是"同一失败的第二份拷贝"。
+
+### 4.4 restart
+
+- 名字：`retry-<thing>` / `continue-<thing>` / `use-value` / `abort-<thing>`。
+  `:report` 必写，给人读。
+- restart 名是**归属包的符号**。调用方在别的包时：
+  - 首选：归属包导出 restart 名（`retry-append`、`retry-model-request`、
+    `retry-service`……），handler 里 `(invoke-restart 'pkg:retry-append)`；
+  - 不要用 `(intern "RETRY-APPEND" ...)` 或关键字，名字不是数据。
+- 新增 restart 必须同时更新 `condition-outcome.md` §5 的 restart → recovery
+  投影表与 `recovery-policies.md` 的策略表（谁真的用了它）。
+
+## 5. 判据表（写代码时对照）
+
+| 问题 | 答案 | 形态 |
+|---|---|---|
+| 失败会跨出子系统吗？ | 是 | L1 投影（保留 `handler-case`） |
+| 失败后要撤销部分副作用吗？ | 是 | L2 清理（保留 `handler-case` + 重抛） |
+| 调用方需要重试/换值/跳过/中止吗？ | 是 | **typed condition + restart** |
+| 边界必须继续跑兄弟吗？ | 是 | L3 隔离 + typed 记录 |
+| 只是编程错误或"不存在"语义吗？ | 是 | L4 断言（窄类型） |
+| 只是测试替身吗？ | 是 | L5（不进生产代码） |
+
+补充：
+
+- `ignore-errors` 只允许出现在**清理**和**卸载**路径（`dispose-context`、
+  rollback）；协议边界禁止。
+- 隔离边界的 logger 文案可以保留，但必须同时保留 typed 状态；`logger-warn` +
+  `nil` 不算"有记录"。
+- `condition-outcome.md` R2：**改类名等于改 wire 协议**；新条件不要复用旧名字。
+
+## 6. P4 已转换的边界（2026-12-03）
+
+| 边界 | 文件 | 条件 | restart | 无 handler 时 |
+|---|---|---|---|---|
+| JSONL 持久化追加 | `native/session-persistence-jsonl/src/storage.lisp`、`src/index.lisp` | `jsonl-append-failed-error`（`:code :append-failed`）、`jsonl-disk-full-error`（`:code :disk-full`，ENOSPC/EDQUOT）、`jsonl-append-aborted-error`（`:code :append-aborted`） | `retry-append`、`abort-append`（`%persist-contiguous`） | 抛 typed 失败，`%append-lines` 先回滚部分字节 |
+| LLM 服务边界 | `native/llm/src/service.lisp`、`src/errors.lisp` | `provider-request-failed`（signal-only，带 `:failure`/`:cause`）、`llm-service-unavailable-error`（`:code :llm-service-unavailable`） | `retry-model-request`、`use-fallback-chunks`（`%stream-with-registration`） | 仍是 terminal `:finish` error chunk（投影不变）；查服务失败不再折叠成 NIL |
+| host loader | `native/host/src/loader.lisp`、`src/conditions.lisp` | `entry-mount-failed`（signal-only，带 `:failure`；failure 是 `service-activation-failed`） | `retry-service`、`skip-service`、`abort-start`（`%mount-service-entry`） | 该 entry 记 `:failed`（含 typed `entry-error`），兄弟继续挂载 |
+
+新增的条件/restart 都有 `test-support/fault-injection/` 的行为用例：
+provider 500、JSONL 头/已提交行损坏、磁盘满（ENOSPC）、PTY 断连。
+
+## 7. P4 剩余清单（按优先级）
+
+1. `native/session-persistence-jsonl` 其余 `resignal` 站点（`format.lisp` 的
+   scanner、`generation.lisp` 的 publication）：把 `error → wrap → error` 统一到
+   `%condition-text` 之外，能归类的归类；`%read-zstd-prefix` 的
+   `(error () #())` 已记为显式降级候选。
+2. `native/llm-deepseek`（chat/messages 的 `:isolation` 站点）：provider 传输层
+   的断连/超时目前多为字符串投影，下一步给 `transport-failure` 一族 typed 化。
+3. `native/subagent`、`native/agent-loop`：`agent/request-error` 与 turn 边界的
+   `handler-case` 复核，确认失败不会在 `run` 里变成 nil。
+4. `native/tool-executor`（本身无 `handler-case`）：确认 executor 选择失败的
+   投影走 `tool-result`，不新增第三套语义。
+5. 批量复核 `review` 桶（331 站点）——只处理"恢复语义被吞"的那部分，其余保持。
+
+## 8. 怎么验证
+
+```sh
+./run-tests.sh fault-injection          # 四条行为用例
+./run-tests.sh native.host/tests native.llm/tests native.session-persistence-jsonl/tests
+python3 tools/classify-handler-case.py  # 重新生成 inventory（restart 桶应增加）
+HOME=/home/crf ./tools/ci-test.sh       # 全量门禁（PTY flake 有文档化重试）
+```

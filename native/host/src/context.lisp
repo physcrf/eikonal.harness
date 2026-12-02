@@ -351,11 +351,14 @@ it is NIL outside a dispatch.  It is the host's spelling of the Cordis variable
 of the same purpose.")
 
 (defun context-emit (context name &rest arguments)
-  "Dispatch NAME synchronously; listener return values are ignored."
+  "Dispatch NAME synchronously; listener return values are ignored.
+
+EVENTS-EMIT is the in-place fast path for this mode: EVENTS-DISPATCH would build
+the admitted-listener list only for this DOLIST to consume it.  The ordering,
+scope filtering, `internal/dispatch' notification, and error propagation are the
+same."
   (let ((*dispatch-context* context))
-    (dolist (callback (events-dispatch (context-events context) :emit
-                                       name arguments context))
-      (apply callback arguments)))
+    (events-emit (context-events context) name arguments context))
   nil)
 
 (defun context-parallel (context name &rest arguments)

@@ -109,8 +109,33 @@ A Common Lisp integer is exact whatever its size, so this bound is not about
 arithmetic here.  It is about the boundary: a sequence number or a timestamp
 above it would arrive rounded at a JavaScript reader of the durable log.")
 
+;;; ---------------------------------------------------------------------------
+;;; Domain types (P5; see docs/type-conventions.md)
+;;; ---------------------------------------------------------------------------
+;;; A log position and a session identity are the two shapes this module owns;
+;;; JSON-VALUE is imported from EIKONAL.HARNESS.UTIL.VALUES, which already owns
+;;; its (recursive, SATISFIES-based) definition.  The event itself is declared in
+;;; EVENT.LISP because its class is defined there.
+
+(deftype event-seq ()
+  "One event's sequence number: a non-negative integer a JavaScript reader reads exactly."
+  `(integer 0 ,+max-safe-integer+))
+
+(deftype session-id ()
+  "A session identity, the string the durable header mirrors."
+  'string)
+
+(declaim (inline %safe-integer-p %vector-push-extending))
+
+(declaim
+ (ftype (function (t) boolean) %safe-integer-p)
+ (ftype (function ((vector t) t) (vector t)) %vector-push-extending)
+ (ftype (function (t) event-seq) session-seq)
+ (ftype (function (t) event-seq) session-log-offset))
+
 (defun %safe-integer-p (value)
   "Whether VALUE is a non-negative integer a JavaScript reader represents exactly."
+  (declare (optimize (speed 3) (safety 1)))
   (and (integerp value)
        (<= 0 value +max-safe-integer+)))
 
@@ -140,6 +165,8 @@ grows by calling `ADJUST-ARRAY', whose answer is reachable only from inside it.
 So a caller that holds a reference to the vector — every caller here does, since
 one log is read by the session, its surface manager, and its derived-message cache
 — has to grow the vector itself and store the answer back."
+  (declare (optimize (speed 3) (safety 1))
+           (type (vector t) vector))
   (when (= (fill-pointer vector) (array-dimension vector 0))
     (setf vector (adjust-array vector (max 4 (* 2 (array-dimension vector 0))))))
   (vector-push value vector)

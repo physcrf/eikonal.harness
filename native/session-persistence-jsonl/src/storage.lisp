@@ -398,12 +398,48 @@ the same events twice and advance the cursor once each."
 ;;; The shared durable-append body
 ;;; ---------------------------------------------------------------------------
 
+(defun %append-failure-condition (condition &key path session-id (operation "append"))
+  "CONDITION as the append boundary's typed refusal.
+
+An already-typed append failure is returned unchanged, so a layer that
+classifies twice cannot nest two wrappers.  `ENOSPC' and `EDQUOT' become
+JSONL-DISK-FULL-ERROR, whose bytes are intact and whose batch can be retried
+once space is reclaimed; every other failure becomes JSONL-APPEND-FAILED-ERROR
+with the original condition in CAUSE.  The errno is read only from
+`SB-POSIX:SYSCALL-ERROR', because another storage implementation's error has no
+errno this port can trust."
+  (if (typep condition 'jsonl-append-failed-error)
+      condition
+      (let ((errno (and (typep condition 'sb-posix:syscall-error)
+                        (sb-posix:syscall-errno condition))))
+        (make-condition (if (and errno
+                                 (member errno (list sb-posix:enospc sb-posix:edquot)))
+                            'jsonl-disk-full-error
+                            'jsonl-append-failed-error)
+                        :operation operation
+                        :path path
+                        :session-id session-id
+                        :errno errno
+                        :cause condition))))
+
 (defun %persist-contiguous (handle batch)
-  "The shared durable-append body.
+  "The shared durable-append body, offering RETRY-APPEND and ABORT-APPEND.
 
 Contiguity, ownership, torn-tail repair, storage write, and state advance.  Each
 pending-repair step clears only once it lands, so a failed step retries on the
-next mutation."
+next mutation.
+
+A storage or filesystem failure is reported as JSONL-APPEND-FAILED-ERROR (or its
+JSONL-DISK-FULL-ERROR subclass) and the restarts are offered from the same dynamic
+extent, so a caller can retry the identical batch once the cause is gone.  The
+protocol refusals before the write — a read handle, a non-contiguous batch, a
+missing lease — are not append failures and are signalled outside the restart.
+
+RETRY-APPEND assumes the failed attempt left no committed bytes, which the JSONL
+backend's rollback and every `JSONL-STORAGE-PERSIST-BATCH' implementation owe the
+handle.  ABORT-APPEND re-signals the failure as JSONL-APPEND-ABORTED-ERROR, a
+distinct class, so declining recovery is an explicit terminal outcome rather than
+a silent no-op — and a handler for the failure class cannot catch its own abort."
   (unless (eq (session-handle-access handle) :write)
     (error 'session-read-only-error
            :session-id (session-handle-id handle)
@@ -412,6 +448,23 @@ next mutation."
     (return-from %persist-contiguous (values)))
   (%ensure-lease handle)
   (assert-contiguous (session-handle-id handle) batch (%handle-cursor handle))
+  (let ((failure nil))
+    (restart-case
+        (handler-case (%persist-contiguous-batch handle batch)
+          (error (condition)
+            (setf failure (%append-failure-condition
+                           condition
+                           :session-id (session-handle-id handle)))
+            (error failure)))
+      (retry-append ()
+        :report "Retry appending this batch to the session log."
+        (%persist-contiguous handle batch))
+      (abort-append ()
+        :report "Abandon this append and re-signal the failure as an abort."
+        (error 'jsonl-append-aborted-error :cause failure)))))
+
+(defun %persist-contiguous-batch (handle batch)
+  "PERSIST-CONTIGUOUS's write half, with the pre-checks already done."
   (when (%handle-torn-truncate-to handle)
     (jsonl-storage-truncate-torn-tail (%handle-storage handle)
                                       (session-handle-header handle)

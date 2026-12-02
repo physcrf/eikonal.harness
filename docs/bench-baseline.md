@@ -62,3 +62,43 @@ BENCH tool-result-codec iterations=2500000 total-ms=506.03 per-call-us=0.202
 - 微基准测的是“一次调用”，不覆盖调度、线程、文件和 PTY；那些留给回放与端到端套件。
 - 没有统计学意义上的方差分析；两次连跑的差值就是噪声上界。
 - 数字依赖 fasl 缓存与 SBCL 版本，`HEADER` 行就是为此记录的。
+
+## 6. P5 类型/性能切片（2026-12-03）
+
+P5 起四条路径进入可失败的门禁。脚本是
+[`tools/bench-native.lisp`](../tools/bench-native.lisp)，方法、类型约定与剩余
+清单见 [`type-conventions.md`](type-conventions.md)。
+
+```sh
+HOME=$PWD/.scratch-home sbcl --non-interactive --load tools/bench-native.lisp
+```
+
+方法：每用例预热一次 → 倍增探针到 ≥10 ms → 全 GC → 按 0.5 s 定迭代数计时，
+**三个独立 run 取 median**；`RESULT` 行同时给 median/min/max 与预算。
+“Before” 是 `git archive HEAD` 的干净树，“after” 是 P5 工作树；同机、同 SBCL、
+同 fasl 策略。两次连跑的差值是噪声；下表是三次 run median 的 median。
+
+| 用例 | Before (µs/op) | After (µs/op) | 变化 | 预算 |
+|---|---:|---:|---:|---:|
+| `event-dispatch-1` | 0.1669 | 0.1631 | −2.3% | 0.22 |
+| `event-dispatch-10` | 0.2306 | 0.2205 | −4.4% | 0.28 |
+| `event-dispatch-100` | 0.8570 | 0.6573 | **−23.3%** | 0.84 |
+| `session-append+seq` | 2.4216 | 1.6252 | **−32.9%** | 2.35 |
+| `tool-lookup`（未改动的对照） | 8.8330 | 8.8069 | −0.3%（噪声） | 11.2 |
+| `jsonl-encode`（未改动的对照） | 3.5365 | 3.5705 | +1.0%（噪声） | 4.5 |
+
+`tool-lookup` 与 `jsonl-encode` 是**对照组**：P5 只碰 host dispatch 和 session
+append/seq，它们不应移动；≤1% 就是本方法的噪声带。
+
+预算相对值可覆盖：
+
+```sh
+BENCH_BUDGET_SCALE=2.0 sbcl --non-interactive --load tools/bench-native.lisp
+BENCH_BUDGETS="session-append+seq=3.0;tool-lookup=20" \
+  sbcl --non-interactive --load tools/bench-native.lisp
+```
+
+两个被优化的用例预算低于 before median：在干净 `HEAD` 上重跑会得到
+`BENCH-FAILED over-budget=event-dispatch-100,session-append+seq`，即门禁阻止
+这次改动被无声回退。`session-next-seq` 不单列：它是 7 ns 的投影，单独的
+type check 比工作本身还贵，而 seq 赋值已经在 `session-append+seq` 内。
