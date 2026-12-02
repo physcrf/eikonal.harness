@@ -54,7 +54,7 @@ Retained for parity with the source system's diagnostics while the row is not ye
 swapped; the native service itself is named by DEFINE-SERVICE.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object '())
+  (schema-object '())
   "The provider accepts no settings; an unknown key is refused by RESOLVE-CONFIG.")
 
 (defun %config-key-text (key)

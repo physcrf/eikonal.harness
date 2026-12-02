@@ -22,7 +22,7 @@
 ;;;;     one value.  `active' and `wanted' are therefore T/NIL, and the four
 ;;;;     state fields are hyphenated keywords, the port's spelling for a fold's
 ;;;;     own vocabulary.
-;;;;   The projection's state is a plist, and the schema is schemastery
+;;;;   The projection's state is a plist, and the schema is native
 ;;;;     `zod.object' is `SCHEMA-OBJECT' and `.strict()' has no counterpart: the
 ;;;;     resolver keeps an undeclared key rather than refusing it, and the port's
 ;;;;     fold never produces one.  `CommandId' is a branded string upstream and a
@@ -107,18 +107,18 @@ char bag is what STRING-TRIM takes.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +plan-state-schema+
-  (schemastery:schema-object
-   (list :active (schemastery:schema-boolean)
-         :wanted (schemastery:schema-union
-                  (list (schemastery:schema-boolean) (schemastery:schema-const 'null)))
-         :running (schemastery:schema-union
-                   (list (schemastery:schema-object
-                          (list :command-id (schemastery:schema-string)
-                                :wanted (schemastery:schema-boolean)))
-                         (schemastery:schema-const 'null)))
-         :active-at-last-header (schemastery:schema-union
-                                 (list (schemastery:schema-boolean)
-                                       (schemastery:schema-const 'null)))))
+  (schema-object
+   (list :active (schema-boolean)
+         :wanted (schema-union
+                  (list (schema-boolean) (schema-const 'null)))
+         :running (schema-union
+                   (list (schema-object
+                          (list :command-id (schema-string)
+                                :wanted (schema-boolean)))
+                         (schema-const 'null)))
+         :active-at-last-header (schema-union
+                                 (list (schema-boolean)
+                                       (schema-const 'null)))))
   "The host projection's state: the logged mode and the selection in flight.
 
 `ACTIVE' is the logged mode in force; `WANTED' is a selection's target mode, or
@@ -131,9 +131,9 @@ The schema is not a strict object, the one place the port cannot follow zod's
 fold never produces one.")
 
 (defparameter +plan-view-schema+
-  (schemastery:schema-object
-   (list :active (schemastery:schema-boolean)
-         :pending (schemastery:schema-boolean)))
+  (schema-object
+   (list :active (schema-boolean)
+         :pending (schema-boolean)))
   "The wire payload schema of the `plan' projection: the cropped client view.")
 
 (defun %plan-state-ref (state)

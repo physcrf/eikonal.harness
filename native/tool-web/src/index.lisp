@@ -63,23 +63,23 @@ constructor arguments; this constant is the row's dependency spelling.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list
-    :search (schemastery:schema-default (schemastery:schema-boolean) t)
-    :fetch (schemastery:schema-default (schemastery:schema-boolean) t)
+    :search (schema-default (schema-boolean) t)
+    :fetch (schema-default (schema-boolean) t)
     :search-max-results
-    (schemastery:schema-default (schemastery:schema-number) +web-search-max-results+)
+    (schema-default (schema-number) +web-search-max-results+)
     :search-max-queries
-    (schemastery:schema-default (schemastery:schema-number) +web-search-max-queries+)
+    (schema-default (schema-number) +web-search-max-queries+)
     :search-summary-max-chars
-    (schemastery:schema-default (schemastery:schema-number)
-                                +web-search-summary-max-chars+)
+    (schema-default (schema-number)
+                    +web-search-summary-max-chars+)
     :fetch-timeout-ms
-    (schemastery:schema-default (schemastery:schema-number) +default-web-tool-timeout-ms+)
+    (schema-default (schema-number) +default-web-tool-timeout-ms+)
     :search-timeout-ms
-    (schemastery:schema-default (schemastery:schema-number) +default-web-tool-timeout-ms+)
+    (schema-default (schema-number) +default-web-tool-timeout-ms+)
     :fetch-max-output-chars
-    (schemastery:schema-default (schemastery:schema-number) +default-fetch-max-output-chars+)))
+    (schema-default (schema-number) +default-fetch-max-output-chars+)))
   "The module's configuration shape: which tools to register, the search bounds,
 the per-tool budgets, and the fetch output cap.
 
@@ -90,7 +90,7 @@ validation error.")
 
 (defun validate-config (config)
   "Validate CONFIG against the module's schema, for the module's configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %config-field (config key default)
   "CONFIG's KEY, or DEFAULT when CONFIG omits it.

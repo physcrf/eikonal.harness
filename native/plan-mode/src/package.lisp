@@ -23,6 +23,12 @@
 
 (defpackage #:eikonal.harness.native.plan-mode
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+                #:schema-boolean
+                #:schema-const
+                #:schema-object
+                #:schema-string
+                #:schema-union)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p
                 #:json-object-field)

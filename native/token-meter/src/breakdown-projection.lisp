@@ -23,21 +23,21 @@
 
 (defun %breakdown-nodes-schema ()
   "The retained-position array schema."
-  (schemastery:schema-array
-   (schemastery:schema-object
-    (list :seq (schemastery:schema-natural)
-          :heuristic-tokens (schemastery:schema-natural)
-          :system (schemastery:schema-boolean)))))
+  (schema-array
+   (schema-object
+    (list :seq (schema-natural)
+          :heuristic-tokens (schema-natural)
+          :system (schema-boolean)))))
 
 (defun %breakdown-schema ()
   "The composition object schema."
-  (schemastery:schema-object
-   (list :system-tokens (schemastery:schema-natural)
-         :tools-tokens (schemastery:schema-natural)
-         :message-tokens (schemastery:schema-natural))))
+  (schema-object
+   (list :system-tokens (schema-natural)
+         :tools-tokens (schema-natural)
+         :message-tokens (schema-natural))))
 
 (defparameter +context-breakdown-state-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :nodes (%breakdown-nodes-schema)
          :breakdown (%breakdown-schema)))
   "The context-breakdown unit's checkpoint: one compact entry per retained position.")

@@ -1,0 +1,536 @@
+;;;; context.lisp --- the host object: service registry, scopes, effects, events
+;;;;
+;;;; A host context is the native replacement for a Cordis context.  It owns
+;;;; four things:
+;;;;
+;;;;   * a service registry (name -> instance), resolved through the parent
+;;;;     chain so a child group or agent scope can see the realm above it;
+;;;;   * a fiber, the disposal boundary of the scope;
+;;;;   * an event bus and a logging service, inherited from the root unless a
+;;;;     caller supplies others;
+;;;;   * child scopes, which are disposed before the scope that owns them.
+;;;;
+;;;; Provision visibility has one native rule.  A scope created by the loader
+;;;; for an entry is transparent: a value it provides is also registered in its
+;;;; parent realm, so siblings see it exactly as they saw a Cordis plugin's
+;;;; provide.  A group scope (and a runtime scope such as an agent's) is opaque:
+;;;; what it provides stays inside it, which is the isolation a group expresses.
+
+(in-package #:eikonal.harness.native.host)
+
+;;; ---------------------------------------------------------------------------
+;;; The context
+;;; ---------------------------------------------------------------------------
+
+(defclass host-context ()
+  ((parent :initarg :parent :initform nil :accessor context-parent)
+   (root :initarg :root :initform nil :accessor context-root)
+   (fiber :initarg :fiber :initform nil :accessor context-fiber)
+   (services :initform (make-hash-table :test 'equal)
+             :reader context-service-table)
+   (events :initarg :events :initform nil :accessor context-events)
+   (logger-service :initarg :logger :initform nil :accessor context-logger-service)
+   (children :initform '() :accessor context-children)
+   (name :initarg :name :initform nil :accessor context-name)
+   (share-provides-p :initarg :share :initform nil
+                     :accessor context-share-provides-p)
+   (tree :initform nil :accessor context-tree))
+  (:documentation
+   "One scope of a native host: a registry, a fiber, and the realm above it.
+
+The root context is its own ROOT; every other context inherits EVENTS and
+LOGGER-SERVICE from its parent and owns its own FIBER."))
+
+(defun host-context-p (value)
+  (typep value 'host-context))
+
+(defun context-p (value)
+  (host-context-p value))
+
+(defun make-host-context (&key (name "host") log-sink
+                               (log-threshold +log-debug+)
+                               (log-buffer-size 1000)
+                               logger events)
+  "Create a root host context.
+
+NAME prefixes this host's logger.  LOG-SINK receives one MESSAGE per record;
+LOG-THRESHOLD is the most verbose admitted level.  LOGGER and EVENTS, when
+supplied, are shared with another host, which is how a diagnostics context can
+outlive the root that owns the sink."
+  (let* ((service (or logger (make-logger-service
+                              :sink log-sink
+                              :threshold log-threshold
+                              :buffer-size log-buffer-size)))
+         (bus (or events (make-event-bus)))
+         (context (make-instance 'host-context
+                                 :parent nil
+                                 :events bus
+                                 :logger service
+                                 :name name)))
+    (setf (context-root context) context)
+    (setf (context-fiber context)
+          (make-instance 'host-fiber :context context :state :active))
+    context))
+
+(defun make-context (&rest arguments)
+  "MAKE-HOST-CONTEXT, accepting the Cordis name services and tests already use."
+  (apply #'make-host-context arguments))
+
+(defmethod print-object ((context host-context) stream)
+  (print-unreadable-object (context stream :type t :identity t)
+    (format stream "~a ~a ~d service~:p"
+            (if (eq context (context-root context)) "root" "child")
+            (or (context-name context) "unnamed")
+            (hash-table-count (context-service-table context)))))
+
+(defun context-extend (context &key name (share nil))
+  "Create a child scope of CONTEXT.
+
+The child inherits the root, the event bus, and the logging service, and gets a
+fresh active fiber.  SHARE makes the child's provisions visible in CONTEXT as
+well; the loader sets it for the scope of a leaf entry, because that scope is an
+implementation detail of the entry rather than an isolation realm."
+  (let ((child (make-instance 'host-context
+                              :parent context
+                              :root (context-root context)
+                              :events (context-events context)
+                              :logger (context-logger-service context)
+                              :name name
+                              :share share)))
+    (setf (context-fiber child)
+          (make-instance 'host-fiber :context child
+                                     :parent (context-fiber context)
+                                     :state :active))
+    (push child (context-children context))
+    child))
+
+(defun context-scope (context &key name (share nil))
+  "A new scope under CONTEXT.  The migration-friendly name for CONTEXT-EXTEND."
+  (context-extend context :name name :share share))
+
+;;; ---------------------------------------------------------------------------
+;;; Service lookup and provision
+;;; ---------------------------------------------------------------------------
+
+(defun %local-service (context name)
+  "VALUES of NAME in CONTEXT's own table and whether it is present."
+  (gethash name (context-service-table context)))
+
+(defun %lookup-service (context name)
+  "VALUES of NAME resolved through CONTEXT's parent chain."
+  (loop for current = context then (context-parent current)
+        while current
+        do (multiple-value-bind (value present)
+               (%local-service current name)
+             (when present
+               (return (values value t))))
+        finally (return (values nil nil))))
+
+(defun context-service (context name &key (errorp t))
+  "The service NAME as seen from CONTEXT, or NIL when ERRORP is false.
+
+This is the native protocol's lookup: it walks the parent chain, so a group's
+members reach the realm above them and an entry scope reaches the tree it was
+mounted into."
+  (multiple-value-bind (value present) (%lookup-service context name)
+    (cond
+      (present value)
+      (errorp (error 'unknown-service :name name))
+      (t nil))))
+
+(defun context-get (context name &key (strict t))
+  "Read NAME as seen from CONTEXT.
+
+The root context and `:STRICT NIL' answer NIL for a name nothing provides; a
+child context signals UNKNOWN-SERVICE, which is Cordis' split and the one
+native service code already handles with HANDLER-CASE or IGNORE-ERRORS."
+  (multiple-value-bind (value present) (%lookup-service context name)
+    (cond
+      (present value)
+      ((not strict) nil)
+      ((eq context (context-root context)) nil)
+      (t (error 'unknown-service :name name)))))
+
+(defun context-service-names (context &key local)
+  "Every service name visible from CONTEXT, sorted for a stable report.
+
+LOCAL restricts the answer to CONTEXT's own table."
+  (let ((names '()))
+    (if local
+        (loop for name being the hash-keys of (context-service-table context)
+              do (pushnew name names :test #'equal))
+        (loop for current = context then (context-parent current)
+              while current
+              do (loop for name being the hash-keys
+                           of (context-service-table current)
+                       do (pushnew name names :test #'equal))))
+    (sort names #'string< :key #'prin1-to-string)))
+
+(defun %remhash-if-eq (table name value)
+  "Remove NAME from TABLE when it still maps to VALUE."
+  (when (eq (gethash name table) value)
+    (remhash name table)))
+
+(defun %provide (target name value &key owner frame)
+  "Register VALUE as NAME in TARGET, recording the removal on OWNER.
+
+OWNER is the fiber whose disposal removes the provision; it defaults to
+TARGET's fiber.  FRAME, when given, collects the removal instead of OWNER's own
+cleanup list.  The provision is mirrored into TARGET's parent when TARGET is an
+entry scope, which is what makes sibling entries see it.
+
+Answers a disposer.  Providing the same value twice is a no-op, so a service
+that provides itself and a loader row that provides the same key do not
+collide."
+  (let* ((parent (context-parent target))
+         (share (and parent (context-share-provides-p target)))
+         (owner (or owner (context-fiber target))))
+    (multiple-value-bind (existing present) (%local-service target name)
+      (when present
+        (if (eq existing value)
+            (return-from %provide (lambda () nil))
+            (error 'duplicate-service :name name))))
+    (when share
+      (multiple-value-bind (existing present) (%local-service parent name)
+        (when (and present (not (eq existing value)))
+          (error 'duplicate-service :name name))))
+    (setf (gethash name (context-service-table target)) value)
+    ;; Only a value this call mirrored into the parent is removed again: the
+    ;; parent may already have provided the same name, in which case that
+    ;; provision belongs to whatever owns the parent.
+    (let ((mirrored (and share
+                         (not (nth-value 1 (%local-service parent name))))))
+      (when mirrored
+        (setf (gethash name (context-service-table parent)) value))
+      (let* ((effect (make-effect :label (format nil "ctx.provide(~s)" name)))
+             (disposer (lambda ()
+                         (%remhash-if-eq (context-service-table target)
+                                         name value)
+                         (when mirrored
+                           (%remhash-if-eq (context-service-table parent)
+                                           name value))
+                         nil)))
+        (setf (effect-disposers effect) (list disposer))
+        (if frame
+            (push effect (effect-frame-disposers frame))
+            (push effect (fiber-cleanups owner))))
+      (lambda ()
+        (%remhash-if-eq (context-service-table target) name value)
+        (when mirrored
+          (%remhash-if-eq (context-service-table parent) name value))
+        nil))))
+
+(defun context-provide (context name value &optional check)
+  "Register VALUE as service NAME, owned by CONTEXT's fiber.
+
+Returns a disposer.  CHECK is accepted for Cordis signature parity; a host has
+no per-provider availability predicate, so it is ignored."
+  (declare (ignore check))
+  (%provide context name value :frame *effect-frame*))
+
+(defun context-set (context name value)
+  "Replace the value CONTEXT provides for NAME.
+
+Answers T when NAME was provided by CONTEXT itself, otherwise signals
+UNKNOWN-SERVICE.  The provision's disposer keeps tracking the name, so disposing
+CONTEXT removes whichever value is current."
+  (multiple-value-bind (existing present) (%local-service context name)
+    (unless present
+      (error 'unknown-service :name name))
+    (setf (gethash name (context-service-table context)) value)
+    (let ((parent (context-parent context)))
+      (when (and parent
+                 (context-share-provides-p context)
+                 (eq (gethash name (context-service-table parent)) existing))
+        (setf (gethash name (context-service-table parent)) value)))
+    t))
+
+;;; ---------------------------------------------------------------------------
+;;; Effects
+;;; ---------------------------------------------------------------------------
+
+(defun context-effect (context execute &optional (label "anonymous"))
+  "Run EXECUTE now and own the disposers it returns.
+
+EXECUTE returns a disposer, a list of disposers, or NIL.  Disposing CONTEXT runs
+them newest first; the returned disposer does the same for this effect alone and
+is idempotent.  While a service is activating, the effect belongs to that
+service's frame and disappears with a failed activation."
+  (let* ((fiber (context-fiber context))
+         (target (%effect-target fiber))
+         (effect (make-effect :label label)))
+    (fiber-assert-active fiber)
+    (if (eq target fiber)
+        (push effect (fiber-cleanups fiber))
+        (push effect (effect-frame-disposers target)))
+    (handler-case
+        (setf (effect-disposers effect)
+              (%normalize-effect (funcall execute)))
+      (error (condition)
+        (setf (effect-live effect) nil)
+        (if (eq target fiber)
+            (setf (fiber-cleanups fiber)
+                  (remove effect (fiber-cleanups fiber) :test #'eq))
+            (setf (effect-frame-disposers target)
+                  (remove effect (effect-frame-disposers target) :test #'eq)))
+        (error condition)))
+    (lambda () (%run-effect effect))))
+
+;;; ---------------------------------------------------------------------------
+;;; Events
+;;; ---------------------------------------------------------------------------
+
+(defun context-on (context name callback &key prepend global)
+  "Register CALLBACK for event NAME, owned by CONTEXT's fiber.
+
+Returns a disposer.  PREPEND puts the listener ahead of the appended ones.
+GLOBAL is accepted for Cordis signature parity; a host has no context filter, so
+every listener hears every emit."
+  (declare (ignore global))
+  (context-effect
+   context
+   (lambda ()
+     (events-add-hook (context-events context) name callback
+                      :owner (context-fiber context)
+                      :prepend prepend)
+     (lambda ()
+       (events-remove-hook (context-events context) name callback)))
+   (format nil "ctx.on(~s)" name)))
+
+(defun context-once (context name callback &key prepend global)
+  "Register CALLBACK for NAME and dispose the listener before its first call."
+  (declare (ignore global))
+  (let ((dispose nil))
+    (setf dispose
+          (context-on context name
+                      (lambda (&rest arguments)
+                        (funcall dispose)
+                        (apply callback arguments))
+                      :prepend prepend))
+    dispose))
+
+(defun context-emit (context name &rest arguments)
+  "Dispatch NAME synchronously; listener return values are ignored."
+  (dolist (callback (events-dispatch (context-events context) :emit
+                                     name arguments context))
+    (apply callback arguments))
+  nil)
+
+(defun context-parallel (context name &rest arguments)
+  "Run every listener for NAME, then signal AGGREGATE-ERROR if any failed.
+
+Every listener runs even when an earlier one fails, so one bad observer cannot
+starve the others."
+  (let ((errors '()))
+    (dolist (callback (events-dispatch (context-events context) :parallel
+                                       name arguments context))
+      (handler-case (apply callback arguments)
+        (error (condition) (push condition errors))))
+    (when errors
+      (error 'aggregate-error
+             :errors (nreverse errors)
+             :detail (format nil "parallel dispatch of ~s failed" name))))
+  nil)
+
+(defun %bailed-p (value)
+  "Whether VALUE stops a serial or bail dispatch."
+  (not (null value)))
+
+(defun context-serial (context name &rest arguments)
+  "Run listeners for NAME until one returns a non-NIL value."
+  (dolist (callback (events-dispatch (context-events context) :serial
+                                     name arguments context))
+    (let ((result (apply callback arguments)))
+      (when (%bailed-p result)
+        (return-from context-serial result))))
+  nil)
+
+(defun context-bail (context name &rest arguments)
+  "Run listeners for NAME until one returns a non-NIL value."
+  (dolist (callback (events-dispatch (context-events context) :bail
+                                     name arguments context))
+    (let ((result (apply callback arguments)))
+      (when (%bailed-p result)
+        (return-from context-bail result))))
+  nil)
+
+(defun context-waterfall (context name &rest arguments)
+  "Compose listeners for NAME around the innermost continuation.
+
+The last element of ARGUMENTS is the innermost continuation; every listener
+receives the other arguments followed by a NEXT function.  Values propagate
+through NEXT's return value, and a listener that returns without calling NEXT
+vetoes the rest of the chain."
+  (let* ((callbacks (events-dispatch (context-events context) :waterfall
+                                     name arguments context))
+         (inner (car (last arguments)))
+         (rest (butlast arguments)))
+    (labels ((next ()
+               (let ((callback (or (pop callbacks) inner)))
+                 (apply callback (append rest (list #'next))))))
+      (next))))
+
+(defun listener-capability (context)
+  "A function (NAME HANDLER) registering HANDLER on CONTEXT for event NAME.
+
+A native service that wants to observe the surrounding tree takes this function
+rather than the context, so its body uses no host symbol.  The answer is the
+disposer CONTEXT-ON returned, which the service calls from DEACTIVATE — the same
+contract the Cordis adapter's capability had."
+  (lambda (name handler)
+    (context-on context name handler)))
+
+(defun emitter-capability (context)
+  "A function (NAME &REST ARGUMENTS) emitting event NAME from CONTEXT."
+  (lambda (name &rest arguments)
+    (apply #'context-emit context name arguments)))
+
+;;; ---------------------------------------------------------------------------
+;;; Injection
+;;; ---------------------------------------------------------------------------
+
+(defun %inject-names (inject)
+  "Names declared by INJECT, accepting the list or alist form.
+
+A list of names and an alist of name to intercept config are the two forms
+Cordis' INJECT-RESOLVE accepts; a host keeps the first element as the name."
+  (cond
+    ((null inject) '())
+    ((listp inject)
+     (loop for item in inject
+           if (consp item) collect (car item)
+           else collect item))
+    ((or (keywordp inject) (symbolp inject) (stringp inject))
+     (list inject))
+    (t (error 'host-error
+              :message (format nil "invalid inject declaration ~s" inject)))))
+
+(defun context-inject (context dependencies callback &key (name "inject"))
+  "Run CALLBACK in a child scope once every name in DEPENDENCIES resolves.
+
+CALLBACK receives the child context and NIL, the Cordis plugin-body shape.  A
+disposer it returns becomes an effect of the scope.  Answers the scope's fiber:
+disposing it withdraws whatever CALLBACK registered, and disposing CONTEXT
+disposes it too.
+
+A host is synchronous, so a dependency that is missing when this call runs is an
+error rather than a pending state; the loader handles pending entries itself."
+  (let ((scope (context-extend context :name name))
+        (names (%inject-names dependencies)))
+    (dolist (dependency names)
+      (let ((service (context-service scope dependency :errorp nil)))
+        (unless service
+          (dispose-context scope)
+          (error 'missing-dependency :service name :dependency dependency))))
+    (handler-case
+        (let ((result (funcall callback scope nil)))
+          (when result
+            (context-effect scope
+                            (lambda () result)
+                            (format nil "ctx.inject(~s)" name))))
+      (error (condition)
+        (dispose-context scope)
+        (error condition)))
+    (context-fiber scope)))
+
+;;; ---------------------------------------------------------------------------
+;;; Logging
+;;; ---------------------------------------------------------------------------
+
+(defun context-logger (context &optional name)
+  "A named logger facade over CONTEXT's logging service.
+
+NAME defaults to the context's own name, then to \"host\"."
+  (make-logger :name (or name (context-name context) "host")
+               :service (context-logger-service context)
+               :context context))
+
+(defun context-log-error (context condition)
+  "Report CONDITION through CONTEXT's logger without letting logging escape."
+  (ignore-errors
+    (logger-error (context-logger context) "~a" condition))
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; Disposal
+;;; ---------------------------------------------------------------------------
+
+(defun %unregister-service (context service)
+  "Remove SERVICE from CONTEXT's table when it is still the registered value."
+  (%remhash-if-eq (context-service-table context) (service-name service) service)
+  nil)
+
+(defun %run-mount (mount)
+  "Tear down MOUNT: its frame's effects first, then the service itself.
+
+The frame holds the listeners and provisions the activation registered, so they
+are withdrawn before DEACTIVATE runs, which is the order Cordis' fiber unload
+uses.  Answers T when this call did the work."
+  (unless (mount-record-done mount)
+    (setf (mount-record-done mount) t)
+    (let ((service (mount-record-service mount))
+          (context (mount-record-context mount)))
+      ;; UNWIND-PROTECT: a service whose DEACTIVATE signals must still stop
+      ;; being registered, or a later lookup would answer a dead object.
+      (unwind-protect
+           (progn
+             (%run-effect-frame (mount-record-frame mount))
+             (when (service-active-p service)
+               (setf (service-active-p service) nil)
+               (deactivate service)))
+        (%unregister-service context service)))
+    t))
+
+(defun %run-cleanup (cleanup)
+  "Run one cleanup record."
+  (typecase cleanup
+    (effect (%run-effect cleanup))
+    (mount-record (%run-mount cleanup))
+    (t (funcall cleanup))))
+
+(defun fiber-dispose (fiber-or-context)
+  "Dispose a fiber, or the fiber of a context, and everything the scope owns.
+
+Children are disposed first, then the scope's cleanup records newest first, then
+the scope is marked :DISPOSED.  A failure in one disposer is logged and collected
+rather than allowed to stop the rest; the list of failures is returned.  Calling
+this twice is a no-op."
+  (let* ((context (fiber-ctx fiber-or-context))
+         (fiber (if (host-fiber-p fiber-or-context)
+                    fiber-or-context
+                    (context-fiber context))))
+    (when (null fiber)
+      (return-from fiber-dispose nil))
+    (when (eq (fiber-state fiber) :disposed)
+      (return-from fiber-dispose nil))
+    (setf (fiber-state fiber) :unloading)
+    (let ((failures '()))
+      ;; Scoped disposal: children go before the services they depended on.
+      ;; Both lists are PUSH-ordered, so they are already newest first.
+      (dolist (child (context-children context))
+        (setf failures
+              (nconc failures (fiber-dispose (context-fiber child)))))
+      ;; The scope's own cleanup: effects, listeners, provisions, mounts.
+      (dolist (cleanup (fiber-cleanups fiber))
+        (handler-case (%run-cleanup cleanup)
+          (error (condition) (push condition failures))))
+      (setf (fiber-cleanups fiber) '()
+            (fiber-mounts fiber) '())
+      ;; Defensive: a provision whose disposer was lost must not survive.
+      (clrhash (context-service-table context))
+      (let ((parent (context-parent context)))
+        (when parent
+          (setf (context-children parent)
+                (remove context (context-children parent) :test #'eq))))
+      (setf (fiber-state fiber) :disposed)
+      (setf failures (nreverse failures))
+      (dolist (failure failures)
+        (context-log-error context failure))
+      (when (and failures (null (fiber-error fiber)))
+        (setf (fiber-error fiber) (first failures)))
+      failures)))
+
+(defun dispose-context (context)
+  "Dispose CONTEXT and every scope below it.  Answers CONTEXT."
+  (fiber-dispose context)
+  context)

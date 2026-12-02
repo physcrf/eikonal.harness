@@ -73,32 +73,32 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :max-response-bytes
-         (schemastery:schema-default (schemastery:schema-number)
-                                     +default-max-response-bytes+)
+         (schema-default (schema-number)
+                         +default-max-response-bytes+)
          :max-body-chars
-         (schemastery:schema-default (schemastery:schema-number)
-                                     +default-max-body-chars+)
+         (schema-default (schema-number)
+                         +default-max-body-chars+)
          :timeout-ms
-         (schemastery:schema-default (schemastery:schema-number)
-                                     +default-timeout-ms+)
+         (schema-default (schema-number)
+                         +default-timeout-ms+)
          :max-redirects
-         (schemastery:schema-default (schemastery:schema-number)
-                                     +default-max-redirects+)
+         (schema-default (schema-number)
+                         +default-max-redirects+)
          :user-agent
-         (schemastery:schema-default (schemastery:schema-string)
-                                     +default-user-agent+)
+         (schema-default (schema-string)
+                         +default-user-agent+)
          ;; The transport seam, which upstream takes from the platform.  Loose,
          ;; so a host that states one in the composition entry keeps it; without
          ;; one the seam's own HTTP-REQUEST stands.
-         :fetch (schemastery:schema-any)))
+         :fetch (schema-any)))
   "The service's configuration shape: the provider's limits, its `User-Agent',
 and the transport seam, all defaulted.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Limit validation
@@ -143,7 +143,7 @@ limit still carries the source's message.  Every field is defaulted, so a caller
 that skips the schema still gets a complete option plist."
   (multiple-value-bind (validated issues) (validate-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (let ((max-response-bytes (or (getf validated :max-response-bytes)
                                   +default-max-response-bytes+))
           (max-body-chars (or (getf validated :max-body-chars) +default-max-body-chars+))

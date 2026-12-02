@@ -13,6 +13,15 @@
 ;;;;   distinct names.  The source package exported the view macro as DEFCONFIG;
 ;;;;   every consumer is updated to the new name rather than keeping a bridge.
 ;;;;
+;;;; The generated schema is still the one transitional Schemastery use
+;;;;   This macro builds its DEFPARAMETER through SCHEMASTERY:SCHEMA-OBJECT
+;;;;   because the systems it already serves (SETTINGS, its file provider,
+;;;;   SUBAGENT, TERMINAL-BASH, AGENT-LOOP, AGENT-DEFAULT-MODEL, and JOBS-LOCAL)
+;;;;   still validate and walk that object through the SCHEMASTERY accessors.
+;;;;   The native schema in SCHEMA.LISP implements the same accessors, so the
+;;;;   generator and this system's SCHEMASTERY dependency can be removed in the
+;;;;   same change that migrates those consumers.
+;;;;
 ;;;; The error is re-homed here
 ;;;;   DEFCONFIG-ERROR is the definition-time refusal the macro signals while it
 ;;;;   expands.  It stays in this system so the macro does not depend on the

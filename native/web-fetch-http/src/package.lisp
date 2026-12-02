@@ -15,12 +15,21 @@
 ;;;; resolve them by the names a consumer would read.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS and SCHEMASTERY stay
-;;;; qualified in the source files, as the sibling native packages keep them, so
-;;;; the framework's shadowed names never reach this namespace.
+;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS stays qualified in
+;;;; the source files, as the sibling native packages keep it, so the framework's
+;;;; shadowed names never reach this namespace; the schema operators are
+;;;; imported from EIKONAL.HARNESS.NATIVE.CONFIG, which owns them now.
 
 (defpackage #:eikonal.harness.native.web-fetch-http
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+                #:schema-any
+                #:schema-default
+                #:schema-number
+                #:schema-object
+                #:schema-string
+                #:schema-validate
+                #:validation-error)
   (:import-from #:eikonal.harness.native.web
                 #:+web-service-name+
                 #:web-fetch-provider

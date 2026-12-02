@@ -245,6 +245,8 @@
 > 第一百三十四~一百四十七个行：session-query/storage-sqlite/ptc-runtime-node/sdk-protocol、
 > ssh 家族、mcp-client、tool-cordis、telemetry、小适配器全部原生；settings/spill/config
 > 锚点退役。全量 169/169 绿。
+> P3b 第 1/2 步：`native.host`（159）与 `native.config` schema（163，迁移 5 系统）落地。
+> 全量 170/170 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

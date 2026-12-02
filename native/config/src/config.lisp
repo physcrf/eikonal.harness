@@ -6,10 +6,11 @@
 ;;;; anything, so a bad composition fails with the field named rather than a
 ;;;; half-initialized object.
 ;;;;
-;;;; This is the native counterpart of the schemastery subset the harness uses.
-;;;; It deliberately does not reproduce schemastery's open type registry: a new
-;;;; field type is a clause in %TYPE-OK-P, not a runtime extension point, until
-;;;; a consumer needs one (docs/decision-protocols.md's rule, applied to config).
+;;;; This is the typed-configuration layer over the native schema model in
+;;;; SCHEMA.LISP.  It deliberately does not reproduce an open type registry: a
+;;;; new field type is a clause in %TYPE-OK-P, not a runtime extension point,
+;;;; until a consumer needs one (docs/decision-protocols.md's rule, applied to
+;;;; config).
 
 (in-package #:eikonal.harness.native.config)
 

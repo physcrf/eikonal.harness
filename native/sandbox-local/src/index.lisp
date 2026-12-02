@@ -200,18 +200,18 @@ upstream's `status === 0' answers."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :runner-command
-         (schemastery:schema-default
-          (schemastery:schema-array (schemastery:schema-string))
+         (schema-default
+          (schema-array (schema-string))
           #())
          :runner-failure-signatures
-         (schemastery:schema-default
-          (schemastery:schema-array (schemastery:schema-string))
+         (schema-default
+          (schema-array (schema-string))
           #())
          :probe-timeout-ms
-         (schemastery:schema-default (schemastery:schema-natural)
-                                     +default-probe-timeout-ms+)))
+         (schema-default (schema-natural)
+                         +default-probe-timeout-ms+)))
   "The provider's configuration shape.
 
 A custom runner argv and the failure signatures that recognise its own failures
@@ -220,7 +220,7 @@ to upstream's five seconds.")
 
 (defun validate-config (config)
   "Validate CONFIG against the provider's schema, for its configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun assert-probe-timeout (value)
   "Refuse VALUE unless it is a positive finite number.
@@ -249,7 +249,7 @@ command.  Signals a refusal before any slot is written, so a failed mount leaves
 no half-configured provider behind."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (let ((runner (getf validated :runner-command))
           (signatures (getf validated :runner-failure-signatures))
           (timeout (getf validated :probe-timeout-ms)))

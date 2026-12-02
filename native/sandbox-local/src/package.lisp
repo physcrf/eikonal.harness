@@ -22,6 +22,14 @@
 
 (defpackage #:eikonal.harness.native.sandbox-local
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+                #:schema-array
+                #:schema-default
+                #:schema-natural
+                #:schema-object
+                #:schema-string
+                #:schema-validate
+                #:validation-error)
   (:import-from #:eikonal.harness.native.sandbox
                 #:sandbox-confine
                 #:make-sandbox-unavailable-error

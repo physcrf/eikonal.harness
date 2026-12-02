@@ -13,14 +13,21 @@
 ;;;; error base is imported for the same reason: the refusals here extend it and
 ;;;; read its code and message through the same readers.
 ;;;;
-;;;; CORDIS, SCHEMASTERY, and PLUMP stay qualified in the source files, as the
-;;;; sibling service packages keep the first two, so the framework's shadowed
-;;;; names never reach this namespace.  The native service protocol is USEd
-;;;; because this module defines one service whose ACTIVATE/DEACTIVATE are
+;;;; CORDIS and PLUMP stay qualified in the source files, as the sibling service
+;;;; packages keep the first, so the framework's shadowed names never reach this
+;;;; namespace; the schema operators are imported from
+;;;; EIKONAL.HARNESS.NATIVE.CONFIG.  The native service protocol is USEd because
+;;;; this module defines one service whose ACTIVATE/DEACTIVATE are
 ;;;; specializations.
 
 (defpackage #:eikonal.harness.native.tool-web
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+                #:schema-boolean
+                #:schema-default
+                #:schema-number
+                #:schema-object
+                #:schema-validate)
   (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error

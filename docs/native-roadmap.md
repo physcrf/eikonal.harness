@@ -100,6 +100,14 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3b 第 1/2 步（2026-12-03）**：`native.host` 落地（**159 checks**）——原生 context/服务
+注册表/依赖序/lifecycle/回滚/effect/fiber、事件总线（on/emit/waterfall/parallel/serial）、
+logger、Lisp 数据树 loader（row 格式不变，支持 group/inject/provide/patches）、启动诊断。
+不依赖 cordis/cordis-loader/schemastery。`native.config` 原生 schema 落地（**163 checks**，
+29 个 schemastery 操作符 + 原生 `validation-error`），并迁移 5 个系统（web-fetch-http、
+tool-web、token-meter、plan-mode、sandbox-local）验证配方；剩余 56 个系统 + `defconfig-view`
+按配方推进。全量 **170/170 全绿**。
+
 **P3 第一百三十四~一百四十七个行（2026-12-02）**：最后一轮组件收尾。移植 `session-query`
 （79）、`session-query-sqlite`（62）、`storage-sqlite`（28）、`ptc-runtime-node`（80）、
 `sdk-protocol`（49）、`ssh` 家族（65/30/6/15）、`mcp-client`（119）、`tool-cordis`（31）、

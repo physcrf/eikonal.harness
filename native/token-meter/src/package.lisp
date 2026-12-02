@@ -23,6 +23,16 @@
 
 (defpackage #:eikonal.harness.native.token-meter
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+                #:schema-array
+                #:schema-boolean
+                #:schema-const
+                #:schema-min
+                #:schema-natural
+                #:schema-number
+                #:schema-object
+                #:schema-step
+                #:schema-union)
   (:import-from #:eikonal.harness.util.values
                 #:deep-freeze
                 #:snapshot-json-value)

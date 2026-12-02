@@ -111,21 +111,21 @@ embedded in the event's stream is the sample."
 
 (defun %buckets-schema ()
   "The four-bucket object schema."
-  (schemastery:schema-object
-   (list :uncached-input-tokens (schemastery:schema-natural)
-         :output-tokens (schemastery:schema-natural)
-         :cache-read-tokens (schemastery:schema-natural)
-         :cache-write-tokens (schemastery:schema-natural))))
+  (schema-object
+   (list :uncached-input-tokens (schema-natural)
+         :output-tokens (schema-natural)
+         :cache-read-tokens (schema-natural)
+         :cache-write-tokens (schema-natural))))
 
 (defparameter +token-usage-state-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :totals (%buckets-schema)
-         :last (schemastery:schema-union
-                (list (schemastery:schema-object
-                       (list :turn (schemastery:schema-natural)
-                             :step (schemastery:schema-natural)
+         :last (schema-union
+                (list (schema-object
+                       (list :turn (schema-natural)
+                             :step (schema-natural)
                              :buckets (%buckets-schema)))
-                      (schemastery:schema-const 'null)))))
+                      (schema-const 'null)))))
   "The token-usage unit's checkpoint: cumulative totals plus the newest sample.")
 
 (defun %token-usage-apply (state event)
@@ -180,24 +180,24 @@ retried attempt adds to the total instead of replacing the failed sample."
 
 (defun %positive-schema ()
   "A schema accepting integers of one or more."
-  (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1))
+  (schema-min (schema-step (schema-number) 1) 1))
 
 (defparameter +context-pressure-state-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :context-window (%positive-schema)
-         :pressure-tokens (schemastery:schema-natural)
-         :surface-tokens (schemastery:schema-natural)
-         :sampled-surface-tokens (schemastery:schema-natural)
-         :claim (schemastery:schema-object
-                 (list :start (schemastery:schema-natural)
-                       :end (schemastery:schema-natural)
-                       :tokens (schemastery:schema-natural)))))
+         :pressure-tokens (schema-natural)
+         :surface-tokens (schema-natural)
+         :sampled-surface-tokens (schema-natural)
+         :claim (schema-object
+                 (list :start (schema-natural)
+                       :end (schema-natural)
+                       :tokens (schema-natural)))))
   "The context-pressure unit's checkpoint: last-wins slots plus the surface total.")
 
 (defparameter +context-pressure-wire-schema+
-  (schemastery:schema-object
-   (list :pressure-tokens (schemastery:schema-natural)
-         :projected-tokens (schemastery:schema-natural)
+  (schema-object
+   (list :pressure-tokens (schema-natural)
+         :projected-tokens (schema-natural)
          :context-window (%positive-schema)))
   "The context-pressure unit's client view schema.")
 
