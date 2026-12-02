@@ -15,10 +15,11 @@ the two route prompt variables, and the settings section, keeping every disposer
 DEACTIVATE runs them in reverse, so unloading the providing fiber withdraws the
 agents, the factory effect, the projection, and the settings section together.
 
-The only legacy anchor is +AGENT-LOOP-SERVICE-NAME+: the adapter's `:provide' alist
-maps this service onto that exact symbol while the tree still names the legacy key.
-Every other name the module publishes — the refusal family, the settings namespace,
-and the launcher's identity property — is re-homed in the native package."
+The module now owns its consumer-visible service key: +AGENT-LOOP-SERVICE-NAME+ is
+defined here as the symbol AGENT-LOOP-SERVICE, and the adapter's `:provide' alist
+maps the service's own name onto it.  Every other name the module publishes — the
+refusal family, the settings namespace, and the launcher's identity property — is
+re-homed in the native package too."
 
   :version "0.1.0"
   :license "MIT"
@@ -42,10 +43,7 @@ and the launcher's identity property — is re-homed in the native package."
                "eikonal.harness.native.settings"
                "eikonal.harness.session.session-persistence"
                "eikonal.harness.native.session-persistence-jsonl"
-               "eikonal.harness.native.session-projection"
-               ;; the one thin re-export: the consumer-visible service key the row's
-               ;; `:provide' entry maps onto until the legacy package is deleted
-               "eikonal.harness.core.agent-loop")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t

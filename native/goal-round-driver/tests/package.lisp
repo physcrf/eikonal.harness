@@ -70,7 +70,7 @@
                 #:inbox-next-step
                 #:inbox-prepend
                 #:inbox-append)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent-loop
                 #:+agent-loop-service-name+
                 #:agent-loop-service
                 #:agent-loop-create

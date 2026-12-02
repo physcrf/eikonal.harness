@@ -49,7 +49,7 @@
                 #:session-append
                 #:session-create
                 #:session-id)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent
                 #:inbox-append)
   (:import-from #:eikonal.harness.native.llm
                 #:encode-message

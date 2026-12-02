@@ -16,7 +16,7 @@ tool -> executed call) before more of the capability moves."
                "eikonal.harness.native.config"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.util.json")
   :serial t

@@ -212,6 +212,8 @@
 > 全量 198/198 绿；eikonal 编译加载成功。
 > 第八十三/八十四个行：`deepseek-llm-api-extensions`（30，退役）与 `agent-loop`
 > （2522，换行）。**新指令：不再兼容 legacy**。全量 199/199 绿。
+> 第八十五/八十六个行：`cordis-timer`（32，退役）与 `core/agent-loop` legacy 删除
+> （key 搬原生 + 消费者 wave + minimal row）。全量 198/198 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

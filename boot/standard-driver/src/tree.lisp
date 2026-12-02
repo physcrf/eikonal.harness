@@ -169,7 +169,10 @@ and route the upstream bundle computes with an expression is read from it here."
          (api-key-env (driver-config-api-key-env view))
          (base-url (driver-config-base-url view)))
     (list
-     (row "timer" "timer")
+     (row "timer" "native-context-plugin"
+          (list :services (vector :timer-service)
+                :provide (list (cons :timer-service
+                                     eikonal.harness.native.timer:+timer-service-name+))))
      (row "llm" "native-context-plugin"
           (list :services (vector :llm-runtime)
                 :provide (list (cons :llm-runtime
@@ -620,6 +623,10 @@ row, which is what shadows the deployment default inside the preset's scope."
                       host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                    (error () nil))
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.timer:timer-service (host config)
+  :context host)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.agent-loop:agent-loop-service (host config)

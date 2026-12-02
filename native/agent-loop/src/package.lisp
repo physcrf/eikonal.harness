@@ -199,12 +199,6 @@
                 #:inbox-remove
                 #:inbox-replace
                 #:inbox-splice)
-  (:import-from #:eikonal.harness.core.agent-loop
-                ;; The one thin anchor the row's `:provide' entry needs while the
-                ;; tree still names the legacy key: the adapter maps the native
-                ;; service onto this exact symbol.  Everything else the module
-                ;; publishes is re-homed here; see ERRORS.LISP.
-                #:+agent-loop-service-name+)
   (:export
    ;; constants.lisp --- the scheduler default
    #:+default-max-parallel-tool-calls+

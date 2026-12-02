@@ -135,7 +135,7 @@ plugin load."
 ;;; ---------------------------------------------------------------------------
 ;;; A minimal inbox
 ;;; ---------------------------------------------------------------------------
-;;; The production inbox lives in core/agent-loop and folds a durable projection;
+;;; The production inbox lives in native/agent-loop and folds a durable projection;
 ;;; the loader only reads and rewrites the pending next-step list, so a plain
 ;;; ordered list is enough scaffolding for the injection cases.
 

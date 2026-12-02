@@ -9,6 +9,10 @@
 ;;;; is what a surface renders and what a test in this module matches with
 ;;;; `search'.
 ;;;;
+;;;; The family lives in the native package rather than importing the source
+;;;; system's conditions: a caller that catches it is a consumer of this module,
+;;;; and the source system is being retired independently.
+;;;;
 ;;;; One site, so the base and its single subclass are all a family of one needs.
 ;;;; The base is kept rather than signalling the subclass directly, because a
 ;;;; caller routes on TIMER-ERROR-CODE and a later refusal can join without
@@ -29,7 +33,7 @@
 ;;;;     slot and the report is the sentence itself.  The reading that puts a
 ;;;;     named value in a slot applies where a refusal names one.
 
-(in-package #:cordis-timer)
+(in-package #:eikonal.harness.native.timer)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -47,18 +51,19 @@ surface that renders this family renders what it rendered before.")
              (format stream "~(~a~)" (timer-error-code condition)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; A wait that outlived its fiber
+;;; A wait that outlived its service
 ;;; ---------------------------------------------------------------------------
 
 (define-condition context-disposed-error (timer-error)
   ()
   (:default-initargs :code :context-disposed)
   (:documentation
-   "A blocking timeout was interrupted because the fiber it belongs to is gone.
+   "A blocking wait was interrupted because the service it belongs to is gone.
 
 The original's `timeout(delay)' hands back a promise that rejects once the wait's
-effect is disposed, and the wait then signals the way that promise rejects.  The
-sentence names no value, so the class holds none.")
+effect is disposed, and the wait then signals the way that promise rejects.  Here
+the service's own abort signal stands in for the disposed fiber.  The sentence
+names no value, so the class holds none.")
   (:report (lambda (condition stream)
              (declare (ignore condition))
              (format stream "Context has been disposed"))))

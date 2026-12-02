@@ -188,7 +188,10 @@ agent-loop injects all precede it."
      ;; minimal bundle and this port has the plugin, so it is carried; nothing in
      ;; this tree injects the service, so the row adds a provider no other row
      ;; reads rather than a dependency.
-     (list :id "timer" :name "timer")
+     (list :id "timer" :name "native-context-plugin"
+           :config (list :services (vector :timer-service)
+                         :provide (list (cons :timer-service
+                                              eikonal.harness.native.timer:+timer-service-name+))))
      ;; Upstream's `sdk-minimal' row states all three: no harness identity, no
      ;; runtime context, and the deployment persona from `DSH_SYSTEM_PROMPT' or its
      ;; own sentence.  Without the config the row activated with every one of them
@@ -242,8 +245,16 @@ agent-loop injects all precede it."
                            (list :default-context-window
                                  (or (minimal-config-context-window view)
                                      +default-context-window+)))))
-     (list :id "agent-loop" :name "agent-loop-service"
-           :config (list :agents #())))))
+     (list :id "agent-loop" :name "native-context-plugin"
+           :inject (list eikonal.harness.native.agent:+agents-service-name+
+                         eikonal.harness.core.session:+sessions-service-name+
+                         eikonal.harness.core.tools:+tool-runtime-service-name+
+                         eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                         eikonal.harness.native.session-projection:+session-projections-service-name+)
+           :config (list :services (vector :agent-loop-service)
+                         :provide (list (cons :agent-loop-service
+                                              eikonal.harness.native.agent-loop:+agent-loop-service-name+))
+                         :config (list :agents #()))))))
 
 (defun tree-rows (config)
   "The minimal tree's rows; with :DISABLE-TOOLS, the tool rows are removed.

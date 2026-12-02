@@ -35,7 +35,7 @@
         '("eikonal.harness" "eikonal.harness.host"))))
 (defparameter *third-party-directories*
   '("cordis" "cordis-include" "cordis-loader" "cordis-logger-console"
-    "cordis-timer" "cosmokit" "schemastery")
+    "cosmokit" "schemastery")
   "Top-level checkout directories whose warnings are not failures here.")
 (defparameter *project-warnings* '())
 (defparameter *style-warnings* '())

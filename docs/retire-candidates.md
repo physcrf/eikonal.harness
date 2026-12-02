@@ -38,6 +38,8 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
+| `cordis-timer` | `native/timer`（32 个用例与源码逐项对齐；条件 re-home，服务持有 lifetime/注册表） | **已退役（2026-12-02）**：standard + minimal 的 row 都换；移植系统删除 |
+| `core/agent-loop` | `native/agent-loop`（2522 个用例与源码逐项对齐；无 legacy 依赖） | **已退役（2026-12-02）**：服务 key 搬进原生（`agent-loop-service`），14+ 消费者与 `agent-loop-testkit` 切原生，minimal row 同步；legacy 目录删除 |
 | `llm/deepseek-llm-api-extensions` | `native/deepseek-llm-api-extensions`（30 个用例与源码逐项对齐；**无 legacy 依赖**，条件已 re-home） | **已退役（2026-12-02）**：standard + minimal 的 row 都换，key 用原生新符号；`llm-deepseek` 与 `session-log-deepseek` 的 lookup/inject 同步；移植系统删除 |
 | `core/agent-loop` | `native/agent-loop`（2522 个用例与源码逐项对齐；条件/设置常量已 re-home，无 legacy 依赖） | **行已换（2026-12-02）**：`agent-loop` 行换适配器（9 个依赖注入）；legacy 包暂留（消费者 wave 待做，见"未退役"） |
 | `core/agent` | `native/agent`（128 个用例 = 源码 103 + 桥接 25；entry/条件/initiator/投影定义共享） | **行已换、系统保留（2026-12-02）**：`agent` 行换适配器（context/projections/on 注入）；消费者（agent-loop/tool-skill/goal/user-approval/subagent）+ `agent-testkit` 切原生；legacy 暂留锚点 |

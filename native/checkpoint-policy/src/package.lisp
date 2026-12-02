@@ -11,7 +11,7 @@
                 #:session-store-flush
                 #:session-store-get
                 #:+sessions-service-name+)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)

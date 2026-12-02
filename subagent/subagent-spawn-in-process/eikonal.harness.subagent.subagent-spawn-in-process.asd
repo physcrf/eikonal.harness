@@ -29,7 +29,7 @@ drives continuable creation synchronously."
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.subagent.subagent-spawn-in-process"
                "eikonal.harness.test-support.agent-loop-testkit"
-               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.jobs"
                "eikonal.harness.util.timeout"
                "fiveam")

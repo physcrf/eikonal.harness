@@ -81,11 +81,21 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-;; +AGENT-LOOP-SERVICE-NAME+ is imported from the legacy package and re-exported:
-;; it is the key a consumer resolves the service by today, and the adapter's
-;; `:provide' alist maps this service onto that exact symbol.  The window and the
-;; launcher's property key are the native package's own: this module is their only
-;; definition now, so a second package spelling them would intern a second object.
+;; The consumer-visible key lives here now: the adapter's `:provide' alist maps
+;; the service's own name, :AGENT-LOOP-SERVICE, onto this symbol, and every
+;; consumer imports it from this package.  The window and the launcher's property
+;; key are this module's own for the same reason — it is their only definition,
+;; so a second package spelling them would intern a second object.
+
+(alexandria:define-constant +agent-loop-service-name+ 'agent-loop-service
+  :test #'eq
+  :documentation
+  "The name this service is provided under, as a context key.
+
+The service's DEFINE-SERVICE name is the keyword :AGENT-LOOP-SERVICE; the row's
+`:provide' entry maps that name onto this symbol.  A context resolves a service
+by whatever key it was provided under, and EQUAL keeps a symbol and a string
+apart.")
 
 (alexandria:define-constant +agent-loop-settings-namespace+ "agent-loop"
   :test #'equalp

@@ -45,7 +45,7 @@
   (:import-from #:eikonal.harness.core.session
                 #:event-type
                 #:session-events)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent
                 #:inbox-next-step)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+

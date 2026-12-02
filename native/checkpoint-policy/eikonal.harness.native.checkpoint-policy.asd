@@ -12,7 +12,7 @@ services the ported plugin injected become the row's :inject declaration."
                "eikonal.harness.native.service"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.native.agent"
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"

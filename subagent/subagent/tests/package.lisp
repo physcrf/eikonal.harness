@@ -129,7 +129,7 @@
                 #:+approval-service-name+
                 #:approval-service
                 #:approval-service-override-of)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent-loop
                 #:+agent-loop-service-name+
                 #:agent-loop-create
                 #:agent-loop-service)

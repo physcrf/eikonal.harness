@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第八十五/八十六个行（2026-12-02）**：`cordis-timer` → 原生并**退役**（32 个用例；
+两个 driver 都换）。`agent-loop` 的 legacy 目录**删除**（key 搬进原生，消费者 wave 与
+minimal row 完成）。全量 **198/198 全绿**。按新指令，剩余工作为逐个把锚点系统的共享
+定义搬进原生并删 legacy。
+
 **P3 第八十三/八十四个行（2026-12-02）**：用户新指令"**可以不考虑兼容 legacy**"——
 从这一轮起不再做双向桥接/共享条件，直接原生切。`deepseek-llm-api-extensions` → 原生并
 **退役**（30 个用例；条件 re-home，两个 driver 的 row 都换，key 用原生新符号）。

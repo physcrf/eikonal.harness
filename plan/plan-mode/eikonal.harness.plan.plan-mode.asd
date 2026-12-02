@@ -54,7 +54,7 @@ and the test file headers for the cases that follow from that."
                "eikonal.harness.core.tools"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.native.agent-loop"
                "fiveam")
   :serial t
   :components ((:module "tests"

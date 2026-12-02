@@ -120,13 +120,67 @@ Common Lisp struct cannot carry methods, so the two operations are functions
 below."
   (service nil))
 
+(defun optional-host-service (ctx name)
+  "CTX's service NAME, or NIL when the tree provides none."
+  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+    (error () nil)))
+
+(defun make-native-agent-loop (ctx &key configuration)
+  "Construct the native loop over CTX's deployments, without mounting it.
+
+The loop is a plain native service: every deployment it needs arrives here as a
+constructor argument, exactly as the composition row builds it.  CTX is the
+loop's own inject-carrying context (see MOUNT-AGENT-LOOP-TEST-HARNESS)."
+  (make-agent-loop-service
+   :context ctx
+   :configuration configuration
+   :agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+)
+   :sessions (eikonal.harness.native.compat:host-service ctx +sessions-service-name+)
+   :tool-runtime (eikonal.harness.native.compat:host-service ctx +tool-runtime-service-name+)
+   :system-prompt (eikonal.harness.native.compat:host-service
+                   ctx +system-prompt-service-name+)
+   :projections (eikonal.harness.native.compat:host-service
+                 ctx +session-projections-service-name+)
+   :settings (optional-host-service ctx 'eikonal.harness.native.settings:settings)
+   :persistence (optional-host-service ctx +session-persistence-service-name+)))
+
+(defun %mount-native-loop (loop-ctx)
+  "Mount the loop built over LOOP-CTX, providing it on LOOP-CTX's root."
+  (let ((service (make-native-agent-loop loop-ctx :configuration (list :agents #()))))
+    (%mount (cordis:context-root loop-ctx)
+            'eikonal.harness.native.compat:native-context-plugin
+            (list :services (list service)
+                  :provide (list (cons (eikonal.harness.native.service:service-name service)
+                                       +agent-loop-service-name+)))))
+  (%make-agent-loop-test-harness
+   (context-get (cordis:context-root loop-ctx) +agent-loop-service-name+)))
+
 (defun mount-agent-loop-test-harness (ctx)
   "Mount the production AgentLoop on CTX and answer its test-driver face.
 
-Mount MOUNT-AGENT-LOOP-TEST-DEPENDENCIES, and any load-order-sensitive consumers,
-before calling this.  CTX owns the loop and every Agent the harness creates."
-  (%mount ctx 'agent-loop-service (list :agents #()))
-  (%make-agent-loop-test-harness (context-get ctx +agent-loop-service-name+)))
+The native service's own name (`:AGENT-LOOP-SERVICE') is mapped onto
++AGENT-LOOP-SERVICE-NAME+, the key a consumer resolves.
+
+The loop is built over an inject-carrying child context rather than CTX itself:
+an Agent's scope is a child of the loop's context, and `start-in-process-run'
+resolves `agents' from that scope the way a composition row's `:inject'
+declaration lets it.  Mount MOUNT-AGENT-LOOP-TEST-DEPENDENCIES, and any
+load-order-sensitive consumers, before calling this.  CTX owns the loop and every
+Agent the harness creates."
+  (let ((harness nil))
+    (context-inject
+     ctx
+     (list +agents-service-name+
+           +sessions-service-name+
+           'eikonal.harness.native.llm:llm
+           +tool-runtime-service-name+
+           +system-prompt-service-name+
+           +session-projections-service-name+)
+     (lambda (loop-ctx config)
+       (declare (ignore config))
+       (setf harness (%mount-native-loop loop-ctx))))
+    (or harness
+        (error "the agent loop's deployments are not mounted on this context"))))
 
 (defun harness.create (harness id &optional options meta)
   "Create a production Agent and fresh Session under the shared ID.

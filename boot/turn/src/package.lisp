@@ -30,7 +30,7 @@
   (:import-from #:eikonal.harness.core.agent
                 #:agent-followup
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent-loop
                 #:+agent-loop-service-name+)
   (:export
    ;; preset validation

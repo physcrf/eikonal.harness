@@ -8,7 +8,7 @@
                 #:define-tool
                 #:execution-agent
                 #:tool-runtime-register)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session
                 #:event-data

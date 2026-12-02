@@ -15,6 +15,7 @@
   (:use #:cl)
   (:import-from #:cordis
                 #:context-get
+                #:context-inject
                 #:context-plugin
                 #:fiber-await
                 #:fiber-state)
@@ -22,14 +23,21 @@
                 #:llm-runtime
                 #:message-id)
   (:import-from #:eikonal.harness.core.session
+                #:+sessions-service-name+
                 #:session-store)
   (:import-from #:eikonal.harness.native.session-projection
+                #:+session-projections-service-name+
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.native.system-prompt
+                #:+system-prompt-service-name+
                 #:system-prompt)
   (:import-from #:eikonal.harness.core.tools
+                #:+tool-runtime-service-name+
                 #:tool-runtime)
+  (:import-from #:eikonal.harness.session.session-persistence
+                #:+session-persistence-service-name+)
   (:import-from #:eikonal.harness.native.agent
+                #:+agents-service-name+
                 #:agent-inbox
                 #:inbox
                 #:inbox-append
@@ -41,11 +49,11 @@
                 #:inbox-replace
                 #:inbox-splice
                 #:agent-registry)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.native.agent-loop
                 #:+agent-loop-service-name+
                 #:agent-loop-create
-                #:agent-loop-service
-                #:inbox-claim)
+                #:inbox-claim
+                #:make-agent-loop-service)
   (:export
    #:mount-native-executor
    ;; errors.lisp --- the refusal the fail-fast Inbox stub signals

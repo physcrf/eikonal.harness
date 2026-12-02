@@ -63,7 +63,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.native.agent-loop"
                "fiveam")
   :serial t
   :components ((:module "tests"
