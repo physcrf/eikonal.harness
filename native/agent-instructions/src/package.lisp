@@ -122,7 +122,7 @@
    #:agent-instructions-error
    #:agent-instructions-error-code
    #:turn-boundary-projection-missing-error)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-arguments
                 #:execution-from-plist

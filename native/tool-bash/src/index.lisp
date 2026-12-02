@@ -27,7 +27,7 @@
 ;;;;     structured result — `tool-aborted-result' / `tool-aborted-before-dispatch-
 ;;;;     result' — when it OBSERVES the caller signal aborted, so the body returns
 ;;;;     without starting work and the pipeline supersedes its placeholder.  See
-;;;;     EIKONAL.HARNESS.CORE.TOOLS's header: only the two canonical cancellation results carry
+;;;;     EIKONAL.HARNESS.NATIVE.TOOLS's header: only the two canonical cancellation results carry
 ;;;;     the name "AbortError", so throwing a condition here could not reproduce it.
 ;;;;   `HarnessError' is not imported
 ;;;;     With the abort outcome owned by the pipeline, nothing in this file builds a
@@ -38,7 +38,7 @@
 ;;;;     approval service with no import in either direction.  Common Lisp has no
 ;;;;     structural typing, so this file defines the ESCALATION-APPROVER subclass
 ;;;;     EIKONAL.HARNESS.SANDBOX left for it and forwards each request to
-;;;;     APPROVAL-SERVICE-REQUEST, the reading EIKONAL.HARNESS.CORE.TOOLS settled on.
+;;;;     APPROVAL-SERVICE-REQUEST, the reading EIKONAL.HARNESS.NATIVE.TOOLS settled on.
 ;;;;   A service is resolved through the constructor, not the context
 ;;;;     `ctx.get('jobs')', `ctx.get('approval')', and `ctx.get('sandboxPolicy')'
 ;;;;     are read at use time upstream and may be absent.  The native service takes

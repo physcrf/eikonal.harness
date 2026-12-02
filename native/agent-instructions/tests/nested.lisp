@@ -21,7 +21,7 @@
 ;;;;     successful nested file result independently of a blocked composite
 ;;;;     result', `defers a nested file projection until the enclosing step
 ;;;;     commits') drive the tool registry's post-execute waterfall and parented
-;;;;     sub-dispatch; those are core/tools' own suite's fixtures.
+;;;;     sub-dispatch; those are native/tools' own suite's fixtures.
 ;;;;   - `merges a recovered pending context with a fresh touched scope' and the
 ;;;;     resumed-prefix cases need a durable inbox projection replayed across two
 ;;;;     sessions; the tombstone and resume cases here cover the same reconcile

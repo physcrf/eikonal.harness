@@ -26,7 +26,7 @@
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
@@ -82,7 +82,7 @@
    #:tool-present-invalid-argument-error
    #:tool-present-aborted-error
    #:tool-present-aborted-error-reason)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-call-id
                 #:execution-from-plist

@@ -20,7 +20,7 @@
 (test a-refused-configuration-registers-nothing
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (plug ctx 'fake-subprocess-runtime)
     (is (signals-p

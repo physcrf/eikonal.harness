@@ -22,9 +22,8 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:define-tool
                 #:tool-runtime-register
                 #:tool-runtime-get

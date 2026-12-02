@@ -9,7 +9,7 @@
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     ;; The execution form is a composition decision; the fixture mounts the
     ;; native executor a shipped composition loads.
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
@@ -20,9 +20,9 @@
          (store (eikonal.harness.schedule.schedule:make-memory-schedule-store)))
     (register-schedule-composition ctx :store store :start nil)
     (let* ((registry (cordis:context-get ctx
-                                         eikonal.harness.core.tools:+tool-runtime-service-name+))
+                                         eikonal.harness.native.tools:+tool-runtime-service-name+))
            (names (map 'list (lambda (schema) (getf schema :name))
-                       (eikonal.harness.core.tools:tool-runtime-schemas registry))))
+                       (eikonal.harness.native.tools:tool-runtime-schemas registry))))
       (dolist (name '("schedule_create" "schedule_list" "schedule_view" "schedule_edit"))
         (is (member name names :test #'equal))))
     (let* ((prompts (cordis:context-get ctx

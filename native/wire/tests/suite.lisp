@@ -92,8 +92,8 @@ source file's depth."
   (register-wire-exit
    (make-wire-exit
     :name :tool-result
-    :encode #'eikonal.harness.core.tools:tool-result-to-plist
-    :decode #'eikonal.harness.core.tools:tool-result-from-plist
+    :encode #'eikonal.harness.native.tools:tool-result-to-plist
+    :decode #'eikonal.harness.native.tools:tool-result-from-plist
     :documentation "Tool result; string-key wire model.")
    :replace t))
 

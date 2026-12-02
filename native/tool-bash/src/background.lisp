@@ -30,7 +30,7 @@
 ;;;;   `String(error)' is the condition's report
 ;;;;     `error instanceof Error ? error.message : String(error)' is
 ;;;;     PRINC-TO-STRING here, which reads a condition's report; see
-;;;;     EIKONAL.HARNESS.CORE.TOOLS's `%error-message' for the same convention.
+;;;;     EIKONAL.HARNESS.NATIVE.TOOLS's `%error-message' for the same convention.
 
 (in-package #:eikonal.harness.native.tool-bash)
 

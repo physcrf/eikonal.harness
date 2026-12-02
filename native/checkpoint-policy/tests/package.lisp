@@ -29,10 +29,9 @@
   (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
                 #:make-session-persistence)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:+tool-aborted-before-dispatch+
-                #:tool-runtime
                 #:define-content-tool-fixture
                 #:tool-runtime-register
                 #:tool-runtime-execute)

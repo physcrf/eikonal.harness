@@ -35,7 +35,7 @@
 ;;;;     caller, so a registration made through `scope.ctx.mcpResources.register'
 ;;;;     belongs to that scope's fiber.  There is no proxy here, so
 ;;;;     MCP-RESOURCE-RUNTIME-REGISTER takes the registering context explicitly —
-;;;;     the convention EIKONAL.HARNESS.CORE.SYSTEM-PROMPT, EIKONAL.HARNESS.CORE.TOOLS, and
+;;;;     the convention EIKONAL.HARNESS.CORE.SYSTEM-PROMPT, EIKONAL.HARNESS.NATIVE.TOOLS, and
 ;;;;     EIKONAL.HARNESS.SESSION.SESSION-PROJECTION already follow.
 ;;;;
 ;;;;   A provider is a function, not an object with a `request' member

@@ -26,7 +26,7 @@ cannot read back."
   :description "FiveAM suite for the wire exit protocol"
   :depends-on ("eikonal.harness.native.wire"
                "eikonal.harness.native.session"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.util.json"
                "eikonal.harness.util.test-support"
                "fiveam")

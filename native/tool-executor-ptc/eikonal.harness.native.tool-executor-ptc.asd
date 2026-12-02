@@ -17,7 +17,7 @@ without one."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.core.tools")
+               "eikonal.harness.native.tools")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -27,12 +27,13 @@ without one."
 
 (defsystem "eikonal.harness.native.tool-executor-ptc/tests"
   :description "FiveAM suite for the native PTC executor service"
-  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support.tools-testkit"
+               "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.native.tool-executor-ptc"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.ptc-runtime"
                "eikonal.harness.test-support.ptc-runtime-testkit"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.test-support"
                "cordis"

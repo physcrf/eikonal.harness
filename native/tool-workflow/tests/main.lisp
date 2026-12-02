@@ -60,7 +60,7 @@ in a scope where a root-provided sibling is not visible without an inject
 declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
            (eikonal.harness.native.compat:host-service ctx name)))
-    (list :tools (service eikonal.harness.core.tools:+tool-runtime-service-name+)
+    (list :tools (service eikonal.harness.native.tools:+tool-runtime-service-name+)
           :prompts (service eikonal.harness.native.system-prompt:+system-prompt-service-name+)
           :engine (service eikonal.harness.workflow.workflow:+workflow-engine-service-name+))))
 
@@ -91,7 +91,7 @@ registry's schemas read."
    (list :services
          (list (eikonal.harness.native.tool-executor:make-native-executor
                 :registry (host-service
-                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
          :provide nil)))
 
 (defun mount-tool (&key (runner nil) config)
@@ -101,7 +101,7 @@ Answers `(VALUES CTX TOOLS FIBER)`; RUNNER, when given, replaces the engine's
 child runner."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'eikonal.harness.core.tools:tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (plug ctx 'eikonal.harness.workflow.workflow-ptc:workflow-ptc)
     (let ((engine (eikonal.harness.native.compat:host-service
@@ -111,7 +111,7 @@ child runner."
     (let ((fiber (mount-tool-workflow ctx config)))
       (values ctx
               (eikonal.harness.native.compat:host-service
-               ctx eikonal.harness.core.tools:+tool-runtime-service-name+)
+               ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
               fiber))))
 
 (defun prompt-section-names (ctx)
@@ -124,7 +124,7 @@ child runner."
 
 (defun call-workflow (tools arguments)
   "Execute the `workflow' tool over ARGUMENTS."
-  (eikonal.harness.core.tools:tool-runtime-execute
+  (eikonal.harness.native.tools:tool-runtime-execute
    tools (list :signal (eikonal.harness.util.timeout:make-abort-signal)
                :call-id "call-1" :name "workflow" :arguments arguments)))
 
@@ -140,12 +140,12 @@ child runner."
 
 (test the-service-registers-the-tool-and-withdraws-it-on-dispose
   (multiple-value-bind (ctx tools fiber) (mount-tool)
-    (is (not (null (eikonal.harness.core.tools:tool-runtime-get tools "workflow"))))
+    (is (not (null (eikonal.harness.native.tools:tool-runtime-get tools "workflow"))))
     (is (member "tool:workflow" (prompt-section-names ctx) :test #'equal))
     ;; Disposing the service's fiber runs DEACTIVATE, which withdraws both
     ;; disposers the activation collected.
     (cordis:fiber-dispose fiber)
-    (is (null (eikonal.harness.core.tools:tool-runtime-get tools "workflow")))
+    (is (null (eikonal.harness.native.tools:tool-runtime-get tools "workflow")))
     (is (not (member "tool:workflow" (prompt-section-names ctx) :test #'equal)))))
 
 (test the-service-resolves-the-schema-defaults-and-refuses-a-zero-cap
@@ -165,11 +165,11 @@ child runner."
 (test the-tool-is-registered-and-explains-its-plan-vocabulary
   (multiple-value-bind (ctx tools) (mount-tool)
     (declare (ignore ctx))
-    (is (not (null (eikonal.harness.core.tools:tool-runtime-get tools "workflow"))))
+    (is (not (null (eikonal.harness.native.tools:tool-runtime-get tools "workflow"))))
     ;; The model-facing schema is what the registry projects, and its description
     ;; is where the plan vocabulary has to be explained.
     (let ((schema (find "workflow"
-                        (eikonal.harness.core.tools:tool-runtime-schemas tools)
+                        (eikonal.harness.native.tools:tool-runtime-schemas tools)
                         :key (lambda (schema) (getf schema :name))
                         :test #'equal)))
       (is (not (null schema)))

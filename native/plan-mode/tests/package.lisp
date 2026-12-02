@@ -43,9 +43,8 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:define-content-tool-fixture
                 #:tool-runtime-register
                 #:tool-runtime-get

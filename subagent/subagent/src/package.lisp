@@ -103,7 +103,7 @@
                 ;; SUBAGENT-ERROR is routable wherever a HARNESS.ERROR is.
                 #:harness.error.message
                 #:harness.error.code)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-get
                 #:tool-runtime-restrict
@@ -526,7 +526,7 @@
    #:unimplemented-operation-error
    #:unimplemented-operation-error-object-class
    #:unimplemented-operation-error-operation)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-conclude-turn
                 #:execution-from-plist
                 #:execution-name

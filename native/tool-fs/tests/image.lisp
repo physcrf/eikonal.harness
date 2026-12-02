@@ -14,7 +14,7 @@
 ;;;;     catalog is a local adapter registered with the real LLM runtime, so the
 ;;;;     exact-model gate is exercised for real.
 ;;;;   The nested PTC-mode case is not ported
-;;;;     It drives `run_code' through a fake PTC runtime; `core/tools' covers that
+;;;;     It drives `run_code' through a fake PTC runtime; `native/tools' covers that
 ;;;;     transport itself, and the image tool's contribution is the two content
 ;;;;     blocks `imageReadContent' already answers as a pure value.
 ;;;;   The host-path case is not ported
@@ -127,7 +127,7 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
   (let* ((root (make-scratch-dir "dsh-tool-fs-img-"))
          (ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-local-backend ctx :cwd root)
     ;; Since 0.2.1 the filesystem tools require the working-directory service.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)

@@ -72,7 +72,7 @@ tool itself (which injects the tool registry and the seam)."
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-user-questions ctx :agents (cordis:context-get ctx +agents-service-name+))
     (mount-ask-user ctx)
     ctx))

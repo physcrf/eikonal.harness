@@ -26,6 +26,6 @@
                 #:session-create)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+)
   (:export #:run-tests #:spill-policy-suite))

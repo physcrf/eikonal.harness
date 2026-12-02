@@ -42,7 +42,7 @@
    #:arguments-preview-chars-invalid-error-value
    #:config-list-invalid-error
    #:config-list-invalid-error-key)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-arguments
                 #:execution-name))

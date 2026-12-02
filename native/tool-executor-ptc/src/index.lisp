@@ -4,7 +4,7 @@
 ;;;; presents one `run_code' transport instead of the whole capability list, and
 ;;;; the registry's collapse denies a model-direct call naming anything else.  The
 ;;;; transport, its schema, and the prompt sections stay in
-;;;; EIKONAL.HARNESS.CORE.TOOLS (see this system's long description); what lives
+;;;; EIKONAL.HARNESS.NATIVE.TOOLS (see this system's long description); what lives
 ;;;; here is the decision to present them.
 ;;;;
 ;;;; Ported from EIKONAL.HARNESS.CORE.TOOL-EXECUTOR-PTC with the registration
@@ -80,7 +80,12 @@ reaches this method has either been denied already or is a nested sub-dispatch."
                       (getf input :signal)
                       (getf input :accept-context)
                       (getf input :pool)
-                      :tool-set (getf input :tool-set)))
+                      :tool-set (getf input :tool-set)
+                      ;; The registry is the one this executor selected itself;
+                      ;; the live agent registry arrives in the loop's input
+                      ;; plist and is forwarded unchanged.
+                      :registry (%ptc-executor-registry executor)
+                      :agents (getf input :agents)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service

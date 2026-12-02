@@ -64,7 +64,7 @@
   "A recording deployment whose shell-env registry uses HOME."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)

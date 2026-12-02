@@ -26,7 +26,7 @@
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-definition-plist
@@ -118,5 +118,5 @@
    #:tool-web-error-code
    #:tool-web-config-error
    #:tool-web-invalid-argument-error)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-signal))

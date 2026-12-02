@@ -20,7 +20,7 @@
    (list :services
          (list (eikonal.harness.native.tool-executor:make-native-executor
                 :registry (cordis:context-get
-                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
          :provide nil)))
 
 
@@ -355,7 +355,7 @@ scripted by the armed HANDLER, and executable resolution answers RESOLVED.")
 Answers (VALUES CTX SUBPROCESS SPILL FIBER)."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (plug ctx 'fake-subprocess-runtime)
     (when spill

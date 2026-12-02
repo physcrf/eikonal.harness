@@ -20,7 +20,7 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register

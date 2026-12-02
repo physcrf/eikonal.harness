@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.tool-executor-ptc
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+run-code-name+
                 #:execute-tool-batch
                 #:tool-executor

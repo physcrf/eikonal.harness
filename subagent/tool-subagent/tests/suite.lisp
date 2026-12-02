@@ -151,7 +151,7 @@ it."
                                                      eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                                            :tools (eikonal.harness.native.compat:host-service
                                                    (tool-fixture-ctx ,fixture)
-                                                   eikonal.harness.core.tools:+tool-runtime-service-name+))
+                                                   eikonal.harness.native.tools:+tool-runtime-service-name+))
                                 :configuration nil))
                          :provide nil))))
             ,@(when selection-document

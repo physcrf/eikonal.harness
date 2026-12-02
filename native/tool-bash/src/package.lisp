@@ -23,7 +23,7 @@
 
 (defpackage #:eikonal.harness.native.tool-bash
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-definition-plist
@@ -151,7 +151,7 @@
    #:run-in-background-disabled-error
    #:jobs-unavailable-error
    #:escalation-unavailable-error)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-call-id
                 #:execution-signal

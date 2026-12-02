@@ -15,11 +15,11 @@
   "A context with the prompt registry and the tool registry, as the tree mounts them."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
-    (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     ctx))
 
 (defun registry-of (ctx)
-  (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+))
+  (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
 
 (defun mount (ctx)
   (cordis:context-plugin
@@ -29,28 +29,28 @@
 
 (test mounting-selects-native-execution
   (let* ((ctx (mounted))
-         (inherited (eikonal.harness.core.tools:tool-runtime-executor (registry-of ctx))))
+         (inherited (eikonal.harness.native.tools:tool-runtime-executor (registry-of ctx))))
     (mount ctx)
-    (is (typep (eikonal.harness.core.tools:tool-runtime-executor (registry-of ctx))
-               'eikonal.harness.core.tools:native-tool-executor))
-    (is (not (eq inherited (eikonal.harness.core.tools:tool-runtime-executor
+    (is (typep (eikonal.harness.native.tools:tool-runtime-executor (registry-of ctx))
+               'eikonal.harness.native.tools:native-tool-executor))
+    (is (not (eq inherited (eikonal.harness.native.tools:tool-runtime-executor
                             (registry-of ctx)))))))
 
 (test a-second-selection-is-refused
   (let ((ctx (mounted)))
     (mount ctx)
-    (signals eikonal.harness.core.tools:tool-executor-conflict-error
-      (eikonal.harness.core.tools:tool-runtime-set-executor
+    (signals eikonal.harness.native.tools:tool-executor-conflict-error
+      (eikonal.harness.native.tools:tool-runtime-set-executor
        (registry-of ctx)
-       (eikonal.harness.core.tools:make-native-tool-executor)))))
+       (eikonal.harness.native.tools:make-native-tool-executor)))))
 
 (test unloading-restores-no-selection
   (let* ((ctx (mounted))
          (fiber (mount ctx))
-         (selected (eikonal.harness.core.tools:tool-runtime-executor (registry-of ctx))))
-    (is (typep selected 'eikonal.harness.core.tools:native-tool-executor))
+         (selected (eikonal.harness.native.tools:tool-runtime-executor (registry-of ctx))))
+    (is (typep selected 'eikonal.harness.native.tools:native-tool-executor))
     (cordis:fiber-dispose fiber)
-    (let ((after (eikonal.harness.core.tools:tool-runtime-executor (registry-of ctx))))
+    (let ((after (eikonal.harness.native.tools:tool-runtime-executor (registry-of ctx))))
       (is (null after))
       (is (not (eq selected after))))))
 

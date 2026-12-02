@@ -8,8 +8,7 @@
 
 (defpackage #:eikonal.harness.native.tool-workflow/tests
   (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.tool-workflow)
-  (:import-from #:eikonal.harness.core.tools
-                #:tool-runtime
+  (:import-from #:eikonal.harness.native.tools
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:tool-runtime-schemas)

@@ -19,9 +19,8 @@
                 #:fiber-state
                 #:fiber-error
                 #:fiber-dispose)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-runtime-schemas

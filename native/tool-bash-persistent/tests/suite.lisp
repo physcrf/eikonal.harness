@@ -180,7 +180,7 @@ needs no backend at all."
        (shell-backend-over ctx home (or config (resolved)))))
     (when tools
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-      (plug ctx 'tool-runtime))
+      (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx))
     ctx))
 
 (defun terminals (ctx)

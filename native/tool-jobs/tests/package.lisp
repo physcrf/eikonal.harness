@@ -68,9 +68,8 @@
                 #:agent-registry-register
                 #:agent-registry-get
                 #:emit-agent-event)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:tool-runtime-execute
                 #:tool-runtime-get)
   (:import-from #:eikonal.harness.native.system-prompt
@@ -111,6 +110,6 @@
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:create-inbox-stub)
   (:export #:run-tests)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-arguments
                 #:execution-name))

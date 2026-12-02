@@ -12,8 +12,8 @@
 ;;;;     case, and the case that removes PTC declarations and bindings) drive
 ;;;;     `run_code' through a local `BindingProbe' runtime.  The PTC transport, its
 ;;;;     declarations and bindings, and their disposal cascade belong to
-;;;;     `eikonal.harness.core.tools', which this checkout tests at its own level
-;;;;     (`core/tools/tests/ptc.lisp'); this module registers through the same
+;;;;     `eikonal.harness.native.tools', which this checkout tests at its own level
+;;;;     (`native/tools/tests/ptc.lisp'); this module registers through the same
 ;;;;     TOOL-RUNTIME-REGISTER call in every mode, so the port drives the
 ;;;;     NATIVE presentation, which is the one every deployment has.  The two
 ;;;;     facts the PTC cases establish for this module — that the tools are present
@@ -90,7 +90,7 @@ execution form is a composition decision: mount the native executor the way a
 shipped composition does."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (load-plugin ctx 'tool-runtime '())
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx :configuration '())
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
     ctx))

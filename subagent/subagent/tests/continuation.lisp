@@ -982,9 +982,9 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
     (park-parent ctx routeless)
     ;; The original registers one real tool so the filter names something; the
     ;; port's `restrict' refuses an unknown name, so the same tool is registered.
-    (eikonal.harness.core.tools:tool-runtime-register
-     (context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+) ctx
-     (eikonal.harness.core.tools:define-tool
+    (eikonal.harness.native.tools:tool-runtime-register
+     (context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+) ctx
+     (eikonal.harness.native.tools:define-tool
       (list :name "noop"
             :description "does nothing"
             :parameters +empty-object+
@@ -2528,9 +2528,9 @@ assistant message is empty and the epoch's earlier answer stays the last one."
 
 (defun register-noop-tool (ctx)
   "Register one side-effect-free tool the tool-call cases can dispatch."
-  (eikonal.harness.core.tools:tool-runtime-register
-   (context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+) ctx
-   (eikonal.harness.core.tools:define-tool
+  (eikonal.harness.native.tools:tool-runtime-register
+   (context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+) ctx
+   (eikonal.harness.native.tools:define-tool
     (list :name "noop"
           :description "does nothing"
           :parameters +empty-object+
@@ -3823,8 +3823,8 @@ registers neither a report nor a steer_subagent tool."
                       "SUBAGENT-RUNTIME-USER-AUTHORITY"))
       (is (not (module-publishes-p absent))))
     (let ((names (map 'list (lambda (schema) (getf schema :name))
-                      (eikonal.harness.core.tools:tool-runtime-schemas
-                       (context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))))
+                      (eikonal.harness.native.tools:tool-runtime-schemas
+                       (context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))))
       (is (not (member "report" names :test #'string=)))
       (is (not (member "steer_subagent" names :test #'string=))))))
 

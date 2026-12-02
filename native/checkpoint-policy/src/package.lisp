@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.checkpoint-policy
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-parent
                 #:execution-signal

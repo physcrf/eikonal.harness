@@ -244,8 +244,8 @@
 
 (defun register-host-schedule-tools (ctx store)
   "Register the host-task tools on CTX's tool runtime, answering their names."
-  (let ((registry (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+))
+  (let ((registry (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
         (tools (make-host-schedule-tools store)))
     (dolist (tool tools)
-      (eikonal.harness.core.tools:tool-runtime-register registry ctx tool))
+      (eikonal.harness.native.tools:tool-runtime-register registry ctx tool))
     (mapcar (lambda (tool) (json-object-field tool "name")) tools)))

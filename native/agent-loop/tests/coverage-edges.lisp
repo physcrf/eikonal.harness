@@ -429,7 +429,7 @@ case here drives exactly one."
          (ctx (plugin-ctx)))
     (tool-runtime-register
      (tools-of ctx) ctx
-     (eikonal.harness.core.tools:define-tool
+     (eikonal.harness.native.tools:define-tool
       (list :name "meta-tool"
             :description "carries presentation meta"
             :parameters +empty-object+

@@ -49,7 +49,7 @@
                 #:event-data
                 #:event-type
                 #:model-selection-policy-event-allowed-models)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:json-object-field
@@ -156,6 +156,6 @@
    #:apply-tool-subagent
    ;; the plugin itself, so a composition can mount it by name
    #:tool-subagent)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-signal))

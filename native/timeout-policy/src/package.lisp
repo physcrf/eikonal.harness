@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.timeout-policy
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-name
                 #:execution-signal

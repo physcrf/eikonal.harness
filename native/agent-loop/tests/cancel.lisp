@@ -645,7 +645,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
       (is (same '("c1") (event-call-ids session :tool/result)))
       (is (result-error-p session "c1"))
       (is (same (list :name "AbortError"
-                      :code eikonal.harness.core.tools:+tool-aborted-before-dispatch+)
+                      :code eikonal.harness.native.tools:+tool-aborted-before-dispatch+)
                 (result-error session "c1"))))
     ;; The next step replays the pair as a failed tool result, so the resumed turn
     ;; is valid and completes.

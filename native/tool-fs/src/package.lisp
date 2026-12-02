@@ -39,7 +39,7 @@
                 #:llm-resolve-model-info
                 #:harness.error.code
                 #:harness.error.message)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-definition-plist
@@ -224,7 +224,7 @@
    #:invalid-image-read-error-message
    #:sandbox-escalation-unavailable-error
    #:sandbox-policy-missing-composition-error)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-call-id
                 #:execution-from-plist

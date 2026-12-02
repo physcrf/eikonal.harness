@@ -7,7 +7,7 @@ withdraws it in DEACTIVATE."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.core.tools")
+               "eikonal.harness.native.tools")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -17,7 +17,8 @@ withdraws it in DEACTIVATE."
 
 (defsystem "eikonal.harness.native.tool-executor/tests"
   :description "FiveAM suite for the native executor service"
-  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support.tools-testkit"
+               "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.native.tool-executor"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.system-prompt"

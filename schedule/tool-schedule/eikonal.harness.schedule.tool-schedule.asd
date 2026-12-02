@@ -10,7 +10,7 @@ RUNTIME.LISP owns the refusal shape, the delegated-caller refusal, and the secti
 HOST-TOOLS.LISP defines the four tools and their registration."
   :version "0.2.0"
   :license "MIT"
-  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.native.session" "eikonal.harness.native.agent" "eikonal.harness.core.tools" "eikonal.harness.schedule.schedule" "eikonal.harness.schedule.schedule-runtime" "cosmokit")
+  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.native.session" "eikonal.harness.native.agent" "eikonal.harness.native.tools" "eikonal.harness.schedule.schedule" "eikonal.harness.schedule.schedule-runtime" "cosmokit")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -22,7 +22,8 @@ HOST-TOOLS.LISP defines the four tools and their registration."
   :in-order-to ((test-op (test-op "eikonal.harness.schedule.tool-schedule/tests"))))
 (defsystem "eikonal.harness.schedule.tool-schedule/tests"
   :description "FiveAM test suite for the Schedule tools' decision layer"
-  :depends-on ("eikonal.harness.test-support.session-testkit"
+  :depends-on ("eikonal.harness.test-support.tools-testkit"
+               "eikonal.harness.test-support.session-testkit"
                "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.test-support.agent-loop-testkit"
                "alexandria"

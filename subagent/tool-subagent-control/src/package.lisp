@@ -19,7 +19,7 @@
                 #:agent-id
                 #:agent-registry-get
                 #:agent-status)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:json-object-field
@@ -48,6 +48,6 @@
    #:list-agents-tool-definition
    #:apply-tool-subagent-control
    #:apply-tool-subagent-list-agents)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-signal))

@@ -76,7 +76,7 @@ adapter exactly as a composition row mounts it."
    (list :services
          (list (eikonal.harness.native.tool-executor:make-native-executor
                 :registry (cordis:context-get
-                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
          :provide nil)))
 
 (defun mount-agent-loop-test-dependencies (ctx &optional options)
@@ -97,7 +97,8 @@ remain context-owned and unwind with CTX."
   ;; NIL config through the plugin's own schema defaults, which is the original's
   ;; `options.systemPrompt ?? {}' and `options.tools ?? {}' exactly.
   (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration (getf options :system-prompt))
-  (%mount ctx 'tool-runtime (getf options :tools))
+  (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime
+   ctx :configuration (getf options :tools))
   ;; The execution form is a composition decision; the kit supplies the native
   ;; executor a shipped composition loads, through the native service the trees
   ;; now mount.

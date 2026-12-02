@@ -71,9 +71,8 @@
                 #:empty-command-error
                 #:missing-owner-error
                 #:shell-not-initialized-error)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:tool-runtime-schemas
                 #:tool-runtime-register
                 #:define-tool)

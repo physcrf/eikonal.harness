@@ -86,7 +86,7 @@ none opens a handle through it."
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (mount-persistence-seam ctx)
-    (load-plugin ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     ctx))
 

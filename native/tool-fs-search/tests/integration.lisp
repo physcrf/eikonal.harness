@@ -21,7 +21,7 @@
   "Mount the real local subprocess provider, the registries, and the native service."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (mount-tool-fs-search ctx (merge-config config))
     ctx))

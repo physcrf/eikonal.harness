@@ -491,7 +491,7 @@
 (test delivers-one-notice-from-the-owning-scope-when-two-mounts-share-the-registry
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)

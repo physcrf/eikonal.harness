@@ -25,9 +25,8 @@
                 #:timed-parameters-spec
                 #:timed-output-schema-spec
                 #:is-timed-ask-user-question-schema)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:tool-runtime-get
                 #:tool-runtime-schemas
                 #:tool-runtime-execute)

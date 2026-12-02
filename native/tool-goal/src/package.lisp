@@ -40,7 +40,7 @@
                 #:agent-registry-roots
                 #:agent-session
                 #:agent-status)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
@@ -107,6 +107,6 @@
    #:goal-tool-resume-paused-error
    #:goal-tool-block-threshold-error
    #:goal-tool-config-error)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-defer-context))

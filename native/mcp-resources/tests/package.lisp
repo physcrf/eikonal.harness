@@ -26,10 +26,9 @@
                 #:system-prompt
                 #:system-prompt-assemble
                 #:render-prompt)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:+unknown-tool-code+
-                #:tool-runtime
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-runtime-schemas

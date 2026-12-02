@@ -60,18 +60,17 @@
                 #:session-persistence-open
                 #:session-handle-read
                 #:session-handle-close)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+
                 #:define-content-tool-fixture
-                #:tool-runtime
                 #:tool-runtime-get
                 #:tool-runtime-register
                 #:tool-runtime-execute
                 #:make-native-tool-executor
                 #:tool-runtime-set-executor)
   (:export #:run-tests)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-call-id
                 #:execution-defer-context

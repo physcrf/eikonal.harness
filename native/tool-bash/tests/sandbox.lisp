@@ -108,7 +108,7 @@ APPROVAL, when true, mounts the approval service.  JOBS, when true, mounts the j
 registry and a controller."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
@@ -138,7 +138,7 @@ registry and a controller."
 (test fails-the-mount-when-a-confining-executor-has-no-shared-sandbox-policy-resolver
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-recording-sandbox-executor ctx)
     (mount-shell-env ctx)
     ;; The executor is a constructor argument, so the native service is

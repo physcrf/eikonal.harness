@@ -4,7 +4,7 @@
 ;;;; vocabulary, and the whole condition family are resolved by the names a
 ;;;; consumer would read.
 ;;;;
-;;;; EIKONAL.HARNESS.CORE.TOOLS is almost a dependency rather than a vocabulary: the cases
+;;;; EIKONAL.HARNESS.NATIVE.TOOLS is almost a dependency rather than a vocabulary: the cases
 ;;;; mount the tool registry and execute through it, and its exported names are
 ;;;; imported one by one rather than adopted.  CORDIS is used, as the sibling
 ;;;; plugin suites use it, because the fixtures mount plugins and drive the
@@ -12,10 +12,9 @@
 
 (defpackage #:eikonal.harness.native.tool-skill/tests
   (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.tool-skill)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
-                #:tool-runtime
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:tool-runtime-register

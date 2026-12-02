@@ -317,7 +317,7 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
   (let* ((root (make-scratch-dir))
          (ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (if recording
         (mount-local-backend ctx :cwd root :recording t)

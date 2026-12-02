@@ -60,15 +60,15 @@ until it measures something before the real run is sized."
            (progn
              ;; The tool registry injects the prompt registry, so it mounts first.
              (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-             (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
+             (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
              (cordis:context-get
-              ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+              ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
          (call-id 0))
-    (eikonal.harness.core.tools:tool-runtime-set-executor
-     registry (eikonal.harness.core.tools:make-native-tool-executor))
-    (eikonal.harness.core.tools:tool-runtime-register
+    (eikonal.harness.native.tools:tool-runtime-set-executor
+     registry (eikonal.harness.native.tools:make-native-tool-executor))
+    (eikonal.harness.native.tools:tool-runtime-register
      registry ctx
-     (eikonal.harness.core.tools:define-tool
+     (eikonal.harness.native.tools:define-tool
       (list :name "bench_echo"
             :description "Answer the note it was given."
             :parameters (list "note" (list "type" "string"))
@@ -82,7 +82,7 @@ until it measures something before the real run is sized."
                                   (eikonal.harness.util.json:json-object-field
                                    arguments "note"))))))
     (lambda ()
-      (eikonal.harness.core.tools:tool-runtime-execute
+      (eikonal.harness.native.tools:tool-runtime-execute
        registry
        (list :call-id (format nil "b~d" (incf call-id))
              :name "bench_echo"
@@ -99,14 +99,14 @@ until it measures something before the real run is sized."
        (eikonal.harness.native.session:encode-event event)))))
 
 (defun %tool-result-bench ()
-  (let ((view (eikonal.harness.core.tools:make-tool-result
+  (let ((view (eikonal.harness.native.tools:make-tool-result
                :content (vector (list :type :text :text "ok"))
                :is-error nil
                :value "ok"
                :value-present-p t)))
     (lambda ()
-      (eikonal.harness.core.tools:tool-result-from-plist
-       (eikonal.harness.core.tools:tool-result-to-plist view)))))
+      (eikonal.harness.native.tools:tool-result-from-plist
+       (eikonal.harness.native.tools:tool-result-to-plist view)))))
 
 (format t "~&HEADER sbcl=~a date=~a clock-cases=~d~%"
         (lisp-implementation-version)

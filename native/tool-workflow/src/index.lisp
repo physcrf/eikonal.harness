@@ -157,7 +157,7 @@ wrong surface."
 
 (defun workflow-tool-definition (engine config)
   "The `workflow' tool definition over ENGINE, the seam's workflow engine."
-  (eikonal.harness.core.tools:define-tool
+  (eikonal.harness.native.tools:define-tool
    (list :name (getf config :tool-name)
          :description +workflow-description+
          :parameters (workflow-parameters)

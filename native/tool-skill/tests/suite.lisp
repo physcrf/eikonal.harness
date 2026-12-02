@@ -91,7 +91,7 @@ tool itself, which the native mount constructs from all three services it names.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-skill-registry ctx)
     ;; Re-signal a refused configuration the way PLUG does for a failed plugin
     ;; load, so a bad deployment surfaces where the caller mounted it.

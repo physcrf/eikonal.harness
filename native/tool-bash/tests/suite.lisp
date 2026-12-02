@@ -24,7 +24,7 @@
    (list :services
          (list (eikonal.harness.native.tool-executor:make-native-executor
                 :registry (cordis:context-get
-                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
          :provide nil)))
 
 (defun mount-bash-local (ctx &optional config)
@@ -325,7 +325,7 @@ global controller.  SPILL-DIR, when supplied, is the subprocess provider's spill
 directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)

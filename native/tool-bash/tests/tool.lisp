@@ -33,7 +33,7 @@
    (list :services
          (list (eikonal.harness.native.tool-executor:make-native-executor
                 :registry (cordis:context-get
-                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
          :provide nil)))
 
 
@@ -219,7 +219,7 @@
 (test unregisters-everything-when-the-service-is-deactivated
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (mount-bash-local ctx '())
@@ -244,7 +244,7 @@
 (test requires-the-shell-executor-as-a-constructor-dependency
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (mount-shell-env ctx)
     ;; The native service takes the executor as a constructor argument, so a
@@ -257,7 +257,7 @@
 (test applies-the-built-in-background-default-when-register-bash-receives-a-bare-config
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (mount-bash-local ctx '())
@@ -476,7 +476,7 @@ CONTROLLER, when true, also attaches a global job controller; the job registry i
 mounted either way, so the preflight-refusal case can reach `jobs.start'."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)

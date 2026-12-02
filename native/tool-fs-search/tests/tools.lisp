@@ -69,7 +69,7 @@
 (test refuses-to-mount-without-ctx-subprocess
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (is (and (signals-p (lambda () (mount-tool-fs-search ctx (merge-config)))) ; no subprocess service
              (= 0 (length (tool-runtime-schemas (registry-of ctx))))))))
 
@@ -129,7 +129,7 @@
     (destructuring-bind (name overrides) case
       (let ((ctx (cordis:make-context)))
         (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-        (plug ctx 'tool-runtime)
+        (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
         (plug ctx 'fake-subprocess-runtime)
         (is (signalled-with
              (format nil "tool-fs-search: ~a must be a positive integer" name)

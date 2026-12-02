@@ -154,7 +154,7 @@ controller on a fresh context, as the original's `setup' does."
   (let ((ctx (make-context)))
     (mount-projection-seam ctx)
     (mount-system-prompt ctx)
-    (load-plugin ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
     (mount-plan-mode ctx config)

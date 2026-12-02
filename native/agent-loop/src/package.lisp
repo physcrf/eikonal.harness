@@ -3,7 +3,7 @@
 ;;;; One package for the module, because upstream is one npm package with a
 ;;;; subpath outlet for its invariant companion (`./invariant', recorded as not
 ;;;; ported).  Everything the module publishes is exported, plus the internals the
-;;;; test suite drives by name, the way EIKONAL.HARNESS.CORE.TOOLS exports its own layers.
+;;;; test suite drives by name, the way EIKONAL.HARNESS.NATIVE.TOOLS exports its own layers.
 ;;;;
 ;;;; CORDIS stays qualified: what this file reaches for is the framework, and the
 ;;;; few names below are the neighbour vocabularies the driver reads — the message
@@ -97,7 +97,7 @@
                 #:session-projection-registry-state-of
                 #:projection-handle-state-of
                 #:projection-handle-dispose)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+default-max-parallel-tool-calls+
                 #:+tool-runtime-service-name+
                 #:dispatch-pool

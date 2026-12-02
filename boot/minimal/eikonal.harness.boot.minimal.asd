@@ -23,7 +23,13 @@ an editor in the same image depends on this system and on BOOT/TURN only."
                "eikonal.harness.native.timer"
                "eikonal.harness.native.session"
                "eikonal.harness.native.system-prompt"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
+               ;; TREE.LISP names these services' keys in its hosted rule and in
+               ;; the tool row's inject list, so their packages must exist at read
+               ;; time even though this profile mounts only the sandbox-policy one.
+               "eikonal.harness.native.ptc-runtime"
+               "eikonal.harness.native.user-approval"
+               "eikonal.harness.native.working-directory"
                "eikonal.harness.native.tool-executor"
                "eikonal.harness.native.compat"
                ;; The main Agent joins the deployment's live preset composition

@@ -23,7 +23,7 @@ Components load in the order PACKAGE, RENDER, TOOLS."
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.native.working-directory"
                "eikonal.harness.native.system-prompt"
-               "eikonal.harness.core.tools")
+               "eikonal.harness.native.tools")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -115,16 +115,16 @@
   (list
    (list :name "tool-result-success" :kind :tool-result
          :make (lambda ()
-                 (eikonal.harness.core.tools:tool-result-to-plist
-                  (eikonal.harness.core.tools:make-tool-result
+                 (eikonal.harness.native.tools:tool-result-to-plist
+                  (eikonal.harness.native.tools:make-tool-result
                    :content (%text-block "ok")
                    :is-error nil
                    :value "ok"
                    :value-present-p t))))
    (list :name "tool-result-error" :kind :tool-result
          :make (lambda ()
-                 (eikonal.harness.core.tools:tool-result-to-plist
-                  (eikonal.harness.core.tools:make-tool-result
+                 (eikonal.harness.native.tools:tool-result-to-plist
+                  (eikonal.harness.native.tools:make-tool-result
                    :content #()
                    :is-error t
                    :error (list :code "ENOENT" :message "missing file")
@@ -166,8 +166,8 @@ makes the re-encoded text comparable byte for byte."
          (eikonal.harness.native.session:decode-event (%keyword-keys plist)))))
       (:tool-result
        (eikonal.harness.util.json:json-stringify
-        (eikonal.harness.core.tools:tool-result-to-plist
-         (eikonal.harness.core.tools:tool-result-from-plist plist)))))))
+        (eikonal.harness.native.tools:tool-result-to-plist
+         (eikonal.harness.native.tools:tool-result-from-plist plist)))))))
 
 (defun %record ()
   (ensure-directories-exist *fixture-dir*)

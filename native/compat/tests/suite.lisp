@@ -154,7 +154,7 @@ removes it."
 
 (define-hosted-service eikonal.harness.native.tool-todo:todo-tool (host config)
   :registry (cordis:context-get (cordis:context-root host)
-                                eikonal.harness.core.tools:+tool-runtime-service-name+)
+                                eikonal.harness.native.tools:+tool-runtime-service-name+)
   :projections (cordis:context-get (cordis:context-root host)
                                    eikonal.harness.native.session-projection:+session-projections-service-name+)
   :context host
@@ -169,7 +169,7 @@ service states the rule; mounting the class then behaves like mounting an
 instance, and the tool it registers is live in the surrounding registry."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
-    (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (let* ((fiber (cordis:context-plugin ctx 'native-context-plugin
                                          (list :services
@@ -177,15 +177,15 @@ instance, and the tool it registers is live in the surrounding registry."
                                                :config (list :max-items 5))))
            (service (cordis:context-get ctx :todo-tool))
            (registry (cordis:context-get
-                      ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+                      ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
       (is (typep service 'eikonal.harness.native.tool-todo:todo-tool))
       (is (service-active-p service))
       (is (member "todo_write"
                   (loop for schema across
-                        (eikonal.harness.core.tools:tool-runtime-schemas registry)
+                        (eikonal.harness.native.tools:tool-runtime-schemas registry)
                         collect (getf schema :name))
                   :test #'equal))
-      (let* ((result (eikonal.harness.core.tools:tool-runtime-execute
+      (let* ((result (eikonal.harness.native.tools:tool-runtime-execute
                       registry
                       (list :call-id "c1"
                             :name eikonal.harness.native.tool-todo:+todo-write-tool-name+

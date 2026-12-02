@@ -7,10 +7,9 @@ the store and the listener capability arrive as constructor arguments, and the
 services the ported plugin injected become the row's :inject declaration."
   :version "0.1.0"
   :license "MIT"
-  :depends-on (
-               "alexandria"
+  :depends-on ("alexandria"
                "eikonal.harness.native.service"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.util.timeout")
@@ -23,7 +22,8 @@ services the ported plugin injected become the row's :inject declaration."
 
 (defsystem "eikonal.harness.native.checkpoint-policy/tests"
   :description "FiveAM suite for the native checkpoint policy"
-  :depends-on ("eikonal.harness.test-support.session-testkit"
+  :depends-on ("eikonal.harness.test-support.tools-testkit"
+               "eikonal.harness.test-support.session-testkit"
                "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.test-support.llm-testkit" "eikonal.harness.native.checkpoint-policy"
                "eikonal.harness.native.compat"

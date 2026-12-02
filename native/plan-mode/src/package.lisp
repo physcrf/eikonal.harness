@@ -38,7 +38,7 @@
                 #:agent-inject
                 #:agent-registry-turn-boundary-of
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:define-tool
                 #:execution-agent
                 #:tool-runtime-register)

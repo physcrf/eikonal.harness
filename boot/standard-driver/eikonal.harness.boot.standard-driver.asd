@@ -92,7 +92,7 @@ stops."
                "eikonal.harness.native.web"
                "eikonal.harness.native.web-search-deepseek"
                "eikonal.harness.native.web-fetch-http"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.native.llm-deepseek"
                ;; The HTTP transport seam the llm-deepseek row names (see TREE.LISP).
                "eikonal.harness.util.http"

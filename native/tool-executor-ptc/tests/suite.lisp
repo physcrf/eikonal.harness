@@ -40,7 +40,7 @@
   "A fresh context with the prompt registry, the tool registry, and the PTC runtime."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
-    (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.ptc-runtime-testkit:mount-native-ptc-runtime
      ctx (make-instance 'stub-runtime))
     ctx))
@@ -88,7 +88,7 @@ whose disposal stops the service and runs the selection's disposer."
     (mount ctx)
     (handler-case
         (progn (tool-runtime-set-executor (registry-of ctx)
-                                          (eikonal.harness.core.tools:make-native-tool-executor))
+                                          (eikonal.harness.native.tools:make-native-tool-executor))
                (fail "a second selection should have signalled"))
       (tool-executor-conflict-error () (pass "second selection refused")))))
 

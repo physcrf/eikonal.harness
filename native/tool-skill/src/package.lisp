@@ -45,7 +45,7 @@
                 #:make-skill-directory-base
                 #:make-skill-url-base
                 #:make-skill-opaque-base)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
@@ -124,6 +124,6 @@
    #:tool-skill-aborted-error-reason
    #:catalog-seq-error
    #:catalog-seq-error-seq)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-signal))

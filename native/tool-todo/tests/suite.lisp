@@ -16,8 +16,8 @@
   "A real tool registry, and the context that owns it, as the tree mounts them."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
-    (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
-    (values (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
+    (values (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
             ctx)))
 
 (defvar *recorded* '())
@@ -35,7 +35,7 @@
             registry)))
 
 (defun execute (registry todos)
-  (eikonal.harness.core.tools:tool-runtime-execute
+  (eikonal.harness.native.tools:tool-runtime-execute
    registry
    (list :call-id "c1"
          :name +todo-write-tool-name+
@@ -48,7 +48,7 @@
 
 (defun tool-names (registry)
   "The names TOOL-RUNTIME-SCHEMAS publishes; its models carry keyword keys."
-  (loop for schema across (eikonal.harness.core.tools:tool-runtime-schemas registry)
+  (loop for schema across (eikonal.harness.native.tools:tool-runtime-schemas registry)
         collect (getf schema :name)))
 
 (test the-recorder-sees-the-whole-list
@@ -173,7 +173,7 @@
     (let ((context (make-service-context :services (list service))))
       (context-start context)
       (let ((description (loop for schema across
-                               (eikonal.harness.core.tools:tool-runtime-schemas registry)
+                               (eikonal.harness.native.tools:tool-runtime-schemas registry)
                                when (equal "todo_write" (getf schema :name))
                                  return (getf schema :description))))
         (is (search "AT MOST ONE" description)))

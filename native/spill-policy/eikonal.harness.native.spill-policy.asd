@@ -31,7 +31,7 @@ The components load in the order PACKAGE, NOTICE, RETENTION, INDEX."
                "eikonal.harness.native.token-meter"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.tools")
+               "eikonal.harness.native.tools")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -48,7 +48,7 @@ The components load in the order PACKAGE, NOTICE, RETENTION, INDEX."
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.spill.spill"
                "cordis"
                "fiveam")

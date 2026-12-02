@@ -100,6 +100,14 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百一十六/一百一十七个行（2026-12-02）**：`core/tools` **退役**（native/tools 2221
+checks 与源码逐项对齐；37 个挂载点改 `tools-testkit`，34 个消费者切包名，两个 driver 的
+row/规则齐备；`execute-tool-batch` 增加 `:registry`/`:agents` 的调用点同步）。
+`preset/agent-preset-integration` 原生移植完成（16 checks，合并了 `agent-preset-plugin`
+的 9 个用例），暂未换行。同时把 minimal 驱动里 4 个仍指向已删插件的 row（session-projection、
+system-prompt、sandbox-policy、agent-loop）与缺失规则补齐，minimal 可正常启动
+（MINBOOT-OK）。全量 **173/173 全绿**。
+
 **P3 第一百一十五个行（2026-12-02）**：`core/session` **退役**（native/session 1397 checks
 与源码逐项对齐）。204 个文件切包名（63 个 ASD + 168 个 Lisp），41 个 legacy 挂载点改用
 `session-testkit`，两个 driver 的 row 与所有 key 引用切原生，legacy 目录删除。全量

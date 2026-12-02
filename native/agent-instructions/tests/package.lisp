@@ -110,7 +110,7 @@
   (:import-from #:eikonal.harness.native.session
                 #:make-replace-surface-op
                 #:event-seq)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-register
                 #:tool-runtime-execute
@@ -130,5 +130,5 @@
   (:import-from #:eikonal.harness.util.home-paths
                 #:normalize-path)
   (:export #:run-tests)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent))

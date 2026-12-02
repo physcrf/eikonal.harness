@@ -417,6 +417,6 @@
                      'eikonal.harness.native.llm:llm
                      eikonal.harness.native.permission-presets:+permission-presets-service-name+
                      eikonal.harness.native.session:+sessions-service-name+
-                     eikonal.harness.core.tools:+tool-runtime-service-name+
+                     eikonal.harness.native.tools:+tool-runtime-service-name+
                      eikonal.harness.native.working-directory:+working-directory-service-name+)
                (cordis:plugin-spec-inject spec)))))

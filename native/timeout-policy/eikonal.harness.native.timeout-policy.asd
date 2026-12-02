@@ -10,7 +10,7 @@ the listener capability arrive as constructor arguments."
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")
   :serial t
@@ -22,7 +22,8 @@ the listener capability arrive as constructor arguments."
 
 (defsystem "eikonal.harness.native.timeout-policy/tests"
   :description "FiveAM suite for the native timeout policy"
-  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support.tools-testkit"
+               "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.native.timeout-policy"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.system-prompt"

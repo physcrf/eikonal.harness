@@ -110,7 +110,7 @@
   (let* ((ctx (cordis:make-context))
          (prompts (progn (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
                          (cordis:context-get ctx +system-prompt-service-name+)))
-         (registry (progn (plug ctx 'tool-runtime)
+         (registry (progn (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
                           (registry-of ctx)))
          (services (list :tools registry
                          :prompts prompts
@@ -654,7 +654,7 @@
                         (list :read-stream-min-size 0)))
     (let ((ctx (cordis:make-context)))
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-      (plug ctx 'tool-runtime)
+      (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
       (mount-local-backend ctx :cwd (make-scratch-dir))
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (mount-native-working-directory ctx)
@@ -682,7 +682,7 @@
 (test fails-load-when-a-confining-filesystem-has-no-policy-resolver
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-local-backend ctx :cwd (make-scratch-dir) :recording t)
     ;; The row requires the working-directory service, so it is mounted here too.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)

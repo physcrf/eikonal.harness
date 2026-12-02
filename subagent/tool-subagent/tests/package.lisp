@@ -38,7 +38,7 @@
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-assemble)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+empty-object+
                 #:+tool-runtime-service-name+
                 #:json-object-field

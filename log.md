@@ -232,6 +232,8 @@
 > 原生移植完成（1397 checks，未换行）。全量 173/173 绿。
 > 第一百一十五个行：`core/session` 退役（204 文件 wave + 41 挂载点 + 两个 driver row）；
 > `core/tools` 原生移植完成（2221 checks，未换行）。全量 173/173 绿。
+> 第一百一十六/一百一十七个行：`core/tools` 退役；`agent-preset-integration` 原生移植；
+> minimal 驱动 4 个旧 row 修正、可启动。全量 173/173 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

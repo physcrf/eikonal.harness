@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.schedule.tool-schedule
   (:use #:cl)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:define-tool)
   (:import-from #:eikonal.harness.schedule.schedule
                 #:+max-title-length+
@@ -29,5 +29,5 @@
    #:schedule-host-list-tool
    #:schedule-host-view-tool
    #:schedule-host-edit-tool)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent))

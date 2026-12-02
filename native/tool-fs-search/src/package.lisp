@@ -54,7 +54,7 @@
                 #:harness.error.code
                 #:harness.error.message
                 #:harness.error.cause)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-get
@@ -159,7 +159,7 @@
    #:present-grep-call
    #:present-grep-result
    #:apply-grep-tool)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-call-id
                 #:execution-name

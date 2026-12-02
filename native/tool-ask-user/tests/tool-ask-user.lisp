@@ -6,7 +6,7 @@
 ;;;;
 ;;;;   The structured failure's `name' is the condition class
 ;;;;     Upstream asserts `error.info.name === 'UserQuestionError''.  The port
-;;;;     derives that member from the condition class — see EIKONAL.HARNESS.CORE.TOOLS's
+;;;;     derives that member from the condition class — see EIKONAL.HARNESS.NATIVE.TOOLS's
 ;;;;     %ERROR-INFO — so the value is the lowercased class name,
 ;;;;     `"user-question-error"'.  The cases assert that spelling.
 ;;;;
@@ -230,7 +230,7 @@
 (test unregisters-the-tool-when-its-plugin-fiber-is-disposed
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-user-questions ctx)
     (let ((fiber (mount-ask-user ctx)))
       (is (not (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))

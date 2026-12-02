@@ -66,9 +66,8 @@
   (:import-from #:eikonal.harness.native.shell-env
                 #:+shell-env-service-name+
                 #:shell-env-registry-collect)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:tool-runtime-register
                 #:tool-runtime-schemas
                 #:tool-runtime-get

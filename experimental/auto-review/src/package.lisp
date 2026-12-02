@@ -7,7 +7,7 @@
                 #:abort-signal-abort
                 #:make-abort-signal
                 #:fuse-abort-signals)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+)
   (:import-from #:eikonal.harness.native.llm
@@ -94,7 +94,7 @@
    #:+auto-review-failed-error-name+
    #:+auto-review-failed-code+
    #:experimental-auto-review)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-arguments
                 #:execution-call-id

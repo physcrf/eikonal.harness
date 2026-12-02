@@ -47,7 +47,7 @@
                 #:session-events)
   (:import-from #:eikonal.harness.native.agent
                 #:inbox-next-step)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)
@@ -108,7 +108,7 @@
    #:tool-jobs-error
    #:tool-jobs-error-code
    #:invalid-job-id-error)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-arguments
                 #:execution-name

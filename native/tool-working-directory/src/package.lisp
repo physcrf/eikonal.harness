@@ -4,7 +4,7 @@
   (:use #:cl
         #:eikonal.harness.native.service
         #:eikonal.harness.native.config)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:define-tool
                 #:execution-agent
                 #:execution-signal

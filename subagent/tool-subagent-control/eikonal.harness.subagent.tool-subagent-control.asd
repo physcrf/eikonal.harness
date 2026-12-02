@@ -18,7 +18,7 @@ registration site, so a test can hold one."
   :depends-on ("alexandria"
                "cordis" "schemastery"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.subagent.subagent")
   :serial t
   :components ((:module "src"
@@ -33,7 +33,7 @@ registration site, so a test can hold one."
   :depends-on ("eikonal.harness.subagent.tool-subagent-control"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.test-support.agent-loop-testkit"
                "fiveam")
   :serial t

@@ -830,7 +830,8 @@ condition result must not revive a registration the step already approved."
                                                             0 (vector context)))
                                             (%agent-dispatch-pool agent)
                                             (%agent-step-tool-set agent)
-                                            :tool-runtime (%agent-tool-runtime agent))))
+                                            :tool-runtime (%agent-tool-runtime agent)
+                                            :agents (%agent-registry agent))))
                               (return-from %step
                                 (if (getf outcome :concluded)
                                     (list :kind :completed)

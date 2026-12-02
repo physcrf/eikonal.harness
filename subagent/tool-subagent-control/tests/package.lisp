@@ -10,7 +10,7 @@
                 #:agent-status)
   (:import-from #:eikonal.harness.native.session
                 #:session-create)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+empty-object+
                 #:json-object-field)
   (:import-from #:eikonal.harness.subagent.subagent

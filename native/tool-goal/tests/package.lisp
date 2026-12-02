@@ -67,9 +67,8 @@
                 #:agent-registry-with-initiator
                 #:agent-events
                 #:agent-dispatch-serial)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
-                #:tool-runtime
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:tool-runtime-execution-mode

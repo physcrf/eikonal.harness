@@ -5,14 +5,14 @@
 ;;;; exported from here.
 ;;;;
 ;;;; Three neighbour vocabularies are imported rather than used, the way
-;;;; EIKONAL.HARNESS.CORE.TOOLS imports what it reads: this module builds on the tool
+;;;; EIKONAL.HARNESS.NATIVE.TOOLS imports what it reads: this module builds on the tool
 ;;;; definition DSL and the registry it registers against, asks through the
 ;;;; user-questions seam, and reads its arguments and writes its value with the
 ;;;; shared JSON model, and `use' would adopt the whole of each.
 
 (defpackage #:eikonal.harness.native.tool-ask-user
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
@@ -42,6 +42,6 @@
 
    ;; the plugin
    #:tool-ask-user)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:execution-agent
                 #:execution-signal))

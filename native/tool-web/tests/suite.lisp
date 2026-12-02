@@ -269,7 +269,7 @@ refused configuration leaves the fiber failed, which is what a caller inspects."
 providers, and the native web tools; answer a (:CTX :FIBER) list."
   (let* ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web
      ctx (or web-config '()))
@@ -363,7 +363,7 @@ can find one; `getf' would compare two distinct string objects by identity."
 (test rejects-a-negative-summary-cap-at-load
   (let* ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
     (let ((fiber (mount-tool-web ctx (list :search-summary-max-chars -1))))
@@ -374,7 +374,7 @@ can find one; `getf' would compare two distinct string objects by identity."
 (test accepts-zero-as-the-way-to-disable-the-summary-cap
   (let* ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
     ;; Zero is a count, not a refusal: it means "do not cap".
@@ -1177,7 +1177,7 @@ answer two"
   (dolist (value (list 0 -3 1.5))
     (let* ((ctx (make-context)))
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-      (plug ctx 'tool-runtime)
+      (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list :search-max-results value))))
@@ -1214,7 +1214,7 @@ answer two"
   (dolist (value (list 0 -1 1.5))
     (let ((ctx (make-context)))
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-      (plug ctx 'tool-runtime)
+      (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list :search-max-queries value))))
@@ -1244,7 +1244,7 @@ answer two"
                       (list :search-timeout-ms -5 "searchTimeoutMs")))
     (let ((ctx (make-context)))
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-      (plug ctx 'tool-runtime)
+      (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list (first case) (second case)))))
@@ -1278,7 +1278,7 @@ answer two"
   (dolist (value (list 0 -1 1.5))
     (let ((ctx (make-context)))
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-      (plug ctx 'tool-runtime)
+      (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list :fetch-max-output-chars value))))
@@ -1345,7 +1345,7 @@ their own transport seams, which is what this port's fixtures stand a loopback
 server up for upstream."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-    (plug ctx 'tool-runtime)
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web
      ctx (list* :fetch-provider +local-fetch-provider-id+

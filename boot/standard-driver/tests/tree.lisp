@@ -94,7 +94,7 @@ whole face from 0.2.1.")
            (let* ((ctx (getf driver :ctx))
                   (presets (cordis:context-get
                             ctx eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)))
-             (is (not (null (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+))))
+             (is (not (null (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+))))
              (is (not (null (cordis:context-get ctx eikonal.harness.native.session:+sessions-service-name+))))
              (is (not (null (cordis:context-get ctx eikonal.harness.native.agent:+agents-service-name+))))
              ;; The declarative preset registry is mounted and reaches the

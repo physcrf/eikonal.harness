@@ -257,7 +257,7 @@ the agent registry — everything the scheduler reaches, and nothing more."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
-    (context-plugin ctx 'tool-runtime '())
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx :configuration '())
     ;; The scheduler runs calls through the executor the composition selects; the
     ;; fixture mounts the native one, as a shipped composition does.
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
@@ -406,7 +406,8 @@ answering the result contexts the group accepted, oldest first."
                                         (or signal (make-abort-signal))
                                         acceptor
                                         pool nil
-                                        :tool-runtime (tools-of ctx))))
+                                        :tool-runtime (tools-of ctx)
+                                        :agents agents)))
                  (lambda () (reverse collected)))
       (when pool (dispatch-pool-dispose pool)))))
 

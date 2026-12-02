@@ -5,7 +5,7 @@
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
 
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-execute
                 #:tool-runtime-get

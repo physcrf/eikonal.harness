@@ -6,7 +6,7 @@
                 #:ptc-runtime
                 #:ptc-runtime-language
                 #:ptc-runtime-isolation)
-  (:import-from #:eikonal.harness.core.tools
+  (:import-from #:eikonal.harness.native.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+
                 #:tool-executor-conflict-error
