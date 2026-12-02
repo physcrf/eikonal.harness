@@ -56,7 +56,7 @@
                 #:compaction-result-shadowed-range
                 #:compaction-result-shadowed-seqs
                 #:compaction-result-shadowed-token-count)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session
                 #:session-id
                 #:session-at

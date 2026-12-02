@@ -84,7 +84,7 @@ persistence seam is the bare base class: these cases only need its presence, so
 none opens a handle through it."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
-    (load-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (mount-persistence-seam ctx)
     (load-plugin ctx 'tool-runtime)
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)

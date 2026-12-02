@@ -194,7 +194,7 @@ injection leaves the plugin inactive and this fixture mounts no native service
 either; `:SETTINGS' and `:COMMANDS' control the two optional constructor
 arguments."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.session:session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (when projection
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (when commands
@@ -650,7 +650,7 @@ directly because these cases need no live registry entry."
 
 (test pins-sessions-that-already-exist-when-the-service-remounts
   (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.session:session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-scripted-shell ctx :workspace-write)
     (mount-native-approval ctx :ask)
@@ -665,7 +665,7 @@ directly because these cases need no live registry entry."
 
 (test preserves-existing-knob-overrides-when-remounting-over-a-knob-bearing-session
   (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.session:session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-scripted-shell ctx :workspace-write)
     (mount-native-approval ctx :ask)

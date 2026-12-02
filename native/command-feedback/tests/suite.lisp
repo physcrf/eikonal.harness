@@ -116,7 +116,7 @@ store-owned, because the Host Remote resolves a live session through the store a
 a detached one would answer `session-not-found'."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (multiple-value-bind (plugin feedback command) (mount-command-feedback ctx)
       (let* ((store (host-service ctx +sessions-service-name+))
              (session (session-store-create store ctx

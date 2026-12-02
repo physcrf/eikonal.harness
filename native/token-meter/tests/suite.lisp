@@ -356,7 +356,7 @@ at the service boundary."))
 (test the-service-measures-a-live-session
   "A mounted meter prices the session's surface and registers its three units."
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-token-meter ctx)
     (let ((meter (meter-of ctx))
@@ -381,7 +381,7 @@ Registering a route adapter on that instance is what makes the image heuristic b
 replaced; releasing the adapter puts the fixed heuristic back, which proves the
 read is per measurement and goes to the injected instance rather than a lookup."
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (multiple-value-bind (llm llm-fiber) (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
       (declare (ignore llm-fiber))
@@ -415,7 +415,7 @@ baseline's usage is the meter's own copy: rewriting the log's plist cannot move
 what was reported nor what the next call measures.  It also exercises the stream
 chunk and request-header branches, which is where an anchored usage comes from."
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-token-meter ctx)
     (let ((meter (meter-of ctx))
@@ -423,7 +423,7 @@ chunk and request-header branches, which is where an anchored usage comes from."
       (let ((usage (list :input-tokens 20 :output-tokens 7)))
       (session-append session :step/start (list :turn 1 :step 1))
       (session-append session :request/header
-                      (list :header (eikonal.harness.core.session:canonical-header
+                      (list :header (eikonal.harness.native.session:canonical-header
                                      (list :config (list :provider "mock" :model "m")))
                             :reason :initial))
       (session-append session :assistant/message
@@ -451,7 +451,7 @@ chunk and request-header branches, which is where an anchored usage comes from."
 A composition that mounts no adapter still measures: the fixed heuristic answers,
 and the service's own slot is what says no runtime travels with it."
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-token-meter ctx)
     (let ((meter (meter-of ctx))

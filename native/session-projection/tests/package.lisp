@@ -8,7 +8,7 @@
 (defpackage #:eikonal.harness.native.session-projection/tests
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.native.session-projection
-        #:eikonal.harness.core.session)
+        #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.compat
                 #:define-hosted-service
                 #:host-service

@@ -27,7 +27,7 @@
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-append
                 #:session-id
                 #:session-store-get)

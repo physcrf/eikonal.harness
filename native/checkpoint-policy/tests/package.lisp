@@ -21,7 +21,7 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-id
                 #:session-store

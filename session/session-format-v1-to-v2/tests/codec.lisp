@@ -107,7 +107,7 @@
          (encoded (encode-v2 source))
          (stored (getf (aref (getf encoded :rows) 6) :source-event-seqs)))
     (is (same stored source-event-seqs))
-    (is (same (eikonal.harness.core.session:decode-seq-ranges stored 6) source-event-seqs))
+    (is (same (eikonal.harness.native.session:decode-seq-ranges stored 6) source-event-seqs))
     (is (same (decode-v2 (getf encoded :header) (getf encoded :rows)) source))))
 
 (test v2-codec-is-vocabulary-neutral-for-growth-and-a-future-freeze

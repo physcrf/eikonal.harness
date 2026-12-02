@@ -30,7 +30,7 @@
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-type
                 #:session-append)

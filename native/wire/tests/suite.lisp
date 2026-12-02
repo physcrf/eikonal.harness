@@ -85,8 +85,8 @@ source file's depth."
   (register-wire-exit
    (make-wire-exit
     :name :event
-    :encode #'eikonal.harness.core.session:encode-event
-    :decode #'eikonal.harness.core.session:decode-event
+    :encode #'eikonal.harness.native.session:encode-event
+    :decode #'eikonal.harness.native.session:decode-event
     :documentation "Session event envelope; keyword wire model.")
    :replace t)
   (register-wire-exit
@@ -102,7 +102,7 @@ source file's depth."
   (let* ((text (fixture-text "event-turn-start"))
          (plist (%keyword-keys (json-parse text)))
          (event (decode-wire :event plist)))
-    (is (typep event 'eikonal.harness.core.session:turn-start-event))
+    (is (typep event 'eikonal.harness.native.session:turn-start-event))
     (is (string= text (json-stringify (encode-wire :event event))))))
 
 (test the-tool-result-exit-reproduces-the-frozen-bytes

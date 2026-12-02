@@ -12,7 +12,7 @@
 
 (defpackage #:eikonal.harness.native.working-directory
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-type
                 #:session-append

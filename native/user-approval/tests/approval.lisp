@@ -104,7 +104,7 @@ observable at all."
 
 (test contains-an-asked-observer-throw-after-append
   (let ((ctx (make-context)))
-    (load-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (mount-native-approval ctx)
     (let* ((session (stored-session ctx "asked-observer-throw"))
            (agent (agent-for session)))
@@ -130,7 +130,7 @@ observable at all."
 
 (test contains-a-decided-observer-throw-after-append
   (let ((ctx (make-context)))
-    (load-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (mount-native-approval ctx)
     (let* ((session (stored-session ctx "decided-observer-throw"))
            (agent (agent-for session)))

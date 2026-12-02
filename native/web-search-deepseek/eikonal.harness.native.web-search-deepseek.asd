@@ -34,7 +34,7 @@ The components load in the order PACKAGE, PROVIDER, INDEX."
                "eikonal.harness.util.launch-environment"
                "eikonal.harness.credentials.credentials"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session")
+               "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"
                 :serial t

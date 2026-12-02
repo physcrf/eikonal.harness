@@ -114,7 +114,7 @@ The registry carries no injected dependency, and the store's own plugin is loade
 before the contribution so the `sessions' service is resolvable.  The registry is
 the native service, mounted through the bridge under its package's key."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (mount-api-extensions ctx)
     ctx))
 

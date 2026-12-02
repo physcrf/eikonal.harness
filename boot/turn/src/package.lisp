@@ -25,7 +25,7 @@
                 #:message-content
                 #:message-is-error
                 #:message-role)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-derive-messages)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-followup

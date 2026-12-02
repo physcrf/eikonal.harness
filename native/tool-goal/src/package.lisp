@@ -26,7 +26,7 @@
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-type
                 #:session-events

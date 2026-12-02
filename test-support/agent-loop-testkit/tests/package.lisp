@@ -11,7 +11,7 @@
   (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-id)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-type
                 #:session-create
                 #:session-events)

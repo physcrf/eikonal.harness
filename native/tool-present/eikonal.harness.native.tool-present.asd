@@ -12,7 +12,7 @@ instance."
                "eikonal.harness.native.service"
                "eikonal.harness.core.tools"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.fs"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")

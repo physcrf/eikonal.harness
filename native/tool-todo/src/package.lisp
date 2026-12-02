@@ -10,7 +10,7 @@
                 #:tool-runtime-register)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-type
                 #:session-append

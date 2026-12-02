@@ -179,7 +179,7 @@ the native context names it."
   "Mount a session store and the native projection registry on a fresh context.
 Answers (VALUES CTX REGISTRY)."
   (let ((ctx (make-context)))
-    (context-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (context-plugin
      ctx 'native-context-plugin
      (list :services (list :session-projection-registry)

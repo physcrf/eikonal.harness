@@ -168,7 +168,7 @@ scratch directory as the child's home.  A deployment that only inspects the tool
 needs no backend at all."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'agent-registry)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy

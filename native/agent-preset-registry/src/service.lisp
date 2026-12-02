@@ -670,7 +670,7 @@ identity."
                      (eq (agent-preset-registry-generation-for registry ctx) generation)
                      (equal projected id))
             (return-from agent-preset-registry-select id)))))
-    (eikonal.harness.core.session:session-append session +agent-preset-selected-event+
+    (eikonal.harness.native.session:session-append session +agent-preset-selected-event+
                                                 (list :agent-preset id))
     id))
 

@@ -32,7 +32,7 @@ registration site, so a test can hold one."
   :description "FiveAM test suite for the subagent control tools port"
   :depends-on ("eikonal.harness.subagent.tool-subagent-control"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.core.tools"
                "eikonal.harness.test-support.agent-loop-testkit"
                "fiveam")

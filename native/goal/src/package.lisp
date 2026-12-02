@@ -35,7 +35,7 @@
                 #:define-harness-error
                 #:message-source
                 #:message-source-kind)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-seq
                 #:event-type

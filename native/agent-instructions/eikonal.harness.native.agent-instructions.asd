@@ -24,7 +24,7 @@ STATE, INDEX."
                "eikonal.harness.util.home-paths"
                "eikonal.harness.util.timeout"
                "eikonal.harness.native.llm"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.core.tools"
                "eikonal.harness.native.fs")

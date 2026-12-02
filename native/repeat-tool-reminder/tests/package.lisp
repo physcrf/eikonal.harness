@@ -22,7 +22,7 @@
                 #:define-content-tool-fixture
                 #:tool-runtime-register
                 #:tool-runtime-execute)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-events
                 #:event-type
                 #:event-data)

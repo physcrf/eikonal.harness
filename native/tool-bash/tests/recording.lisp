@@ -67,7 +67,7 @@
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (mount-local-jobs ctx)
     (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller")
     (mount-recording-executor ctx)

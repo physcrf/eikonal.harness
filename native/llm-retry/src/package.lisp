@@ -27,7 +27,7 @@
                 #:context-on
                 #:defplugin
                 #:logger-warn)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-type
                 #:session-append)

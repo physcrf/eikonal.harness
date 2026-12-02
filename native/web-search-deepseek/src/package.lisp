@@ -56,7 +56,7 @@
                 #:agent-registry-current-initiator
                 #:agent-session
                 #:initiator-scope-disposed-error)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-append)
   (:export
    ;; the native service

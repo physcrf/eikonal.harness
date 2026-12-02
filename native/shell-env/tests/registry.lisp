@@ -58,7 +58,7 @@
                   (lambda (execution)
                     (if (member :agent execution)
                         (list (cons "DSH_SESSION_OPTIONAL"
-                                    (eikonal.harness.core.session:session-id
+                                    (eikonal.harness.native.session:session-id
                                      (eikonal.harness.native.agent:agent-session (getf execution :agent)))))
                         '()))))
     (shell-env-registry-register registry (always-available-contributor))

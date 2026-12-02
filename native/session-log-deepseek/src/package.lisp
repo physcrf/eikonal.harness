@@ -23,7 +23,7 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-store-get
                 #:session-id

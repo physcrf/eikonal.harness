@@ -23,7 +23,7 @@ EIKONAL.HARNESS.CORE.SESSION's store already take."
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
                "eikonal.harness.util.values"
-               "eikonal.harness.core.session")
+               "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -39,7 +39,7 @@ EIKONAL.HARNESS.CORE.SESSION's store already take."
   :description "FiveAM test suite for the native session-persistence seam"
   :depends-on ("eikonal.harness.native.session-persistence"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.util.json"
                "fiveam")
   :serial t

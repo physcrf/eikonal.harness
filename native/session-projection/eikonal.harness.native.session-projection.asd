@@ -21,7 +21,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.service"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
-               "eikonal.harness.core.session")
+               "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -32,10 +32,11 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 
 (defsystem "eikonal.harness.native.session-projection/tests"
   :description "FiveAM suite for the native session-projection registry"
-  :depends-on ("eikonal.harness.native.session-projection"
+  :depends-on ("eikonal.harness.test-support.session-testkit"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "cordis"
                "schemastery"
                "fiveam")

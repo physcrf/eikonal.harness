@@ -15,7 +15,7 @@
                 #:agent-registry
                 #:agent-registry-get
                 #:agent-registry-register)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort

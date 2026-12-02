@@ -458,7 +458,7 @@ The session store is mounted by default: a session that is not entered into it
 publishes no events at all, and the sandbox-mode fence watches exactly those."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'agent-registry)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (plug ctx 'terminal-session-service)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when sandbox (plug ctx 'recording-sandbox))

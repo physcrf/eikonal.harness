@@ -17,7 +17,7 @@
                 #:fiber-dispose
                 #:fiber-state
                 #:make-context)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:event-data
                 #:event-type

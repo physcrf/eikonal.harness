@@ -59,8 +59,8 @@
 The provider backends read a parent's log rather than its behaviour, so a case
 that is about the seed writes the log it wants instead of driving a model."
   (let ((session (agent-session parent)))
-    (eikonal.harness.core.session:session-append session :turn/start (list :turn turn))
-    (eikonal.harness.core.session:session-append session :turn/end
+    (eikonal.harness.native.session:session-append session :turn/start (list :turn turn))
+    (eikonal.harness.native.session:session-append session :turn/end
                                      (list :turn turn :reason (list :kind kind)))))
 
 (defun request-for (fixture &optional prompt)

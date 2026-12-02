@@ -16,7 +16,7 @@
                 #:schedule-store-get
                 #:parse-offset-instant
                 #:format-offset-instant)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create
                 #:session-id
                 #:session-events

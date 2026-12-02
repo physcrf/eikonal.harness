@@ -15,7 +15,7 @@
                 #:rrule-next-occurrence
                 #:resolve-recurring-occurrence
                 #:schedule-log-error)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-store-get
                 #:session-store-create

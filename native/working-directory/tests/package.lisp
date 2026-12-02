@@ -9,7 +9,7 @@
 
 (defpackage #:eikonal.harness.native.working-directory/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.working-directory)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:event-type
                 #:session-create

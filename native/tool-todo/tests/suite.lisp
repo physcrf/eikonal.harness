@@ -74,10 +74,10 @@
       (context-stop context))))
 
 (test the-fold-is-last-write-wins
-  (let* ((first (eikonal.harness.core.session:decode-event
+  (let* ((first (eikonal.harness.native.session:decode-event
                  (list :type :todo/write :seq 1 :time 1
                        :data (list :todos (vector (a-todo "a" "pending"))))))
-         (second (eikonal.harness.core.session:decode-event
+         (second (eikonal.harness.native.session:decode-event
                   (list :type :todo/write :seq 2 :time 2
                         :data (list :todos (vector (a-todo "b" "completed"))))))
          (state (todos-fold (todos-fold nil first) second)))
@@ -85,12 +85,12 @@
     (is (equal "b" (nth-value 0 (json-object-field (aref state 0) "content"))))))
 
 (test the-fold-clears-on-turn-start-and-ignores-others
-  (let* ((write (eikonal.harness.core.session:decode-event
+  (let* ((write (eikonal.harness.native.session:decode-event
                  (list :type :todo/write :seq 1 :time 1
                        :data (list :todos (vector (a-todo "a" "pending"))))))
-         (turn (eikonal.harness.core.session:decode-event
+         (turn (eikonal.harness.native.session:decode-event
                 (list :type :turn/start :seq 2 :time 2 :data (list :turn 1))))
-         (other (eikonal.harness.core.session:decode-event
+         (other (eikonal.harness.native.session:decode-event
                  (list :type :turn/end :seq 3 :time 3
                        :data (list :turn 1 :reason :completed))))
          (state (todos-fold nil write)))

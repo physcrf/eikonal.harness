@@ -111,7 +111,7 @@
                 #:agent-session
                 #:agent-registry
                 #:agent-registry-register)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:+sessions-service-name+
                 #:session-store

@@ -38,7 +38,7 @@
                 #:agent
                 #:agent-registry
                 #:agent-registry-enter)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create)
   (:import-from #:eikonal.harness.native.user-questions
                 #:+user-questions-service-name+

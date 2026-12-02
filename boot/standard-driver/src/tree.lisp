@@ -186,7 +186,13 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :agent-registry
                                      eikonal.harness.native.agent:+agents-service-name+)))
           :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
-     (row "session" "session-store")
+     ;; The native session store through the bridge.  The row states the native
+     ;; keyword the hosted rule below constructs and maps it to the key consumers
+     ;; resolve, +SESSIONS-SERVICE-NAME+.
+     (row "session" "native-context-plugin"
+          (list :services (vector :session-store)
+                :provide (list (cons :session-store
+                                     eikonal.harness.native.session:+sessions-service-name+))))
      (row "session-projection" "native-context-plugin"
           (list :services (vector :session-projection-registry)
                 :provide (list (cons :session-projection-registry
@@ -276,7 +282,7 @@ and route the upstream bundle computes with an expression is read from it here."
                             :description "Full file access without approval prompts."))))
           :inject (list eikonal.harness.native.shell:+shell-service-name+
                         eikonal.harness.native.user-approval:+approval-service-name+
-                        eikonal.harness.core.session:+sessions-service-name+
+                        eikonal.harness.native.session:+sessions-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "shell-env" "native-context-plugin"
           (list :services (vector :shell-env-service)
@@ -304,13 +310,13 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "session-log-deepseek" "native-context-plugin"
           (list :services (vector :session-log-deepseek-service) :provide nil)
           :inject (list 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions
-                        eikonal.harness.core.session:+sessions-service-name+))
+                        eikonal.harness.native.session:+sessions-service-name+))
      (row "session-title" "native-context-plugin"
           (list :services (vector :session-title-service)
                 :provide (list (cons :session-title-service
                                      eikonal.harness.native.session-title:+session-title-service-name+))
                 :config (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
-          :inject (list eikonal.harness.core.session:+sessions-service-name+
+          :inject (list eikonal.harness.native.session:+sessions-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "session-title-llm" "native-context-plugin"
           (list :services (vector :first-prompt-service) :provide nil
@@ -319,7 +325,7 @@ and route the upstream bundle computes with an expression is read from it here."
                               :timeout-ms 60000))
           :inject (list eikonal.harness.native.session-title:+session-title-service-name+
                         'eikonal.harness.native.llm:llm
-                        eikonal.harness.core.session:+sessions-service-name+))
+                        eikonal.harness.native.session:+sessions-service-name+))
      (row "user-questions" "native-context-plugin"
           (list :services (vector :user-question-service)
                 :provide (list (cons :user-question-service
@@ -351,7 +357,7 @@ and route the upstream bundle computes with an expression is read from it here."
                 :config (list :write-every-events 200 :write-interval-ms 5000))
           :inject (list eikonal.harness.native.storage-domain:+storage-domain-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+
-                        eikonal.harness.core.session:+sessions-service-name+))
+                        eikonal.harness.native.session:+sessions-service-name+))
      (row "fs-observation-policy" "native-context-plugin"
           (list :services (vector :fs-observation)
                 :provide nil))
@@ -387,7 +393,7 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :session-feedback-service
                                      eikonal.harness.native.command-feedback:+session-feedback-service-name+)))
           :inject (list eikonal.harness.native.commands:+commands-service-name+
-                        eikonal.harness.core.session:+sessions-service-name+))
+                        eikonal.harness.native.session:+sessions-service-name+))
      (row "goal" "native-context-plugin"
           (list :services (vector :goal-service)
                 :provide (list (cons :goal-service
@@ -398,7 +404,7 @@ and route the upstream bundle computes with an expression is read from it here."
         (list :services (vector :goal-round-driver-service) :provide nil)
         :inject (list eikonal.harness.native.agent:+agents-service-name+
                       eikonal.harness.native.goal:+goal-service-name+
-                      eikonal.harness.core.session:+sessions-service-name+))
+                      eikonal.harness.native.session:+sessions-service-name+))
      (row "token-meter" "native-context-plugin"
           (list :services (vector :token-meter-service)
                 :provide (list (cons :token-meter-service
@@ -408,12 +414,12 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :compaction-image-offload-service)
                 :provide nil)
           :inject (list eikonal.harness.native.agent:+agents-service-name+
-                        eikonal.harness.core.session:+sessions-service-name+))
+                        eikonal.harness.native.session:+sessions-service-name+))
      (row "session-checkpoint-policy" "native-context-plugin"
           (list :services (vector :checkpoint-policy) :provide nil)
           :inject (list 'eikonal.harness.native.llm:llm
                         eikonal.harness.native.session-persistence:+session-persistence-service-name+
-                        eikonal.harness.core.session:+sessions-service-name+
+                        eikonal.harness.native.session:+sessions-service-name+
                         eikonal.harness.core.tools:+tool-runtime-service-name+))
      ;; Upstream's `spill-local' row carries no config: the store then takes its
      ;; process-private temporary root, which that package's own comment gives as
@@ -501,7 +507,7 @@ and route the upstream bundle computes with an expression is read from it here."
                                      eikonal.harness.native.agent-loop:+agent-loop-service-name+))
                 :config (list :agents #()))
           :inject (list eikonal.harness.native.agent:+agents-service-name+
-                        eikonal.harness.core.session:+sessions-service-name+
+                        eikonal.harness.native.session:+sessions-service-name+
                         eikonal.harness.core.tools:+tool-runtime-service-name+
                         eikonal.harness.native.system-prompt:+system-prompt-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+)))))
@@ -628,6 +634,11 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.timer:timer-service (host config)
   :context host)
 
+;; The store takes no host service — the context that owns a session arrives as
+;; an explicit argument to every entry point — so the rule names the class alone.
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session:session-store (host config))
+
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.agent-loop:agent-loop-service (host config)
   :context host
@@ -635,7 +646,7 @@ row, which is what shadows the deployment default inside the preset's scope."
   :agents (eikonal.harness.native.compat:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
   :sessions (eikonal.harness.native.compat:host-service
-             host eikonal.harness.core.session:+sessions-service-name+)
+             host eikonal.harness.native.session:+sessions-service-name+)
   :tool-runtime (eikonal.harness.native.compat:host-service
                  host eikonal.harness.core.tools:+tool-runtime-service-name+)
   :system-prompt (eikonal.harness.native.compat:host-service
@@ -699,7 +710,7 @@ row, which is what shadows the deployment default inside the preset's scope."
   :approval (eikonal.harness.native.compat:host-service
              host eikonal.harness.native.user-approval:+approval-service-name+)
   :sessions (eikonal.harness.native.compat:host-service
-             host eikonal.harness.core.session:+sessions-service-name+)
+             host eikonal.harness.native.session:+sessions-service-name+)
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :settings (handler-case
@@ -982,7 +993,7 @@ provider."
   :goals (eikonal.harness.native.compat:host-service
           host eikonal.harness.native.goal:+goal-service-name+)
   :sessions (eikonal.harness.native.compat:host-service
-             host eikonal.harness.core.session:+sessions-service-name+)
+             host eikonal.harness.native.session:+sessions-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host)
   :logger (cordis:context-logger host)
   :configuration config)
@@ -990,7 +1001,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.command-feedback:session-feedback-service (host config)
   :store (eikonal.harness.native.compat:host-service
-          host eikonal.harness.core.session:+sessions-service-name+))
+          host eikonal.harness.native.session:+sessions-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.command-feedback:command-feedback-service (host config)
@@ -1106,7 +1117,7 @@ provider."
     eikonal.harness.native.session-title:session-title-service (host config)
   :context host
   :store (eikonal.harness.native.compat:host-service
-          host eikonal.harness.core.session:+sessions-service-name+)
+          host eikonal.harness.native.session:+sessions-service-name+)
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :agents (eikonal.harness.native.compat:host-service
@@ -1122,7 +1133,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.compaction-image-offload:compaction-image-offload-service (host config)
   :sessions (eikonal.harness.native.compat:host-service
-             host eikonal.harness.core.session:+sessions-service-name+)
+             host eikonal.harness.native.session:+sessions-service-name+)
   :agents (eikonal.harness.native.compat:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
   :context host
@@ -1149,7 +1160,7 @@ provider."
   :meter (eikonal.harness.native.compat:host-service
           host eikonal.harness.native.compaction-basic:+token-meter-service-name+)
   :sessions (eikonal.harness.native.compat:host-service
-             host eikonal.harness.core.session:+sessions-service-name+)
+             host eikonal.harness.native.session:+sessions-service-name+)
   :pruner (lambda ()
             (handler-case
                 (eikonal.harness.native.compat:host-service
@@ -1193,7 +1204,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.session-projection-cache:session-projection-cache-service (host config)
   :store (eikonal.harness.native.compat:host-service
-          host eikonal.harness.core.session:+sessions-service-name+)
+          host eikonal.harness.native.session:+sessions-service-name+)
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :facility (eikonal.harness.native.compat:host-service
@@ -1208,7 +1219,7 @@ provider."
     eikonal.harness.native.session-log-deepseek:session-log-deepseek-service (host config)
   :context host
   :store (eikonal.harness.native.compat:host-service
-          host eikonal.harness.core.session:+sessions-service-name+)
+          host eikonal.harness.native.session:+sessions-service-name+)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1328,7 +1339,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.checkpoint-policy:checkpoint-policy (host config)
   :store (eikonal.harness.native.compat:host-service
-          host eikonal.harness.core.session:+sessions-service-name+)
+          host eikonal.harness.native.session:+sessions-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host))
 
 (eikonal.harness.native.compat:define-hosted-service

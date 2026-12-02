@@ -70,7 +70,7 @@
                 #:system-prompt-section
                 #:system-prompt-tools
                 #:system-prompt-get-section-order)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-seq
                 #:make-message-envelope-event
                 #:make-tool-call-event

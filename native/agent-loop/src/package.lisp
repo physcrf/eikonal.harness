@@ -40,7 +40,7 @@
                 #:message-source
                 #:message-source-kind
                 #:message-source-plugin)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:canonical-header
                 #:decode-event

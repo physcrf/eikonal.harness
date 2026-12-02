@@ -41,7 +41,7 @@
                 #:reconcile-instruction-context
                 #:agent-instructions-message
                 #:turn-boundary-projection-missing-error)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:session-create
                 #:session-append
@@ -107,7 +107,7 @@
                 #:fs-info-size
                 #:make-fs-error
                 #:+fs-not-found-code+)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:make-replace-surface-op
                 #:event-seq)
   (:import-from #:eikonal.harness.core.tools

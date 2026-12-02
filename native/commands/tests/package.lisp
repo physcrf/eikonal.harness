@@ -21,7 +21,7 @@
 (defpackage #:eikonal.harness.native.commands/tests
   (:use #:cl #:fiveam
         #:eikonal.harness.native.commands
-        #:eikonal.harness.core.session)
+        #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session)

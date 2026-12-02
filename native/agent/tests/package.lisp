@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.agent/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.agent)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:event-data
                 #:event-type

@@ -132,7 +132,7 @@ reaches that preset's layer.  Answers (VALUES AGENT FIBER)."
                                                       (gensym "AGENT-SCOPE-")
                                                       :parent preset-scope))
                         (cordis:fiber-ctx fiber)))
-         (session (eikonal.harness.core.session:session-create raw-id))
+         (session (eikonal.harness.native.session:session-create raw-id))
          (agent (make-instance 'agent
                                :id raw-id
                                :session session

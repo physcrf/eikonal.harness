@@ -35,7 +35,7 @@ constants, the migration, and the two logical validators."
   :description "FiveAM test suite for the released v1-to-v2 format migration"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.session.session-format-v1-to-v2"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "fiveam")

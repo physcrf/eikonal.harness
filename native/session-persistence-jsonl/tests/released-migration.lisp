@@ -558,11 +558,11 @@ An `assistant/message' carries the assembled message and a surface operation; an
       ;; The provider-neutral message evidence survives the PTC rename.
       (is (eq :tool/ptc-dispatch-start (getf (aref events 6) :type)))
       (is (eq :tool/ptc-dispatch (getf (aref events 7) :type)))
-      (let* ((session (eikonal.harness.core.session:session-from-restore
+      (let* ((session (eikonal.harness.native.session:session-from-restore
                        id events (session-log-scan-meta published)
                        (session-log-offset (session-log-scan-inherited-event-count published))
                        :shared-frozen))
-             (messages (coerce (eikonal.harness.core.session:session-derive-messages session) 'vector)))
+             (messages (coerce (eikonal.harness.native.session:session-derive-messages session) 'vector)))
         ;; Provider-neutral message preservation across the PTC rename.
         (is (same #("tools-code-mode:user" "tools-code-mode:assistant"
                     "tools-code-mode:result" "tools-code-mode:root-call:image-context")

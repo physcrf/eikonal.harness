@@ -22,7 +22,7 @@
   (:import-from #:eikonal.harness.spill.spill
                 #:spill-store
                 #:save-text)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session)

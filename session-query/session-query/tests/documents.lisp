@@ -34,15 +34,15 @@
 (defun bare-session (&rest events)
   "A minimal session whose log is EVENTS, in sequence order."
   (let* ((id "s1")
-         (header (list :version eikonal.harness.core.session:+session-format-version+
+         (header (list :version eikonal.harness.native.session:+session-format-version+
                        :id id :created-at 0 :is-seeded nil))
-         (session (eikonal.harness.core.session:session-create id :header header)))
+         (session (eikonal.harness.native.session:session-create id :header header)))
     (dolist (event events)
       ;; A surface-eligible event must say how it joins the surface.
-      (eikonal.harness.core.session:session-append session (getf event :type)
+      (eikonal.harness.native.session:session-append session (getf event :type)
                                        (getf event :data)
                                        :surface-op :append))
-    (values session (eikonal.harness.core.session:session-events session 0 nil :decode nil))))
+    (values session (eikonal.harness.native.session:session-events session 0 nil :decode nil))))
 
 (test a-records-project-every-event-with-its-surface
   (multiple-value-bind (session events) (bare-session (user-event 0 "hello"))

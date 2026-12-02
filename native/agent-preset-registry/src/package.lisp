@@ -32,7 +32,7 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-registry-turn-boundary-of)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:agent-preset-selected-event-agent-preset
                 #:event-data
                 #:event-type

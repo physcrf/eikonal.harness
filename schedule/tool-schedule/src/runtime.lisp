@@ -28,7 +28,7 @@
 (defun %session-id (agent)
   "AGENT's session id, or NIL."
   (let ((session (and agent (eikonal.harness.native.agent:agent-session agent))))
-    (and session (eikonal.harness.core.session:session-id session))))
+    (and session (eikonal.harness.native.session:session-id session))))
 
 (defun %refuse-code (code message)
   (error 'schedule-tool-refusal :code code :message message))

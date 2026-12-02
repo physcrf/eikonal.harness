@@ -22,7 +22,7 @@
                 #:compaction-result-shadowed-seqs
                 #:manual-compaction-error
                 #:manual-compaction-error-code)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create
                 #:session-append
                 #:session-events

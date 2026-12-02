@@ -190,7 +190,7 @@ throws is the honest default; a case that needs a recording agent subclasses it.
 (defun harness (&key config (with-goal t) id)
   "Mount the composition and answer (VALUES CTX AGENT SESSION)."
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (when with-goal

@@ -94,7 +94,7 @@ from the module could not catch a change to it.")
 (defun store-ctx ()
   "A fresh context with a session store mounted."
   (let ((ctx (make-context)))
-    (context-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     ctx))
 
 (defun with-projections (ctx)
@@ -255,7 +255,7 @@ out the empty list the listener is about to push onto."
   "A context with the session store, the prompt registry, the tool registry, and
 the agent registry — everything the scheduler reaches, and nothing more."
   (let ((ctx (make-context)))
-    (context-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (context-plugin ctx 'tool-runtime '())
     ;; The scheduler runs calls through the executor the composition selects; the

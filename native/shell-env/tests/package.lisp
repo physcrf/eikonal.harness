@@ -49,6 +49,6 @@
                 #:default-dsh-home)
   (:import-from #:eikonal.harness.native.agent
                 #:agent)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create)
   (:export #:run-tests))

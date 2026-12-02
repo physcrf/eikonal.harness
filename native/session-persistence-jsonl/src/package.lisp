@@ -38,7 +38,7 @@
                 #:assembler-usage
                 #:assembler-replay-state
                 #:expand-assistant-stream)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:session-log-offset
                 #:session-id

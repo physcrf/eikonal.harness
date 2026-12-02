@@ -36,14 +36,14 @@ but never reached the model."
 
 A log the fold cannot replay is a corrupt surface, not an empty one: the query would
 otherwise report every event as log-only, which reads as \"nothing was ever shown\"."
-  (let ((folded (handler-case (eikonal.harness.core.session:fold-surface session-events)
+  (let ((folded (handler-case (eikonal.harness.native.session:fold-surface session-events)
                   (error (condition)
                     (error 'session-query-error
                            :code "SESSION_QUERY_INVALID_SURFACE"
                            :message-text (format nil "invalid session surface: ~a"
                                                  condition))))))
-    (surface-by-seq (eikonal.harness.core.session:surface-fold-nodes folded)
-                    (eikonal.harness.core.session:surface-fold-replacements folded))))
+    (surface-by-seq (eikonal.harness.native.session:surface-fold-nodes folded)
+                    (eikonal.harness.native.session:surface-fold-replacements folded))))
 
 (defun build-session-event-records (session-id session-events)
   "One record per event of SESSION-EVENTS, in ascending sequence order.

@@ -28,7 +28,7 @@
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-assemble)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create
                 #:session-append
                 #:session-events

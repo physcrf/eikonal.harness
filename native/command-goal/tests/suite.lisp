@@ -128,7 +128,7 @@ The session is store-created, because the command executor durably logs its
 lifecycle pair on it and the goal service observes the store's `session/event'
 publication; a detached session would reach neither."
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
     (plug ctx 'agent-registry)

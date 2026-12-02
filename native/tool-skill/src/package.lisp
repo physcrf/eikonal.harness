@@ -55,7 +55,7 @@
   (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-at
                 #:session-seq
                 #:session-next-seq

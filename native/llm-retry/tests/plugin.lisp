@@ -53,7 +53,7 @@
 (defun plugin-context ()
   "A context carrying the three services the plugin composes with."
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     ctx))

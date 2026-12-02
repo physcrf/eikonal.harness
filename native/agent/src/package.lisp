@@ -63,7 +63,7 @@
                 #:service-ctx)
   (:import-from #:eikonal.harness.core.scope
                 #:scope-target)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-seq
                 #:event-type
                 #:inbox-spliced-event-inserted

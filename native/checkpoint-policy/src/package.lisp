@@ -7,7 +7,7 @@
                 #:execution-parent
                 #:execution-signal
                 #:tool-aborted-before-dispatch-result)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-store-flush
                 #:session-store-get
                 #:+sessions-service-name+)

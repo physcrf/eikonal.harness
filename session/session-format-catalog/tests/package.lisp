@@ -12,7 +12,7 @@
                 #:session-format-restore-finish
                 #:session-format-error
                 #:session-format-unsupported-migration-error)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+message-projection-event-types+
                 #:message-projection-type
                 #:session-create

@@ -14,7 +14,7 @@
 (defpackage #:eikonal.harness.subagent.subagent/tests
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.subagent.subagent
-        #:eikonal.harness.core.session)
+        #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-cancel

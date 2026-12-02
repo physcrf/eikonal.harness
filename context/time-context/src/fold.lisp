@@ -33,7 +33,7 @@ The payload stays a wire plist even on a decoded event, so this one read is the
 module's only payload access; EVENT itself is read through CORE.SESSION's
 accessors, which answer both a decoded event and a raw wire plist."
   (nth-value 0 (eikonal.harness.util.json:json-object-field
-                (eikonal.harness.core.session:event-data event) :source)))
+                (eikonal.harness.native.session:event-data event) :source)))
 
 (defun apply-time-context (state event)
   "Fold EVENT into STATE, answering the next state.
@@ -41,8 +41,8 @@ accessors, which answer both a decoded event and a raw wire plist."
 A turn boundary clears the turn's injection time; a user message records the
 message time, and one this plugin injected also records both injection times; an
 assistant message or tool result only moves the message time."
-  (let ((type (eikonal.harness.core.session:event-type event))
-        (time (eikonal.harness.core.session:event-time event)))
+  (let ((type (eikonal.harness.native.session:event-type event))
+        (time (eikonal.harness.native.session:event-time event)))
     (cond
       ((member type '(:turn/start :turn/end) :test #'equal)
        (if (null (time-context-state-last-turn-injection-time state))

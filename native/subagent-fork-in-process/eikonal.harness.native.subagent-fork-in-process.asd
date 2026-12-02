@@ -14,7 +14,7 @@ deactivate withdraws it."
                "eikonal.harness.native.service"
                "eikonal.harness.subagent.subagent"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session")
+               "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -30,7 +30,7 @@ deactivate withdraws it."
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.subagent.subagent"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.jobs"

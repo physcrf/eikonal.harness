@@ -34,7 +34,7 @@
                 #:inbox-next-step
                 #:inbox-next-turn
                 #:inbox-prepend)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:event-data
                 #:event-type

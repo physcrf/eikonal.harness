@@ -38,7 +38,7 @@ cancellation signal rather than merely naming its type.  The original's
                "eikonal.harness.util.test-support"
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.session-projection"
                "cordis"
                "fiveam")

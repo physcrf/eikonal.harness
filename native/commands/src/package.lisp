@@ -14,7 +14,7 @@
 
 (defpackage #:eikonal.harness.native.commands
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-append)
   (:import-from #:eikonal.harness.native.agent
                 #:agent

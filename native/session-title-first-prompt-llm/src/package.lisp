@@ -21,7 +21,7 @@
 
 (defpackage #:eikonal.harness.native.session-title-first-prompt-llm
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-append
                 #:session-id)

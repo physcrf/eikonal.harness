@@ -33,7 +33,7 @@
                 #:auto-review-decision-decision
                 #:make-auto-review-decision
                 #:+auto-review-failed-code+)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:session-create
                 #:session-append

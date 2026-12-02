@@ -43,7 +43,7 @@
       ;; in the child's log.
       (is (= 0 (session-inherited-event-count child)))
       (is (notany (lambda (event)
-                    (eql 7 (getf (eikonal.harness.core.session:event-data event) :turn)))
+                    (eql 7 (getf (eikonal.harness.native.session:event-data event) :turn)))
                   (session-events child 0 nil :decode nil))))))
 
 (test the-continuable-contribution-carries-no-seed

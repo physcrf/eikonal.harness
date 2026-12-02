@@ -79,7 +79,7 @@
 
 (test publishes-detached-catalog-views-and-changes-only-for-new-own-facts
   (let* ((ctx (make-context))
-         (store-plugin (load-plugin ctx 'session-store))
+         (store-plugin (eikonal.harness.test-support.session-testkit:mount-native-session ctx))
          (registry-plugin (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
          (registry (context-get ctx +session-projections-service-name+))
          (changes 0))
@@ -199,7 +199,7 @@
                       (list :version +subagent-catalog-version+ :child-id "child"
                             :child-created-at -1 :mode :one-shot)))
     (let ((ctx (make-context)))
-      (load-plugin ctx 'session-store)
+      (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (let ((registry (context-get ctx +session-projections-service-name+)))
         (session-projection-registry-register registry ctx

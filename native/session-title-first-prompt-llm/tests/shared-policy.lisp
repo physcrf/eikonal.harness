@@ -88,7 +88,7 @@ makes the caller's post-stream check the one that refuses the call."))
   "Mount the LLM seam and the session store, and register one scripted adapter."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (let ((adapter (make-instance 'scripted-adapter
                                   :chunks (or chunks (vector))
                                   :sleep sleep
@@ -361,7 +361,7 @@ makes the caller's post-stream check the one that refuses the call."))
   "The deadline aborts the request signal a cooperative adapter waits on."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (llm-register-adapter ctx '("current-route") (make-instance 'cooperative-adapter))
     (let ((request (make-request ctx :route (list :provider "current-route"
                                                   :model "current-model"))))

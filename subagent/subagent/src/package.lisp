@@ -16,7 +16,7 @@
 
 (defpackage #:eikonal.harness.subagent.subagent
   (:use #:cl)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-log-offset
                 #:session
                 #:session-id

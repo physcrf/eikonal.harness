@@ -187,9 +187,9 @@ plists; reading through the session accessors makes the typed event the input."
                      :data (list :id "m" :role :user
                                  :content (vector (list :type :text :text "hi"))
                                  :source (list :kind "time-context"))))
-         (event (eikonal.harness.core.session:decode-event wire))
+         (event (eikonal.harness.native.session:decode-event wire))
          (state (apply-time-context (make-time-context-state) event)))
-    (is (typep event 'eikonal.harness.core.session:session-event))
+    (is (typep event 'eikonal.harness.native.session:session-event))
     (is (= 10 (time-context-state-last-message-time state)))
     (is (= 10 (time-context-state-last-injection-time state)))
     (is (= 10 (time-context-state-last-turn-injection-time state)))))

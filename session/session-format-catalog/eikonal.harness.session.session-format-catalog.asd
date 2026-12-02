@@ -15,7 +15,7 @@ edge from @deepseek-ai/dsh-session-format-v0-to-v1; this package takes it from
 that sibling port, exactly as it takes the two codecs and the v3 validators.
 
 `dsh-compaction-image-offload' supplies the one `image/offload' message
-projection a detached current replay must register; `eikonal.harness.core.session' owns the
+projection a detached current replay must register; `eikonal.harness.native.session' owns the
 installed vocabulary, the projection list, and the Session constructor the
 current-artifact validators pass through."
   :version "0.1.0"
@@ -25,7 +25,7 @@ current-artifact validators pass through."
                "eikonal.harness.session.session-format-v1-to-v2"
                "eikonal.harness.session.session-format-v2-to-v3"
                "eikonal.harness.session.session-format-v3-to-v4"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.compaction-image-offload")
   :serial t
   :components ((:module "src"
@@ -42,7 +42,7 @@ current-artifact validators pass through."
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.session.session-format-catalog"
                "eikonal.harness.session.session-format"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.values"

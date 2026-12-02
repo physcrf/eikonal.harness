@@ -93,10 +93,10 @@ until it measures something before the real run is sized."
   (let* ((message (eikonal.harness.native.llm:make-user-message
                    (vector (list :type :text :text "benchmark event"))
                    (list :kind :user)))
-         (event (eikonal.harness.core.session:make-user-message-event message)))
+         (event (eikonal.harness.native.session:make-user-message-event message)))
     (lambda ()
-      (eikonal.harness.core.session:decode-event
-       (eikonal.harness.core.session:encode-event event)))))
+      (eikonal.harness.native.session:decode-event
+       (eikonal.harness.native.session:encode-event event)))))
 
 (defun %tool-result-bench ()
   (let ((view (eikonal.harness.core.tools:make-tool-result

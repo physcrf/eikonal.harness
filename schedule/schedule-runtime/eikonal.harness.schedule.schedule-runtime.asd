@@ -14,7 +14,7 @@ and the llm message constructor."
                "cordis"
                "eikonal.harness.util.json"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.llm"
                "eikonal.harness.schedule.schedule"
                "cosmokit")
@@ -27,7 +27,8 @@ and the llm message constructor."
 
 (defsystem "eikonal.harness.schedule.schedule-runtime/tests"
   :description "FiveAM test suite for host-wide schedule delivery"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.schedule.schedule-runtime"
                "fiveam")
   :serial t

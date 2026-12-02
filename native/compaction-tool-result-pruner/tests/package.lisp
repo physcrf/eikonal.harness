@@ -24,7 +24,7 @@
   (:import-from #:eikonal.harness.native.compat
                 #:host-service
                 #:native-context-plugin)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create
                 #:session-id
                 #:session-append

@@ -81,7 +81,7 @@
                 #:agent-registry
                 #:agent-registry-register
                 #:agent-registry-get)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create)
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope

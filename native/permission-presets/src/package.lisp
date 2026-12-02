@@ -21,7 +21,7 @@
 
 (defpackage #:eikonal.harness.native.permission-presets
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:event-data
                 #:event-type

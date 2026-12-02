@@ -268,6 +268,7 @@
    ;; the store
    #:+sessions-service-name+
    #:session-store
+   #:make-session-store
    #:session-store-p
    #:session-store-create
    #:session-store-disposers

@@ -58,7 +58,7 @@
                 #:agent-ctx
                 #:agent-id
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-header
                 #:session-header-cwd)
   (:import-from #:eikonal.harness.util.json

@@ -512,7 +512,7 @@ PROJECTION, so that is what a case about a flavor reads."
            (let* ((scope (mint-scope ctx (list :agent "run-code-wd")))
                   (session (session-create
                             "run-code-wd"
-                            :header (list :version eikonal.harness.core.session:+session-format-version+
+                            :header (list :version eikonal.harness.native.session:+session-format-version+
                                           :id "run-code-wd" :created-at 0
                                           :is-seeded nil :cwd root)))
                   (agent (make-instance 'agent :id "run-code-wd"

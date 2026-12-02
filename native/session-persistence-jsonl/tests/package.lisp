@@ -9,7 +9,7 @@
   (:import-from #:eikonal.harness.native.session-persistence-jsonl
                 ;; A non-exported constant the ported boundary cases compare against.
                 #:+max-safe-integer+)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:session-log-offset)
   (:import-from #:eikonal.harness.session.session-format-catalog

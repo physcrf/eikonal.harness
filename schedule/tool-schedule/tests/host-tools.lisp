@@ -14,7 +14,7 @@
 (defun host-agent (&optional (id "session-1"))
   (make-instance 'eikonal.harness.native.agent:agent
                  :id id
-                 :session (eikonal.harness.core.session:session-create id)
+                 :session (eikonal.harness.native.session:session-create id)
                  :inbox nil))
 
 (defun host-execute (name store arguments &key agent)

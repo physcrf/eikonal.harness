@@ -42,7 +42,7 @@
                 #:agent-inject
                 #:agent-session
                 #:agent-status)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-type
                 #:session-events)
   (:import-from #:eikonal.harness.native.agent

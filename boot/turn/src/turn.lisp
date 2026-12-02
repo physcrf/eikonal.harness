@@ -161,12 +161,12 @@ the transcript."
                   (create-user-message (vector (list :type :text :text prompt))
                                        (list :kind :user)))
   (let* ((session (agent-session agent))
-         (events (eikonal.harness.core.session:session-events session 0 nil :decode t)))
+         (events (eikonal.harness.native.session:session-events session 0 nil :decode t)))
     (values session
             (loop for index from (1- (length events)) downto 0
                   for event = (aref events index)
-                  when (eq (eikonal.harness.core.session:event-type event) :turn/end)
-                    return (eikonal.harness.core.session:event-data event)))))
+                  when (eq (eikonal.harness.native.session:event-type event) :turn/end)
+                    return (eikonal.harness.native.session:event-data event)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a turn back
@@ -218,7 +218,7 @@ A `:text' row also carries `:FINAL': true when its assistant message has no
 tool-call block, meaning it is the step's own answer rather than narration
 between tool calls.  A surface that only blows up the final answers (eikonal's
 chat panel) reads it to fold everything between them."
-  (let* ((entries (eikonal.harness.core.session:session-derive-message-entries session))
+  (let* ((entries (eikonal.harness.native.session:session-derive-message-entries session))
          (messages (if since-seq
                        (loop for (seq . message) in entries
                              when (>= seq since)

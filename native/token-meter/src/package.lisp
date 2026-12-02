@@ -28,7 +28,7 @@
                 #:snapshot-json-value)
   (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:canonical-header
                 #:derive-event-message
                 #:event-data

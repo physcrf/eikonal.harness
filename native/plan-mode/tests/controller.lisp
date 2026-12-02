@@ -15,7 +15,7 @@
 ;;;;     simulated.
 ;;;;   The two append-failure cases
 ;;;;     The original replaces `session.append' with a throwing function.  The port
-;;;;     stubs the `eikonal.harness.core.session:session-append' symbol's function cell for the
+;;;;     stubs the `eikonal.harness.native.session:session-append' symbol's function cell for the
 ;;;;     duration of the case, which is the same substitution on a function rather
 ;;;;     than a method.  The cases also drop the original's `logger.warn' spy and
 ;;;;     assert the observable outcome instead: the prompt is not blocked and the
@@ -283,10 +283,10 @@
 
 (defmacro with-failing-plan-mode-append (&body body)
   "Run BODY with a `session-append' that refuses every `plan/mode' write."
-  `(let ((original (symbol-function 'eikonal.harness.core.session:session-append)))
+  `(let ((original (symbol-function 'eikonal.harness.native.session:session-append)))
      (unwind-protect
           (progn
-            (setf (symbol-function 'eikonal.harness.core.session:session-append)
+            (setf (symbol-function 'eikonal.harness.native.session:session-append)
                   (lambda (target type data &key surface-op source-event-seqs)
                     (if (eq type :plan/mode)
                         (error "backend gone")
@@ -294,7 +294,7 @@
                                  :surface-op surface-op
                                  :source-event-seqs source-event-seqs))))
             ,@body)
-       (setf (symbol-function 'eikonal.harness.core.session:session-append) original))))
+       (setf (symbol-function 'eikonal.harness.native.session:session-append) original))))
 
 (test contains-an-append-failure-instead-of-blocking-the-prompt-or-the-turn
   (let* ((ctx (setup))

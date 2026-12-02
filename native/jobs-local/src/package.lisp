@@ -74,7 +74,7 @@
                 #:agent-id
                 #:agent-ctx
                 #:agent-registry-get)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-append)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-deadline

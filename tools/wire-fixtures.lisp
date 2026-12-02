@@ -36,9 +36,9 @@
   "Fresh values, each encoded through the session catalog the log uses."
   (list
    (list :name "event-user-message" :kind :event
-         :class 'eikonal.harness.core.session:user-message-event
+         :class 'eikonal.harness.native.session:user-message-event
          :make (lambda ()
-                 (make-instance 'eikonal.harness.core.session:user-message-event
+                 (make-instance 'eikonal.harness.native.session:user-message-event
                                 :type :user/message
                                 :seq 1
                                 :time (%fixed-time)
@@ -51,9 +51,9 @@
                                                 :content (%text-block "list the files")
                                                 :source (list :kind :user))))))
    (list :name "event-tool-call" :kind :event
-         :class 'eikonal.harness.core.session:tool-call-event
+         :class 'eikonal.harness.native.session:tool-call-event
          :make (lambda ()
-                 (make-instance 'eikonal.harness.core.session:tool-call-event
+                 (make-instance 'eikonal.harness.native.session:tool-call-event
                                 :type :tool/call
                                 :seq 2
                                 :time (%fixed-time)
@@ -64,18 +64,18 @@
                                 :name "fs_read"
                                 :arguments "{\"path\":\"README.md\"}")))
    (list :name "event-turn-start" :kind :event
-         :class 'eikonal.harness.core.session:turn-start-event
+         :class 'eikonal.harness.native.session:turn-start-event
          :make (lambda ()
-                 (make-instance 'eikonal.harness.core.session:turn-start-event
+                 (make-instance 'eikonal.harness.native.session:turn-start-event
                                 :type :turn/start
                                 :seq 3
                                 :time (%fixed-time)
                                 :data nil
                                 :turn 1)))
    (list :name "event-turn-end" :kind :event
-         :class 'eikonal.harness.core.session:turn-end-event
+         :class 'eikonal.harness.native.session:turn-end-event
          :make (lambda ()
-                 (make-instance 'eikonal.harness.core.session:turn-end-event
+                 (make-instance 'eikonal.harness.native.session:turn-end-event
                                 :type :turn/end
                                 :seq 4
                                 :time (%fixed-time)
@@ -83,9 +83,9 @@
                                 :turn 1
                                 :reason :completed)))
    (list :name "event-todo-write" :kind :event
-         :class 'eikonal.harness.core.session:todo-write-event
+         :class 'eikonal.harness.native.session:todo-write-event
          :make (lambda ()
-                 (make-instance 'eikonal.harness.core.session:todo-write-event
+                 (make-instance 'eikonal.harness.native.session:todo-write-event
                                 :type :todo/write
                                 :seq 6
                                 :time (%fixed-time)
@@ -98,13 +98,13 @@
    ;; A type this build does not know: the reader must hand back the raw plist
    ;; byte-for-byte, which is the forward-compatibility contract.
    (list :name "event-unknown-type" :kind :event
-         :class 'eikonal.harness.core.session:raw-session-event
+         :class 'eikonal.harness.native.session:raw-session-event
          :make (lambda ()
                  (let ((plist (list :type :future/thing
                                     :seq 5
                                     :time (%fixed-time)
                                     :data (list :kind "x" :count 2))))
-                   (make-instance 'eikonal.harness.core.session:raw-session-event
+                   (make-instance 'eikonal.harness.native.session:raw-session-event
                                   :type :future/thing
                                   :seq 5
                                   :time (%fixed-time)
@@ -141,7 +141,7 @@
     (ecase (getf sample :kind)
       (:event
        (eikonal.harness.native.session-persistence-jsonl:event-line
-        (eikonal.harness.core.session:encode-event value)))
+        (eikonal.harness.native.session:encode-event value)))
       (:tool-result
        (eikonal.harness.util.json:json-stringify value)))))
 
@@ -162,8 +162,8 @@ makes the re-encoded text comparable byte for byte."
     (ecase kind
       (:event
        (eikonal.harness.native.session-persistence-jsonl:event-line
-        (eikonal.harness.core.session:encode-event
-         (eikonal.harness.core.session:decode-event (%keyword-keys plist)))))
+        (eikonal.harness.native.session:encode-event
+         (eikonal.harness.native.session:decode-event (%keyword-keys plist)))))
       (:tool-result
        (eikonal.harness.util.json:json-stringify
         (eikonal.harness.core.tools:tool-result-to-plist
@@ -198,7 +198,7 @@ makes the re-encoded text comparable byte for byte."
           (format t "~&FAIL ~a: decode/encode round trip differs~%  expected: ~a~%  actual:   ~a~%"
                   name expected round-trip))
         (when (and (eq kind :event)
-                   (not (typep (eikonal.harness.core.session:decode-event
+                   (not (typep (eikonal.harness.native.session:decode-event
                                 (%keyword-keys
                                  (eikonal.harness.util.json:json-parse expected)))
                                (getf sample :class))))

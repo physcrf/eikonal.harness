@@ -21,7 +21,7 @@
 (defpackage #:eikonal.harness.native.user-questions/tests
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.native.user-questions
-        #:eikonal.harness.core.session)
+        #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:+agents-service-name+

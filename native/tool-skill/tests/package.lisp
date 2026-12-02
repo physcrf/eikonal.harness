@@ -28,7 +28,7 @@
                 #:agent-events
                 #:agent-inject
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-append
                 #:session-create
                 #:session-id

@@ -30,7 +30,7 @@
   ;; The session log this registry projects.  Imported rather than used, as
   ;; EIKONAL.HARNESS.CORE.SESSION's own package imports what it reads from its neighbours:
   ;; seven names is not a vocabulary to adopt wholesale.
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-seq
                 #:session-at
                 #:session-events

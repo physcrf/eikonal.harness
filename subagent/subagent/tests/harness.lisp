@@ -601,7 +601,7 @@ The original's `setup' is the production stack; these two are its
 `setupWithoutProjections' and its listing-only shapes, where a missing
 collaborator is the condition under test."
   (let ((ctx (make-context)))
-    (when store (load-plugin ctx 'session-store))
+    (when store (eikonal.harness.test-support.session-testkit:mount-native-session ctx))
     (when projections (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (when persistence
       (mount-native-jsonl-persistence ctx (make-scratch-dir)))

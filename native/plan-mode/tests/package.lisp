@@ -66,7 +66,7 @@
                 #:agent-inject
                 #:agent-events
                 #:agent-dispatch-waterfall)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:session-create
                 #:session-id

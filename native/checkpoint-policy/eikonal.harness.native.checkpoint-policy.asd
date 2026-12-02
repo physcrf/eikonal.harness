@@ -11,7 +11,7 @@ services the ported plugin injected become the row's :inject declaration."
                "alexandria"
                "eikonal.harness.native.service"
                "eikonal.harness.core.tools"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.util.timeout")
   :serial t
@@ -23,7 +23,8 @@ services the ported plugin injected become the row's :inject declaration."
 
 (defsystem "eikonal.harness.native.checkpoint-policy/tests"
   :description "FiveAM suite for the native checkpoint policy"
-  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support.session-testkit"
+               "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.test-support.llm-testkit" "eikonal.harness.native.checkpoint-policy"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"

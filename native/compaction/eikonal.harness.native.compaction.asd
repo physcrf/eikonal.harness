@@ -28,7 +28,7 @@ ported: COMPACTION-ID is a plain string."
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.llm")
   :serial t
   :components ((:module "src"
@@ -49,7 +49,7 @@ ported: COMPACTION-ID is a plain string."
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
                "cordis"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.values"
                "fiveam")

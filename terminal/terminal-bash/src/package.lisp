@@ -86,7 +86,7 @@
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-type
                 #:event-data
                 #:sandbox-mode-event-mode)

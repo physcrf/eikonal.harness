@@ -8,7 +8,7 @@
 ;;;; (`:provide nil`), so a fixture keeps its fiber and reads the store directly.
 
 (defpackage #:eikonal.harness.native.compaction-image-offload/tests
-  (:use #:cl #:fiveam #:eikonal.harness.core.session #:eikonal.harness.native.llm
+  (:use #:cl #:fiveam #:eikonal.harness.native.session #:eikonal.harness.native.llm
         #:eikonal.harness.native.compaction-image-offload #:eikonal.harness.util.values)
   (:import-from #:eikonal.harness.util.json
                 #:json-stringify)

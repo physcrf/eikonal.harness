@@ -67,7 +67,7 @@ its lifecycle."
 (defun plugin-context ()
   "A context carrying the two services the service takes as constructor arguments."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     ctx))

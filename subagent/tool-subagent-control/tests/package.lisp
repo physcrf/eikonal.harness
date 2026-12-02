@@ -8,7 +8,7 @@
                 #:agent-registry-enter
                 #:agent-registry-get
                 #:agent-status)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-create)
   (:import-from #:eikonal.harness.core.tools
                 #:+empty-object+

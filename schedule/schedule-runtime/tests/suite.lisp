@@ -120,9 +120,9 @@
 (test install-wires-a-real-session-and-appends-a-user-message
   (let* ((ctx (cordis:make-context))
          (store (make-memory-schedule-store)))
-    (cordis:context-plugin ctx 'eikonal.harness.core.session:session-store)
-    (let* ((sessions (cordis:context-get ctx eikonal.harness.core.session:+sessions-service-name+))
-           (session (eikonal.harness.core.session:session-store-create sessions ctx "creator"))
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
+    (let* ((sessions (cordis:context-get ctx eikonal.harness.native.session:+sessions-service-name+))
+           (session (eikonal.harness.native.session:session-store-create sessions ctx "creator"))
            (runtime (install-schedule-runtime ctx :store store :stop-on-dispose nil)))
       (schedule-store-put store
                           (due-task :creator-session-id "creator"))

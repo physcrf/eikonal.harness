@@ -144,16 +144,16 @@
                                       :message "refused during adoption"))
          (events (vector (list :type :user/message :seq 0 :time 1
                                :data (list :role :user)))))
-    (let ((original (symbol-function 'eikonal.harness.core.session:adopt-session-event)))
+    (let ((original (symbol-function 'eikonal.harness.native.session:adopt-session-event)))
       (unwind-protect
            (progn
-             (setf (symbol-function 'eikonal.harness.core.session:adopt-session-event)
+             (setf (symbol-function 'eikonal.harness.native.session:adopt-session-event)
                    (lambda (event)
                      (declare (ignore event))
                      (error passthrough)))
              (is (eq passthrough
                      (signalled-condition (lambda () (validate-stored-events m events))))))
-        (setf (symbol-function 'eikonal.harness.core.session:adopt-session-event) original)))))
+        (setf (symbol-function 'eikonal.harness.native.session:adopt-session-event) original)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; materialize-append-batch

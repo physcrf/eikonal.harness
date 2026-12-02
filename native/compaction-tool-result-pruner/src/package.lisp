@@ -14,7 +14,7 @@
 
 (defpackage #:eikonal.harness.native.compaction-tool-result-pruner
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session
                 #:session-at
                 #:session-append

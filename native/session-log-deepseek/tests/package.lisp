@@ -22,7 +22,7 @@
   (:import-from #:eikonal.harness.native.service
                 #:service-activation-failed
                 #:service-activation-failed-cause)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:+session-format-version+
                 #:session-id

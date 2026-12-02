@@ -134,7 +134,7 @@
 
 (test inherits-the-completed-turn-goal-prefix-through-fork
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (mount-native-goal ctx)
@@ -456,7 +456,7 @@
 
 (test publishes-a-mutation-consistently-to-a-reentrant-session-observer
   (let ((ctx (make-context)))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (mount-native-goal ctx)

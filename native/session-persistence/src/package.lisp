@@ -17,7 +17,7 @@
   (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value
                 #:json-value)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:adopt-session-event
                 #:known-session-event-type-p)

@@ -44,7 +44,7 @@
                 #:execution-call-id
                 #:execution-name
                 #:execution-parent)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-header
                 #:session-header-id
                 #:session-request-header)

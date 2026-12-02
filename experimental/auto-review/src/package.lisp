@@ -32,7 +32,7 @@
                 #:json-object-p
                 #:json-parse
                 #:json-stringify)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-header
                 #:session-header-origin
                 #:+sessions-service-name+

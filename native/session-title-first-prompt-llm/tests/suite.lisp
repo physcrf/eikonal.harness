@@ -111,7 +111,7 @@ keep the instance in a table because it never looks it up by key."
   "Mount the composition and answer (VALUES CTX ADAPTER SESSION)."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (session-projection-registry-register
      (registry-of ctx) ctx +turn-boundary-projection-definition+)
@@ -139,7 +139,7 @@ keep the instance in a table because it never looks it up by key."
       (llm-stream ctx
                   (mark-agent-loop-request
                    (list :provider "main" :model "main-model"
-                         :messages (eikonal.harness.core.session:session-derive-messages session)
+                         :messages (eikonal.harness.native.session:session-derive-messages session)
                          :session-id (session-id session))))
     (error () nil)))
 

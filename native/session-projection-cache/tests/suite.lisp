@@ -359,7 +359,7 @@ whose disposal runs the service's DEACTIVATE."
     (mount-native-hub ctx)
     (mount-native-storage-json ctx root)
     (mount-native-storage-domain ctx)
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when units
       (session-projection-registry-register (registry-of ctx) ctx

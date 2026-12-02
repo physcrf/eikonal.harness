@@ -47,6 +47,11 @@
 
 (in-package #:eikonal.harness.boot.minimal)
 
+;; The store takes no host service — the context that owns a session arrives as
+;; an explicit argument to every entry point — so the rule names the class alone.
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session:session-store (host config))
+
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-executor:native-executor (host config)
   :registry (eikonal.harness.native.compat:host-service
@@ -158,7 +163,13 @@ agent-loop injects all precede it."
          (protocol (minimal-config-protocol view)))
     (list
      (list :id "agent-registry" :name "agent-registry")
-     (list :id "session-store" :name "session-store")
+     ;; The native session store through the bridge.  The row states the native
+     ;; keyword the hosted rule above constructs and maps it to the key consumers
+     ;; resolve, +SESSIONS-SERVICE-NAME+.
+     (list :id "session-store" :name "native-context-plugin"
+           :config (list :services (vector :session-store)
+                         :provide (list (cons :session-store
+                                              eikonal.harness.native.session:+sessions-service-name+))))
      (list :id "session-projection" :name "session-projection-registry")
      ;; Upstream's `sdk-minimal' row for @deepseek-ai/dsh-llm-retry.  It is placed
      ;; after the projection registry it injects rather than at upstream's own
@@ -247,7 +258,7 @@ agent-loop injects all precede it."
                                      +default-context-window+)))))
      (list :id "agent-loop" :name "native-context-plugin"
            :inject (list eikonal.harness.native.agent:+agents-service-name+
-                         eikonal.harness.core.session:+sessions-service-name+
+                         eikonal.harness.native.session:+sessions-service-name+
                          eikonal.harness.core.tools:+tool-runtime-service-name+
                          eikonal.harness.native.system-prompt:+system-prompt-service-name+
                          eikonal.harness.native.session-projection:+session-projections-service-name+)

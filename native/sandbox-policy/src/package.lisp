@@ -24,7 +24,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-context
                 #:system-prompt-get-context-order)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:event-type
                 #:sandbox-mode-event-mode
                 #:session-append

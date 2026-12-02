@@ -183,7 +183,7 @@ whose disposal runs the service's DEACTIVATE."
   "Mount the composition and answer (VALUES CTX SESSION)."
   (let ((ctx (make-context)))
     (when with-llm (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx))
-    (plug ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when turn-boundary
       (session-projection-registry-register
@@ -476,7 +476,7 @@ the adapter's own failure is contained here because it is not what the cases tes
   "The exact live session is required, as the original's store check requires."
   (multiple-value-bind (ctx session) (harness)
     (declare (ignore session))
-    (let ((detached (eikonal.harness.core.session:session-create (mint "detached"))))
+    (let ((detached (eikonal.harness.native.session:session-create (mint "detached"))))
       (is (signalled-with "is not live in this store"
                           (lambda () (session-title-rename
                                       (titles-of ctx) detached "A title")))))))

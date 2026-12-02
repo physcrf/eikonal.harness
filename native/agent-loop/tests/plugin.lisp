@@ -72,7 +72,7 @@ case only asks whether a deferred resume reached the backend at all.")
 SYSTEM-PROMPT-CONFIG is the prompt registry's own configuration, for the case that
 means to observe the assembly's tool order."
   (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
-  (load-plugin ctx 'session-store)
+  (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
   (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
   (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration system-prompt-config)
   (load-plugin ctx 'tool-runtime '())

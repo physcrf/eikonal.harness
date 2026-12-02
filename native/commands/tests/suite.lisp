@@ -124,7 +124,7 @@ STORE, when supplied, is called with the fresh context before the registry is
 constructed: the attachment store is a constructor argument, so a case that
 needs one composes it first and then reads it back through STORE-OF."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (when store (funcall store ctx))
     (mount-commands ctx)
     ctx))

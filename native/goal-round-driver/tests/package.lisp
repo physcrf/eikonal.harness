@@ -40,7 +40,7 @@
                 #:make-exporter
                 #:message-args
                 #:+log-warn+)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-id

@@ -7,7 +7,7 @@
 (defun composition-context ()
   "A context with the session store, the tool registry, and the prompt registry."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'eikonal.harness.core.session:session-store)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime)
     ;; The execution form is a composition decision; the fixture mounts the
@@ -39,8 +39,8 @@
   (let* ((ctx (composition-context))
          (store (eikonal.harness.schedule.schedule:make-memory-schedule-store))
          (sessions (cordis:context-get ctx
-                                       eikonal.harness.core.session:+sessions-service-name+))
-         (session (eikonal.harness.core.session:session-store-create sessions ctx "creator")))
+                                       eikonal.harness.native.session:+sessions-service-name+))
+         (session (eikonal.harness.native.session:session-store-create sessions ctx "creator")))
     (multiple-value-bind (runtime task-store)
         (register-schedule-composition ctx :store store :start nil)
       (declare (ignore task-store))
@@ -55,10 +55,10 @@
       (eikonal.harness.schedule.schedule-runtime:schedule-runtime-tick
        runtime
        (eikonal.harness.schedule.schedule:parse-offset-instant "2030-01-01T00:00:00.000Z"))
-      (let* ((events (coerce (eikonal.harness.core.session:session-events session 0 nil :decode nil) 'list))
+      (let* ((events (coerce (eikonal.harness.native.session:session-events session 0 nil :decode nil) 'list))
              (message (find :user/message events
-                            :key #'eikonal.harness.core.session:event-type)))
+                            :key #'eikonal.harness.native.session:event-type)))
         (is (not (null message)))
         (let ((content (eikonal.harness.native.llm:message-content
-                        (eikonal.harness.core.session:event-data message))))
+                        (eikonal.harness.native.session:event-data message))))
           (is (equal "deliver me" (getf (aref content 0) :text))))))))

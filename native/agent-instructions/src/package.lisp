@@ -39,7 +39,7 @@
                 #:message-source
                 #:message-source-kind
                 #:message-source-form)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-header
                 #:session-header-cwd
                 #:session-surface

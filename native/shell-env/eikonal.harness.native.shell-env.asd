@@ -24,7 +24,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.shell"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session")
+               "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -40,7 +40,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.util.test-support"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "cordis"
                "fiveam")
   :serial t

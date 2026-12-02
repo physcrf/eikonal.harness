@@ -66,7 +66,7 @@
                 #:system-prompt-get-section-order)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-header
                 #:session-header-cwd
                 #:session-header-id)

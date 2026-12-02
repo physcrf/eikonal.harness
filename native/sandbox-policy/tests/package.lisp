@@ -16,7 +16,7 @@
 (defpackage #:eikonal.harness.native.sandbox-policy/tests
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.native.sandbox-policy
-        #:eikonal.harness.core.session)
+        #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent
                 #:agent)
   (:import-from #:eikonal.harness.native.system-prompt

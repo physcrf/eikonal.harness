@@ -61,7 +61,7 @@
                 #:create-session-format-v3-to-v4
                 #:restore-released-v4-artifact
                 #:assert-released-v4-header)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:+known-session-event-types+
                 #:session-from-restore

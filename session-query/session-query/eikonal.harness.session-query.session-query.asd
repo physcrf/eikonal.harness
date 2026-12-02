@@ -11,7 +11,7 @@ tool surface.
 Components load in the order PACKAGE, FILTERS, EXTRACTION, CONFIG, DOCUMENTS, CORPUS."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "cl-ppcre" "uiop" "eikonal.harness.core.session")
+  :depends-on ("alexandria" "cl-ppcre" "uiop" "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -25,7 +25,7 @@ Components load in the order PACKAGE, FILTERS, EXTRACTION, CONFIG, DOCUMENTS, CO
 
 (defsystem "eikonal.harness.session-query.session-query/tests"
   :description "FiveAM test suite for the session query filters"
-  :depends-on ("eikonal.harness.session-query.session-query" "eikonal.harness.core.session" "fiveam" "eikonal.harness.util.test-support")
+  :depends-on ("eikonal.harness.session-query.session-query" "eikonal.harness.native.session" "fiveam" "eikonal.harness.util.test-support")
   :serial t
   :components ((:module "tests"
                 :serial t

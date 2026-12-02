@@ -9,7 +9,7 @@
                 #:adapter-resolve-model)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.core.session
+  (:import-from #:eikonal.harness.native.session
                 #:session-events
                 #:session-inherited-event-count)
   (:import-from #:eikonal.harness.subagent.subagent
