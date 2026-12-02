@@ -60,10 +60,10 @@
 | `session/session-persistence-jsonl` | `native/session-persistence-jsonl`（756 个用例与源码逐项对齐；context/config 注入，config 构造期校验） | **已退役（2026-12-02）**：row 换适配器，provide 回 persistence seam key；`agent-loop`/`subagent` 的测试挂载改原生；移植系统删除 |
 | `llm/llm-deepseek` | `native/llm-deepseek`（631 个用例 = 源码 630 + 1；28 个源文件逐字节对齐；context/config/fetch + settings/credentials/extensions/attachments/fs 注入） | **已退役（2026-12-02）**：standard + minimal 两个 driver 的 row 都换适配器（`:provide nil`，inject `llm` seam）；移植系统删除 |
 | `shell/bash-local` | `native/bash-local`（100 个用例与源码逐项对齐；subprocess/config/settings/context 注入） | **已退役（2026-12-02）**：无行；`tool-bash` 测试挂载改原生；移植系统删除 |
-| `storage/storage` | `native/storage-protocol`（24 个用例与源码逐项对齐；协议类/泛函/条件/注册表；四个原生消费者已切 import） | **协议已原生、legacy 留桥接锚点（2026-12-02）**：hub 插件早已不再挂载；`+storage-service-name+` 现在是原生符号，而 boot 仍 provide/注入 legacy 符号——两侧各自自洽，等 legacy 系统退役时统一到原生 key |
+| `storage/storage` | `native/storage-protocol`（24 个用例与源码逐项对齐；协议类/泛函/条件/注册表；四个原生消费者已切 import） | **已退役（2026-12-02）**：注册表类、条件、服务/后端 key 与双向桥接全部并入 `native/storage-protocol`；boot 的 provide/inject 改用原生 `+storage-service-name+`；legacy 系统删除 |
 | `compaction/compaction` | `native/compaction`（72 个用例 = 源码 55 + 桥接/拒绝 17；双向桥接） | **未换行（2026-12-02）**：seam 是抽象协议，树上由 `compaction-basic`（legacy anchor）提供；消费者 wave（native/compaction-basic、command-compact、`compaction-testkit`）完成，等 basic/pruner 原生后换行 |
-| `shell/shell` | `native/shell`（19 个用例与源码逐项对齐；双向桥接，key/条件共享） | **行已生效（2026-12-02）**：`bash-sandbox` 行已换成原生 provider，`shell` key 由它 provide 映射到原生 seam；消费者 wave 完成；`bash-local`（无行）仍为 legacy |
-| `jobs/jobs` | `native/jobs`（27 个用例 = 源码 21 + 双向桥接 6；`job-completion` 结构跨包共享） | **行已生效（2026-12-02）**：`jobs` 行已换成原生 `local-job-registry` provider，`jobs` key provide 映射到原生 seam；消费者 wave 完成 |
+| `shell/shell` | `native/shell`（19 个用例与源码逐项对齐；key/条件/协议泛函全部 re-home 原生） | **已退役（2026-12-02）**：`+shell-service-name+`/`+shell-settings-namespace+`、条件与四个协议泛函搬进原生；双向桥删除；消费者、boot key 与 ASD 依赖同步；legacy 目录删除 |
+| `jobs/jobs` | `native/jobs`（27 个用例 = 源码 21 + 双向桥接 6；`job-completion` 结构跨包共享） | **已退役（2026-12-02）**：key、`job-completion` 结构、条件与十四条协议泛函搬进原生；双向桥与桥接测试删除；消费者、boot key 与 ASD 依赖同步；legacy 目录删除 |
 | `shell/bash-sandbox` | `native/bash-sandbox`（56 个用例与源码逐项对齐；subprocess/sandbox/policy 注入） | **已退役（2026-12-02）**：row 换适配器（provide 到原生 shell key）；移植系统删除 |
 | `jobs/jobs-local` | `native/jobs-local`（214 个用例与源码逐项对齐；agents/warn/config 注入） | **已退役（2026-12-02）**：row 换适配器（provide 到原生 jobs key）；消费者挂载点改原生 + `jobs-testkit`；移植系统删除 |
 | `credentials/credentials-local` | `native/credentials-local`（157 个用例与源码逐项对齐；context/environment/config 注入，seam 泛函直接特化） | **已退役（2026-12-02）**：row 换适配器，provide 回 `credentials` seam key；移植系统删除 |
@@ -77,7 +77,7 @@
 | `mcp/mcp-resources` | `native/mcp-resources`（91 个用例与源码逐项对齐；tools 必需，prompts 可选） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`；源码没有 in-tree 消费者用该 key）；移植系统删除 |
 | `skill/skill-filesystem` | `native/skill-filesystem`（142 个用例与源码逐项对齐；skills 必需，fs/on/warn 可选） | **已退役（2026-12-02）**：row 换适配器，provider 注册进 skills registry；移植系统删除 |
 | `spill/spill-local` | `native/spill-local`（96 个用例 = 源码 94 + 生命周期 2；root/cleanup/warn 注入，sweep 在 activate 同步执行） | **已退役（2026-12-02）**：row 换适配器并把服务 provide 回 `spill-store` seam key；consumers（spill-policy、tool-fs-search）零改动；移植系统删除 |
-| `storage/storage-domain` | `native/storage-domain`（84 个用例 = 源码 72 + 原生 JSON/桥接 12；hub/config/provide/emit/warn/log-error 注入） | **行已换、系统保留（2026-12-02）**：row 换适配器（`storage-domain` facility 仍按原 key provide）；`session-projection-cache` 的 import 与测试挂载改用原生；legacy 暂留作桥接泛函锚点 |
+| `storage/storage-domain` | `native/storage-domain`（84 个用例 = 源码 72 + 原生 JSON/桥接 12；hub/config/provide/emit/warn/log-error 注入） | **已退役（2026-12-02）**：泛函 `domain-*`/`kv-table-*`、`make-domain-table`、服务常量与条件都由原生包自有；`session-projection-cache` 与 boot 依赖已切原生；legacy 系统删除 |
 | `core/tool-executor-ptc` | `native/tool-executor-ptc`（PTC executor 与三个方法原样；registry/max-parallel 注入） | **已退役（2026-12-02）**：13 个用例（源码 8 + 生命周期/上限 5）；core/tools 的 PTC 测试改用原生挂载；一处行为差异：原生行无条件选择 executor、缺 runtime 在首次使用时拒绝（源码靠 inject 挂起），测试已改写 |
 | `interaction/user-questions` | `native/user-questions`（68 个用例与源码逐项对齐；agents/context 注入） | **行已换、系统保留（2026-12-02）**：row provide 回原 key；legacy 的 ask/waits 经桥接在原生实例上验证；legacy 暂留作桥接锚点 |
 | `spill/spill-policy` | `native/spill-policy`（65 个用例与源码逐项对齐；tools 必需，spill-store/llm/attachments/fs 可选） | **已退役（2026-12-02）**：该行此前在"未移植"表里；原生移植完成后从表中移除并真正挂载（`max-inline-tokens 200`），driver 的宿主行清单与计数同步；移植系统删除 |

@@ -43,17 +43,6 @@
 ;;;;   The invariant companion is not ported
 ;;;;     `invariant.ts' is the only consumer of the facility's `get', which is
 ;;;;     kept here as the diagnostic surface it is documented to be.
-;;;;   The source package's generic accessors are specialized on this class
-;;;;     The source package owns DOMAIN-NAME, DOMAIN-TABLE, DOMAIN-GLOBAL,
-;;;;     DOMAIN-CLOSE, DOMAIN-GLOBAL-GET, and DOMAIN-GLOBAL-SET as generic
-;;;;     functions, and a consumer that has not switched its imports yet calls
-;;;;     those symbols.  They are specialized on this package's classes at the
-;;;;     end of this file, so a consumer that still imports the source package
-;;;;     keeps working on the object the tree provides.  The KV table operations
-;;;;     need no bridge — their symbols are the storage hub's own, so the methods
-;;;;     here attach to the very generic the source package exports — and
-;;;;     DOMAIN-FACILITY-OPEN is a plain function upstream, so it has no generic
-;;;;     to specialize and that consumer updates its import instead.
 ;;;;   The plugin function symbol was STORAGE-DOMAIN-PLUGIN; the service is
 ;;;;     STORAGE-DOMAIN-SERVICE
 ;;;;     The original exports `apply' and the plugin name `'storage-domain''.
@@ -62,8 +51,8 @@
 ;;;;     cannot be both that accessor and this service.  The native service
 ;;;;     therefore keeps the `-service' suffix, while
 ;;;;     +STORAGE-DOMAIN-SERVICE-NAME+ stays the protocol's own `storage-domain'
-;;;;     symbol — the key the old plugin provided the facility under, so a consumer
-;;;;     that switches imports keeps resolving the facility.
+;;;;     symbol — the key the facility is provided under, so a consumer that
+;;;;     imports the constant resolves it.
 
 (in-package #:eikonal.harness.native.storage-domain)
 
@@ -80,10 +69,10 @@ The original provides the string `'storageDomain''.  A context resolves a servic
 by whatever key it was provided under and compares with EQUAL, so this is one
 exported constant every consumer imports rather than one string each spells.
 
-The symbol itself is the hub's, inherited through `:use': EIKONAL.HARNESS.STORAGE.STORAGE
-exports STORAGE-DOMAIN as its reading of the hub's `storage.domain' getter, and a
-context key is just a symbol.  Consumers that switch imports from the source
-package to this one therefore resolve the same key.")
+The symbol itself is EIKONAL.HARNESS.NATIVE.STORAGE-PROTOCOL:STORAGE-DOMAIN, the
+protocol's own name for the mounted `domain' form, inherited through `:use'.  A
+context key is just a symbol, so the facility is provided under the protocol's
+route symbol and every consumer imports this constant to reach it.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
@@ -397,45 +386,3 @@ partial ACTIVATE: a missing facility or an already-unmounted form is harmless."
   (setf (storage-domain-service-disposers service) '()
         (storage-domain-service-facility service) nil)
   (values))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The source package's DOMAIN-NAME, DOMAIN-TABLE, DOMAIN-GLOBAL, DOMAIN-CLOSE,
-;;; DOMAIN-GLOBAL-GET, and DOMAIN-GLOBAL-SET are generic functions it owns, and a
-;;; consumer that has not switched its imports yet calls those symbols.  The KV
-;;; table operations need no bridge: their symbols are the storage hub's own, so
-;;; the methods above attach to the very generic the source package exports.
-;;;
-;;; Every accessor here delegates to this package's function of the same name, so
-;;; the two spellings see one object.  The bridge goes away with the source
-;;; package; a consumer that resolves the facility through this package's
-;;; STORAGE-DOMAIN-SERVICE and opens it with DOMAIN-FACILITY-OPEN is already
-;;; native, and `domain-facility-open' itself is a plain function upstream, so it
-;;; has no generic to specialize (that consumer updates its import instead).
-
-(defmethod eikonal.harness.storage.storage-domain:domain-name ((domain domain))
-  "The source accessor on a native domain: DOMAIN-NAME of DOMAIN."
-  (domain-name domain))
-
-(defmethod eikonal.harness.storage.storage-domain:domain-table ((domain domain) name)
-  "The source accessor on a native domain: DOMAIN-TABLE of DOMAIN and NAME."
-  (domain-table domain name))
-
-(defmethod eikonal.harness.storage.storage-domain:domain-global ((domain domain))
-  "The source accessor on a native domain: DOMAIN-GLOBAL of DOMAIN."
-  (domain-global domain))
-
-(defmethod eikonal.harness.storage.storage-domain:domain-close ((domain domain))
-  "The source accessor on a native domain: DOMAIN-CLOSE of DOMAIN."
-  (domain-close domain))
-
-(defmethod eikonal.harness.storage.storage-domain:domain-global-get
-    ((global domain-global-handle))
-  "The source accessor on a native global handle: its current value."
-  (domain-global-get global))
-
-(defmethod eikonal.harness.storage.storage-domain:domain-global-set
-    ((global domain-global-handle) value)
-  "The source accessor on a native global handle: write VALUE durably."
-  (domain-global-set global value))

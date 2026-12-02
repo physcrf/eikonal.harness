@@ -73,8 +73,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.interaction.permission-presets"
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.interaction.user-questions"
-               ;; jobs
-               "eikonal.harness.jobs.jobs"
                ;; model access
                "eikonal.harness.llm.llm"
                "eikonal.harness.llm.llm-deepseek-api-key"
@@ -201,7 +199,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.settings.config"
                "eikonal.harness.settings.settings"
                ;; shells and bash tools
-               "eikonal.harness.shell.shell"
                "eikonal.harness.shell.shell-env"
                ;; skills
                "eikonal.harness.skill.skill"
@@ -213,8 +210,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.ssh.ssh-helper-runtime"
                "eikonal.harness.ssh.subprocess-ssh"
                ;; storage
-               "eikonal.harness.storage.storage"
-               "eikonal.harness.storage.storage-domain"
                "eikonal.harness.storage.storage-sqlite"
                ;; delegation
                "eikonal.harness.subagent.subagent"

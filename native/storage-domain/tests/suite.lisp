@@ -1,7 +1,7 @@
 ;;;; suite.lisp --- the suite, its fixtures, and the entry point
 ;;;;
-;;;; The reporting style is the one eikonal.harness.storage.storage and
-;;;; eikonal.harness.storage.storage-json use.  Two refusal readers live here
+;;;; The reporting style is the one eikonal.harness.native.storage-protocol and
+;;;; eikonal.harness.native.storage-json use.  Two refusal readers live here
 ;;;; rather than one, because this form's own family descends from `error' while
 ;;;; the hub's family and a backend's are a different family: a case that expects
 ;;;; a pass-through backend refusal and one that expects a domain refusal must not

@@ -28,7 +28,7 @@
 ;;;;     shapes of plain data.  A plist carries the same shape, so each has a
 ;;;;     reader here in place of the original's property read.  Keyword keys rather
 ;;;;     than the wire's camelCase strings, because nothing serializes a job record
-;;;;     as JSON in this port; see EIKONAL.HARNESS.SHELL.SHELL's vocabulary for the convention.
+;;;;     as JSON in this port; see EIKONAL.HARNESS.NATIVE.SHELL's vocabulary for the convention.
 ;;;;   `JobStatus' and the outcome union are keyword vocabularies
 ;;;;     Three string unions upstream become three keyword lists here, so `member'
 ;;;;     can dispatch and validate by EQL.
@@ -198,7 +198,7 @@ producers declared before the handle existed, and a spec opts in with `:handle t
 
 (defun job-hooks-done (hooks)
   "HOOKS' completion: the job-completion that settles when the producer releases.
-See EIKONAL.HARNESS.JOBS.JOBS's COMPLETION.LISP for why the original's `Promise<JobOutcome>' is an object
+See EIKONAL.HARNESS.NATIVE.JOBS's COMPLETION.LISP for why the original's `Promise<JobOutcome>' is an object
 here."
   (getf hooks :done))
 

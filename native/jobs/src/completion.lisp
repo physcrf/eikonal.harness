@@ -38,7 +38,7 @@
 ;;;;     Common Lisp completion is settled and awaited from different threads, so
 ;;;;     its state is guarded by a mutex and its awaiters by a condition variable.
 
-(in-package #:eikonal.harness.jobs.jobs)
+(in-package #:eikonal.harness.native.jobs)
 
 (defstruct (job-completion (:constructor %make-job-completion))
   "One settle-once latch carrying a value or an error, with subscribers.

@@ -84,8 +84,6 @@
 | `eikonal.harness.interaction.tool-ask-user` | plugin | `interaction/tool-ask-user/eikonal.harness.interaction.tool-ask-user.asd` | tool-ask-user | — |
 | `eikonal.harness.interaction.user-approval` | service | `interaction/user-approval/eikonal.harness.interaction.user-approval.asd` | — | approval-service |
 | `eikonal.harness.interaction.user-questions` | service | `interaction/user-questions/eikonal.harness.interaction.user-questions.asd` | — | user-question-service |
-| `eikonal.harness.jobs.jobs` | service | `jobs/jobs/eikonal.harness.jobs.jobs.asd` | — | job-registry |
-| `eikonal.harness.jobs.jobs-local` | service | `jobs/jobs-local/eikonal.harness.jobs.jobs-local.asd` | — | local-job-registry |
 | `eikonal.harness.jobs.tool-jobs` | plugin | `jobs/tool-jobs/eikonal.harness.jobs.tool-jobs.asd` | tool-jobs | — |
 | `eikonal.harness.llm.deepseek-llm-api-extensions` | service | `llm/deepseek-llm-api-extensions/eikonal.harness.llm.deepseek-llm-api-extensions.asd` | — | deepseek-llm-api-extensions |
 | `eikonal.harness.llm.llm` | service | `llm/llm/eikonal.harness.llm.llm.asd` | — | llm-runtime |
@@ -132,7 +130,6 @@
 | `eikonal.harness.settings.settings` | service | `settings/settings/eikonal.harness.settings.settings.asd` | — | settings, settings-file |
 | `eikonal.harness.shell.bash-local` | service | `shell/bash-local/eikonal.harness.shell.bash-local.asd` | — | local-bash-executor |
 | `eikonal.harness.shell.bash-sandbox` | service | `shell/bash-sandbox/eikonal.harness.shell.bash-sandbox.asd` | — | sandbox-bash-executor |
-| `eikonal.harness.shell.shell` | service | `shell/shell/eikonal.harness.shell.shell.asd` | — | shell-executor |
 | `eikonal.harness.shell.shell-env` | plugin | `shell/shell-env/eikonal.harness.shell.shell-env.asd` | shell-env | shell-env-registry |
 | `eikonal.harness.shell.tool-bash` | plugin | `shell/tool-bash/eikonal.harness.shell.tool-bash.asd` | tool-bash | — |
 | `eikonal.harness.shell.tool-bash-persistent` | plugin | `shell/tool-bash-persistent/eikonal.harness.shell.tool-bash-persistent.asd` | tool-bash-persistent | — |
@@ -146,9 +143,6 @@
 | `eikonal.harness.ssh.ssh` | library | `ssh/ssh/eikonal.harness.ssh.ssh.asd` | — | — |
 | `eikonal.harness.ssh.ssh-helper-runtime` | library | `ssh/ssh-helper-runtime/eikonal.harness.ssh.ssh-helper-runtime.asd` | — | — |
 | `eikonal.harness.ssh.subprocess-ssh` | library | `ssh/subprocess-ssh/eikonal.harness.ssh.subprocess-ssh.asd` | — | — |
-| `eikonal.harness.storage.storage` | service | `storage/storage/eikonal.harness.storage.storage.asd` | — | storage |
-| `eikonal.harness.storage.storage-domain` | library | `storage/storage-domain/eikonal.harness.storage.storage-domain.asd` | — | — |
-| `eikonal.harness.storage.storage-json` | plugin | `storage/storage-json/eikonal.harness.storage.storage-json.asd` | storage-json | — |
 | `eikonal.harness.storage.storage-sqlite` | library | `storage/storage-sqlite/eikonal.harness.storage.storage-sqlite.asd` | — | — |
 | `eikonal.harness.subagent.subagent` | service | `subagent/subagent/eikonal.harness.subagent.subagent.asd` | — | subagent-runtime |
 | `eikonal.harness.subagent.subagent-fork-in-process` | plugin | `subagent/subagent-fork-in-process/eikonal.harness.subagent.subagent-fork-in-process.asd` | subagent-fork-in-process | — |

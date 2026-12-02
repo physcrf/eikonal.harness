@@ -16,8 +16,8 @@
 ;;;;     reads it as the property `ctx.shell'.  This port resolves a service by
 ;;;;     the name it was registered under and its convention for a camelCase
 ;;;;     property is a kebab-case symbol, so the name is +SHELL-SERVICE-NAME+.
-;;;;     It is imported from the legacy package rather than redefined, so the key
-;;;;     the tree maps onto and the key a consumer resolves are one symbol.
+;;;;     It is authored here, so the key the tree maps onto and the key a
+;;;;     consumer resolves are one symbol.
 ;;;;   The abstract members are generic functions
 ;;;;     `resolve', `run', and `start' are TypeScript `abstract' methods, so a
 ;;;;     provider that omits one is a build failure; nothing is abstract here, so
@@ -32,22 +32,33 @@
 ;;;;     with no runtime counterpart; a consumer resolves the service by
 ;;;;     +SHELL-SERVICE-NAME+.
 ;;;;   The class is a plain native service, not a `cordis:service'
-;;;;     The tree still provides a legacy provider, so the adapter maps this
-;;;;     class onto +SHELL-SERVICE-NAME+; a framework service would be activated a
-;;;;     second time by that provide (see docs/migration-playbook.md §2.8).
-;;;;     ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse, which
-;;;;     is the same contract the sibling native seams keep even when the list is
-;;;;     empty.
+;;;;     The adapter maps this class onto +SHELL-SERVICE-NAME+; a framework
+;;;;     service would be activated a second time by that provide (see
+;;;;     docs/migration-playbook.md §2.8).  ACTIVATE keeps every disposer and
+;;;;     DEACTIVATE runs them in reverse, which is the same contract the sibling
+;;;;     native seams keep even when the list is empty.
 
 (in-package #:eikonal.harness.native.shell)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;; +SHELL-SERVICE-NAME+ and +SHELL-SETTINGS-NAMESPACE+ are imported from the
-;; legacy package: the row's `:provide' alist maps this service onto the exact
-;; symbol a consumer already resolves, and a settings document carried between
-;; platforms keeps resolving on both provider families.
+
+(defconstant +shell-service-name+ 'shell
+  "The name the bash executor registers under, as a context key.
+
+The original names it with the string \"shell\", which is the property a consumer
+reaches.  See EIKONAL.HARNESS.TERMINAL.TERMINAL's +TERMINALS-SERVICE-NAME+ for why this port's
+service names are symbols a consumer imports rather than strings it spells.")
+
+(alexandria:define-constant +shell-settings-namespace+ "shell"
+  :test #'equalp
+  :documentation "Settings namespace of this capability, owned here rather than by either executor
+family because it names the capability, not an implementation.
+
+A host composes exactly one provider of `ctx.shell', so the providers share one
+namespace without ever registering it twice, and a settings document carried
+between platforms keeps resolving.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -155,120 +166,3 @@ handle is published.")
   (:method ((executor shell-executor) spec)
     (declare (ignore spec))
     (%unimplemented executor 'start)))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, legacy provider -> native consumer
-;;; ---------------------------------------------------------------------------
-;;; BASH-LOCAL and BASH-SANDBOX are still legacy systems, and a composition still
-;;; provides their instances under +SHELL-SERVICE-NAME+.  A native consumer (the
-;;; ported tool layers and the permission presets) calls the generics defined
-;;; above on whatever object the tree provides, so each one dispatches a legacy
-;;; provider through the legacy generic.  The forwarding is one method per
-;;; operation, with the same lambda list, so no call shape moves.
-;;;
-;;; The process handle is bridged too: a legacy provider's background process is a
-;;; legacy SHELL-PROCESS, and the native consumer reads its facts and members
-;;; through the native accessors and generics.  The legacy package stays a
-;;; dependency for exactly this reason: it owns the provider classes, the process
-;;; class, and the operations being forwarded.  The bridge goes away with it.
-
-(defmethod shell-sandbox-mode
-    ((executor eikonal.harness.shell.shell:shell-executor))
-  (eikonal.harness.shell.shell:shell-sandbox-mode executor))
-
-(defmethod shell-resolve
-    ((executor eikonal.harness.shell.shell:shell-executor) request)
-  (eikonal.harness.shell.shell:shell-resolve executor request))
-
-(defmethod shell-run
-    ((executor eikonal.harness.shell.shell:shell-executor) spec)
-  (eikonal.harness.shell.shell:shell-run executor spec))
-
-(defmethod shell-start
-    ((executor eikonal.harness.shell.shell:shell-executor) spec)
-  (eikonal.harness.shell.shell:shell-start executor spec))
-
-(defmethod shell-process-status
-    ((process eikonal.harness.shell.shell:shell-process))
-  (eikonal.harness.shell.shell:shell-process-status process))
-
-(defmethod shell-process-exit-code
-    ((process eikonal.harness.shell.shell:shell-process))
-  (eikonal.harness.shell.shell:shell-process-exit-code process))
-
-(defmethod shell-process-signal
-    ((process eikonal.harness.shell.shell:shell-process))
-  (eikonal.harness.shell.shell:shell-process-signal process))
-
-(defmethod shell-process-sandbox
-    ((process eikonal.harness.shell.shell:shell-process))
-  (eikonal.harness.shell.shell:shell-process-sandbox process))
-
-(defmethod shell-process-done
-    ((process eikonal.harness.shell.shell:shell-process))
-  (eikonal.harness.shell.shell:shell-process-done process))
-
-(defmethod shell-process-read-output
-    ((process eikonal.harness.shell.shell:shell-process))
-  (eikonal.harness.shell.shell:shell-process-read-output process))
-
-(defmethod shell-process-kill
-    ((process eikonal.harness.shell.shell:shell-process))
-  (eikonal.harness.shell.shell:shell-process-kill process))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, native provider -> legacy consumer
-;;; ---------------------------------------------------------------------------
-;;; The tree row is not swapped yet, so a legacy consumer may still call the
-;;; legacy generic on a native provider the adapter provided.  Each legacy generic
-;;; therefore dispatches a native provider through the native generic above.  The
-;;; four process accessors and the three process members are bridged for the same
-;;; reason: a native provider's background handle is a native SHELL-PROCESS, and a
-;;; legacy consumer reads it the way it read a legacy one.
-;;;
-;;; Both directions are one file because they are one seam, and both go away with
-;;; the legacy package.
-
-(defmethod eikonal.harness.shell.shell:shell-sandbox-mode
-    ((executor shell-executor))
-  (shell-sandbox-mode executor))
-
-(defmethod eikonal.harness.shell.shell:shell-resolve
-    ((executor shell-executor) request)
-  (shell-resolve executor request))
-
-(defmethod eikonal.harness.shell.shell:shell-run
-    ((executor shell-executor) spec)
-  (shell-run executor spec))
-
-(defmethod eikonal.harness.shell.shell:shell-start
-    ((executor shell-executor) spec)
-  (shell-start executor spec))
-
-(defmethod eikonal.harness.shell.shell:shell-process-status
-    ((process shell-process))
-  (shell-process-status process))
-
-(defmethod eikonal.harness.shell.shell:shell-process-exit-code
-    ((process shell-process))
-  (shell-process-exit-code process))
-
-(defmethod eikonal.harness.shell.shell:shell-process-signal
-    ((process shell-process))
-  (shell-process-signal process))
-
-(defmethod eikonal.harness.shell.shell:shell-process-sandbox
-    ((process shell-process))
-  (shell-process-sandbox process))
-
-(defmethod eikonal.harness.shell.shell:shell-process-done
-    ((process shell-process))
-  (shell-process-done process))
-
-(defmethod eikonal.harness.shell.shell:shell-process-read-output
-    ((process shell-process))
-  (shell-process-read-output process))
-
-(defmethod eikonal.harness.shell.shell:shell-process-kill
-    ((process shell-process))
-  (shell-process-kill process))

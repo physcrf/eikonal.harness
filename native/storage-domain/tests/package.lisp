@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition for the test suite
 ;;;;
 ;;;; The tests reach the data form through its own package and the hub protocol
-;;;; through the storage hub's: the domain API, the unit and descriptor
-;;;; vocabulary, and the hub's conditions are all the source package's too.  The
+;;;; through the native protocol's: the domain API, the unit and descriptor
+;;;; vocabulary, and the hub's conditions are all native names.  The
 ;;;; fixture is the composition root of the native stack — the storage hub, the
 ;;;; native JSON backend, and the domain service — so the compat bridge's mount
 ;;;; helpers and the two backend constructors are imported by name.

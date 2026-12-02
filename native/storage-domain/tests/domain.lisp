@@ -632,33 +632,23 @@ HOST-SERVICE resolves it by."
     (is (eq t (kv-table-delete table "a")))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The source package's generic accessors
+;;; The service key and the native accessors
 ;;; ---------------------------------------------------------------------------
 
-(test the-source-generic-accessors-work-on-a-native-domain
-  ;; A consumer that has not switched its imports calls the source package's own
-  ;; generic functions with the object the tree provides.  The native classes
-  ;; specialize those generics, so one object answers both spellings; the KV table
-  ;; symbols are the hub's own and therefore need no bridge at all.
+(test the-service-key-is-the-native-protocol-route
+  ;; The facility is provided under the protocol's own `storage-domain' symbol,
+  ;; so a consumer that imports the constant resolves it with no legacy key.  The
+  ;; accessors below are this package's generics, specialized on its own classes.
   (let* ((harness (build-harness))
          (domain (domain-facility-open (domain-harness-facility harness) +spec+))
          (table (domain-table domain "items")))
-    ;; The service key is the native protocol's route symbol, so a consumer
-    ;; that imports this package and the protocol resolves the facility the
-    ;; service provided.  The source hub's symbol is a different package, so the
-    ;; cross-package key identity the source suite pinned is not carried.
     (is (eq +storage-domain-service-name+
             'eikonal.harness.native.storage-protocol:storage-domain))
-    (is (string= "demo"
-                 (eikonal.harness.storage.storage-domain:domain-name domain)))
-    (is (eq table
-            (eikonal.harness.storage.storage-domain:domain-table domain "items")))
-    (is (eq (domain-global domain)
-            (eikonal.harness.storage.storage-domain:domain-global domain)))
-    (eikonal.harness.storage.storage-domain:domain-global-set
-     (domain-global domain) (list :theme "legacy"))
-    (is (equal (list :theme "legacy")
-               (eikonal.harness.storage.storage-domain:domain-global-get
-                (domain-global domain))))
-    (eikonal.harness.storage.storage-domain:domain-close domain)
+    (is (string= "demo" (domain-name domain)))
+    (is (eq table (domain-table domain "items")))
+    (is (eq (domain-global domain) (domain-global domain)))
+    (domain-global-set (domain-global domain) (list :theme "native"))
+    (is (equal (list :theme "native")
+               (domain-global-get (domain-global domain))))
+    (domain-close domain)
     (is (signalled-domain-code :closed (lambda () (kv-table-get table "a"))))))

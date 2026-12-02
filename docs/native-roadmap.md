@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第八十九/九十/九十一/九十二个行（2026-12-02）**：四个 legacy 目录**删除**：
+`storage/storage`、`storage/storage-domain`、`shell/shell`、`jobs/jobs`。共享定义（key、
+条件、`job-completion`、domain/KV 泛函、registry 类）全部 re-home 原生，双向桥删除。
+全量 **192/192 全绿**（系统数减少 4 = 四个 legacy 套件删除），eikonal 加载干净。
+
 **P3 第八十七/八十八个行（2026-12-02）**：`fs` 与 `web` 两条 seam 的 legacy 目录**删除**
 （条件/错误码/key/协议泛函 re-home 原生，双向桥删除，消费者与 boot key 同步）。全量
 **196/196 全绿**（系统数减少 = 两个 legacy 套件删除）。terminal-bash 在整跑里偶发一次

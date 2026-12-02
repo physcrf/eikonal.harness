@@ -10,8 +10,8 @@ compliant producers.
 
 The provider is a plain native service: it subclasses the native seam's
 JOB-REGISTRY (itself a DEFINE-SERVICE class, not a `cordis:service'), so it
-inherits the seam's lifecycle protocol and the seam's legacy-protocol bridge while
-the compat adapter provides the instance under
+inherits the seam's lifecycle protocol while the compat adapter provides the
+instance under
 EIKONAL.HARNESS.NATIVE.JOBS:+JOBS-SERVICE-NAME+.  The row's configuration is a
 constructor argument (`:CONFIGURATION', with `:CONFIG' accepted so the tree's
 existing hosted rule needs only the class and package renamed) and

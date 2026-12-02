@@ -7,8 +7,7 @@ the consumer-visible `storage' symbol by the adapter's provide mapping."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.native.storage-protocol"
-               "eikonal.harness.storage.storage")
+               "eikonal.harness.native.storage-protocol")
   :serial t
   :components ((:module "src"
                 :serial t

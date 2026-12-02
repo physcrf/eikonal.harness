@@ -6,7 +6,7 @@
 ;;;; implementation per tree key: the compat adapter's provide step refuses a
 ;;;; second one, which is the tree-level form of cordis' duplicate-service
 ;;;; behavior.  The process-local registry lives in `@deepseek-ai/dsh-jobs-local' /
-;;;; EIKONAL.HARNESS.JOBS.JOBS-LOCAL and is still mounted from the tree row.
+;;;; EIKONAL.HARNESS.NATIVE.JOBS-LOCAL and is still mounted from the tree row.
 ;;;;
 ;;;; Implementations must honor these semantics, carried verbatim from the
 ;;;; original:
@@ -37,8 +37,8 @@
 ;;;;     `super(ctx, \'jobs\')' names the service with a string and a consumer reads
 ;;;;     it as the property `ctx.jobs'.  This port resolves a service by the name it
 ;;;;     was registered under and its convention for a camelCase property is a
-;;;;     kebab-case symbol, so the name is +JOBS-SERVICE-NAME+, imported from the
-;;;;     legacy package and re-exported here so both spellings name one symbol.
+;;;;     kebab-case symbol, so the name is +JOBS-SERVICE-NAME+, authored and
+;;;;     re-exported here.
 ;;;;   The abstract members are generic functions
 ;;;;     `start', `list', `get', `read', `kill', `wait', `onJobDone',
 ;;;;     `onJobsChanged', and `attachController' are TypeScript `abstract' methods,
@@ -81,12 +81,6 @@
 ;;;;     name is its only constructor default.  ACTIVATE resets the disposer list
 ;;;;     and DEACTIVATE runs it reversed; the abstract seam records nothing, so the
 ;;;;     list is empty and the empty case is still the contract.
-;;;;   The legacy protocol is bridged both ways
-;;;;     The legacy package's generic functions are specialized on this class, and
-;;;;     this file's generics on the legacy class, so a consumer that has not
-;;;;     switched its imports (and the tree row that still mounts
-;;;;     LOCAL-JOB-REGISTRY) and a native consumer meet whichever object they hold.
-;;;;     The bridge goes away with the legacy package.
 ;;;;
 ;;;; `@deepseek-ai/dsh-invariants' is recorded as not ported throughout this
 ;;;; checkout, so `invariant.ts' and its spec have no counterpart: the companion
@@ -98,9 +92,12 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +JOBS-SERVICE-NAME+ is imported from the legacy package: the row's `:provide'
-;;; alist maps this service onto that exact symbol, so both sides must name one
-;;; symbol.  It is re-exported above.
+
+(defconstant +jobs-service-name+ 'jobs
+  "The name the job registry registers under, as a context key.
+
+See EIKONAL.HARNESS.NATIVE.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names
+are symbols a consumer imports rather than strings it spells.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -323,139 +320,3 @@ remain independent.  Answers the exact disposer that detaches it.")
   (:method ((registry job-registry) ctx name)
     (declare (ignore ctx name))
     (%unimplemented registry 'attach-controller)))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, legacy provider -> native consumer
-;;; ---------------------------------------------------------------------------
-;;; The tree row is not swapped yet, so a native consumer is still handed the
-;;; legacy LOCAL-JOB-REGISTRY the standard driver mounts.  Every native generic
-;;; therefore dispatches the legacy class through the legacy generic of the same
-;;; role, so both spellings see one registry.  The legacy package stays a
-;;; dependency for exactly this reason: it owns +JOBS-SERVICE-NAME+, the class,
-;;; and the operations being forwarded.  The bridge goes away with it.
-
-(defmethod job-registry-start
-    ((registry eikonal.harness.jobs.jobs:job-registry) spec)
-  (eikonal.harness.jobs.jobs:job-registry-start registry spec))
-
-(defmethod job-registry-update-progress
-    ((registry eikonal.harness.jobs.jobs:job-registry) id line)
-  (eikonal.harness.jobs.jobs:job-registry-update-progress registry id line))
-
-(defmethod job-registry-list
-    ((registry eikonal.harness.jobs.jobs:job-registry) &optional caller)
-  (eikonal.harness.jobs.jobs:job-registry-list registry caller))
-
-(defmethod job-registry-get
-    ((registry eikonal.harness.jobs.jobs:job-registry) id &optional caller)
-  (eikonal.harness.jobs.jobs:job-registry-get registry id caller))
-
-(defmethod job-registry-read
-    ((registry eikonal.harness.jobs.jobs:job-registry) id &optional caller)
-  (eikonal.harness.jobs.jobs:job-registry-read registry id caller))
-
-(defmethod job-registry-append-output
-    ((registry eikonal.harness.jobs.jobs:job-registry) id text
-     &key channel gap-before)
-  (eikonal.harness.jobs.jobs:job-registry-append-output
-   registry id text :channel channel :gap-before gap-before))
-
-(defmethod job-registry-peek-output
-    ((registry eikonal.harness.jobs.jobs:job-registry) id &optional caller)
-  (eikonal.harness.jobs.jobs:job-registry-peek-output registry id caller))
-
-(defmethod job-registry-claim-peeked-output
-    ((registry eikonal.harness.jobs.jobs:job-registry) id &optional caller)
-  (eikonal.harness.jobs.jobs:job-registry-claim-peeked-output registry id caller))
-
-(defmethod job-registry-read-output
-    ((registry eikonal.harness.jobs.jobs:job-registry) id &optional (from 0))
-  (eikonal.harness.jobs.jobs:job-registry-read-output registry id from))
-
-(defmethod job-registry-kill
-    ((registry eikonal.harness.jobs.jobs:job-registry) id &optional caller reason)
-  (eikonal.harness.jobs.jobs:job-registry-kill registry id caller reason))
-
-(defmethod job-registry-wait
-    ((registry eikonal.harness.jobs.jobs:job-registry) id timeout-ms
-     &optional caller signal)
-  (eikonal.harness.jobs.jobs:job-registry-wait registry id timeout-ms caller signal))
-
-(defmethod job-registry-on-job-done
-    ((registry eikonal.harness.jobs.jobs:job-registry) ctx listener)
-  (eikonal.harness.jobs.jobs:job-registry-on-job-done registry ctx listener))
-
-(defmethod job-registry-on-jobs-changed
-    ((registry eikonal.harness.jobs.jobs:job-registry) ctx listener)
-  (eikonal.harness.jobs.jobs:job-registry-on-jobs-changed registry ctx listener))
-
-(defmethod job-registry-attach-controller
-    ((registry eikonal.harness.jobs.jobs:job-registry) ctx name)
-  (eikonal.harness.jobs.jobs:job-registry-attach-controller registry ctx name))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, native provider -> legacy consumer
-;;; ---------------------------------------------------------------------------
-;;; The other direction, so a legacy caller that still reaches the seam through
-;;; its own package sees a native registry the way it saw a legacy one: the boot
-;;; tree's hosted rules read the service through +JOBS-SERVICE-NAME+, and a
-;;; consumer that has not switched its imports calls the legacy generic.  The
-;;; plain functions RUNNING-JOBS and JOB-ACTIVITY-ITEMS need no bridge of their
-;;; own: they call the listing generic, which dispatches through the methods
-;;; below.
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-start ((registry job-registry) spec)
-  (job-registry-start registry spec))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-update-progress
-    ((registry job-registry) id line)
-  (job-registry-update-progress registry id line))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-list
-    ((registry job-registry) &optional caller)
-  (job-registry-list registry caller))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-get
-    ((registry job-registry) id &optional caller)
-  (job-registry-get registry id caller))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-read
-    ((registry job-registry) id &optional caller)
-  (job-registry-read registry id caller))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-append-output
-    ((registry job-registry) id text &key channel gap-before)
-  (job-registry-append-output registry id text
-                              :channel channel :gap-before gap-before))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-peek-output
-    ((registry job-registry) id &optional caller)
-  (job-registry-peek-output registry id caller))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-claim-peeked-output
-    ((registry job-registry) id &optional caller)
-  (job-registry-claim-peeked-output registry id caller))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-read-output
-    ((registry job-registry) id &optional (from 0))
-  (job-registry-read-output registry id from))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-kill
-    ((registry job-registry) id &optional caller reason)
-  (job-registry-kill registry id caller reason))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-wait
-    ((registry job-registry) id timeout-ms &optional caller signal)
-  (job-registry-wait registry id timeout-ms caller signal))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-on-job-done
-    ((registry job-registry) ctx listener)
-  (job-registry-on-job-done registry ctx listener))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-on-jobs-changed
-    ((registry job-registry) ctx listener)
-  (job-registry-on-jobs-changed registry ctx listener))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-attach-controller
-    ((registry job-registry) ctx name)
-  (job-registry-attach-controller registry ctx name))

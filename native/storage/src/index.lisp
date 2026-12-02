@@ -1,17 +1,11 @@
 ;;;; index.lisp --- the storage hub as a native service
 ;;;;
-;;;; Ported from EIKONAL.HARNESS.STORAGE.STORAGE's hub.  The hub performs no IO:
-;;;; it owns a named-backend registry and the mounted data forms, and its methods
-;;;; are specialized on this class, so a consumer holding the object reads it
-;;;; through the same generic functions.  The class is deliberately NOT a subclass
-;;;; of the ported `storage' class: that class is a framework service, and
-;;;; providing a framework service through the adapter re-enters the framework's
-;;;; own service machinery.
-;;;;
-;;;; The tail specializes the source package's route generics on this class too.
-;;;; The source storage-domain suite still mounts this hub and calls them through
-;;;; the source spelling, so the native methods above are the one body and the
-;;;; source methods delegate.  The bridge goes away with the source system.
+;;;; Ported from the storage hub.  The hub performs no IO: it owns a named-backend
+;;;; registry and the mounted data forms, and its methods are specialized on this
+;;;; class, so a consumer holding the object reads it through the same generic
+;;;; functions.  The class is deliberately NOT a subclass of the protocol's
+;;;; `storage' class: that class is a framework service, and providing a framework
+;;;; service through the adapter re-enters the framework's own service machinery.
 
 (in-package #:eikonal.harness.native.storage)
 
@@ -51,26 +45,3 @@ mounting, so one that fires after a re-mount leaves the successor in place."
 (defmethod storage-domain ((hub storage-hub))
   "The domain data form mounted on HUB."
   (storage-form hub :domain))
-
-;;; ---------------------------------------------------------------------------
-;;; The source package's route generics on this hub
-;;; ---------------------------------------------------------------------------
-;;; The source storage-domain suite mounts this hub through the adapter and keeps
-;;; calling the route generics through EIKONAL.HARNESS.STORAGE.STORAGE.  Each
-;;; method delegates to the native generic above, so there is one body and one
-;;; mounted form table.
-
-(defmethod eikonal.harness.storage.storage:storage-backend-registry
-    ((hub storage-hub))
-  (storage-backend-registry hub))
-
-(defmethod eikonal.harness.storage.storage:storage-mount-form
-    ((hub storage-hub) form facility)
-  (storage-mount-form hub form facility))
-
-(defmethod eikonal.harness.storage.storage:storage-form
-    ((hub storage-hub) form)
-  (storage-form hub form))
-
-(defmethod eikonal.harness.storage.storage:storage-domain ((hub storage-hub))
-  (storage-domain hub))

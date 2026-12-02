@@ -37,7 +37,7 @@
 ;;; The base condition
 ;;; ---------------------------------------------------------------------------
 
-(define-condition storage-error (eikonal.harness.storage.storage:storage-error)
+(define-condition storage-error (error)
   ((code :initarg :code :reader storage-error-code)
    (cause :initarg :cause :initform nil :reader storage-error-cause))
   (:documentation
@@ -55,7 +55,7 @@ caught and hands on, or NIL.")
 ;;; The hub's own refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition duplicate-backend-error (storage-error eikonal.harness.storage.storage:duplicate-backend-error)
+(define-condition duplicate-backend-error (storage-error)
   ((name :initarg :name :reader duplicate-backend-error-name))
   (:default-initargs :code :duplicate-backend)
   (:documentation
@@ -66,7 +66,7 @@ chosen by the deployment.")
              (format stream "storage backend '~a' is already registered"
                      (duplicate-backend-error-name condition)))))
 
-(define-condition backend-not-found-error (storage-error eikonal.harness.storage.storage:backend-not-found-error)
+(define-condition backend-not-found-error (storage-error)
   ((name :initarg :name :reader backend-not-found-error-name)
    (registered :initarg :registered :initform nil
                :reader backend-not-found-error-registered))
@@ -81,7 +81,7 @@ it asked for.")
                      (let ((names (backend-not-found-error-registered condition)))
                        (if names (format nil "~{~a~^, ~}" names) "none"))))))
 
-(define-condition duplicate-mount-error (storage-error eikonal.harness.storage.storage:duplicate-mount-error)
+(define-condition duplicate-mount-error (storage-error)
   ((name :initarg :name :reader duplicate-mount-error-name))
   (:default-initargs :code :duplicate-mount)
   (:documentation
@@ -92,7 +92,7 @@ closed vocabulary — `:domain' — so the report spells it the way the original
              (format stream "storage form '~(~a~)' is already mounted"
                      (duplicate-mount-error-name condition)))))
 
-(define-condition form-not-mounted-error (storage-error eikonal.harness.storage.storage:form-not-mounted-error)
+(define-condition form-not-mounted-error (storage-error)
   ((name :initarg :name :reader form-not-mounted-error-name))
   (:default-initargs :code :form-not-mounted)
   (:documentation
@@ -107,7 +107,7 @@ misconfiguration, which is what the original's `form()' throws for.")
 ;;; The codes backends throw
 ;;; ---------------------------------------------------------------------------
 
-(define-condition version-mismatch-error (storage-error eikonal.harness.storage.storage:version-mismatch-error)
+(define-condition version-mismatch-error (storage-error)
   ((name :initarg :name :reader version-mismatch-error-name)
    (expected-version :initarg :expected-version
                      :reader version-mismatch-error-expected-version)
@@ -127,7 +127,7 @@ not ~a"
                      (version-mismatch-error-stored-version condition)
                      (version-mismatch-error-expected-version condition)))))
 
-(define-condition malformed-medium-error (storage-error eikonal.harness.storage.storage:malformed-medium-error)
+(define-condition malformed-medium-error (storage-error)
   ((name :initarg :name :reader malformed-medium-error-name))
   (:default-initargs :code :malformed-medium)
   (:documentation
@@ -141,7 +141,7 @@ one.")
                (when cause
                  (format stream ": ~a" cause))))))
 
-(define-condition closed-error (storage-error eikonal.harness.storage.storage:closed-error)
+(define-condition closed-error (storage-error)
   ()
   (:default-initargs :code :closed)
   (:documentation

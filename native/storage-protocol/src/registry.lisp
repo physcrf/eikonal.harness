@@ -18,16 +18,11 @@
 
 (in-package #:eikonal.harness.native.storage-protocol)
 
-(defclass backend-registry (eikonal.harness.storage.storage:backend-registry)
+(defclass backend-registry ()
   ((backends :initform (make-hash-table :test #'equal)
              :reader %backends))
   (:documentation
    "The hub's mutable name-to-backend table.
-
-The source class is a superclass on purpose: the source registry operations are
-plain functions rather than generics, so a registry this package makes must be a
-source registry for them to read its table.  The `backends' slot here shadows the
-source slot, and both readers see this one effective slot.
 
 Registration is an effect: BACKEND-REGISTRY-REGISTER answers the disposer that
 removes the name again, and disposal does not close the backend.  The plugin that

@@ -1,10 +1,10 @@
 (defsystem "eikonal.harness.native.storage-domain"
   :description "The storage domain data form as a native service"
   :long-description
-  "P3 migration of storage/storage-domain.  The domain declaration, its record
-schemas, the change event, the open-domain runtime, the routed facility, and the
-hub mount are unchanged; the plugin tail becomes STORAGE-DOMAIN-SERVICE, a plain
-EIKONAL.HARNESS.NATIVE.SERVICE service: the storage hub instance, the row's
+  "P3 migration of the storage domain data form.  The domain declaration, its
+record schemas, the change event, the open-domain runtime, the routed facility,
+and the hub mount are unchanged; the plugin tail becomes STORAGE-DOMAIN-SERVICE,
+a plain EIKONAL.HARNESS.NATIVE.SERVICE service: the storage hub instance, the row's
 configuration, and the host's provide, emit, warn, and log-error capabilities are
 constructor arguments, and ACTIVATE mounts the facility and keeps every disposer
 while DEACTIVATE runs them in reverse.  The mounted facility is still reached
@@ -19,7 +19,6 @@ The components load in the order PACKAGE, ERRORS, SPEC, EVENTS, DOMAIN, INDEX."
                "cosmokit"
                "eikonal.harness.native.service"
                "eikonal.harness.native.storage-protocol"
-               "eikonal.harness.storage.storage-domain"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
@@ -39,7 +38,6 @@ The components load in the order PACKAGE, ERRORS, SPEC, EVENTS, DOMAIN, INDEX."
                "eikonal.harness.native.storage"
                "eikonal.harness.native.storage-json"
                "eikonal.harness.native.storage-protocol"
-               "eikonal.harness.storage.storage-domain"
                "eikonal.harness.util.json"
                "eikonal.harness.util.test-support"
                "schemastery"

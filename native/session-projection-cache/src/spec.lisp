@@ -11,7 +11,7 @@
 ;;;;   Record schemas are schemastery, not zod
 ;;;;     `spec.ts' uses `z.object', `z.record', and `z.json'.  This port has one
 ;;;;     validation library, so the row, identity, and record schemas are
-;;;;     schemastery, exactly as `eikonal.harness.storage.storage-domain' declares its own.
+;;;;     schemastery, exactly as `eikonal.harness.native.storage-domain' declares its own.
 ;;;;   The `z.json()' row value is SCHEMA-ANY
 ;;;;     The unit contract already requires plain JSON, and both durable paths
 ;;;;     fence it: CHECKPOINT snapshots the state through SNAPSHOT-JSON-VALUE, and

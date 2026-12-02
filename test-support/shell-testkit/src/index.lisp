@@ -10,7 +10,7 @@ EXECUTOR is a native service instance — normally a subclass of
 EIKONAL.HARNESS.NATIVE.SHELL:SHELL-EXECUTOR — whose own service name is what the
 native context knows it by.  The adapter's `:provide' entry maps that name onto
 KEY, the symbol +SHELL-SERVICE-NAME+ by default, which is the key a consumer
-resolves and the one the legacy providers register under.  A fixture that used to
+resolves and the one the providers register under.  A fixture that used to
 mount a Cordis service directly calls this instead; its `context-get' and protocol
 calls meet the same object production code would.
 

@@ -13,10 +13,9 @@
 ;;;;   The class is a native service, not a `cordis:defservice'
 ;;;;     It subclasses EIKONAL.HARNESS.NATIVE.JOBS:JOB-REGISTRY, the seam's plain
 ;;;;     DEFINE-SERVICE class, so it inherits the seam's ACTIVATE/DEACTIVATE
-;;;;     protocol and the seam's legacy-protocol bridge without any class being a
-;;;;     `cordis:service' (the adapter's provide would otherwise activate it a
-;;;;     second time).  The automatic constructor name is kept explicit as
-;;;;     MAKE-LOCAL-JOB-REGISTRY.
+;;;;     protocol without any class being a `cordis:service' (the adapter's
+;;;;     provide would otherwise activate it a second time).  The automatic
+;;;;     constructor name is kept explicit as MAKE-LOCAL-JOB-REGISTRY.
 ;;;;   The configuration, the agent registry, and the warning sink are
 ;;;;     constructor arguments
 ;;;;     The row's configuration is `:CONFIGURATION' (`:CONFIG' is accepted too,
@@ -161,8 +160,7 @@ disposer, never by a name a second registrant could shadow."
   (:documentation
    "The in-memory `jobs' registry as a native service.
 
-It subclasses the seam's JOB-REGISTRY, so the seam's legacy-generic bridge serves
-a caller that still spells the legacy package, and the compat adapter provides the
+It subclasses the seam's JOB-REGISTRY, and the compat adapter provides the
 instance under +JOBS-SERVICE-NAME+ without either side being a `cordis:service'.
 See the Service Definition contract in EIKONAL.HARNESS.NATIVE.JOBS for the
 ownership, isolation, and lifecycle semantics this implementation honors.

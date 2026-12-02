@@ -1,31 +1,29 @@
 (defsystem "eikonal.harness.native.shell"
   :description "The bash execution capability seam as a native service"
   :long-description
-  "P3 migration of shell/shell.  The request, spec, result, process, and captured
-output vocabulary, the exit-status marker parser, the refusal family, and the
-three execution generic functions are unchanged; the Cordis service tail becomes
-SHELL-EXECUTOR, a plain DEFINE-SERVICE class that is not a `cordis:service'.  The
-seam has no service dependencies of its own, so the constructor takes only the
-native service's own name and the class keeps the disposer list its ACTIVATE
-resets and its DEACTIVATE runs in reverse.
+  "P3 migration of shell/shell, and the retirement of the legacy package.  The
+request, spec, result, process, and captured output vocabulary, the exit-status
+marker parser, the refusal family, and the three execution generic functions are
+authored here; the Cordis service tail becomes SHELL-EXECUTOR, a plain
+DEFINE-SERVICE class that is not a `cordis:service'.  The seam has no service
+dependencies of its own, so the constructor takes only the native service's own
+name and the class keeps the disposer list its ACTIVATE resets and its
+DEACTIVATE runs in reverse.
 
-The system names the legacy package on purpose: it is the bridged anchor for the
-transition.  +SHELL-SERVICE-NAME+, +SHELL-SETTINGS-NAMESPACE+, SHELL-ERROR, and
-UNIMPLEMENTED-OPERATION-ERROR are imported and re-exported, so the key a consumer
-resolves and the condition a legacy provider signals are the same objects under
-both spellings.  The protocol generics and the process accessors are specialized
-in both directions at the end of INDEX.LISP: a legacy provider (BASH-LOCAL,
-BASH-SANDBOX) dispatches a native consumer through the legacy generic, and a
-native provider dispatches a legacy consumer through the native generic.  The
-bridge goes away with the legacy package.
+Every name in the seam is authored here: +SHELL-SERVICE-NAME+,
++SHELL-SETTINGS-NAMESPACE+, SHELL-ERROR and UNIMPLEMENTED-OPERATION-ERROR, the
+vocabulary readers, the exit-status parser, the process class and accessors, and
+the four protocol generics.  The retired EIKONAL.HARNESS.SHELL.SHELL package is
+no longer a dependency, so there is one spelling of the key a consumer resolves,
+the condition a provider signals, and the operations every provider implements.
+The two-way bridge is gone with the legacy package.
 
 The components load in the order PACKAGE, ERRORS, VOCABULARY, RENDER, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
-               "eikonal.harness.subprocess.subprocess"
-               "eikonal.harness.shell.shell")
+               "eikonal.harness.subprocess.subprocess")
   :serial t
   :components ((:module "src"
                 :serial t

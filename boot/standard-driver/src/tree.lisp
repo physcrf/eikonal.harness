@@ -194,18 +194,18 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "storage" "native-context-plugin"
           (list :services (vector :storage-hub)
                 :provide (list (cons :storage-hub
-                                     'eikonal.harness.storage.storage:storage))))
+                                     eikonal.harness.native.storage-protocol:+storage-service-name+))))
      (row "storage-json" "native-context-plugin"
           (list :services (vector :storage-json-service)
                 :provide nil
                 :config (list :root (join-path home "storages")))
-          :inject (list 'eikonal.harness.storage.storage:storage))
+          :inject (list eikonal.harness.native.storage-protocol:+storage-service-name+))
      (row "storage-domain" "native-context-plugin"
           (list :services (vector :storage-domain-service)
                 :provide nil
                 :config (list :backend "json"))
-          :inject (list 'eikonal.harness.storage.storage:storage
-                        (eikonal.harness.storage.storage:storage-backend-service-key "json")))
+          :inject (list eikonal.harness.native.storage-protocol:+storage-service-name+
+                        (eikonal.harness.native.storage-protocol:storage-backend-service-key "json")))
      (row "subprocess" "native-context-plugin"
           (list :services (vector :local-subprocess-runtime)
                 :provide (list (cons :local-subprocess-runtime
@@ -922,7 +922,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.storage-domain:storage-domain-service (host config)
   :hub (eikonal.harness.native.compat:host-service
-        host 'eikonal.harness.storage.storage:storage)
+        host eikonal.harness.native.storage-protocol:+storage-service-name+)
   :configuration config
   :provide (lambda (key value) (cordis:context-provide host key value))
   :emit (eikonal.harness.native.compat:emitter-capability host)
@@ -1014,7 +1014,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.storage-json:storage-json-service (host config)
   :hub (eikonal.harness.native.compat:host-service
-        host 'eikonal.harness.storage.storage:storage)
+        host eikonal.harness.native.storage-protocol:+storage-service-name+)
   :provide (lambda (key value) (cordis:context-provide host key value))
   :configuration config)
 
@@ -1032,7 +1032,7 @@ provider."
         :prompts (eikonal.harness.native.compat:host-service
                   host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
         :shell (eikonal.harness.native.compat:host-service
-                host eikonal.harness.shell.shell:+shell-service-name+)
+                host eikonal.harness.native.shell:+shell-service-name+)
         :shell-env (eikonal.harness.native.compat:host-service
                     host eikonal.harness.shell.shell-env:+shell-env-service-name+)
         :sandbox-policy (handler-case
@@ -1041,7 +1041,7 @@ provider."
                           (error () nil))
         :jobs (handler-case
                   (eikonal.harness.native.compat:host-service
-                   host eikonal.harness.jobs.jobs:+jobs-service-name+)
+                   host eikonal.harness.native.jobs:+jobs-service-name+)
                 (error () nil))
         :approval (handler-case
                       (eikonal.harness.native.compat:host-service
@@ -1238,7 +1238,7 @@ provider."
     eikonal.harness.native.tool-jobs:tool-jobs-service (host config)
   :context host
   :services (list :jobs (eikonal.harness.native.compat:host-service
-                         host eikonal.harness.jobs.jobs:+jobs-service-name+)
+                         host eikonal.harness.native.jobs:+jobs-service-name+)
                   :prompts (eikonal.harness.native.compat:host-service
                             host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                   :tools (eikonal.harness.native.compat:host-service
@@ -1404,7 +1404,7 @@ one; every row of the standard preset is the same for every deployment."
    (row "tool-jobs" "native-context-plugin"
         (list :services (vector :tool-jobs-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
-                      eikonal.harness.jobs.jobs:+jobs-service-name+
+                      eikonal.harness.native.jobs:+jobs-service-name+
                       eikonal.harness.core.system-prompt:+system-prompt-service-name+))
    (row "skill-filesystem" "native-context-plugin"
         (list :services (vector :skill-filesystem-service) :provide nil)

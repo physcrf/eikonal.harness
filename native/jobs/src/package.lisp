@@ -1,31 +1,21 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; Port of EIKONAL.HARNESS.JOBS.JOBS.  One package for the module, because
-;;;; upstream is one npm package with four source files: `types.ts' carries the
-;;;; vocabulary, `brand.ts' the JobId brand, `index.ts' the service seam, and
-;;;; `invariant.ts' a companion that belongs to `dsh-invariants'.  Neither the
-;;;; brand nor the companion is ported (see the index and vocabulary headers), and
-;;;; `index.ts' re-exports the other two, so the module is one namespace.  The
-;;;; native service protocol is USEd because JOB-REGISTRY is a DEFINE-SERVICE
-;;;; class whose ACTIVATE and DEACTIVATE are specializations.
+;;;; One package for the module, because upstream is one npm package with four
+;;;; source files: `types.ts' carries the vocabulary, `brand.ts' the JobId brand,
+;;;; `index.ts' the service seam, and `invariant.ts' a companion that belongs to
+;;;; `dsh-invariants'.  Neither the brand nor the companion is ported (see the
+;;;; index and vocabulary headers), and `index.ts' re-exports the other two, so
+;;;; the module is one namespace.  The native service protocol is USEd because
+;;;; JOB-REGISTRY is a DEFINE-SERVICE class whose ACTIVATE and DEACTIVATE are
+;;;; specializations.
 ;;;;
-;;;; +JOBS-SERVICE-NAME+ is imported, not redefined
-;;;;   It is the key a consumer resolves the service by, and two packages
-;;;;   spelling the same name intern two different symbols.  The tree row maps the
-;;;;   native service onto this exact symbol through the adapter's `:provide'
-;;;;   alist, so both sides must name one symbol.  The legacy protocol generics
-;;;;   and the legacy provider class are bridged in INDEX.LISP for the same
-;;;;   reason: a consumer that has not switched its imports, and the legacy
-;;;;   LOCAL-JOB-REGISTRY provider the tree still mounts, keep working while the
-;;;;   row is swapped.
-;;;;
-;;;; The completion vocabulary is imported and re-exported, not copied
-;;;;   JOB-COMPLETION is a structure, not a generic function: a producer builds
-;;;;   one and the legacy provider calls JOB-COMPLETION-LISTEN on it, so the
-;;;;   structure type has to be one class in both packages.  Two definitions would
-;;;;   be two structures and the provider's subscription would fail its argument
-;;;;   check, which is exactly what a first cut of this port measured.  The
-;;;;   completion operations travel with the type for the same reason.
+;;;; Every name in the seam is now authored here: +JOBS-SERVICE-NAME+, the
+;;;; JOB-COMPLETION structure and its operations, the condition family, the
+;;;; vocabulary readers, the event stream, the archive-admission helpers, and the
+;;;; fourteen protocol generics.  The retired EIKONAL.HARNESS.JOBS.JOBS package
+;;;; is no longer a dependency, so there is one spelling of the key a consumer
+;;;; resolves, the structure a producer settles, and the operations every
+;;;; registry implements.
 ;;;;
 ;;;; The framework is not referenced at all: the seam's registrations take the
 ;;;; caller's context explicitly, so the one framework symbol this module used —
@@ -34,23 +24,6 @@
 
 (defpackage #:eikonal.harness.native.jobs
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.jobs.jobs
-                ;; the key a consumer resolves the service by
-                #:+jobs-service-name+
-                ;; the completion vocabulary is shared, not re-authored: a
-                ;; producer builds one and the legacy LOCAL-JOB-REGISTRY
-                ;; subscribes to it, so the structure type and its accessors must
-                ;; be one object in both packages.  They are re-exported below.
-                #:job-completion
-                #:job-completion-p
-                #:make-job-completion
-                #:job-completion-settled-p
-                #:job-completion-settle
-                #:job-completion-fail
-                #:job-completion-listen
-                #:job-completion-await
-                #:job-completion-value
-                #:job-completion-error)
   (:export
    ;; events.lisp --- the registry's event stream
    #:job-event-stream

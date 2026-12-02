@@ -11,8 +11,6 @@
 ;;;; the native service and mounts it through the shared jobs testkit: the compat
 ;;;; adapter provides it under +JOBS-SERVICE-NAME+, the key a consumer resolves,
 ;;;; and reads it back with HOST-SERVICE, exactly as the tree's hosted rule does.
-;;;; The native seam's legacy bridge keeps a caller that still spells the legacy
-;;;; package working while the tree row is not yet swapped.
 ;;;;
 ;;;; One fixture has no synchronous counterpart upstream and is stated this way
 ;;;; here: `tick()', which let the producer's settlement continuation (a `done.then')

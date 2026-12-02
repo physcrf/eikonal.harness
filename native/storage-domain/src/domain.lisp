@@ -92,6 +92,61 @@ the write."
   (funcall job))
 
 ;;; ---------------------------------------------------------------------------
+;;; The table, global, and domain operations
+;;; ---------------------------------------------------------------------------
+;;; The generics live here, beside the classes they dispatch on, so this package
+;;; owns every name a consumer calls rather than leaving a method to create it
+;;; implicitly.  Each method below states the operation's contract.
+
+(defgeneric kv-table-get (table key)
+  (:documentation
+   "The record KEY holds in TABLE, or NIL when TABLE holds none."))
+
+(defgeneric kv-table-entries (table)
+  (:documentation
+   "TABLE's records as a fresh list of (KEY . RECORD) pairs."))
+
+(defgeneric kv-table-keys (table)
+  (:documentation
+   "TABLE's record keys as a fresh list."))
+
+(defgeneric kv-table-size (table)
+  (:documentation
+   "How many records TABLE holds."))
+
+(defgeneric kv-table-put (table key value)
+  (:documentation
+   "Store VALUE under KEY in TABLE durably, replacing whatever was there."))
+
+(defgeneric kv-table-delete (table key)
+  (:documentation
+   "Delete KEY from TABLE durably, answering T when it was there."))
+
+(defgeneric kv-table-update (table key function)
+  (:documentation
+   "Replace KEY's record in TABLE with FUNCTION of the current record."))
+
+(defgeneric domain-global-get (global)
+  (:documentation
+   "The current value of GLOBAL, a DOMAIN-GLOBAL-HANDLE."))
+
+(defgeneric domain-global-set (global value)
+  (:documentation
+   "Replace GLOBAL's value durably with VALUE."))
+
+(defgeneric domain-table (domain name)
+  (:documentation
+   "The handle on DOMAIN's table NAME; handles are stable across calls."))
+
+(defgeneric domain-global (domain)
+  (:documentation
+   "The handle on DOMAIN's global singleton."))
+
+(defgeneric domain-close (domain)
+  (:documentation
+   "Close DOMAIN: release its unit and refuse later reads and writes."))
+
+;;; ---------------------------------------------------------------------------
 ;;; The table handle
 ;;; ---------------------------------------------------------------------------
 

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of `jobs/jobs/tests/service.spec.ts'.  A minimal concrete registry, one
 ;;;; canned record, serves the abstract API; the registry behavior suite lives
-;;;; with EIKONAL.HARNESS.JOBS.JOBS-LOCAL, exactly as upstream keeps it.  The
+;;;; with EIKONAL.HARNESS.NATIVE.JOBS-LOCAL, exactly as upstream keeps it.  The
 ;;;; invariant spec is not ported — `@deepseek-ai/dsh-invariants' is recorded as not
 ;;;; ported, so there is nothing for the companion to register with.
 ;;;;
@@ -174,55 +174,3 @@ contract only (ids, snapshots, authorization-shaped signatures)."))
     ;; The activity items name the job and, when it has one, its label.
     (is (equal '((:id "bash-1" :label "sleep 60") (:id "bash-2"))
                (job-activity-items registry "s1")))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy bridge
-;;; ---------------------------------------------------------------------------
-;;; The tree row still mounts the legacy LOCAL-JOB-REGISTRY provider while
-;;; consumers switch their imports, so the two directions are exercised here: the
-;;; native generics over an object of the legacy seam class, and the legacy
-;;; generics over a native registry.
-
-(defclass legacy-stub-job-registry (eikonal.harness.jobs.jobs:job-registry) ()
-  (:documentation
-   "A concrete registry of the legacy seam class, which the native generics bridge onto.
-
-The legacy base class pins the registered name to +JOBS-SERVICE-NAME+ and
-registers the instance on construction, so this fixture is the shape the tree
-provides while the row is not swapped."))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-list
-    ((registry legacy-stub-job-registry) &optional caller)
-  (declare (ignore registry caller))
-  (list (stub-snapshot "bash-1")))
-
-(defmethod eikonal.harness.jobs.jobs:job-registry-start
-    ((registry legacy-stub-job-registry) spec)
-  (declare (ignore registry))
-  (funcall (job-start-run spec))
-  (format nil "~a-1" (job-start-kind spec)))
-
-(test native-generics-run-over-the-legacy-provider
-  "A native consumer holding the object the tree still provides sees no difference."
-  (let* ((ctx (make-context))
-         (registry (make-instance 'legacy-stub-job-registry :ctx ctx)))
-    (is (eq registry (context-get ctx +jobs-service-name+)))
-    (is (equal "bash-1" (job-registry-start registry (stub-spec))))
-    (is (equal '("bash-1")
-               (mapcar #'job-snapshot-id (job-registry-list registry))))))
-
-;; The native registry is the object the tree would provide once the row is
-;; swapped: a mount through the testkit is what a legacy caller would then hold.
-(test legacy-generics-run-over-the-native-provider
-  "A legacy caller holding a native registry sees the same state."
-  (multiple-value-bind (registry fiber)
-      (eikonal.harness.test-support.jobs-testkit:mount-native-jobs
-       (make-context) (make-instance 'stub-job-registry))
-    (declare (ignore fiber))
-    (is (equal "bash-1"
-               (eikonal.harness.jobs.jobs:job-registry-start registry (stub-spec))))
-    (is (equal '("bash-1")
-               (mapcar #'job-snapshot-id
-                       (eikonal.harness.jobs.jobs:job-registry-list registry))))
-    (is (eq :requested
-            (eikonal.harness.jobs.jobs:job-registry-kill registry "bash-1")))))

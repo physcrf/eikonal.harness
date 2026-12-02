@@ -216,6 +216,8 @@
 > （key 搬原生 + 消费者 wave + minimal row）。全量 198/198 绿。
 > 第八十七/八十八个行：`fs` 与 `web` legacy 目录删除（协议 re-home 原生）。
 > 全量 196/196 绿；terminal-bash 整跑偶发 flake。
+> 第八十九~九十二个行：`storage`、`storage-domain`、`shell`、`jobs` 四个 legacy 目录删除。
+> 全量 192/192 绿；eikonal 加载干净。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
