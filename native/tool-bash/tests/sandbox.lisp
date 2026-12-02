@@ -117,7 +117,7 @@ registry and a controller."
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy ctx)
     (mount-recording-sandbox-executor ctx)
-    (when approval (plug ctx 'approval-service))
+    (when approval (mount-native-approval ctx))
     (mount-shell-env ctx)
     (mount-tool-bash ctx)
     ctx))

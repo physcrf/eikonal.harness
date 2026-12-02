@@ -83,7 +83,7 @@
 ;;;;     the seam it left for this ("a tool layer's approval object satisfies it
 ;;;;     by subclassing"), so this file defines that subclass and forwards each
 ;;;;     request to APPROVAL-SERVICE-REQUEST.  The cost is a runtime dependency
-;;;;     on `eikonal.harness.interaction.user-approval' where upstream needed a type import.
+;;;;     on `eikonal.harness.native.user-approval' where upstream needed a type import.
 ;;;;
 ;;;;   Cancellation is observed, not raced
 ;;;;     The original's pipeline awaits listeners and races them against the
@@ -372,7 +372,7 @@ the policy gate stay in one owner."))
 (defmethod eikonal.harness.sandbox.sandbox:escalation-approver-request
     ((approver %tools-escalation-approver) request)
   "Forward one escalation approval request to the wrapped approval service."
-  (eikonal.harness.interaction.user-approval:approval-service-request
+  (eikonal.harness.native.user-approval:approval-service-request
    (%tools-escalation-approver-service approver) request))
 
 (defun %escalation-approver (service)

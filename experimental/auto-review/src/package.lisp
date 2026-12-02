@@ -17,7 +17,7 @@
   (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service-override-of)
-  (:import-from #:eikonal.harness.interaction.permission-presets
+  (:import-from #:eikonal.harness.native.permission-presets
                 #:+permission-presets-service-name+
                 #:+auto-preset+
                 #:permission-preset-service-current

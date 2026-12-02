@@ -415,7 +415,7 @@
     (is (cordis:plugin-spec-p spec))
     (is (equal (list eikonal.harness.interaction.user-approval:+approval-service-name+
                      'eikonal.harness.native.llm:llm
-                     eikonal.harness.interaction.permission-presets:+permission-presets-service-name+
+                     eikonal.harness.native.permission-presets:+permission-presets-service-name+
                      eikonal.harness.core.session:+sessions-service-name+
                      eikonal.harness.core.tools:+tool-runtime-service-name+
                      eikonal.harness.session.working-directory:+working-directory-service-name+)

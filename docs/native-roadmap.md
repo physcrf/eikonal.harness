@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第七十七/七十八个行（2026-12-02）**：`user-approval` → 原生并**换行**（93 个用例；
+`approval` 行换适配器）。`permission-presets` → 原生并**换行**（147 个用例；`permission`
+行换适配器，auto-review/subagent 切原生）。两者 legacy 留锚点。**踩坑**：hosted rule 里
+引用 `+…-service-name+` 常量时**不能加引号**（加了引号就变成符号本身而不是它的值），
+而直接引用 key 符号（如 `settings`）才需要引号。全量 **194/194 全绿**。
+
 **P3 第七十五/七十六个行（2026-12-02）**：`token-meter` → 原生并**退役**（70 个用例；
 `spill-policy` 改 import 原生）。`agent-default-model` → 原生并**退役**（12 个用例）。
 全量 **192/192 全绿**。

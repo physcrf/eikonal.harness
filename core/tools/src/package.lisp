@@ -112,7 +112,7 @@
                 #:ptc-runtime-timeout
                 #:ptc-runtime-resolve
                 #:ptc-runtime-run)
-  (:import-from #:eikonal.harness.interaction.user-approval
+  (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-service-name+
                 #:approval-service-request)
   (:export

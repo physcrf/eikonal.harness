@@ -427,9 +427,13 @@ child's own model call opens; a scripted function entry runs there."
   ;; A context resolves a service name by identity, so a symbol this package
   ;; spelled itself never reached the ported roster's registration: the optional
   ;; lookup answered NIL forever and a child never inherited its parent's preset.
+  ;; The native class and the legacy class both keep a method while the row is
+  ;; not swapped.
   (is (eq eikonal.harness.subagent.subagent::+permission-presets-service-name+
-          eikonal.harness.interaction.permission-presets:+permission-presets-service-name+))
-  (is (not (null (find-method #'eikonal.harness.subagent.subagent::permission-presets-current
-                              nil
-                              (list (find-class 'eikonal.harness.interaction.permission-presets:permission-preset-service)
-                                    (find-class 't)))))))
+          eikonal.harness.native.permission-presets:+permission-presets-service-name+))
+  (dolist (class-name
+           (list 'eikonal.harness.native.permission-presets:permission-preset-service
+                 'eikonal.harness.interaction.permission-presets:permission-preset-service))
+    (is (not (null (find-method #'eikonal.harness.subagent.subagent::permission-presets-current
+                                nil
+                                (list (find-class class-name) (find-class 't))))))))

@@ -189,6 +189,31 @@ fiber, whose disposal drains and stops the registry."
       (declare (ignore registry))
       fiber)))
 
+(defun mount-native-approval (ctx &optional configuration)
+  "Mount the native approval service over CTX, provided under the consumer key.
+
+CONFIGURATION is the row's own config plist (`:POLICY' is the one key).  The
+service's mandatory projection registry and optional prompt registry are resolved
+with HOST-SERVICE from the composition the fixture already mounted — the same
+instances the row's hosted rule injects.  The adapter's `:provide' mapping
+publishes the native instance under the legacy module's service key, so the
+tool-bash source's legacy protocol spelling reaches it unchanged.  Answers the
+adapter's fiber."
+  (let* ((projections (eikonal.harness.native.compat:host-service
+                       ctx +session-projections-service-name+))
+         (prompts (eikonal.harness.native.compat:host-service
+                   ctx +system-prompt-service-name+))
+         (service (make-approval-service
+                   :context ctx
+                   :projections projections
+                   :system-prompt prompts
+                   :configuration configuration)))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service)
+           :provide
+           (list (cons :approval-service +approval-service-name+))))))
+
 (defun tool-bash-services (ctx)
   "The service instances the native bash tool is constructed from.
 

@@ -29,10 +29,11 @@
 ;;;;     rosterless-deployment case the original admits.  `agentPresets' belongs
 ;;;;     to a package this port does not carry, so its generic is the only seam a
 ;;;;     later port would fill.  `permissionPresets' IS carried
-;;;;     (EIKONAL.HARNESS.INTERACTION.PERMISSION-PRESETS), so its name is imported from that
+;;;;     (EIKONAL.HARNESS.NATIVE.PERMISSION-PRESETS), so its name is imported from that
 ;;;;     package -- a context resolves a name by identity -- and the method below
 ;;;;     forwards to that package's own reader; the generic stays as the seam a
-;;;;     test stands in for.
+;;;;     test stands in for.  A second method on the legacy class keeps the same
+;;;;     read working while the tree row still mounts the legacy provider.
 ;;;;   The two composition records are structures
 ;;;;     `ChildComposition' and `DelegatedPolicyOverrides' carry optional
 ;;;;     members whose only reader is one in-package caller, and no member can be
@@ -105,6 +106,17 @@ roster answers NIL through the default method.")
 This port's seam is a generic so a test can stand in for the roster, and the
 service name it is looked up under comes from that package: a symbol spelled here
 would never match the registration."
+  (permission-preset-service-current presets session))
+
+(defmethod permission-presets-current
+    ((presets eikonal.harness.interaction.permission-presets:permission-preset-service)
+     session)
+  "Read the legacy roster until the tree row mounts the native service.
+
+A CLOS method specializes a class, so the native method above cannot see the
+object the legacy row still provides.  This transitional method delegates through
+the native protocol generic, whose legacy-class method is the native package's
+bridge; it goes away with the legacy package."
   (permission-preset-service-current presets session))
 
 ;;; ---------------------------------------------------------------------------

@@ -44,7 +44,7 @@ with the invariants service."
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.native.ptc-runtime"
-               "eikonal.harness.interaction.user-approval")
+               "eikonal.harness.native.user-approval")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -89,7 +89,7 @@ with the invariants service."
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.test-support.sandbox-policy-testkit"
-               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.native.user-approval"
                "eikonal.harness.native.ptc-runtime"
                "eikonal.harness.test-support.ptc-runtime-testkit"
                "eikonal.harness.native.session-projection"

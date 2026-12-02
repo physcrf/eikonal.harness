@@ -203,10 +203,12 @@
                 #:sandbox-policy-override-of)
   (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+)
-  (:import-from #:eikonal.harness.interaction.permission-presets
+  (:import-from #:eikonal.harness.native.permission-presets
                 ;; The roster's service name, and the class this port's roster
                 ;; seam forwards to.  A symbol of this package's own spelling
-                ;; would never reach the registration.
+                ;; would never reach the registration.  The legacy class keeps a
+                ;; transitional method in CHILD-AGENT.LISP until the tree row is
+                ;; swapped.
                 #:+permission-presets-service-name+
                 #:permission-preset-service
                 #:permission-preset-service-current)

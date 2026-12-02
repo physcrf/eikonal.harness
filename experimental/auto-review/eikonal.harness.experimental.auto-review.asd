@@ -22,7 +22,7 @@ Components load in the order PACKAGE, POLICY, DECISION."
                "eikonal.harness.core.tools"
                "eikonal.harness.native.llm"
                "eikonal.harness.interaction.user-approval"
-               "eikonal.harness.interaction.permission-presets"
+               "eikonal.harness.native.permission-presets"
                "eikonal.harness.session.working-directory")
   :serial t
   :components ((:module "src"

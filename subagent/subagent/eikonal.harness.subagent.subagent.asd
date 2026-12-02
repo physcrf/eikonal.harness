@@ -51,6 +51,9 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                ;; The permission roster is ported, and a context resolves a
                ;; service name by identity: the name and the class this port
                ;; adapts onto its roster seam have to come from that package.
+               ;; The legacy package stays named for the transitional method on
+               ;; its class in CHILD-AGENT.LISP until the tree row is swapped.
+               "eikonal.harness.native.permission-presets"
                "eikonal.harness.interaction.permission-presets"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"

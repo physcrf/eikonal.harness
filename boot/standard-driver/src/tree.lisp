@@ -233,7 +233,13 @@ and route the upstream bundle computes with an expression is read from it here."
           :inject (list eikonal.harness.subprocess.subprocess:+subprocess-service-name+
                         eikonal.harness.sandbox.sandbox:+sandbox-service-name+
                         eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))
-     (row "approval" "approval-service" (list :policy approval))
+     (row "approval" "native-context-plugin"
+          (list :services (vector :approval-service)
+                :provide (list (cons :approval-service
+                                     eikonal.harness.native.user-approval:+approval-service-name+))
+                :config (list :policy approval))
+          :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+
+                        eikonal.harness.core.system-prompt:+system-prompt-service-name+))
      ;; log.md §4.7 lists this row's `presets' among the values the upstream bundle
      ;; states concretely.  Without them the plugin's own two-entry default applies,
      ;; and a `read-only' deployment -- which the sandbox-policy default already
@@ -243,8 +249,11 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; permission surface went missing instead of the row merely staying inactive.
      ;; The labels are the plugin's own, which are upstream's defaults; upstream's
      ;; bundle table states neither labels nor a read-only label.
-     (row "permission" "permission-preset-service"
-          (list :presets
+     (row "permission" "native-context-plugin"
+          (list :services (vector :permission-preset-service)
+                :provide (list (cons :permission-preset-service
+                                     eikonal.harness.native.permission-presets:+permission-presets-service-name+))
+                :config (list :presets
                 (list "read-only"
                       (list :sandbox :read-only :approval :ask)
                       "workspace-write"
@@ -255,6 +264,10 @@ and route the upstream bundle computes with an expression is read from it here."
                       (list :sandbox :danger-full-access :approval :never
                             :name "danger-full-access"
                             :description "Full file access without approval prompts."))))
+          :inject (list eikonal.harness.native.shell:+shell-service-name+
+                        eikonal.harness.native.user-approval:+approval-service-name+
+                        eikonal.harness.core.session:+sessions-service-name+
+                        eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "shell-env" "native-context-plugin"
           (list :services (vector :shell-env-service)
                 :provide (list (cons :shell-env-service
@@ -571,6 +584,38 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.user-approval:approval-service (host config)
+  :context host
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :system-prompt (handler-case
+                     (eikonal.harness.native.compat:host-service
+                      host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                   (error () nil))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.permission-presets:permission-preset-service (host config)
+  :context host
+  :shell (eikonal.harness.native.compat:host-service
+          host eikonal.harness.native.shell:+shell-service-name+)
+  :approval (eikonal.harness.native.compat:host-service
+             host eikonal.harness.native.user-approval:+approval-service-name+)
+  :sessions (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.session:+sessions-service-name+)
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :settings (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host 'eikonal.harness.native.settings:settings)
+              (error () nil))
+  :commands (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host 'eikonal.harness.native.commands:+commands-service-name+)
+              (error () nil))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
