@@ -139,6 +139,21 @@ fiber, whose disposal stops the service and withdraws the route and the section.
                 :fs fs))
          :provide nil)))
 
+(defun mount-api-extensions (ctx)
+  "Mount the native request-field registry over CTX, as the tree's row does.
+
+The adapter provides the service under the registry's key, and the provider's
+`:extensions' constructor argument is read back with HOST-SERVICE — the same two
+steps the driver's hosted rule performs."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.deepseek-llm-api-extensions:make-deepseek-llm-api-extensions-service
+                :context ctx))
+         :provide
+         (list (cons :deepseek-llm-api-extensions-service
+                     'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)))))
+
 (defun boot (&key config document (settings-p t) credentials attachments fs environment
                (extensions-p nil))
   "A root context carrying the native provider over the seams the original's harness boots.
@@ -161,8 +176,7 @@ the original's `settingsFiber.dispose()` does."
     (when credentials
       (cordis:context-plugin ctx 'llm-deepseek-memory-credentials credentials))
     (when extensions-p
-      (cordis:context-plugin
-       ctx 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions))
+      (mount-api-extensions ctx))
     (multiple-value-bind (provider settings)
         (if settings-p
             (eikonal.harness.test-support.settings-testkit:mount-native-settings
@@ -177,7 +191,7 @@ the original's `settingsFiber.dispose()` does."
        :credentials (optional-host-service ctx 'eikonal.harness.credentials.credentials:credentials)
        :extensions (and extensions-p
                         (optional-host-service
-                         ctx 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions))
+                         ctx 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))
        :attachments attachments
        :fs fs)
       (values ctx settings))))
@@ -547,7 +561,7 @@ resolve the wrong object for a backend that stores both."
 (test with-the-registry-the-prepared-fields-come-back-through
   "The service delegates; the registry owns the merge and the acceptance."
   (multiple-value-bind (ctx) (boot :extensions-p t)
-    (eikonal.harness.llm.deepseek-llm-api-extensions:api-extension-register
+    (eikonal.harness.native.deepseek-llm-api-extensions:api-extension-register
      ctx "custom" (lambda (request) (declare (ignore request)) (list :value "v")))
     (let ((prepared (funcall (eikonal.harness.native.llm-deepseek:adapter-options-prepare-extensions
                               (dependencies ctx))

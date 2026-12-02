@@ -843,5 +843,5 @@
      (lambda (request)
        (setf seen request)
        (list :fields '() :accept (lambda () nil))))
-    (is (string= "s1" (eikonal.harness.llm.deepseek-llm-api-extensions:api-extension-request-session-id seen)))
-    (is (eq :compaction (eikonal.harness.llm.deepseek-llm-api-extensions:api-extension-request-purpose seen)))))
+    (is (string= "s1" (eikonal.harness.native.deepseek-llm-api-extensions:api-extension-request-session-id seen)))
+    (is (eq :compaction (eikonal.harness.native.deepseek-llm-api-extensions:api-extension-request-purpose seen)))))

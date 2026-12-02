@@ -87,15 +87,35 @@ is observed."
       (fiber-await fiber))
     fiber))
 
+(defun mount-api-extensions (ctx)
+  "Mount the native request-field registry over CTX, as the tree's row does.
+
+The adapter provides the registry under the native registry package's key, and the
+contribution reaches it through the registration context when it activates.
+Answers the adapter's fiber."
+  (let ((fiber
+          (context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (eikonal.harness.native.deepseek-llm-api-extensions:make-deepseek-llm-api-extensions-service
+                        :context ctx))
+                 :provide
+                 (list (cons :deepseek-llm-api-extensions-service
+                             'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    fiber))
+
 (defun dependencies ()
   "A fresh context with the session store and the request-field registry, and no
 contributing service.
 
 The registry carries no injected dependency, and the store's own plugin is loaded
-before the contribution so the `sessions' service is resolvable."
+before the contribution so the `sessions' service is resolvable.  The registry is
+the native service, mounted through the bridge under its package's key."
   (let ((ctx (make-context)))
     (load-plugin ctx 'session-store)
-    (load-plugin ctx 'deepseek-llm-api-extensions)
+    (mount-api-extensions ctx)
     ctx))
 
 (defun mounted (&key (config '()))

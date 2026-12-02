@@ -36,8 +36,8 @@
 ;;;;     stand-in for the platform's `AggregateError' — several field-acceptance
 ;;;;     commits failing at once — and the file header there explains why it is
 ;;;;     not CORDIS:AGGREGATE-ERROR.  It answers a different question from the
-;;;;     parameter refusals here, so it stays where it is and keeps its own root
-;;;;     in `error' rather than being collected under this one.
+;;;;     parameter refusals here, so it keeps its own root in `error' rather than
+;;;;     being collected under this one.
 ;;;;
 ;;;;   One re-signal is deliberately outside the family
 ;;;;     `%THROW-IF-ABORTED' re-signals the abort reason a caller supplied,
@@ -52,7 +52,7 @@
 ;;;;     that it is already taken, one that its value cannot be spelled as JSON —
 ;;;;     so none is the same template with another name, and they do not merge.
 
-(in-package #:eikonal.harness.llm.deepseek-llm-api-extensions)
+(in-package #:eikonal.harness.native.deepseek-llm-api-extensions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

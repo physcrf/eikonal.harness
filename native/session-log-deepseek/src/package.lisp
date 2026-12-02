@@ -56,7 +56,7 @@
                 #:surface-op-start-seq
                 #:surface-op-end-seq
                 #:invalid-log-position-error)
-  (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions
+  (:import-from #:eikonal.harness.native.deepseek-llm-api-extensions
                 #:api-extension-register
                 #:api-extension-request-session-id)
   (:export

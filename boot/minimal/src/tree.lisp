@@ -63,7 +63,7 @@
   :fetch (getf config :fetch)
   :extensions (handler-case
                   (eikonal.harness.native.compat:host-service
-                   host 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
+                   host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
                 (error () nil)))
 
 (defmethod eikonal.harness.native.compat:instantiate-hosted-service
@@ -219,7 +219,10 @@ agent-loop injects all precede it."
      ;; llm-deepseek reads the registry when it is present, as upstream's adapter
      ;; does; with no provider registered it answers the same empty field set the
      ;; adapter falls back to when the service is absent.
-     (list :id "deepseek-llm-api-extensions" :name "deepseek-llm-api-extensions")
+     (list :id "deepseek-llm-api-extensions" :name "native-context-plugin"
+           :config (list :services (vector :deepseek-llm-api-extensions-service)
+                         :provide (list (cons :deepseek-llm-api-extensions-service
+                                              'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))))
      (list :id "llm-deepseek" :name "native-context-plugin"
            :inject (list 'eikonal.harness.llm.llm:llm)
            :config (list :services (vector :llm-deepseek-service)

@@ -210,6 +210,8 @@
 > 全量 196/196 绿；eikonal 的 plan-mode 与 asd 依赖同步。
 > 第八十一/八十二个行：`agent`（128，换行）与 `agent-preset-registry`（174，换行）。
 > 全量 198/198 绿；eikonal 编译加载成功。
+> 第八十三/八十四个行：`deepseek-llm-api-extensions`（30，退役）与 `agent-loop`
+> （2522，换行）。**新指令：不再兼容 legacy**。全量 199/199 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

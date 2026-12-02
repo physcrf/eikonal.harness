@@ -237,7 +237,7 @@ image operation is read rather than the file one, exactly as upstream."
               ref)))
          (prepare-extensions (request)
            (if extensions
-               (eikonal.harness.llm.deepseek-llm-api-extensions:api-extensions-prepare
+               (eikonal.harness.native.deepseek-llm-api-extensions:api-extensions-prepare
                 ctx request)
                (list :fields '() :accept (lambda () nil)))))
       (options)

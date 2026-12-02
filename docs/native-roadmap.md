@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第八十三/八十四个行（2026-12-02）**：用户新指令"**可以不考虑兼容 legacy**"——
+从这一轮起不再做双向桥接/共享条件，直接原生切。`deepseek-llm-api-extensions` → 原生并
+**退役**（30 个用例；条件 re-home，两个 driver 的 row 都换，key 用原生新符号）。
+`agent-loop` → 原生并**换行**（2522 个用例；条件/设置常量 re-home，9 个依赖注入）。
+全量 **199/199 全绿**。
+
 **P3 第八十一/八十二个行（2026-12-02）**：`agent` → 原生并**换行**（128 个用例；entry/
 条件/initiator/投影定义共享，5 个消费者 + `agent-testkit`）。`agent-preset-registry` →
 原生并**换行**（174 个用例；preset 消费者同步）。两者 legacy 留锚点。全量 **198/198 全绿**。

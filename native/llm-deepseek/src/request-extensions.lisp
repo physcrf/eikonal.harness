@@ -55,7 +55,7 @@ a caller routes on one code across both DeepSeek protocols."
                          (error (%extension-failure
                                  "DeepSeek request extension preparation failed"
                                  condition)))))
-         (fields (eikonal.harness.llm.deepseek-llm-api-extensions:api-extensions-fields extensions)))
+         (fields (eikonal.harness.native.deepseek-llm-api-extensions:api-extensions-fields extensions)))
     (dolist (field (%extension-field-names fields))
       (when (%base-states-field-p body field)
         (error (eikonal.harness.native.llm:make-llm-error
@@ -65,7 +65,7 @@ a caller routes on one code across both DeepSeek protocols."
     (list :payload (eikonal.harness.util.json:json-stringify (append body fields))
           :accept (lambda ()
                     (handler-case
-                        (funcall (eikonal.harness.llm.deepseek-llm-api-extensions:api-extensions-accept
+                        (funcall (eikonal.harness.native.deepseek-llm-api-extensions:api-extensions-accept
                                   extensions))
                       (error (condition)
                         (error (%extension-failure

@@ -1,0 +1,111 @@
+(defsystem "eikonal.harness.native.agent-loop"
+  :description "The concrete agent loop as a native service"
+  :long-description
+  "P3 migration of core/agent-loop.  The projections, the durable inbox, the
+assistant-stream attempt, the tool-call entry point, and the default driver are
+copied; the `cordis:defservice' tail becomes AGENT-LOOP-SERVICE, a plain
+DEFINE-SERVICE class that is not a `cordis:service'.
+
+Every deployment the loop is built on is a constructor argument — the
+registration context, the agent registry, the session store, the tool registry,
+the prompt registry, the projection registry, and the optional settings and
+persistence services — so no driver body resolves a service through
+`cordis:context-get'.  ACTIVATE registers the inbox projection, the agent factory,
+the two route prompt variables, and the settings section, keeping every disposer;
+DEACTIVATE runs them in reverse, so unloading the providing fiber withdraws the
+agents, the factory effect, the projection, and the settings section together.
+
+The only legacy anchor is +AGENT-LOOP-SERVICE-NAME+: the adapter's `:provide' alist
+maps this service onto that exact symbol while the tree still names the legacy key.
+Every other name the module publishes — the refusal family, the settings namespace,
+and the launcher's identity property — is re-homed in the native package."
+
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("alexandria"
+               "cordis"
+               "cosmokit"
+               "schemastery"
+               "lparallel"
+               "eikonal.harness.native.service"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.threads"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.core.session"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.core.tools"
+               "eikonal.harness.native.settings"
+               "eikonal.harness.session.session-persistence"
+               "eikonal.harness.native.session-persistence-jsonl"
+               "eikonal.harness.native.session-projection"
+               ;; the one thin re-export: the consumer-visible service key the row's
+               ;; `:provide' entry maps onto until the legacy package is deleted
+               "eikonal.harness.core.agent-loop")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "constants")
+                             (:file "errors")
+                             (:file "runtime-context")
+                             (:file "inbox")
+                             (:file "assistant-stream")
+                             (:file "tool-calls")
+                             (:file "agent")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.agent-loop/tests"))))
+
+(defsystem "eikonal.harness.native.agent-loop/tests"
+  :description "FiveAM test suite for the native agent-loop service"
+  :depends-on ("eikonal.harness.test-support.agent-testkit"
+               "eikonal.harness.test-support.system-prompt-testkit"
+               "eikonal.harness.test-support.llm-testkit"
+               "eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.native.agent-loop"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.core.session"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.core.tools"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.settings"
+               "eikonal.harness.session.session-persistence"
+               "eikonal.harness.native.session-persistence-jsonl"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.llm"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "runtime-context")
+                             (:file "inbox")
+                             (:file "assistant-stream")
+                             (:file "tool-calls")
+                             (:file "agent")
+                             (:file "plugin")
+                             (:file "tool-order")
+                             (:file "request-error")
+                             (:file "system-prompt-projection")
+                             (:file "settings")
+                             (:file "properties")
+                             (:file "request-reconstruction")
+                             (:file "system-prompt-admission")
+                             (:file "request-freeze")
+                             (:file "scope-lifecycle")
+                             (:file "durable-retention")
+                             (:file "cancel")
+                             (:file "interception")
+                             (:file "coverage-edges")
+                             (:file "agent-initiator"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.agent-loop/tests '#:run-tests)))

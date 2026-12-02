@@ -112,7 +112,7 @@ event is a recognized log record rather than an opaque ignorable one.")
 A local copy of the bound EIKONAL.HARNESS.CORE.SESSION keeps private.  A format generation
 above it would arrive rounded at a JavaScript reader of the acceptance event.")
 
-(alexandria:define-constant +session-log-deepseek-inject+ (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
+(alexandria:define-constant +session-log-deepseek-inject+ (list 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions
         +sessions-service-name+)
   :test #'equalp
   :documentation "The services the original plugin declared, in its own order.
@@ -122,9 +122,9 @@ this constant is the row's dependency spelling, which still names the registry
 because API-EXTENSION-REGISTER reaches it through the registration context.  Both
 names have to be the very symbols their services were provided under: a context
 resolves a service by symbol identity, and two packages spelling
-`deepseek-llm-api-extensions' intern two different symbols.  The registry package
-exports no constant for its name, so the class symbol that DEFSERVICE registers
-is the name.")
+`deepseek-llm-api-extensions' intern two different symbols.  The key is the native
+registry package's own symbol, so the adapter's `:provide' mapping and this list
+must name it.")
 
 (defparameter +config-schema+
   (schemastery:schema-object

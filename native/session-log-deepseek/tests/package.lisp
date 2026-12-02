@@ -46,7 +46,7 @@
   (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:create-assistant-message)
-  (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions
+  (:import-from #:eikonal.harness.native.deepseek-llm-api-extensions
                 #:deepseek-llm-api-extensions
                 #:api-extensions-prepare
                 #:api-extensions-fields

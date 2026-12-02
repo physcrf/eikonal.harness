@@ -29,7 +29,7 @@ an editor in the same image depends on this system and on BOOT/TURN only."
                ;; The main Agent joins the deployment's live preset composition
                ;; before publication, so BOOT-TREE's caller needs the registry.
                "eikonal.harness.preset.agent-preset-registry"
-               "eikonal.harness.llm.deepseek-llm-api-extensions"
+               "eikonal.harness.native.deepseek-llm-api-extensions"
                "eikonal.harness.llm.llm"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.session-persistence-jsonl"

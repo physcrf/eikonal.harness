@@ -15,7 +15,7 @@ DEACTIVATE withdraws it."
                "eikonal.harness.native.service"
                "eikonal.harness.core.session"
                "eikonal.harness.util.json"
-               "eikonal.harness.llm.deepseek-llm-api-extensions")
+               "eikonal.harness.native.deepseek-llm-api-extensions")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -32,7 +32,7 @@ DEACTIVATE withdraws it."
                "eikonal.harness.util.test-support"
                "eikonal.harness.core.session"
                "eikonal.harness.native.llm"
-               "eikonal.harness.llm.deepseek-llm-api-extensions"
+               "eikonal.harness.native.deepseek-llm-api-extensions"
                "cordis"
                "fiveam")
   :serial t

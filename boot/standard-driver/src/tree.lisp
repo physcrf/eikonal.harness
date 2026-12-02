@@ -174,7 +174,10 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :llm-runtime)
                 :provide (list (cons :llm-runtime
                                      'eikonal.harness.native.llm:llm))))
-     (row "deepseek-llm-api-extensions" "deepseek-llm-api-extensions")
+     (row "deepseek-llm-api-extensions" "native-context-plugin"
+          (list :services (vector :deepseek-llm-api-extensions-service)
+                :provide (list (cons :deepseek-llm-api-extensions-service
+                                     'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))))
      (row "agent" "native-context-plugin"
           (list :services (vector :agent-registry)
                 :provide (list (cons :agent-registry
@@ -297,7 +300,7 @@ and route the upstream bundle computes with an expression is read from it here."
                                      eikonal.harness.attachment.attachment:+attachments-service-name+))))
      (row "session-log-deepseek" "native-context-plugin"
           (list :services (vector :session-log-deepseek-service) :provide nil)
-          :inject (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
+          :inject (list 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "session-title" "native-context-plugin"
           (list :services (vector :session-title-service)
@@ -489,7 +492,16 @@ and route the upstream bundle computes with an expression is read from it here."
                               :fetch 'eikonal.harness.util.http:http-request)
                         (when base-url (list :base-url base-url))))
           :inject (list 'eikonal.harness.llm.llm:llm))
-     (row "agent-loop" "agent-loop-service" (list :agents #())))))
+     (row "agent-loop" "native-context-plugin"
+          (list :services (vector :agent-loop-service)
+                :provide (list (cons :agent-loop-service
+                                     eikonal.harness.native.agent-loop:+agent-loop-service-name+))
+                :config (list :agents #()))
+          :inject (list eikonal.harness.native.agent:+agents-service-name+
+                        eikonal.harness.core.session:+sessions-service-name+
+                        eikonal.harness.core.tools:+tool-runtime-service-name+
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                        eikonal.harness.native.session-projection:+session-projections-service-name+)))))
 
 (defun flatten-rows (rows)
   "ROWS with every container kept beside the rows it holds, in mount order.
@@ -608,6 +620,34 @@ row, which is what shadows the deployment default inside the preset's scope."
                       host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                    (error () nil))
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.agent-loop:agent-loop-service (host config)
+  :context host
+  :configuration config
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.native.agent:+agents-service-name+)
+  :sessions (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.session:+sessions-service-name+)
+  :tool-runtime (eikonal.harness.native.compat:host-service
+                 host eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :system-prompt (eikonal.harness.native.compat:host-service
+                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :settings (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host 'eikonal.harness.native.settings:settings)
+              (error () nil))
+  :persistence (handler-case
+                   (eikonal.harness.native.compat:host-service
+                    host eikonal.harness.session.session-persistence:+session-persistence-service-name+)
+                 (error () nil)))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions-service
+    (host config)
+  :context host)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.agent:agent-registry (host config)
@@ -750,7 +790,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                  (error () nil))
   :extensions (handler-case
                   (eikonal.harness.native.compat:host-service
-                   host 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
+                   host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
                 (error () nil))
   :attachments (handler-case
                    (eikonal.harness.native.compat:host-service

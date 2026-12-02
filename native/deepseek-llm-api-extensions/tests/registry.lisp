@@ -1,6 +1,6 @@
 ;;;; registry.lisp --- the DeepSeek top-level request-field registry
 
-(in-package #:eikonal.harness.llm.deepseek-llm-api-extensions/tests)
+(in-package #:eikonal.harness.native.deepseek-llm-api-extensions/tests)
 
 (in-suite api-extensions-suite)
 
@@ -8,10 +8,36 @@
 ;;; Helpers
 ;;; ---------------------------------------------------------------------------
 
+(defun mount-api-extensions (ctx)
+  "Mount the native registry over CTX, as the tree's row does.
+
+The adapter provides the instance under the package's key and nothing else: no
+service above this row reads the registry object, but a provider must resolve it
+through that key, which is why the `:provide' mapping names the exact symbol.
+Answers the adapter's fiber, whose disposal stops the native context."
+  (let ((fiber
+          (cordis:context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (make-deepseek-llm-api-extensions-service :context ctx))
+                 :provide
+                 (list (cons :deepseek-llm-api-extensions-service
+                             'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
+
+(defun registry-of (ctx)
+  "The registry instance CTX provides, resolved the way a consumer resolves it."
+  (eikonal.harness.native.compat:host-service ctx 'deepseek-llm-api-extensions))
+
 (defun setup ()
-  "A root context carrying the registry service."
+  "A root context carrying the native registry service, provided under its key."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'deepseek-llm-api-extensions)
+    (mount-api-extensions ctx)
+    ;; The key is what every provider and the tree resolve; a mapping that names
+    ;; another symbol would leave the service unreachable even though it started.
+    (assert (typep (registry-of ctx) 'deepseek-llm-api-extensions-service))
     ctx))
 
 (defun fresh-signal ()

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:eikonal.harness.llm.deepseek-llm-api-extensions/tests)
+(in-package #:eikonal.harness.native.deepseek-llm-api-extensions/tests)
 
 (def-suite api-extensions-suite
   :description "The DeepSeek top-level request-field registry.")
@@ -13,4 +13,4 @@
     (error (condition) (princ-to-string condition))))
 
 (eikonal.harness.util.test-support:define-test-runner
-    run-tests api-extensions-suite "DeepSeek LLM API extension registry Common Lisp port")
+    run-tests api-extensions-suite "Native DeepSeek LLM API extension registry")
