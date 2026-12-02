@@ -97,7 +97,7 @@ collaborators as constructor arguments."
                                 :context ctx
                                 :services (collect-subagent-services ctx :attachments attachments))))
     (eikonal.harness.native.service:activate runtime)
-    (cordis:context-provide ctx +subagents-service-name+ runtime)
+    (host:context-provide ctx +subagents-service-name+ runtime)
     runtime))
 
 (defun bench (&optional live attachments)

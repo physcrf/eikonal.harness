@@ -1,7 +1,7 @@
 ;;;; package.lisp --- test package
 
 (defpackage #:eikonal.harness.native.system-prompt/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.system-prompt)
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.system-prompt)
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx

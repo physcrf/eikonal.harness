@@ -220,5 +220,5 @@
 The source registered the abstract service under the literal `'settings'`, and
 consumers resolve that one name whatever the implementation is called.  This is
 this package's own SETTINGS symbol, so re-homing the key and the class keeps one
-spelling; the compat adapter's `:provide' alist maps a provider's native service
+spelling; the host's `:provide' alist maps a provider's native service
 name onto this exact object.")

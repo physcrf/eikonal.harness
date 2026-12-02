@@ -782,13 +782,13 @@ The caller owns their lifetime, so a service can withdraw exactly what it added.
                      (setf mounted nil))))
           ;; Register the lifecycle listeners before checking presence, so no
           ;; synchronous change between the two can be missed.
-          (keep (cordis:context-on
+          (keep (host:context-on
                  ctx 'subagent/provider-added
                  (lambda (provider)
                    (when (and (equal (subagent-provider-name provider) provider-name)
                               (null mounted))
                      (mount provider)))))
-          (keep (cordis:context-on
+          (keep (host:context-on
                  ctx 'subagent/provider-removed
                  (lambda (name)
                    (when (and (equal name provider-name) mounted)
@@ -798,8 +798,8 @@ The caller owns their lifetime, so a service can withdraw exactly what it added.
                 (progn (mount present) (setf installed t))
                 ;; A backend fiber may activate later; a misspelled provider remains
                 ;; visible in this log.
-                (cordis:logger-info
-                 (cordis:context-logger ctx)
+                (host:logger-info
+                 (host:context-logger ctx)
                  "subagent provider \"~a\" not registered yet; the \"~a\" tool will register when it appears"
                  provider-name tool-name)))
           (when (and background-enabled continuation-mode)
@@ -935,8 +935,8 @@ instances, so no body resolves a service from the tree.  Answers T."
                            (dolist (dispose disposers)
                              (funcall dispose))
                          (error (condition)
-                           (cordis:logger-warn
-                            (cordis:context-logger ctx) "~a"
+                           (host:logger-warn
+                            (host:context-logger ctx) "~a"
                             (format nil
                                     (concatenate
                                      'string
@@ -950,16 +950,16 @@ instances, so no body resolves a service from the tree.  Answers T."
                          (remove-scoped candidate)))))
           ;; The preset-scoped listener admits descendant Agents and installs the
           ;; sampled definition in each Agent's own scope.
-          (cordis:context-on ctx 'agent/created
+          (host:context-on ctx 'agent/created
                              (lambda (payload)
                                (install-scoped (getf payload :agent))))
-          (cordis:context-on ctx 'agent/disposed
+          (host:context-on ctx 'agent/disposed
                              (lambda (payload)
                                (remove-scoped (getf payload :agent))))
           ;; Reparenting an Agent between standing presets changes its inherited
           ;; tool set and emits `tools/change'; other registry changes are
           ;; idempotent no-ops here.
-          (cordis:context-on ctx 'tools/change
+          (host:context-on ctx 'tools/change
                              (lambda (&rest arguments)
                                (declare (ignore arguments))
                                (reconcile)))

@@ -14,7 +14,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The original loads the Cordis plugin `tool-skill'.  Here MOUNT-TOOL-SKILL
 ;;;;     constructs TOOL-SKILL-SERVICE from the instances the mount resolves with
-;;;;     the compat bridge's HOST-SERVICE and provides nothing back to the tree:
+;;;;     the native host's HOST-SERVICE and provides nothing back to the tree:
 ;;;;     the tool registers itself into the tool registry and the two listeners
 ;;;;     into the context, so a scoped mount behaves like the plugin's.
 
@@ -30,13 +30,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-skill-registry (ctx &optional config)
   "Mount the native skill registry over CTX, as the tree's row does.
@@ -60,7 +55,7 @@ HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
 in a scope where a root-provided sibling is not visible without an inject
 declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
-           (eikonal.harness.native.compat:host-service ctx name)))
+           (host:host-service ctx name)))
     (list :agents (service +agents-service-name+)
           :tools (service +tool-runtime-service-name+)
           :skills (service +skills-service-name+))))
@@ -72,14 +67,10 @@ The bridge constructs the service from the instances SKILL-SERVICES reads and
 provides nothing to the surrounding tree: the tool registers itself into the tool
 registry, and the two step listeners into the context.  Answers the plugin's
 fiber, whose disposal stops the service and withdraws the registrations."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-tool-skill-service
+  (host:context-mount-bundle ctx (list (make-tool-skill-service
                 :context ctx
                 :services (skill-services ctx)
-                :configuration config))
-         :provide nil)))
+                :configuration config)) :provide nil))
 
 (defun mounted (&optional config)
   "Mount the deployment the tool runs inside, answering the root context.
@@ -87,7 +78,7 @@ fiber, whose disposal stops the service and withdraws the registrations."
 The order is the spec's: the agent registry, the prompt registry, the tool
 registry (which injects the prompt registry), the skill registry, and finally the
 tool itself, which the native mount constructs from all three services it names."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
@@ -96,17 +87,17 @@ tool itself, which the native mount constructs from all three services it names.
     ;; Re-signal a refused configuration the way PLUG does for a failed plugin
     ;; load, so a bad deployment surfaces where the caller mounted it.
     (let ((fiber (mount-tool-skill ctx config)))
-      (when (eq :failed (cordis:fiber-state fiber))
-        (cordis:fiber-await fiber)))
+      (when (eq :failed (host:fiber-state fiber))
+        (host:fiber-await fiber)))
     ctx))
 
 (defun registry-of (ctx)
   "The tool registry CTX provides, read by the name a consumer would use."
-  (cordis:context-get ctx +tool-runtime-service-name+))
+  (host:context-get ctx +tool-runtime-service-name+))
 
 (defun skills-of (ctx)
   "The skill registry CTX provides, read by the name a consumer would use."
-  (cordis:context-get ctx +skills-service-name+))
+  (host:context-get ctx +skills-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Agents over real sessions

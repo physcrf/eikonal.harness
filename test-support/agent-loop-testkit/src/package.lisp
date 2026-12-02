@@ -13,10 +13,9 @@
 
 (defpackage #:eikonal.harness.test-support.agent-loop-testkit
   (:use #:cl)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-get
                 #:context-inject
-                #:context-plugin
                 #:fiber-await
                 #:fiber-state)
   (:import-from #:eikonal.harness.native.llm

@@ -120,7 +120,7 @@ are.")
      "Abstract filesystem provider for one execution world.
 
 Subclass it and implement the primitives.  The class is a plain native service,
-not a Cordis service: a composition constructs a provider and the compat adapter
+not a Cordis service: a composition constructs a provider and the native host
 provides it to the surrounding tree under +FS-SERVICE-NAME+, which is what makes
 one implementation per context a property of the tree's provide step rather than
 of Cordis' duplicate-service guard.

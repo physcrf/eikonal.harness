@@ -113,9 +113,7 @@ rejection from a plain error."
 (defun mount-store ()
   "Mount a session store on a fresh context and answer (VALUES CTX STORE)."
   (let ((ctx (make-context)))
-    (context-plugin
-     ctx 'native-context-plugin
-     (list :services (list :session-store)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list :session-store)
            :provide (list (cons :session-store +sessions-service-name+))))
     (let ((store (host-service ctx +sessions-service-name+)))
       (unless store (error "the session store did not mount"))
@@ -132,7 +130,7 @@ THUNK receives the plugin's own context.  A service provided by a sibling plugin
 is not visible from there: Cordis walks the fiber chain and the root is where an
 unrestricted read happens, so a test that needs the store resolves it from CTX
 and passes it in."
-  (context-plugin ctx (lambda (inner config)
+  (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                         (declare (ignore config))
                         (funcall thunk inner))))
 
@@ -158,7 +156,7 @@ symbols with EQ would not."
 The scope is built from a host plugin's own context, so it inherits that plugin's
 dependency API rather than the root's."
   (let ((scope nil))
-    (context-plugin ctx (lambda (inner config)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                           (declare (ignore config))
                           (setf scope (create-scope inner key))))
     scope))
@@ -179,17 +177,16 @@ dependency API rather than the root's."
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
 
-The sink is reset here, so each test reads only the warnings it caused."
+The host logger service owns one sink and a child context shares it; replacing
+the sink also resets the observation, so each test reads only its own lines."
   (setf *warnings* '())
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun recorded-warnings ()
   "The warnings the current test's sink recorded, oldest first."

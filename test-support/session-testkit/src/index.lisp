@@ -16,7 +16,4 @@
 KEY is the consumer-visible service key; it defaults to the store's own
 +SESSIONS-SERVICE-NAME+, which is the key the tree's row provides.  A case that
 needs the instance resolves it with `(cordis:context-get CTX KEY)'."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services (list (eikonal.harness.native.session:make-session-store))
-         :provide (list (cons :session-store key)))))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.session:make-session-store)) :provide (list (cons :session-store key))))

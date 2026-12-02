@@ -9,11 +9,11 @@
 ;;;; adopt the whole registry vocabulary into this namespace.  EIKONAL.HARNESS.NATIVE.FS is
 ;;;; imported from for the same reason — the fixture subclasses the abstract
 ;;;; service and the stubs signal its typed error.  CORDIS is used, as the
-;;;; sibling native suites use it, because the fixtures mount the compat bridge
+;;;; sibling native suites use it, because the fixtures mount the native host
 ;;;; and emit events through it.
 
 (defpackage #:eikonal.harness.native.skill-filesystem/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.skill-filesystem)
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.skill-filesystem)
   (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:skill-registry

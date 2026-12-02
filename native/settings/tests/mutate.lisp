@@ -7,8 +7,8 @@
 (defun keyed-provider (&optional (section '()))
   "A provider whose document holds one `keyed` section."
   (let ((ctx (booted (list :doc (if section (keyed-doc section) '())))))
-    (settings-register (cordis:context-get ctx 'settings) ctx "keyed" +keyed-schema+)
-    (cordis:context-get ctx 'settings)))
+    (settings-register (host:context-get ctx 'settings) ctx "keyed" +keyed-schema+)
+    (host:context-get ctx 'settings)))
 
 (defun descriptor-for (provider ns)
   "The descriptor PROVIDER reports for NS."
@@ -59,7 +59,7 @@
   "Setting through a missing path builds it; unsetting through one is a no-op."
   (let ((ctx (booted))
         (provider nil))
-    (setf provider (cordis:context-get ctx 'settings))
+    (setf provider (host:context-get ctx 'settings))
     (settings-register provider ctx "workspace" +nested-schema+)
     (settings-mutate provider "workspace" (vector (op :set #(:retry :attempts) 5)))
     (is (same (list :retry (list :attempts 5))
@@ -72,12 +72,12 @@
   "A nested object is patched, not restated."
   (let ((ctx (booted (list :doc (list "workspace"
                                       (list :retry (list :attempts 5 :delay-ms 250)))))))
-    (settings-register (cordis:context-get ctx 'settings) ctx "workspace" +nested-schema+)
-    (settings-mutate (cordis:context-get ctx 'settings) "workspace"
+    (settings-register (host:context-get ctx 'settings) ctx "workspace" +nested-schema+)
+    (settings-mutate (host:context-get ctx 'settings) "workspace"
                      (vector (op :set #(:retry :delay-ms) 900)))
     (is (same (list :retry (list :attempts 5 :delay-ms 900))
               (settings-descriptor-user
-               (descriptor-for (cordis:context-get ctx 'settings) "workspace"))))))
+               (descriptor-for (host:context-get ctx 'settings) "workspace"))))))
 
 (test the-empty-path-addresses-the-section-itself
   "It replaces the whole section, and unsetting it leaves the empty object."
@@ -144,7 +144,7 @@
 (test a-write-whose-expected-revision-is-stale-is-refused
   "Two editors hold revision 0; the first to land wins and the second is told."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings)))
+         (provider (host:context-get ctx 'settings)))
     (settings-register provider ctx "rev" +revision-schema+)
     (let ((opened (settings-descriptor-revision (descriptor-for provider "rev"))))
       (is (= 0 opened))
@@ -163,7 +163,7 @@
 (test a-write-with-no-expectation-is-accepted
   "Nothing is compared when the caller states no revision."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings)))
+         (provider (host:context-get ctx 'settings)))
     (settings-register provider ctx "rev" +revision-schema+)
     (settings-update provider "rev" (list :b "one"))
     (settings-update provider "rev" (list :b "two"))
@@ -172,13 +172,13 @@
 (test a-raw-change-with-an-unchanged-resolved-value-is-still-announced
   "Storing an override equal to the default changes what the document says."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (documents '())
          (resolved '()))
     (settings-register provider ctx "rev" +revision-schema+)
-    (cordis:context-on ctx 'settings/document-updated
+    (host:context-on ctx 'settings/document-updated
                        (lambda (ns revision) (push (list ns revision) documents)))
-    (cordis:context-on ctx 'settings/updated
+    (host:context-on ctx 'settings/updated
                        (lambda (ns next prev source)
                          (declare (ignore next prev source))
                          (push ns resolved)))
@@ -191,10 +191,10 @@
 (test an-identical-section-does-not-move-the-revision
   "Writing back what is already stored is not a change."
   (let* ((ctx (booted (list :doc (list "rev" (list :b "same")))))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (documents '()))
     (settings-register provider ctx "rev" +revision-schema+)
-    (cordis:context-on ctx 'settings/document-updated
+    (host:context-on ctx 'settings/document-updated
                        (lambda (ns revision)
                          (declare (ignore revision))
                          (push ns documents)))
@@ -205,10 +205,10 @@
 (test an-external-edit-moves-the-revision-and-refuses-a-stale-editor
   "A document change the provider publishes counts exactly like a write."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (documents '()))
     (settings-register provider ctx "rev" +revision-schema+)
-    (cordis:context-on ctx 'settings/document-updated
+    (host:context-on ctx 'settings/document-updated
                        (lambda (ns revision) (push (list ns revision) documents)))
     (push-external provider (list "rev" (list :b "edited on disk")))
     (is (same (list (list "rev" 1)) (nreverse documents)))
@@ -218,12 +218,12 @@
 (test the-revision-moves-past-a-stored-section-that-was-not-an-object
   "A hand-edited scalar keeps the last good value, and the repair still announces."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (documents '()))
     (settings-register provider ctx "rev" +revision-schema+)
     (capture-logger-warnings ctx)
     (settings-publish provider (list "rev" "not a section"))
-    (cordis:context-on ctx 'settings/document-updated
+    (host:context-on ctx 'settings/document-updated
                        (lambda (ns revision) (push (list ns revision) documents)))
     (settings-publish provider (list "rev" (list :b "repaired by hand")))
     (is (same (list (list "rev" 1)) (nreverse documents)))
@@ -232,15 +232,15 @@
 (test a-throwing-document-listener-is-contained-and-the-rest-run
   "The raw listener list is walked, so the one behind the throw still runs."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (seen '()))
     (settings-register provider ctx "rev" +revision-schema+)
     (capture-logger-warnings ctx)
-    (cordis:context-on ctx 'settings/document-updated
+    (host:context-on ctx 'settings/document-updated
                        (lambda (ns revision)
                          (declare (ignore ns revision))
                          (error "document listener boom")))
-    (cordis:context-on ctx 'settings/document-updated
+    (host:context-on ctx 'settings/document-updated
                        (lambda (ns revision)
                          (declare (ignore ns))
                          (push revision seen)))

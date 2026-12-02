@@ -13,7 +13,7 @@
 ;;;; with the module's.
 
 (defpackage #:eikonal.harness.native.skill/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.skill)
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.skill)
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx

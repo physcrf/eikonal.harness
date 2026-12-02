@@ -161,7 +161,7 @@ the write."
          (ctx (boot (list :path path)))
          (provider (host-credentials ctx))
          (relayed nil))
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (ref)
                          (when (and (equal ref "DSH_OUTER") (not relayed))
                            (setf relayed t)

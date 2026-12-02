@@ -8,7 +8,7 @@
 ;;;;
 ;;;; The source mounted its stub as a Cordis service whose base class pinned the
 ;;;; `subprocess' name.  The native stub is a plain native service, so a fixture
-;;;; mounts it through the compat adapter and maps its own service name onto
+;;;; mounts it through the native host and maps its own service name onto
 ;;;; +SUBPROCESS-SERVICE-NAME+ — the key a consumer reads.  The rest of the suite
 ;;;; therefore reads the same `subprocess' key the source did.
 
@@ -26,7 +26,7 @@
 
 It subclasses the abstract seam, which is a plain native service here, so the
 provider is constructed with the seam's own constructor protocol and mounted
-through the compat adapter."))
+through the native host."))
 
 (defmethod subprocess-terminal-environment ((runtime stub-runtime) &optional signal)
   (declare (ignore runtime signal))
@@ -81,24 +81,21 @@ load a Cordis plugin directly calls this instead."
   (let ((name (eikonal.harness.native.service:service-name runtime)))
     (unless name
       (error "mount-runtime: ~a has no service name" runtime))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list runtime)
-           :provide (list (cons name +subprocess-service-name+))))))
+    (host:context-mount-bundle ctx (list runtime) :provide (list (cons name +subprocess-service-name+)))))
 
 (defun runtime-of (ctx)
   "The `subprocess' service CTX provides, read by the name a consumer would use."
-  (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+))
+  (host:host-service ctx +subprocess-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
 (test a-concrete-provider-registers-as-subprocess-and-serves-the-abstract-api
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (runtime (make-instance 'stub-runtime :name :stub-runtime))
          (fiber (mount-runtime ctx runtime)))
-    (is (eq :active (cordis:fiber-state fiber)))
+    (is (eq :active (host:fiber-state fiber)))
     (let ((service (runtime-of ctx)))
       ;; The service name is the base class's, so a consumer reading the seam's
       ;; own constant finds a provider whatever the provider is called.
@@ -122,7 +119,7 @@ load a Cordis plugin directly calls this instead."
 (test a-piped-output-mode-yields-no-collected-reader
   ;; The reader is present exactly when the stream asked for collect mode; a
   ;; caller that asked for a raw stream gets the stream and nothing here.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (handle (progn
                    (mount-runtime ctx (make-instance 'stub-runtime
                                                      :name :stub-runtime))
@@ -140,22 +137,22 @@ load a Cordis plugin directly calls this instead."
   ;; native context, so the native side could hold two; what refuses the second is
   ;; the adapter's provide of +SUBPROCESS-SERVICE-NAME+, which is the same
   ;; one-implementation-per-context rule the source got from Cordis' own guard.
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (is (eq :active
-            (cordis:fiber-state
+            (host:fiber-state
              (mount-runtime ctx (make-instance 'stub-runtime :name :stub-runtime)))))
     (let ((second (mount-runtime ctx (make-instance 'stub-runtime-twin
                                                     :name :stub-runtime-twin))))
-      (is (eq :failed (cordis:fiber-state second)))
-      (is (typep (cordis:fiber-error second) 'cordis:duplicate-service-error)))
+      (is (eq :failed (host:fiber-state second)))
+      (is (typep (host:fiber-error second) 'host:duplicate-service)))
     ;; the first implementation is still the one registered
     (is (typep (runtime-of ctx) 'stub-runtime))))
 
 (test disposal-releases-the-service
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (fiber (mount-runtime ctx (make-instance 'stub-runtime :name :stub-runtime))))
     (is (typep (runtime-of ctx) 'stub-runtime))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (null (runtime-of ctx)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -163,9 +160,9 @@ load a Cordis plugin directly calls this instead."
 ;;; ---------------------------------------------------------------------------
 
 (test the-base-service-implements-nothing
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (fiber (mount-runtime ctx (make-subprocess-runtime))))
-    (is (eq :active (cordis:fiber-state fiber)))
+    (is (eq :active (host:fiber-state fiber)))
     (let ((runtime (runtime-of ctx)))
       (is (signals-p (lambda () (subprocess-resolve-executable runtime "true"))))
       (is (signals-p (lambda () (subprocess-terminal-environment runtime))))

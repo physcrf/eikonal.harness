@@ -34,12 +34,12 @@ file headers for the shapes and for every deliberate difference."
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
                "eikonal.harness.native.attachment"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.values"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.json"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "cl-ppcre")
   :serial t
@@ -69,9 +69,9 @@ file headers for the shapes and for every deliberate difference."
   :description "FiveAM test suite for the harness LLM Common Lisp port"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.native.llm"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.test-support.llm-testkit"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.util.timeout"
                "fiveam")
   :serial t

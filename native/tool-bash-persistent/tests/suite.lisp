@@ -7,7 +7,7 @@
 ;;;; `bash' tool drives a REAL shell here — the shell backend over the local
 ;;;; subprocess provider, with a scratch HOME so an interactive bash writes
 ;;;; nothing to the real one.  The module is mounted as a native service through
-;;;; the compat bridge: its constructor receives the tool and terminal instances
+;;;; the native host: its constructor receives the tool and terminal instances
 ;;;; HOST-SERVICE resolves, and `:provide nil' keeps it a pure tool row.
 
 (in-package #:eikonal.harness.native.tool-bash-persistent/tests)
@@ -131,13 +131,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defclass local-backend (bash-terminal-backend)
   ((runtime :initarg :runtime :reader local-backend-runtime)
@@ -166,7 +161,7 @@ resolves the subprocess provider and the policy owner at spawn time.
 HOME, when stated, registers a real shell backend under the `shell' type with that
 scratch directory as the child's home.  A deployment that only inspects the tool
 needs no backend at all."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (plug ctx 'agent-registry)
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
@@ -190,31 +185,28 @@ The source loaded the registry by plugin name, and its constructor read `ctx.age
 from the root.  The native registry is a plain native service whose agent registry
 is a constructor argument, so the adapter mounts an instance and maps its service
 name onto +TERMINALS-SERVICE-NAME+."
-  (let* ((agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+))
+  (let* ((agents (host:host-service ctx +agents-service-name+))
          (service (make-terminal-session-service :agents agents))
          (name (eikonal.harness.native.service:service-name service)))
     (unless name
       (error "mount-native-terminal: ~a has no service name" service))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service)
-           :provide (list (cons name +terminals-service-name+))))))
+    (host:context-mount-bundle ctx (list service) :provide (list (cons name +terminals-service-name+)))))
 
 (defun terminals (ctx)
   "The PTY registry mounted on CTX."
-  (eikonal.harness.native.compat:host-service ctx +terminals-service-name+))
+  (host:host-service ctx +terminals-service-name+))
 
 (defun tool-runtime-of (ctx)
   "The tool registry mounted on CTX."
-  (cordis:context-get ctx +tool-runtime-service-name+))
+  (host:context-get ctx +tool-runtime-service-name+))
 
 (defun subprocess-provider (ctx)
   "The subprocess provider mounted on CTX, read through the adapter's lookup."
-  (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+))
+  (host:host-service ctx +subprocess-service-name+))
 
 (defun policy-of (ctx)
   "The policy service mounted on CTX, read through the adapter's lookup."
-  (eikonal.harness.native.compat:host-service ctx +sandbox-policy-service-name+))
+  (host:host-service ctx +sandbox-policy-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting the native service
@@ -227,24 +219,20 @@ HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  Both services are required: the table owns the PTY registry and the tool
 registers into the tool registry, so a composition missing either cannot construct
 the service at all."
-  (list :tools (eikonal.harness.native.compat:host-service
+  (list :tools (host:host-service
                 ctx +tool-runtime-service-name+)
-        :terminals (eikonal.harness.native.compat:host-service
+        :terminals (host:host-service
                     ctx +terminals-service-name+)))
 
 (defun mount-tool-bash-persistent-fiber (ctx &optional config)
-  "Mount the service through the compat bridge and answer the plugin's fiber.
+  "Mount the service through the native host and answer the plugin's fiber.
 
 This is the raw mount: a refused configuration leaves the fiber in `:failed' state
 instead of re-signalling, which is what the refusal case asserts on."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-tool-bash-persistent-service
+  (host:context-mount-bundle ctx (list (make-tool-bash-persistent-service
                 :context ctx
                 :services (tool-bash-persistent-services ctx)
-                :configuration config))
-         :provide nil)))
+                :configuration config)) :provide nil))
 
 (defun mount-tool-bash-persistent (ctx &optional config)
   "Mount the native persistent-bash service over CTX's instances, as a row does.
@@ -256,8 +244,8 @@ whose disposal stops the service, withdraws the tool, and closes every shell the
 table still owns.  A refused configuration is re-signalled here, as PLUG does for a
 failed plugin load."
   (let ((fiber (mount-tool-bash-persistent-fiber ctx config)))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     fiber))
 
 (defclass test-agent (agent)
@@ -271,8 +259,8 @@ failed plugin load."
   (let* ((fiber (plug ctx (lambda (inner config)
                             (declare (ignore inner config))
                             nil)))
-         (owner-ctx (cordis:fiber-ctx fiber))
-         (store (cordis:context-get ctx +sessions-service-name+))
+         (owner-ctx (host:fiber-ctx fiber))
+         (store (host:context-get ctx +sessions-service-name+))
          (meta (list* :version +session-format-version+
                       :id id :created-at 0 :is-seeded nil
                       (when cwd (list :cwd cwd))))
@@ -281,7 +269,7 @@ failed plugin load."
                                :id id
                                :session session
                                :ctx owner-ctx)))
-    (agent-registry-register (cordis:context-get ctx +agents-service-name+) ctx agent)
+    (agent-registry-register (host:context-get ctx +agents-service-name+) ctx agent)
     (values agent fiber)))
 
 (defun shell-backend-over (ctx home config)

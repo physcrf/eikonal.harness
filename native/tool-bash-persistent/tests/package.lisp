@@ -6,7 +6,7 @@
 ;;;; session store, and — for the end-to-end cases — the shell backend and the
 ;;;; local subprocess provider, mounted exactly as a deployment mounts them.
 ;;;;
-;;;; The module is mounted as a native service through the compat bridge, so the
+;;;; The module is mounted as a native service through the native host, so the
 ;;;; suite also needs that bridge and the tool registry it resolves the instances
 ;;;; with; the service-name constants are imported so a fixture can spell the read
 ;;;; a hosted rule performs.

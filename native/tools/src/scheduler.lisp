@@ -18,7 +18,7 @@ Tool and unknown-tool failures still receive post-execute; only a pipeline failu
 is already final."
   (handler-case
       (let* ((carrier (scope-target (tool-runtime-service-context registry) registry (execution-agent exec)))
-             (result (cordis:context-waterfall
+             (result (host:context-waterfall
                       carrier 'tools/execute exec
                       (lambda (inner next)
                         (declare (ignore next))
@@ -50,7 +50,7 @@ the blocking decision supplied."
   (let* ((result (tool-result-from-plist result))
          (result-wire (tool-result-to-plist result))
          (carrier (scope-target (tool-runtime-service-context registry) registry (execution-agent exec)))
-         (decision (cordis:context-waterfall
+         (decision (host:context-waterfall
                     carrier 'tools/post-execute exec result-wire
                     (lambda (exec result next)
                       (declare (ignore exec result next))
@@ -130,16 +130,16 @@ the file header for the `internal/dispatch' mode this costs."
     (deep-freeze wire)
     (handler-case
         (progn
-          (cordis:context-parallel (scope-target ctx registry (execution-agent exec))
+          (host:context-parallel (scope-target ctx registry (execution-agent exec))
                                    'tools/result wire result)
           ;; The wire result is what observers already receive; the outcome is
           ;; the same result read as status/code/recoveries, so a surface can
           ;; route without parsing a message.
-          (cordis:context-parallel (scope-target ctx registry (execution-agent exec))
+          (host:context-parallel (scope-target ctx registry (execution-agent exec))
                                    'tools/outcome wire (tool-outcome result)))
       (error (condition)
-        (dolist (inner (if (typep condition 'cordis:aggregate-error)
-                           (cordis:aggregate-error-errors condition)
+        (dolist (inner (if (typep condition 'host:aggregate-error)
+                           (host:aggregate-error-errors condition)
                            (list condition)))
           (%warn registry
                  "tool ~s (~a): tools/result observer failed: ~a"

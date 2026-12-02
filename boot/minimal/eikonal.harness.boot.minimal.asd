@@ -21,10 +21,6 @@ an editor in the same image depends on this system and on BOOT/TURN only."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               ;; The shared bridge diverts the context operations the mounted
-               ;; services still import from Cordis to the host.  The loader,
-               ;; scopes, events, logger, and audit are the native host's.
-               "eikonal.harness.native.cordis-bridge"
                "eikonal.harness.native.host"
                "eikonal.harness.native.service"
                "eikonal.harness.native.agent"

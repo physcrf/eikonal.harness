@@ -242,28 +242,25 @@ depends on where a bare `sh' would land."
 
 SPILL-DIR is the runtime's constructor-supplied test seam, so a case that spills
 never writes below the process's own private directory.  The service is constructed
-first and mounted through the compat adapter with a `:PROVIDE' alist mapping its
+first and mounted through the native host with a `:PROVIDE' alist mapping its
 native service key to the seam's own `subprocess' key; that mapping is what makes
 the instance reachable with HOST-SERVICE, exactly as the source's base class pinned
 its service name.  Disposing the fiber stops the native context, and with it the
 service's DEACTIVATE."
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (runtime (make-local-subprocess-runtime :internals (list :spill-dir spill-dir)))
-         (fiber (cordis:context-plugin
-                 ctx 'eikonal.harness.native.compat:native-context-plugin
-                 (list :services (list runtime)
-                       :provide (list (cons :local-subprocess-runtime
-                                            +subprocess-service-name+))))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    (values (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+)
+         (fiber (host:context-mount-bundle ctx (list runtime) :provide (list (cons :local-subprocess-runtime
+                                            +subprocess-service-name+)))))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
+    (values (host:host-service ctx +subprocess-service-name+)
             fiber)))
 
 (defmacro with-runtime ((runtime &key spill-dir) &body body)
   "Run BODY with RUNTIME bound to a freshly loaded backend, disposed afterwards."
   `(multiple-value-bind (,runtime %fiber) (load-runtime :spill-dir ,spill-dir)
      (unwind-protect (progn ,@body)
-       (cordis:fiber-dispose %fiber))))
+       (host:fiber-dispose %fiber))))
 
 (defun live-handles (runtime)
   "The handles RUNTIME still owns."

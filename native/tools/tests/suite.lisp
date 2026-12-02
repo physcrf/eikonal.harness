@@ -149,13 +149,8 @@ the field comment in one rendering."
 ;;; which rethrows it.
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun warn-capability (ctx)
   "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger.

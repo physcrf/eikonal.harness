@@ -16,13 +16,9 @@
 (in-suite tool-goal-suite)
 (defun mount-native-executor (ctx)
   "Select native execution through the native service, as the tree's row does."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.tool-executor:make-native-executor
-                :registry (cordis:context-get
-                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
-         :provide nil)))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.tool-executor:make-native-executor
+                :registry (host:context-get
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+))) :provide nil))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -102,29 +98,20 @@ only the fields under test."
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 
 (defun mount-tool-goal (ctx config)
   "Mount the native goal tools with CONFIG, as the tree's row does."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.tool-goal:make-goal-tool-service
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.tool-goal:make-goal-tool-service
                 :context ctx
                 :services (list :agents (context-get ctx +agents-service-name+)
                                 :goal (context-get ctx +goal-service-name+)
                                 :projections (context-get ctx +session-projections-service-name+)
                                 :prompts (context-get ctx +system-prompt-service-name+)
                                 :tools (context-get ctx +tool-runtime-service-name+))
-                :configuration config))
-         :provide nil)))
+                :configuration config)) :provide nil))
 
 (defun store-of (ctx)
   "The session store mounted on CTX."

@@ -6,7 +6,7 @@
 ;;;; the job registry and its snapshot vocabulary, the scope chain, and the JSON
 ;;;; readers.  The Inbox stub is the one standing test-support fixture, because a
 ;;;; live agent needs an Inbox even when a case never touches its queue.  The
-;;;; native job controls are mounted through the compat bridge's
+;;;; native job controls are mounted through the native host's
 ;;;; NATIVE-CONTEXT-PLUGIN, so the fixture constructs the service itself and hands
 ;;;; it the instances it reads.
 
@@ -32,17 +32,14 @@
                 #:tool-jobs-error
                 #:tool-jobs-error-code
                 #:invalid-job-id-error)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose
                 #:fiber-ctx
-                #:logger-service-add-exporter
-                #:make-exporter
                 #:+log-warn+
                 #:message-args)
   (:import-from #:eikonal.harness.native.session

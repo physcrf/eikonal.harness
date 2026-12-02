@@ -11,7 +11,7 @@
 ;;;;     The source's `make-instance' of a `cordis:defservice' subclass registered
 ;;;;     it under `ptcRuntime' as a side effect.  The native subclass is a plain
 ;;;;     DEFINE-SERVICE service, so MOUNT-NATIVE-PTC-RUNTIME provides it through
-;;;;     the compat adapter under the same key; both implementations then refuse a
+;;;;     the native host under the same key; both implementations then refuse a
 ;;;;     second mount at the tree's provide step.
 ;;;;
 ;;;;   The native service adds explicit lifecycle and refusal cases
@@ -147,14 +147,14 @@ never reach the refusal."))
 (test the-service-goes-away-when-the-providing-fiber-disposes
   ;; The original's HMR safety: a reloaded provider must not leave the old one
   ;; registered.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (runtime (make-instance 'stub-runtime))
          (fiber (nth-value
                  1
                  (eikonal.harness.test-support.ptc-runtime-testkit:mount-native-ptc-runtime
                   ctx runtime))))
     (is (typep (runtime-of ctx) 'stub-runtime))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (null (runtime-of ctx)))))
 
 (test a-second-implementation-in-the-same-context-is-refused
@@ -168,9 +168,9 @@ never reach the refusal."))
                    1
                    (eikonal.harness.test-support.ptc-runtime-testkit:mount-native-ptc-runtime
                     ctx (make-instance 'stub-runtime)))))
-      (is (eq :failed (cordis:fiber-state second)))
-      (is (typep (cordis:fiber-error second) 'cordis:duplicate-service-error))
-      (is (search "registered" (princ-to-string (cordis:fiber-error second))))
+      (is (eq :failed (host:fiber-state second)))
+      (is (typep (host:fiber-error second) 'host:duplicate-service))
+      (is (search "registered" (princ-to-string (host:fiber-error second))))
       ;; the first implementation is still the one registered
       (is (typep (runtime-of ctx) 'stub-runtime)))))
 

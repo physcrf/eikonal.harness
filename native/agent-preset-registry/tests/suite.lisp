@@ -7,7 +7,7 @@
 ;;;;     constructor of the registry base class, and MAKE-AGENT-PRESETS-SERVICE
 ;;;;     wraps the mounted subclass.  A fixture that used the old positional
 ;;;;     `(make-agent-preset-registry owner policy)' spells the initargs instead.
-;;;;   Service cases mount through the compat bridge
+;;;;   Service cases mount through the native host
 ;;;;     The source loaded the `agent-presets-service' Cordis plugin by name.  Here
 ;;;;     MOUNT-REGISTRY constructs the native service with its constructor
 ;;;;     arguments, mounts it through NATIVE-CONTEXT-PLUGIN with a `:provide'
@@ -53,11 +53,8 @@ HOST-SERVICE resolves the same object production code receives."
                                              :projections projections
                                              :agents agents)))
     (values service
-            (cordis:context-plugin
-             ctx 'native-context-plugin
-             (list :services (list service)
-                   :provide (list (cons :agent-presets-service
-                                        +agent-presets-service-name+)))))))
+            (host:context-mount-bundle ctx (list service) :provide (list (cons :agent-presets-service
+                                        +agent-presets-service-name+))))))
 
 (defun projections-of (ctx)
   "The session-projection registry mounted over CTX."
@@ -360,33 +357,38 @@ HOST-SERVICE resolves the same object production code receives."
 ;;; ---------------------------------------------------------------------------
 ;;; Mounts
 ;;; ---------------------------------------------------------------------------
+;;; A preset row names a hosted-service rule, exactly as a production tree does.
+;;; The probes are plain native services whose rules construct them; the audit
+;;; reads the host tree's own failed and pending entries.
 
-(cordis:defplugin native-mount-probe () (ctx config)
-  (declare (ignore ctx config))
-  nil)
+(eikonal.harness.native.service:define-service native-mount-probe () ())
 
-(cordis:defplugin native-audit-probe () (ctx config)
-  (declare (ignore ctx config))
-  nil)
+(eikonal.harness.native.service:define-service native-audit-probe () ())
 
-(defun audit-loader (&rest rows)
-  "A fresh loader over a fresh context whose entries are ROWS."
-  (let* ((root (cordis:make-context))
-         (tree (make-loader root)))
-    (register-builtin tree 'native-audit-probe 'native-audit-probe)
-    (entry-group-update (entry-tree-root tree) rows)
-    tree))
+(host:define-hosted-service native-mount-probe (host config))
+
+(host:define-hosted-service native-audit-probe (host config))
+
+(defun audit-tree (&rest rows)
+  "A fresh host tree under a fresh context whose entries are ROWS."
+  (let* ((root (host:make-context))
+         (scope (create-scope root (list :audit))))
+    (values (host:mount-tree (scope-ctx scope) rows) scope)))
 
 (test an-audit-reports-failed-and-pending-rows
   ;; Every row started and needs nothing.
-  (let ((audit (audit-rows (audit-loader (list :name "cordis:native-audit-probe")))))
-    (is (null (row-audit-failed audit)))
-    (is (null (row-audit-pending audit))))
-  ;; A row whose plugin cannot be resolved never starts.
-  (let ((audit (audit-rows (audit-loader (list :name "no-such-plugin")))))
-    (is (= 1 (length (row-audit-failed audit))))
-    (is (search "never started" (first (row-audit-failed audit))))
-    (is (null (row-audit-pending audit)))))
+  (multiple-value-bind (tree scope) (audit-tree (list :name "native-audit-probe"))
+    (declare (ignore scope))
+    (let ((audit (audit-rows tree)))
+      (is (null (row-audit-failed audit)))
+      (is (null (row-audit-pending audit)))))
+  ;; A row naming a rule nothing registers never starts.
+  (multiple-value-bind (tree scope) (audit-tree (list :name "no-such-plugin"))
+    (declare (ignore scope))
+    (let ((audit (audit-rows tree)))
+      (is (= 1 (length (row-audit-failed audit))))
+      (is (search "NO-SUCH-PLUGIN" (first (row-audit-failed audit))))
+      (is (null (row-audit-pending audit))))))
 
 (test mount-detail-renders-a-condition-and-passes-a-string
   (is (string= "plain" (mount-detail "plain")))
@@ -394,24 +396,26 @@ HOST-SERVICE resolves the same object production code receives."
 
 (test mounting-requires-a-scope
   (signals error
-    (mount-preset (cordis:make-context) "p" (vector (list :name "native-mount-probe")))))
+    (mount-preset (host:make-context) "p" (vector (list :name "native-mount-probe")))))
 
 (test a-scoped-mount-loads-its-rows-and-disposal-stops-them
-  (let* ((root (cordis:make-context))
+  (let* ((root (host:make-context))
          (scope (create-scope root (list :mount-test)))
          (mount (mount-preset (scope-ctx scope) "p"
                               (vector (list :name "native-mount-probe"))))
          (tree (preset-mount-tree mount)))
     (is (string= "p" (preset-mount-preset-id mount)))
-    (is (= 1 (length (entry-tree-entries tree))))
+    (is (= 1 (length (host:tree-entries tree))))
     (is (null (row-audit-failed (audit-rows tree))))
     (scope-dispose scope)
-    (is (null (entry-tree-entries tree)))))
+    (is (every (lambda (entry)
+                 (eq :disposed (host:fiber-state (host:entry-fiber entry))))
+               (host:tree-entries tree)))))
 
 (test a-mount-rejects-a-row-that-never-starts
-  (let* ((root (cordis:make-context))
+  (let* ((root (host:make-context))
          (scope (create-scope root (list :mount-failure))))
-    (is (search "never started"
+    (is (search "NO-SUCH-PLUGIN"
                 (handler-case
                     (progn (mount-preset (scope-ctx scope) "p"
                                          (vector (list :name "no-such-plugin")))
@@ -424,7 +428,7 @@ HOST-SERVICE resolves the same object production code receives."
 
 (defun registry-with-owner (policy &rest configs)
   "A registry over a fresh owner context, with CONFIGS registered."
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry :owner owner :policy policy)))
     (dolist (config configs)
       (agent-preset-registry-register registry config :context owner))
@@ -436,7 +440,7 @@ HOST-SERVICE resolves the same object production code receives."
 
 (test registering-refuses-an-empty-or-duplicate-identity
   (let ((registry (make-agent-preset-registry
-                   :owner (cordis:make-context)
+                   :owner (host:make-context)
                    :policy (make-agent-preset-policy :default "a"))))
     (signals error (agent-preset-registry-register registry (preset-config :id "")))
     (agent-preset-registry-register registry (preset-config :id "a"))
@@ -444,7 +448,7 @@ HOST-SERVICE resolves the same object production code receives."
 
 (test registration-activates-and-a-broken-definition-stays-visible
   ;; A good definition mounts; a broken one stays visible with its diagnostic.
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "good")))
@@ -464,7 +468,7 @@ HOST-SERVICE resolves the same object production code receives."
         (is (string= "agent-preset/not-found" (agent-preset-error-code condition)))))
     (funcall unregister))
   ;; A malformed declaration is registered and broken.
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "bad")))
@@ -488,7 +492,7 @@ HOST-SERVICE resolves the same object production code receives."
       (is (search "mounting requires a scope" (agent-preset-broken row))))))
 
 (test unregistration-retires-a-revision-and-releases-its-scope
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a")))
@@ -502,10 +506,14 @@ HOST-SERVICE resolves the same object production code receives."
     (funcall unregister)
     (is (null (agent-preset-registry-rows registry)))
     (is (null (generation-scope generation)))
-    (is (null (entry-tree-entries (preset-mount-tree (generation-mount generation)))))))
+    ;; The retained host tree keeps its entry records; disposal is visible on
+    ;; each entry's fiber.
+    (is (every (lambda (entry)
+                 (eq :disposed (host:fiber-state (host:entry-fiber entry))))
+               (host:tree-entries (preset-mount-tree (generation-mount generation)))))))
 
 (test a-retained-revision-outlives-unregistration-until-released
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a"))))
@@ -525,7 +533,7 @@ HOST-SERVICE resolves the same object production code receives."
                     (make-agent-preset-policy :default "a")
                     (preset-config :id "a" :plugins (vector (list :name "native-mount-probe")))
                     (preset-config :id "b"
-                                   :plugins (vector (list :name "cordis:native-mount-probe")
+                                   :plugins (vector (list :name "no-such-plugin")
                                                     (list :name "no-such-plugin"))))))
     (let* ((inventory (agent-preset-registry-composition-inventory registry))
            (active (aref inventory 0))
@@ -554,7 +562,7 @@ HOST-SERVICE resolves the same object production code receives."
 ;;; ---------------------------------------------------------------------------
 
 (test a-started-session-refuses-a-selection
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a")))
@@ -570,7 +578,7 @@ HOST-SERVICE resolves the same object production code receives."
           (is (string= "agent-preset/locked" (agent-preset-error-code condition))))))))
 
 (test a-blank-session-commits-the-selection-to-its-log
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a")))
@@ -599,9 +607,9 @@ HOST-SERVICE resolves the same object production code receives."
   "Mount session projections and the native registry, answering both.
 
 Answers (VALUES OWNER REGISTRY PROJECTIONS).  The registry is mounted through the
-compat bridge with the session-projection registry as a constructor argument, so
+native host with the session-projection registry as a constructor argument, so
 the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
-  (let* ((owner (cordis:make-context)))
+  (let* ((owner (host:make-context)))
     (mount-native-session-projection owner)
     (let* ((projections (projections-of owner))
            (registry (mount-registry owner
@@ -630,7 +638,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
 ;;; ---------------------------------------------------------------------------
 
 (test an-agent-context-binds-to-a-retained-revision
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a"))))
@@ -649,7 +657,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
         (is (null (gethash key (agent-preset-registry-bindings registry))))))))
 
 (test a-child-joins-the-exact-revision-its-parent-retains
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a"))))
@@ -674,7 +682,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
       (scope-dispose child-scope))))
 
 (test a-preset-free-parent-inherits-nothing
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a"))))
@@ -692,14 +700,14 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
 ;;; ---------------------------------------------------------------------------
 
 (test the-registry-mounts-as-the-agent-presets-service
-  (let* ((owner (cordis:make-context)))
+  (let* ((owner (host:make-context)))
     (mount-native-session-projection owner)
     (let* ((projections (projections-of owner)))
       (multiple-value-bind (service fiber)
           (mount-registry owner :configuration (list :default "standard")
                                 :projections projections)
         (is (not (null fiber)))
-        (is (eq :active (cordis:fiber-state fiber)))
+        (is (eq :active (host:fiber-state fiber)))
         (is (eq service (host-service owner +agent-presets-service-name+)))
         (is (typep service 'agent-preset-registry))
         (is (string= "standard"
@@ -718,7 +726,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
   ;; The service validates its configuration before registration, so an unusable
   ;; row fails construction and nothing is published under the consumer key.
   (dolist (config (list (list) (list :default "")))
-    (let* ((owner (cordis:make-context))
+    (let* ((owner (host:make-context))
            (condition
              (handler-case
                  (progn (make-agent-presets-service :context owner
@@ -727,23 +735,23 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
                (error (cause) cause))))
       (is (not (null condition)))
       (is (typep condition 'validation-error))
-      (is (null (host-service owner +agent-presets-service-name+))))))
+      (is (null (host-service owner +agent-presets-service-name+ :errorp nil))))))
 
 (test an-unscoped-context-can-still-mount-a-revision
   ;; This port's Agent contexts carry no scope tag, so a binding records the
   ;; context itself; the revision and its composition are otherwise unchanged.
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a")))
-         (agent-ctx (cordis:context-extend owner)))
+         (agent-ctx (host:context-extend owner)))
     (agent-preset-registry-register registry (preset-config :id "a"
                                                            :plugins (vector (list :name "native-mount-probe")))
                                     :context owner)
     (is (null (scope-of agent-ctx)))
     (is (string= "a" (agent-preset-registry-mount registry agent-ctx)))
     (is (string= "a" (agent-preset-registry-composed-preset registry agent-ctx)))
-    (let ((child-ctx (cordis:context-extend agent-ctx)))
+    (let ((child-ctx (host:context-extend agent-ctx)))
       (is (string= "a" (agent-preset-registry-compose-from
                         registry child-ctx agent-ctx)))
       (is (string= "a" (agent-preset-registry-composed-preset registry child-ctx))))))
@@ -751,7 +759,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
 (test selection-reads-the-turn-boundary-from-the-projections
   ;; A committed turn fixes the composition; select reads that through the
   ;; projection registry, not through a caller-threaded boundary.
-  (let* ((owner (cordis:make-context))
+  (let* ((owner (host:make-context))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "a"))))
@@ -775,7 +783,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
 
 (test a-selection-identical-to-the-running-revision-is-not-reappended
   (multiple-value-bind (owner registry projections) (mounted-projection-fixture)
-    (let* ((agent-ctx (cordis:context-extend owner))
+    (let* ((agent-ctx (host:context-extend owner))
            (session (session-create "preset-same")))
       (agent-preset-registry-register
        registry (preset-config :id "a" :plugins (vector (list :name "native-mount-probe")))
@@ -789,61 +797,59 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
                       :key #'event-type))))))
 
 (test a-committed-selection-is-announced-on-the-hosting-context
-  (let* ((owner (cordis:make-context)))
+  (let* ((owner (host:make-context)))
     (mount-registry owner :configuration (list :default "a"))
     (let ((session (session-create "preset-announced"))
           (announced '()))
-      (cordis:context-on owner 'agent-preset/selected
+      (host:context-on owner 'agent-preset/selected
                          (lambda (session-id agent-preset)
                            (push (cons session-id agent-preset) announced)))
-      (cordis:context-emit owner 'session/event
+      (host:context-emit owner 'session/event
                            session (list :type :agent-preset/selected :seq 1 :time 0
                                          :data (list :agent-preset "focused")))
       (is (equal '(("preset-announced" . "focused")) announced)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Isolation diagnostics
+;;; Preset isolation
 ;;; ---------------------------------------------------------------------------
+;;; A host group realm is opaque, so a preset row's provision stays inside the
+;;; preset's scope.  The earlier port mounted a Cordis tree and detected a
+;;; provider that leaked into the root realm by reading the reflected store; the
+;;; host makes that leak unreachable, which is what this test pins instead.
 
-(cordis:defplugin native-leaky-service-probe () (ctx config)
-  (declare (ignore config))
-  (cordis:context-provide ctx 'leaky-service 42))
+(eikonal.harness.native.service:define-service native-leaky-service-probe () ())
 
-(cordis:defplugin native-isolated-service-probe () (ctx config)
-  (declare (ignore config))
-  (cordis:context-provide (cordis:context-isolate ctx 'isolated-service 'realm)
-                          'isolated-service 43))
+(defmethod eikonal.harness.native.service:activate
+    ((service native-leaky-service-probe))
+  (host:context-provide (eikonal.harness.native.service:service-owner service)
+                        'leaky-service 42)
+  service)
 
-(test a-mount-refuses-a-service-that-leaks-into-the-root-realm
-  (let* ((owner (cordis:make-context))
-         (registry (make-agent-preset-registry
-                    :owner owner
-                    :policy (make-agent-preset-policy :default "leaky"))))
-    (agent-preset-registry-register
-     registry (preset-config :id "leaky"
-                             :plugins (vector (list :name "native-leaky-service-probe")))
-     :context owner)
-    (let ((broken (agent-preset-definition-broken
-                   (agent-preset-registry-definition registry "leaky"))))
-      (is (stringp broken))
-      (is (search "Preset services require isolate realms" broken))
-      (is (search "leaky-service" broken)))))
+(host:define-hosted-service native-leaky-service-probe (host config))
 
-(test a-mount-admits-a-service-inside-an-isolate-realm
-  (let* ((owner (cordis:make-context))
+(test a-preset-row-provision-stays-inside-the-preset-scope
+  (let* ((owner (host:make-context))
+         (scope (create-scope owner (list :preset-isolation)))
          (registry (make-agent-preset-registry
                     :owner owner
                     :policy (make-agent-preset-policy :default "isolated"))))
     (agent-preset-registry-register
      registry (preset-config :id "isolated"
-                             :plugins (vector (list :name "native-isolated-service-probe")))
+                             :plugins (vector (list :name "native-leaky-service-probe")))
      :context owner)
-    (let ((definition (agent-preset-registry-definition registry "isolated")))
+    (let* ((definition (agent-preset-registry-definition registry "isolated"))
+           (generation (agent-preset-definition-generation definition))
+           (mount-ctx (scope-ctx (generation-scope generation))))
       (is (null (agent-preset-definition-broken definition)))
-      (is (not (null (agent-preset-definition-generation definition)))))))
+      (is (not (null generation)))
+      ;; The row's provision is visible inside the preset's mount scope but not
+      ;; in the root realm above it.
+      (is (eql 42 (host:context-get mount-ctx 'leaky-service :strict nil)))
+      (is (null (host:context-get owner 'leaky-service :strict nil)))
+      (is (null (host:context-get (scope-ctx scope) 'leaky-service :strict nil))))))
 
 (test admission-runs-before-the-subtree-mounts
-  (let* ((root (cordis:make-context))
+  (let* ((root (host:make-context))
          (scope (create-scope root (list :mount-admission)))
          (seen '())
          (warnings '())
@@ -862,6 +868,6 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
     (is (equal "row" (getf (first seen) :id)))
     ;; The denied row mounted disabled, which the audit reads as inactive.
     (is (null (row-audit-failed (audit-rows (preset-mount-tree mount)))))
-    (is (= 1 (length (entry-tree-entries (preset-mount-tree mount)))))
+    (is (= 1 (length (host:tree-entries (preset-mount-tree mount)))))
     (is (= 1 (length warnings)))
     (is (search "row \"row\" denied" (first warnings)))))

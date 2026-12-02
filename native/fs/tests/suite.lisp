@@ -12,13 +12,13 @@
 ;;; ---------------------------------------------------------------------------
 ;;; The source mounted the fake backend as a Cordis plugin, which registered it
 ;;; under the base class's pinned "fs" name.  The native fake is a native service,
-;;; so the shared testkit mounts it through the compat adapter and maps its own
+;;; so the shared testkit mounts it through the native host and maps its own
 ;;; service name onto +FS-SERVICE-NAME+ — the key a consumer reads.  The rest of
 ;;; the suite therefore reads the same `fs` key the source did.
 
 (defun mount-fake ()
   "Mount a fresh fake backend and answer (VALUES CTX FIBER)."
-  (let ((ctx (cordis:make-context))
+  (let ((ctx (host:make-context))
         (filesystem (make-instance 'fake-file-system :name :fake-file-system)))
     (multiple-value-bind (service fiber)
         (eikonal.harness.test-support.fs-testkit:mount-native-fs ctx filesystem)
@@ -27,7 +27,7 @@
 
 (defun fake-of (ctx)
   "The `fs` service CTX provides, read by the name a consumer would use."
-  (cordis:context-get ctx +fs-service-name+))
+  (host:context-get ctx +fs-service-name+))
 
 (defun octets (string)
   "STRING as the octet vector a raw read answers with."

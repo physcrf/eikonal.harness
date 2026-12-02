@@ -20,7 +20,7 @@
 
 (defun %patch-intent (ctx event target exec fallback)
   "The intent a guarded mutation uses, from the EVENT waterfall or FALLBACK."
-  (let ((intent (cordis:context-waterfall
+  (let ((intent (host:context-waterfall
                  ctx event target (%actor exec)
                  (lambda (&rest ignored) (declare (ignore ignored)) fallback))))
     intent))
@@ -33,7 +33,7 @@
          (outcome (file-system-write-text
                    filesystem target (getf operation :after)
                    intent signal sandbox-policy)))
-    (cordis:context-emit ctx 'fs/observed target
+    (host:context-emit ctx 'fs/observed target
                          (list :kind :present
                                :version (fs-write-outcome-version outcome))
                          (%actor exec))
@@ -49,7 +49,7 @@
          (outcome (file-system-write-text
                    filesystem target (getf operation :after)
                    expected signal sandbox-policy)))
-    (cordis:context-emit ctx 'fs/observed target
+    (host:context-emit ctx 'fs/observed target
                          (list :kind :present
                                :version (fs-write-outcome-version outcome))
                          (%actor exec))
@@ -62,7 +62,7 @@
          (intent (%patch-intent ctx 'fs/delete-intent target exec nil))
          (expected (when intent (list :version (getf intent :version)))))
     (file-system-delete filesystem target expected signal sandbox-policy)
-    (cordis:context-emit ctx 'fs/observed target (list :kind :absent) (%actor exec))
+    (host:context-emit ctx 'fs/observed target (list :kind :absent) (%actor exec))
     (list :index (getf operation :index) :kind :delete
           :path (getf operation :path) :status :completed)))
 
@@ -81,7 +81,7 @@ reports the pair, which is the partial outcome the original documents."
     (let ((written (file-system-write-text
                     filesystem destination (getf operation :after)
                     write-intent signal sandbox-policy)))
-      (cordis:context-emit ctx 'fs/observed destination
+      (host:context-emit ctx 'fs/observed destination
                            (list :kind :present
                                  :version (fs-write-outcome-version written))
                            (%actor exec))
@@ -98,7 +98,7 @@ reports the pair, which is the partial outcome the original documents."
                           destination-path (getf operation :path))
                   (harness.error.code condition)
                   :cause condition))))
-      (cordis:context-emit ctx 'fs/observed source (list :kind :absent) (%actor exec))
+      (host:context-emit ctx 'fs/observed source (list :kind :absent) (%actor exec))
       (list :index (getf operation :index) :kind :move
             :path (getf operation :path) :destination destination-path
             :status :completed))))

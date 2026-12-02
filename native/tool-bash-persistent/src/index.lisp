@@ -405,7 +405,7 @@ never resolves a sibling service through the context."
 Disposing the fiber aborts a creation in flight and closes every live shell — the
 source plugin's own cleanup effect.  The service keeps the returned disposer, so a
 native DEACTIVATE withdraws it in the same reverse order the plugin fiber did."
-  (cordis:context-effect
+  (host:context-effect
    ctx
    (lambda () (lambda () (%dispose-shells shells)))
    "tool-bash-persistent shell cleanup"))
@@ -467,7 +467,7 @@ its cached id even when the service is still loaded."
   (%with-shells-lock (shells)
     (unless (gethash owner (%owner-cleanups shells))
       (setf (gethash owner (%owner-cleanups shells))
-            (cordis:context-effect
+            (host:context-effect
              (agent-ctx owner)
              (lambda ()
                (lambda ()

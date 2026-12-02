@@ -514,7 +514,7 @@ a first join creates the binding and registers the cleanup that releases it."
                               generation)))
            (incf (generation-users generation))
            (setf (gethash key (agent-preset-registry-bindings registry)) binding)
-           (cordis:context-effect
+           (context-effect
             ctx
             (lambda ()
               (lambda ()

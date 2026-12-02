@@ -337,7 +337,7 @@ removes only its own entry."
   (setf (web-runtime-disposers runtime) '())
   (values))
 
-(defmethod cordis:service-ctx ((runtime web-runtime))
+(defmethod host:service-ctx ((runtime web-runtime))
   "The registration context a consumer or the framework reads from RUNTIME.
 
 This class is not a framework service, so the accessor answers the constructor
@@ -362,7 +362,7 @@ property the original's test proves)."
       (error 'web-error
              :message (format nil "a web provider with id \"~a\" is already registered" id)
              :code "WEB_DUPLICATE_PROVIDER"))
-    (let ((dispose (cordis:context-effect
+    (let ((dispose (host:context-effect
                     ctx
                     (lambda ()
                       (setf (gethash id store) provider)

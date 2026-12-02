@@ -118,21 +118,19 @@
       (is (= 3 (length (getf seams :created)))))))
 
 (test the-service-wires-a-real-session-and-appends-a-user-message
-  ;; The native service is mounted through the compat adapter, as a composition
+  ;; The native service is mounted through the native host, as a composition
   ;; row mounts it: the Session store and the task store arrive as constructor
   ;; arguments, and activation builds the loop over them.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (store (make-memory-schedule-store)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
-    (let* ((sessions (eikonal.harness.native.compat:host-service
+    (let* ((sessions (host:host-service
                       ctx eikonal.harness.native.session:+sessions-service-name+))
            (session (eikonal.harness.native.session:session-store-create sessions ctx "creator"))
            (service (make-schedule-runtime-service
                      :context ctx :store store :sessions sessions))
            (runtime nil))
-      (cordis:context-plugin
-       ctx 'eikonal.harness.native.compat:native-context-plugin
-       (list :services (list service) :provide nil))
+      (host:context-mount-bundle ctx (list service) :provide nil)
       (setf runtime (schedule-runtime-service-runtime service))
       (schedule-store-put store
                           (due-task :creator-session-id "creator"))

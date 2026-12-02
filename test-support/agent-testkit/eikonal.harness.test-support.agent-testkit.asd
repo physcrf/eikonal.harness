@@ -14,9 +14,9 @@ the native registry reads and writes the legacy aggregate, so either spelling of
 consumer call works while the tree row is not yet swapped."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection")
   :serial t

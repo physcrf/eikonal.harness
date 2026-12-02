@@ -129,8 +129,7 @@
   (let* ((ctx (mounted))
          (runtime (runtime-of ctx))
          (agent (mint-agent-scope ctx "a")))
-    (let ((fiber (context-plugin ctx
-                                 (lambda (inner config)
+    (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                                    (declare (ignore config))
                                    (register-command runtime inner (command "temporary"))))))
       (is (functionp (wire-field (command-runtime-find runtime agent "temporary") "handler")))

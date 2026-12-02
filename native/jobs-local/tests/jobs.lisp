@@ -42,9 +42,11 @@
 
 (defun owner-cleanup-effects (owner)
   "The `jobs.ownerCleanup()' effects attached to OWNER's own scope."
-  (remove-if-not (lambda (meta)
-                   (equal "jobs.ownerCleanup()" (cordis:effect-meta-label meta)))
-                 (cordis:fiber-get-effects (cordis:context-fiber (agent-ctx owner)))))
+  (remove-if-not (lambda (effect)
+                   (equal "jobs.ownerCleanup()" (host:effect-label effect)))
+                 (remove-if-not #'host:effect-live-p
+                                (host:fiber-cleanups
+                                 (host:context-fiber (agent-ctx owner))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; LocalJobRegistry.start
@@ -59,7 +61,7 @@
     (is (equal "owner" (job-snapshot-owner-session (first (job-registry-list jobs owner)))))))
 
 (test refuses-to-register-while-no-job-controller-serves-the-owner
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (jobs (plug ctx 'local-job-registry)))
     (declare (ignore jobs))
     (is (signalled-with
@@ -68,7 +70,7 @@
                                         (getf (producer) :spec)))))))
 
 (test refuses-an-owner-whose-own-composition-attaches-no-controller
-  (let* ((ctx (cordis:make-context)))
+  (let* ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
@@ -100,7 +102,7 @@
                                                     (getf (producer) :spec))))))))))
 
 (test lets-a-controller-attached-without-a-scope-serve-every-owner
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
@@ -138,16 +140,11 @@
                        (sb-kernel:make-double-float #x7ff80000 0)
                        sb-ext:double-float-positive-infinity
                        (1+ +max-safe-integer+)))
-    (let* ((ctx (cordis:make-context))
-           (fiber (cordis:context-plugin
-                   ctx
-                   'eikonal.harness.native.compat:native-context-plugin
-                   (list :services (list :local-job-registry)
-                         :config (list :max-concurrent-jobs-per-owner limit)
-                         :provide (list (cons :local-job-registry
-                                              +jobs-service-name+))))))
-      (is (eq :failed (cordis:fiber-state fiber)))
-      (is (signals-p (lambda () (cordis:fiber-await fiber)))))))
+    (let* ((ctx (host:make-context))
+           (fiber (host:context-mount-bundle ctx (list :local-job-registry) :provide (list (cons :local-job-registry
+                                              +jobs-service-name+)) :config (list :max-concurrent-jobs-per-owner limit))))
+      (is (eq :failed (host:fiber-state fiber)))
+      (is (signals-p (lambda () (host:fiber-await fiber)))))))
 
 (test accepts-the-largest-safe-integer-limit
   (let ((ctx (harness (list :max-concurrent-jobs-per-owner +max-safe-integer+))))
@@ -404,7 +401,7 @@
   (let* ((ctx (harness))
          (jobs (registry-of ctx))
          (seen '()))
-    (let ((fiber (cordis:context-inject
+    (let ((fiber (host:context-inject
                   ctx (list +jobs-service-name+)
                   (lambda (inner config)
                     (declare (ignore config))
@@ -413,7 +410,7 @@
                      (lambda (snapshot owner)
                        (declare (ignore owner))
                        (push (job-snapshot-id snapshot) seen)))))))
-      (cordis:fiber-dispose fiber))
+      (host:fiber-dispose fiber))
     ;; The returned disposer detaches too (the non-fiber path).
     (funcall (job-registry-on-job-done jobs ctx (lambda (snapshot owner)
                                                   (declare (ignore snapshot owner))
@@ -681,7 +678,7 @@
                      (mapcar #'job-snapshot-id (job-registry-list jobs)))))))))
 
 (test rejects-an-owned-registration-when-no-agent-registry-is-mounted
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (plug ctx 'local-job-registry)
     (job-registry-attach-controller (registry-of ctx) ctx "test-controller")
     (let* ((jobs (registry-of ctx))
@@ -862,7 +859,7 @@
               (is (equal '("old job" "replacement job") cancels)))))))))
 
 (test registers-owner-cleanup-on-the-agent-scope-rather-than-the-jobs-fiber
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
@@ -919,7 +916,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (test disposal-cancels-live-jobs-awaits-settlement-and-silences-listeners
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
@@ -939,13 +936,13 @@
                                       (setf cancels (append cancels (list reason)))
                                       (job-completion-settle done (list :status :killed)))
                             :done done))))
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (is (equal '("jobs service disposed") cancels))
         ;; The teardown kill settles AFTER the listener registry closed: silent.
         (is (equal '() seen))))))
 
 (test disposal-force-fails-a-throwing-cancel
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
@@ -963,12 +960,12 @@
                                       (declare (ignore reason))
                                       (error "service cancel boom"))
                             :done done))))
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (job-completion-settle done (list :status :completed))
         (is (equal '() seen))))))
 
 (test detaches-owner-effects-from-still-live-agent-scopes-when-the-service-unloads
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((tasks-fiber (plug ctx 'local-job-registry)))
@@ -986,18 +983,18 @@
                                         (job-completion-settle done (list :status :killed)))
                               :done done)))))
         (is (= 1 (length (owner-cleanup-effects owner))))
-        (cordis:fiber-dispose tasks-fiber)
+        (host:fiber-dispose tasks-fiber)
         (is (= 0 (length (owner-cleanup-effects owner))))))))
 
 (test drops-a-scoped-layer-when-its-registrations-dispose
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     (let* ((standing (create-scope ctx (gensym "STANDING-")))
            ;; One mount contributes both kinds into the same layer, as `tool-jobs'
            ;; does; unloading it must leave nothing serving the agents that joined it.
-           (mount (cordis:context-inject
+           (mount (host:context-inject
                    (scope-ctx standing) (list +jobs-service-name+)
                    (lambda (inner config)
                      (declare (ignore config))
@@ -1013,19 +1010,19 @@
         (is (not (signals-p (lambda ()
                               (job-registry-start (registry-of ctx)
                                                   (getf (producer :owner owner) :spec))))))
-        (cordis:fiber-dispose mount)
+        (host:fiber-dispose mount)
         (is (signalled-with "no job controller serves this agent"
                             (lambda ()
                               (job-registry-start (registry-of ctx)
                                                   (getf (producer :owner owner) :spec)))))))))
 
 (test detaching-the-last-controller-re-arms-the-register-fence
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (plug ctx 'local-job-registry)
     (let ((jobs (registry-of ctx)))
       (let ((detach-a1 (job-registry-attach-controller jobs ctx "a"))
             (detach-a2 (job-registry-attach-controller jobs ctx "a")))
-        (let ((fiber (cordis:context-inject
+        (let ((fiber (host:context-inject
                       ctx (list +jobs-service-name+)
                       (lambda (inner config)
                         (declare (ignore config))
@@ -1037,7 +1034,7 @@
           (funcall detach-a2)
           (is (not (signals-p (lambda ()
                                 (job-registry-start jobs (getf (producer) :spec))))))
-          (cordis:fiber-dispose fiber)
+          (host:fiber-dispose fiber)
           (is (signalled-with "no job controller serves this agent"
                               (lambda () (job-registry-start jobs (getf (producer) :spec))))))))))
 
@@ -1114,7 +1111,7 @@
     (let ((detach (job-registry-on-jobs-changed jobs ctx (lambda (owner)
                                                            (declare (ignore owner))
                                                            (setf seen (append seen (list 1)))))))
-      (let ((fiber (cordis:context-inject
+      (let ((fiber (host:context-inject
                     ctx (list +jobs-service-name+)
                     (lambda (inner config)
                       (declare (ignore config))
@@ -1128,7 +1125,7 @@
         (funcall detach) ; second call of the same disposer is a no-op
         (job-registry-start jobs (getf (producer) :spec))
         (is (equal '(1 2 2) seen))
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (job-registry-start jobs (getf (producer) :spec))
         (is (equal '(1 2 2) seen))))))
 
@@ -1172,7 +1169,7 @@
           (is (equal '() (job-registry-list jobs owner))))))))
 
 (test announces-the-emptied-set-to-a-listener-registered-outside-this-service
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
@@ -1190,7 +1187,7 @@
                                       (job-completion-settle done (list :status :killed)))
                             :done done)))))
       (setf seen '())
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       ;; stopping (teardown cancel), settlement, then the final empty set.
       (is (equal (list nil nil nil) seen)))))
 ;;; ---------------------------------------------------------------------------

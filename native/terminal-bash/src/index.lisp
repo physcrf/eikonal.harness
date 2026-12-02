@@ -112,7 +112,7 @@ refreshes."
         (progn
           (setf state (make-sandbox-mode-fence-state :backend backend)
                 (gethash owner *sandbox-mode-fence-states*) state)
-          (cordis:context-on
+          (host:context-on
            (agent-ctx owner) 'internal/dispatch
            (lambda (mode name args this-ctx)
              (declare (ignore mode this-ctx))

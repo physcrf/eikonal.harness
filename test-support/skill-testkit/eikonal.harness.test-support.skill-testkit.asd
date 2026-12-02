@@ -8,9 +8,9 @@ consumer suites whose fixtures used to mount the plugin by name, so the wiring o
 the provide mapping lives in one place."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.skill")
   :serial t
   :components ((:module "src"

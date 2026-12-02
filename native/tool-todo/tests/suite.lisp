@@ -14,10 +14,10 @@
 
 (defun a-registry ()
   "A real tool registry, and the context that owns it, as the tree mounts them."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
-    (values (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
+    (values (host:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
             ctx)))
 
 (defvar *recorded* '())

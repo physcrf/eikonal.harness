@@ -2,16 +2,15 @@
 ;;;;
 ;;;; The suite drives the module through the same services a deployment composes:
 ;;;; the prompt registry, the tool registry, and this module's native service.
-;;;; The service is mounted through the compat bridge's NATIVE-CONTEXT-PLUGIN, so
+;;;; The service is mounted through the native host's NATIVE-CONTEXT-PLUGIN, so
 ;;;; the fixture also names that bridge and the plugin loader's lifecycle calls.
 ;;;; What the suite reaches for from another package is imported rather than
 ;;;; `:use'd, the reading every other ported suite takes.
 
 (defpackage #:eikonal.harness.native.mcp-resources/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.mcp-resources)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:fiber-state
                 #:fiber-await

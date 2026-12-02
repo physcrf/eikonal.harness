@@ -29,7 +29,4 @@ to mount the legacy plugin calls this instead."
       (error "mount-native-llm: ~a has no service name" service))
     (values
      service
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service)
-            :provide (list (cons name key)))))))
+     (host:context-mount-bundle ctx (list service) :provide (list (cons name key))))))

@@ -154,9 +154,38 @@
       (is (= 1 cleaned))
       (is (eq :disposed (fiber-state fiber))))))
 
-(test context-inject-refuses-a-missing-dependency
-  (let ((host (make-host-context)))
-    (signals missing-dependency
-      (context-inject host (list :absent)
-                      (lambda (inner config)
-                        (declare (ignore inner config)))))))
+(test context-inject-waits-for-a-missing-dependency
+  (let* ((host (make-host-context))
+         (ran nil)
+         (fiber (context-inject host (list :absent)
+                                (lambda (inner config)
+                                  (declare (ignore config))
+                                  (setf ran (context-get inner :absent))))))
+    ;; Missing: the answer is pending and the body has not run.
+    (is (eq :pending (fiber-state fiber)))
+    (is (null ran))
+    ;; Providing the name runs the body in the same scope.
+    (context-provide host :absent 7)
+    (is (eql 7 ran))
+    (is (eq :active (fiber-state fiber)))
+    ;; Withdrawing the provider unloads the body; a later provider runs it again.
+    (setf ran nil)
+    (context-set host :absent 8)
+    (is (eql 8 ran))))
+
+(test context-inject-reloads-when-its-provider-goes-away
+  (let* ((host (make-host-context))
+         (disposer (context-provide host :dependency :first))
+         (seen '()))
+    (let ((fiber (context-inject host '(:dependency)
+                                 (lambda (inner config)
+                                   (declare (ignore config))
+                                   (push (context-get inner :dependency) seen)))))
+      (is (eq :active (fiber-state fiber)))
+      (is (equal '(:first) seen))
+      ;; Dropping the provider withdraws the body; the record stays so a
+      ;; returning provider runs the callback again in a fresh scope.
+      (funcall disposer)
+      (is (member (fiber-state fiber) '(:pending :disposed)))
+      (context-provide host :dependency :second)
+      (is (equal '(:second :first) seen)))))

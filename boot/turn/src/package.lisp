@@ -9,7 +9,7 @@
 ;;;;
 ;;;; The imports are the small vocabulary the code reads unqualified: the
 ;;;; message readers a turn's answer is derived from, and the agent operations
-;;;; that drive it.  Everything else (cordis, the preset registry, the crypto
+;;;; that drive it.  Everything else (the native host, the preset registry, the crypto
 ;;;; utility) is written package-qualified at the call site.
 
 (defpackage #:eikonal.harness.boot.turn

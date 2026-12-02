@@ -32,7 +32,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "uiop"
                "eikonal.harness.native.service"
@@ -55,11 +55,12 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
 
 (defsystem "eikonal.harness.native.bash-sandbox/tests"
   :description "FiveAM suite for the native sandbox-consuming bash executor"
-  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.test-support.shell-testkit"
                "eikonal.harness.test-support.subprocess-testkit"
                "eikonal.harness.native.bash-sandbox"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.service"
                "eikonal.harness.native.shell"
                "eikonal.harness.native.subprocess-local"
@@ -70,7 +71,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "eikonal.harness.native.subprocess"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

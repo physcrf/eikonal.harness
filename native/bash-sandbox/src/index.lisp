@@ -112,7 +112,7 @@ policy service, exactly as the source read `ctx.sandboxPolicy.defaultMode'."
 
 The source's executor owned no disposer either.  A background process stays managed
 by the subprocess service, which terminates and joins it when the composition tears
-down; this service only withdraws its own key through the compat adapter."
+down; this service only withdraws its own key through the native host."
   (declare (ignore executor))
   (values))
 

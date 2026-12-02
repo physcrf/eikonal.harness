@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
-;;;; The fixture mounts the native service through the compat bridge with
+;;;; The fixture mounts the native service through the native host with
 ;;;; `:provide nil', which is the shape a deployment row gives a service that
 ;;;; publishes nothing to its siblings.  The service takes only its registration
 ;;;; context and the row's configuration, so no dependency is resolved with
@@ -93,22 +93,20 @@ registry's presence test reads."
   "Mount the native shell-env service over CTX and answer (VALUES SERVICE FIBER).
 
 The instance is constructed from the row's configuration and mounted through the
-compat bridge with `:provide nil': the tree row maps the native name onto
+native host with `:provide nil': the tree row maps the native name onto
 +SHELL-ENV-SERVICE-NAME+ through the adapter's `:provide' alist, so the fixture
 keeps the instance it built rather than reading it back from a context key.  A
 refused configuration fails the bridge's activation, so the fiber carries the
 reason."
   (let ((service (make-shell-env-service :configuration config)))
-    (let ((fiber (cordis:context-plugin
-                  ctx 'native-context-plugin
-                  (list :services (list service) :provide nil))))
-      (when (eq :failed (cordis:fiber-state fiber))
-        (cordis:fiber-await fiber))
+    (let ((fiber (host:context-mount-bundle ctx (list service) :provide nil)))
+      (when (eq :failed (host:fiber-state fiber))
+        (host:fiber-await fiber))
       (values service fiber))))
 
 (defun registry (&optional config)
   "A registry mounted on a fresh context."
-  (mount-native-shell-env (cordis:make-context) :config config))
+  (mount-native-shell-env (host:make-context) :config config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The ambient home override

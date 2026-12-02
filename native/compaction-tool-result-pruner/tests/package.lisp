@@ -16,14 +16,12 @@
                 #:run
                 #:results-status
                 #:explain!)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:fiber-await
                 #:fiber-state)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.native.session
                 #:session-create
                 #:session-id

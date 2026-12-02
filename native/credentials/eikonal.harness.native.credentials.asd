@@ -23,7 +23,7 @@ The components load in the order PACKAGE, ERRORS, TYPES, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "cordis"
+               "eikonal.harness.native.host"
                "cl-ppcre"
                "eikonal.harness.native.service")
   :serial t
@@ -38,10 +38,10 @@ The components load in the order PACKAGE, ERRORS, TYPES, INDEX."
 (defsystem "eikonal.harness.native.credentials/tests"
   :description "FiveAM test suite for the native credential-reference seam"
   :depends-on ("eikonal.harness.native.credentials"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.service"
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

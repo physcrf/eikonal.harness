@@ -8,7 +8,7 @@
 ;;;; appends the disposer to the registry's stack, and disposing the mount fiber
 ;;;; runs DEACTIVATE, which withdraws every contribution still registered.  The
 ;;;; case is therefore stated the way that ownership is observable: a native
-;;;; service mounted through the compat bridge, a contribution registered through
+;;;; service mounted through the native host, a contribution registered through
 ;;;; it, and the bridge fiber's disposal removing the contribution.  Nothing about
 ;;;; the contract is weakened; only which object owns the registration differs.
 ;;;;
@@ -187,7 +187,7 @@
 
 (test removes-a-service-scoped-contributor-when-its-mount-is-disposed
   (multiple-value-bind (registry fiber)
-      (mount-native-shell-env (cordis:make-context)
+      (mount-native-shell-env (host:make-context)
                               :config (list :dsh-home "./test-dsh-home"))
     (shell-env-registry-register
      registry
@@ -199,7 +199,7 @@
     (is (string= "present"
                  (bash-env-value (shell-env-registry-collect registry (execution))
                                  "DSH_TEMPORARY")))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (not (has-key-p (shell-env-registry-collect registry (execution))
                         "DSH_TEMPORARY")))))
 
@@ -222,7 +222,7 @@
 
 (test the-mounted-service-starts-with-no-contributors
   (multiple-value-bind (registry fiber)
-      (mount-native-shell-env (cordis:make-context))
+      (mount-native-shell-env (host:make-context))
     (declare (ignore fiber))
     (is (typep registry 'shell-env-service))
     (is (equal '() (shell-env-registry-list registry)))))

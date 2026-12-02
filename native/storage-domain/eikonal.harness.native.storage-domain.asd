@@ -34,14 +34,14 @@ The components load in the order PACKAGE, ERRORS, SPEC, EVENTS, DOMAIN, INDEX."
 (defsystem "eikonal.harness.native.storage-domain/tests"
   :description "FiveAM test suite for the native storage domain"
   :depends-on ("eikonal.harness.native.storage-domain"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.storage"
                "eikonal.harness.native.storage-json"
                "eikonal.harness.native.storage-protocol"
                "eikonal.harness.util.json"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.config"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

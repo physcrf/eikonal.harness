@@ -61,7 +61,7 @@
   "A stated NIL switch removes the tool, its guidance, and its schema together."
   (let* ((bench (boot :config (list :read nil :edit nil)))
          (ctx (getf bench :ctx))
-         (prompts (cordis:context-get ctx +system-prompt-service-name+))
+         (prompts (host:context-get ctx +system-prompt-service-name+))
          (prompt (render-prompt (system-prompt-assemble prompts ctx))))
     (is (equal '("write") (sort (copy-list (schema-names ctx)) #'string<)))
     (is (not (search "Use the read tool" prompt)))
@@ -97,7 +97,7 @@
 (test registers-prompt-sections-for-each-tool
   (let* ((bench (boot))
          (ctx (getf bench :ctx))
-         (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+         (prompts (host:context-get ctx +system-prompt-service-name+)))
     (let ((prompt (render-prompt (system-prompt-assemble prompts ctx))))
       (is (search "Use the read tool" prompt))
       (is (search "Use the write tool" prompt))
@@ -107,32 +107,28 @@
   ;; The Cordis plugin waited for `ctx.fs' and stayed pending without it.  A
   ;; native service states the dependency as a constructor argument, so the
   ;; composition is refused at mount and nothing reaches the registry.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (prompts (progn (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
-                         (cordis:context-get ctx +system-prompt-service-name+)))
+                         (host:context-get ctx +system-prompt-service-name+)))
          (registry (progn (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
                           (registry-of ctx)))
          (services (list :tools registry
                          :prompts prompts
                          :working-directory :stub)))
-    (let ((fiber (cordis:context-plugin
-                  ctx 'eikonal.harness.native.compat:native-context-plugin
-                  (list :services
-                        (list (make-tool-fs-service
-                               :context ctx :services services :configuration nil))
-                        :provide nil))))
+    (let ((fiber (host:context-mount-bundle ctx (list (make-tool-fs-service
+                               :context ctx :services services :configuration nil)) :provide nil)))
       ;; One check, as the plugin's pending-state case had: a failed mount names
       ;; the missing dependency and leaves the registry untouched.
-      (is (and (eq :failed (cordis:fiber-state fiber))
+      (is (and (eq :failed (host:fiber-state fiber))
                (search "the FS service was not supplied"
-                       (princ-to-string (cordis:fiber-error fiber)))
+                       (princ-to-string (host:fiber-error fiber)))
                (zerop (length (tool-runtime-schemas registry))))))))
 
 (test unregisters-everything-on-fiber-disposal
   (let* ((bench (boot))
          (ctx (getf bench :ctx))
          (fiber (getf bench :fiber))
-         (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+         (prompts (host:context-get ctx +system-prompt-service-name+)))
     (is (= 3 (length (tool-runtime-schemas (registry-of ctx)))))
     (let ((names (lambda ()
                    (sort (map 'list (lambda (section) (getf section :name))
@@ -141,7 +137,7 @@
       (is (same '("deployment:persona-prefix" "deployment:persona-suffix"
                   "harness:identity" "tool:edit" "tool:read" "tool:write")
                 (funcall names)))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (zerop (length (tool-runtime-schemas (registry-of ctx)))))
       (is (same '("deployment:persona-prefix" "deployment:persona-suffix"
                   "harness:identity")
@@ -652,7 +648,7 @@
                         (list :read-max-line-length -1)
                         (list :read-max-bytes 2.5)
                         (list :read-stream-min-size 0)))
-    (let ((ctx (cordis:make-context)))
+    (let ((ctx (host:make-context)))
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
       (mount-local-backend ctx :cwd (make-scratch-dir))
@@ -680,7 +676,7 @@
   (json-object-field (getf (schema-of ctx name) :parameters) "properties"))
 
 (test fails-load-when-a-confining-filesystem-has-no-policy-resolver
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-local-backend ctx :cwd (make-scratch-dir) :recording t)
@@ -774,7 +770,7 @@
   (let* ((bench (boot :sandbox-mode :workspace-write :backend-sandbox-mode :workspace-write
                       :approval t))
          (ctx (getf bench :ctx)))
-    (cordis:context-on ctx 'approval/request
+    (host:context-on ctx 'approval/request
                        (lambda (request next)
                          (declare (ignore request next))
                          :allowed-once))
@@ -788,7 +784,7 @@
   (let* ((bench (boot :sandbox-mode :workspace-write :backend-sandbox-mode :workspace-write
                       :approval t))
          (ctx (getf bench :ctx)))
-    (cordis:context-on ctx 'approval/request
+    (host:context-on ctx 'approval/request
                        (lambda (request next)
                          (declare (ignore request next))
                          :rejected))

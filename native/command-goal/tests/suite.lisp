@@ -44,24 +44,15 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 
 (defun mount-command-goal (ctx)
   "Mount the /goal command as the native service the tree mounts."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.command-goal:make-command-goal-service
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.command-goal:make-command-goal-service
                 :context ctx
-                :runtime (cordis:context-get ctx +commands-service-name+)))
-         :provide nil)))
+                :runtime (host:context-get ctx +commands-service-name+))) :provide nil))
 
 (defun store-of (ctx)
   "The session store mounted on CTX."
@@ -213,7 +204,7 @@ executor wraps a lifecycle event in; this port's executor opens no turn."
 
 The original's `provideStore' wires an object literal against
 `AttachmentStore.prototype'; this is a real subclass, so the base batch gate is
-genuinely reused, and COMPOSED-STORE mounts it through the compat adapter under the
+genuinely reused, and COMPOSED-STORE mounts it through the native host under the
 seam's own key."))
 
 (defmethod attachment-store-image-limits ((store test-store))
@@ -240,11 +231,11 @@ seam's own key."))
 (defun composed-store (ctx)
   "Compose a fresh double as CTX's attachment store and answer it.
 
-The double is mounted through the compat adapter and provided under the seam's own
+The double is mounted through the native host and provided under the seam's own
 key, the two steps a deployment row performs; a native service is not a Cordis
 service, so constructing it registers nothing by itself."
   (let ((store (make-instance 'test-store :name :test-store)))
-    (plug ctx 'eikonal.harness.native.compat:native-context-plugin
+    (plug ctx 'native-context-plugin
           (list :services (list store)
                 :provide (list (cons :test-store +attachments-service-name+))))
     store))

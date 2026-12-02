@@ -7,7 +7,7 @@
 (in-package #:eikonal.harness.native.service)
 
 (defclass service ()
-  ((name :initarg :name :reader service-name)
+  ((name :initarg :name :accessor service-name)
    (dependencies :initarg :dependencies :initform '()
                  :reader service-dependencies)
    (owner :initarg :owner :initform nil :accessor service-owner)

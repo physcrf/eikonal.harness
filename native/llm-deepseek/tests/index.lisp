@@ -57,7 +57,7 @@ registration-context slot the canonical notification fan-out reads."))
   (when (zerop (length value))
     (error "an empty value cannot be stored"))
   (setf (gethash ref (%credentials-store provider)) value)
-  (cordis:context-emit (cordis:service-ctx provider) 'credentials/reference-updated ref))
+  (host:context-emit (host:service-ctx provider) 'credentials/reference-updated ref))
 
 (defclass test-attachment-store ()
   ((image-host-path :initarg :image-host-path :initform nil
@@ -97,27 +97,22 @@ apart is what lets a case prove which operation one caller reads."))
   "Log messages the current test's sink received, newest first.")
 
 (defun capture-logs (ctx threshold)
-  "Route CTX's log messages at THRESHOLD or above into *LOGS*.
+  "Route CTX's log records at THRESHOLD or more severe into *LOGS*.
 
-The plugin reports through its context logger, so the only way to observe what it
-says is an exporter whose threshold admits the level.  The exporter is owned by
-CTX's fiber, and a child context shares its logger service, so it also sees what
-the plugin logs."
-  (cordis:logger-service-add-exporter
-   ctx
-   (cordis:make-exporter
-    :levels (let ((levels (make-hash-table :test 'equal)))
-              (setf (gethash :default levels) threshold)
-              levels)
-    :export-fn (lambda (message)
-                 (push (apply #'format nil (cordis:message-args message)) *logs*)))))
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what the plugin logging through CTX reports."
+  (setf *logs* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (<= (host:message-level message) threshold)
+            (push (apply #'format nil (host:message-args message)) *logs*)))))
 
 (defun optional-host-service (ctx name)
   "The service NAME CTX sees, or NIL when nothing provides it.
 
 HOST-SERVICE asks CTX and falls back to its root, which is how a composition that
 provides a sibling above this one still resolves it."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
 
 (defun mount-llm-deepseek (ctx &key configuration fetch settings credentials
@@ -130,10 +125,7 @@ it with `:provide nil'.  The settings, credentials, extension-registry,
 attachment-store, and filesystem instances are resolved before construction,
 which is how a native service receives its dependencies.  Answers the plugin
 fiber, whose disposal stops the service and withdraws the route and the section."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-llm-deepseek-service
+  (host:context-mount-bundle ctx (list (make-llm-deepseek-service
                 :context ctx
                 :configuration configuration
                 :fetch fetch
@@ -141,8 +133,7 @@ fiber, whose disposal stops the service and withdraws the route and the section.
                 :credentials credentials
                 :extensions extensions
                 :attachments attachments
-                :fs fs))
-         :provide nil)))
+                :fs fs)) :provide nil))
 
 (defun mount-api-extensions (ctx)
   "Mount the native request-field registry over CTX, as the tree's row does.
@@ -150,14 +141,9 @@ fiber, whose disposal stops the service and withdraws the route and the section.
 The adapter provides the service under the registry's key, and the provider's
 `:extensions' constructor argument is read back with HOST-SERVICE — the same two
 steps the driver's hosted rule performs."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.deepseek-llm-api-extensions:make-deepseek-llm-api-extensions-service
-                :context ctx))
-         :provide
-         (list (cons :deepseek-llm-api-extensions-service
-                     'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)))))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.deepseek-llm-api-extensions:make-deepseek-llm-api-extensions-service
+                :context ctx)) :provide (list (cons :deepseek-llm-api-extensions-service
+                     'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))))
 
 (defun boot (&key config document (settings-p t) credentials attachments fs environment
                (extensions-p nil))
@@ -169,21 +155,18 @@ the DeepSeek API extension registry before the provider, so its instance is a
 constructor argument like every other optional plane.  Returns
 (VALUES CTX SETTINGS-FIBER), so a case can dispose the settings provider the way
 the original's `settingsFiber.dispose()` does."
-  (let ((ctx (cordis:make-context)))
-    (cordis:context-provide
+  (let ((ctx (host:make-context)))
+    (host:context-provide
      ctx eikonal.harness.util.launch-environment:+dsh-launch-environment-key+
      (eikonal.harness.util.launch-environment:create-launch-environment-snapshot
       (list (list :source :process
                   :values (or environment '(("DEEPSEEK_API_KEY" . "")))))))
-    (when attachments (cordis:context-provide ctx "attachments" attachments))
-    (when fs (cordis:context-provide ctx "fs" fs))
+    (when attachments (host:context-provide ctx "attachments" attachments))
+    (when fs (host:context-provide ctx "fs" fs))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (when credentials
-      (cordis:context-plugin
-       ctx 'eikonal.harness.native.compat:native-context-plugin
-       (list :services (list (make-memory-credentials credentials ctx))
-             :provide (list (cons :credentials
-                                  eikonal.harness.native.credentials:+credentials-service-name+)))))
+      (host:context-mount-bundle ctx (list (make-memory-credentials credentials ctx)) :provide (list (cons :credentials
+                                  eikonal.harness.native.credentials:+credentials-service-name+))))
     (when extensions-p
       (mount-api-extensions ctx))
     (multiple-value-bind (provider settings)
@@ -232,7 +215,7 @@ hook reaches the registry directly."
 
 (defun settings-service (ctx)
   "The settings provider CTX carries, resolved the way the row resolves it."
-  (eikonal.harness.native.compat:host-service ctx 'eikonal.harness.native.settings:settings))
+  (host:host-service ctx 'eikonal.harness.native.settings:settings))
 
 (defun update-settings (ctx patch)
   "Merge PATCH into the plugin's settings section."
@@ -296,24 +279,24 @@ hook reaches the registry directly."
 (test mounting-without-the-llm-seam-fails-the-activation
   "The one required plane is the seam itself: a tree that cannot resolve `llm'
 cannot land the registration, and no route is published."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (let ((fiber (mount-llm-deepseek
                   ctx :configuration (list :protocol :chat-completions
                                            :base-url "http://127.0.0.1:1"))))
-      (is (eq :failed (cordis:fiber-state fiber)))
-      (is (not (null (cordis:fiber-error fiber)))))))
+      (is (eq :failed (host:fiber-state fiber)))
+      (is (not (null (host:fiber-error fiber)))))))
 
 (test the-composition-entry-is-validated-before-the-service-registers
   "The schema runs before a single registration, so a bad entry never reaches the seam.
 
 An activation failure is recorded on the adapter's fiber rather than
 re-signalled, so the refusal is read from there."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (let ((fiber (mount-llm-deepseek ctx :configuration (list :max-tokens -1))))
-      (is (eq :failed (cordis:fiber-state fiber)))
+      (is (eq :failed (host:fiber-state fiber)))
       (is (typep (eikonal.harness.native.service:service-activation-failed-cause
-                  (cordis:fiber-error fiber))
+                  (host:fiber-error fiber))
                  'validation-error)))
     (is (null (provider-ids ctx)))))
 
@@ -355,7 +338,7 @@ re-registering also lands on the right final registry, but publishes an empty
 route set in between, so an observer sees the provider disappear."
   (multiple-value-bind (ctx) (boot)
     (let ((observed '()))
-      (cordis:context-on ctx 'llm/adapters-updated
+      (host:context-on ctx 'llm/adapters-updated
                          (lambda () (push (provider-ids ctx) observed)))
       (update-settings ctx (list :retry-policy
                                  (list :mode :always
@@ -372,7 +355,7 @@ route set in between, so an observer sees the provider disappear."
   "The replacement is driven by the policy, not by every commit."
   (multiple-value-bind (ctx) (boot)
     (let ((observed '()))
-      (cordis:context-on ctx 'llm/adapters-updated
+      (host:context-on ctx 'llm/adapters-updated
                          (lambda () (push (provider-ids ctx) observed)))
       (update-settings ctx (list :default-context-window 4242))
       (is (null observed)))))
@@ -396,7 +379,7 @@ step, which is the beyond-schema branch the plugin keeps the last good facts for
 logging them again."
   (multiple-value-bind (ctx) (boot)
     (setf *logs* '())
-    (capture-logs ctx cordis:+log-error+)
+    (capture-logs ctx host:+log-error+)
     (update-settings ctx (list :models (vector (list :id "dup") (list :id "dup"))))
     (is (= 2 (length *logs*)))
     (is (search "keeping the last good configuration" (second *logs*)))
@@ -424,7 +407,7 @@ generation is rejected, so neither fact reaches the next resolution."
                           :base-url "https://composition.example"))
     (update-settings ctx (list :base-url "https://settings.example"))
     (is (equal "https://settings.example" (connection-base-url (options-of ctx))))
-    (cordis:fiber-dispose settings)
+    (host:fiber-dispose settings)
     (is (equal "https://composition.example" (connection-base-url (options-of ctx))))
     (is (same (list "deepseek-official") (provider-ids ctx)))))
 
@@ -587,7 +570,7 @@ resolve the wrong object for a backend that stores both."
   "One warning line, carrying the route and the diagnostic the adapter passed."
   (multiple-value-bind (ctx) (boot)
     (setf *logs* '())
-    (capture-logs ctx cordis:+log-warn+)
+    (capture-logs ctx host:+log-warn+)
     (funcall (eikonal.harness.native.llm-deepseek:adapter-options-on-replay-degrade (dependencies ctx))
              (list :provider "deepseek-official" :model "deepseek-flash"
                    :reason "invalid signature"))

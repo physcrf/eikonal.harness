@@ -47,15 +47,15 @@
 PLUGIN is ignored: the cases still name the row they mean, while the fixture mounts
 the native service through the adapter, exactly as the standard tree does."
   (declare (ignore plugin))
-  (let ((fiber (context-plugin
-                ctx 'eikonal.harness.native.compat:native-context-plugin
-                (list :services
-                      (list (make-repeat-tool-reminder
-                             :config (or config '())
-                             :on (eikonal.harness.native.compat:listener-capability ctx)))
-                      :provide nil))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
+  (let ((fiber
+          (host:context-mount-bundle
+           ctx
+           (list (make-repeat-tool-reminder
+                  :config (or config '())
+                  :on (host:listener-capability ctx)))
+           :provide nil)))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     fiber))
 
 (defun ok-tool (name)

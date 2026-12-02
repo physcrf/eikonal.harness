@@ -299,7 +299,7 @@ not a request this helper can read."
                                                "run_in_background" t)
                                  :agent parent))
            (id (json-object-field answer "jobId"))
-           (jobs (cordis:context-get ctx +jobs-service-name+)))
+           (jobs (host:context-get ctx +jobs-service-name+)))
       (is (equal "background" (json-object-field answer "kind")))
       (is (equal "subagent-1" id))
       ;; The task finishes on its own thread and settles completed.
@@ -370,16 +370,16 @@ not a request this helper can read."
     (is (null (apply-fixture-tool fixture)))
     (is (null (registered-tool fixture "subagent")))
     ;; A different provider's arrival changes nothing.
-    (cordis:context-emit (tool-fixture-ctx fixture) 'subagent/provider-added
+    (host:context-emit (tool-fixture-ctx fixture) 'subagent/provider-added
                          (test-provider :name "other"))
     (is (null (registered-tool fixture "subagent")))
     (let ((provider (test-provider :name "spawn")))
-      (cordis:context-emit (tool-fixture-ctx fixture) 'subagent/provider-added provider)
+      (host:context-emit (tool-fixture-ctx fixture) 'subagent/provider-added provider)
       (is (not (null (registered-tool fixture "subagent"))))
       ;; The provider's removal takes the tool with it, and re-adding restores it.
-      (cordis:context-emit (tool-fixture-ctx fixture) 'subagent/provider-removed "spawn")
+      (host:context-emit (tool-fixture-ctx fixture) 'subagent/provider-removed "spawn")
       (is (null (registered-tool fixture "subagent")))
-      (cordis:context-emit (tool-fixture-ctx fixture) 'subagent/provider-added provider)
+      (host:context-emit (tool-fixture-ctx fixture) 'subagent/provider-added provider)
       (is (not (null (registered-tool fixture "subagent")))))))
 
 (test the-plugin-registers-its-durable-policy-alongside-the-tool
@@ -388,7 +388,7 @@ not a request this helper can read."
     (is (not (null (registered-tool fixture "subagent"))))
     (multiple-value-bind (state registered)
         (session-projection-registry-state-of
-         (cordis:context-get (tool-fixture-ctx fixture) +session-projections-service-name+)
+         (host:context-get (tool-fixture-ctx fixture) +session-projections-service-name+)
          (session-create "registering-session")
          +model-selection-policy-key+)
       (is (eq t registered))
@@ -442,7 +442,7 @@ not a request this helper can read."
   (let* ((config (list :provider "spawn"
                        :allowed-agent-presets (vector "p1" "p2")))
          (definition (subagent-tool-definition
-                      (cordis:make-context) config
+                      (host:make-context) config
                       (test-provider :name "spawn")
                       :policy t)))
     (let* ((parameters (json-object-field definition "parameters"))
@@ -455,7 +455,7 @@ not a request this helper can read."
       (is (search "Agent preset for this child" (json-object-field parameter "description")))))
   ;; Without an allowlist the parameter is absent, so the model cannot choose one.
   (let* ((definition (subagent-tool-definition
-                      (cordis:make-context) (list :provider "spawn")
+                      (host:make-context) (list :provider "spawn")
                       (test-provider :name "spawn")
                       :policy t))
          (properties (json-object-field

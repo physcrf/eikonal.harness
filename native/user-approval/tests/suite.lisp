@@ -53,24 +53,15 @@ what this port can match — the same reason the original matches by message."
 The approval service owns the `approvalState' unit, so it requires the registry;
 composing that implicitly keeps every case here about approval rather than about
 the registry it sits on."
-  (unless (cordis:context-get ctx
+  (unless (host:context-get ctx
                               eikonal.harness.native.session-projection:+session-projections-service-name+
                               :strict nil)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
   ctx)
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber.
-
-Cordis records a startup failure on the fiber instead of signalling out of the
-load, so a case that means to observe the failure calls FIBER-AWAIT, which
-rethrows it."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-native-approval (ctx &optional configuration)
   "Mount the native approval service over CTX, answering (VALUES SERVICE FIBER).
@@ -82,7 +73,7 @@ the registry the fixture mounted; SYSTEM-PROMPT is optional and resolved the sam
 way when a prompt registry is present.
 
 The instance is constructed from those services (never resolved through a
-context key inside the service) and mounted through the compat adapter's
+context key inside the service) and mounted through the host's
 NATIVE-CONTEXT-PLUGIN, whose `:provide' alist publishes it under
 EIKONAL.HARNESS.NATIVE.USER-APPROVAL:+APPROVAL-SERVICE-NAME+ — the exact symbol
 a consumer resolves.  Disposing the answered fiber stops the native context,
@@ -202,17 +193,16 @@ instead, and the three approval types are what this module writes."
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
 
-The sink is reset here, so each test reads only the warnings it caused."
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
   (setf *warnings* '())
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun recorded-warnings ()
   "The warnings the current test's sink recorded, oldest first."

@@ -228,13 +228,13 @@
 ;;; ---------------------------------------------------------------------------
 
 (test unregisters-the-tool-when-its-plugin-fiber-is-disposed
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-user-questions ctx)
     (let ((fiber (mount-ask-user ctx)))
       (is (not (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))))
 ;;; ---------------------------------------------------------------------------
 ;;; The timed definition

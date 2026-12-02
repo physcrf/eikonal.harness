@@ -3,7 +3,7 @@
 ;;;; Port of the fixtures in `jobs/tool-jobs/tests/tool-jobs.spec.ts'.  One
 ;;;; fixture carries this file: `SETUP' mounts the composition every case drives —
 ;;;; the prompt registry, the tool registry, the agent registry, the process-local
-;;;; job registry, and then the native job controls through the compat bridge.
+;;;; job registry, and then the native job controls through the native host.
 ;;;; A fake agent is a real EIKONAL.HARNESS.CORE.AGENT:AGENT subclass whose two
 ;;;; delivery methods record their calls, so a completion notice's destination lane
 ;;;; is observable; a controllable producer is a JOB-COMPLETION the case settles on
@@ -78,14 +78,16 @@
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*."
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
+
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."
@@ -108,11 +110,11 @@ fiber, whose disposal drains and stops the registry."
                      (list* :id-mode "sequential" config)))
          (registry (make-local-job-registry
                     :configuration config
-                    :agents (eikonal.harness.native.compat:host-service
+                    :agents (host:host-service
                              ctx +agents-service-name+)
                     :warn (lambda (control &rest arguments)
-                            (apply #'cordis:logger-warn
-                                   (cordis:context-logger ctx) control arguments)))))
+                            (apply #'host:logger-warn
+                                   (host:context-logger ctx) control arguments)))))
     (multiple-value-bind (registry fiber)
         (eikonal.harness.test-support.jobs-testkit:mount-native-jobs ctx registry)
       (declare (ignore registry))
@@ -122,12 +124,7 @@ fiber, whose disposal drains and stops the registry."
   "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
   (if (eq plugin 'local-job-registry)
       (mount-local-jobs ctx config)
-      (let ((fiber (if config
-                       (context-plugin ctx plugin config)
-                       (context-plugin ctx plugin))))
-        (when (eq :failed (fiber-state fiber))
-          (cordis:fiber-await fiber))
-        fiber)))
+      (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config)))
 
 (defun job-services (ctx)
   "The service instances the native job controls are constructed from.
@@ -141,7 +138,7 @@ HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
 in a scope where a root-provided sibling is not visible without an inject
 declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
-           (eikonal.harness.native.compat:host-service ctx name)))
+           (host:host-service ctx name)))
     (list :jobs (service +jobs-service-name+)
           :prompts (service +system-prompt-service-name+)
           :tools (service +tool-runtime-service-name+))))
@@ -153,9 +150,7 @@ The bridge constructs the service from the instances JOB-SERVICES reads and
 provides nothing to the surrounding tree: the tools register themselves into the
 tool registry, and the prompt section into the prompt registry.  Answers the
 plugin's fiber, whose disposal stops the service and withdraws the registrations."
-  (context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
+  (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services
          (list (make-tool-jobs-service
                 :context ctx
                 :services (job-services ctx)
@@ -190,7 +185,7 @@ controls, or the middle to remove the agent registry."
 
 (defun jobs-of (ctx)
   "The job registry CTX provides, read by the name a consumer would use."
-  (eikonal.harness.native.compat:host-service ctx +jobs-service-name+))
+  (host:host-service ctx +jobs-service-name+))
 
 (defun tools-of (ctx)
   "The tool registry CTX provides."

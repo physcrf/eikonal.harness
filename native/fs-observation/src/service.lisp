@@ -1,6 +1,6 @@
 ;;;; service.lisp --- the plugin shape as a native service
 ;;;;
-;;;; The service takes the host's listener capability (native.compat's
+;;;; The service takes the host's listener capability (the host's
 ;;;; LISTENER-CAPABILITY) rather than a cordis context, so this system names no
 ;;;; cordis symbol and the lifetime is the service's own: ACTIVATE registers,
 ;;;; DEACTIVATE calls every disposer the capability answered.

@@ -25,10 +25,10 @@ the listener capability arrive as constructor arguments."
   :depends-on ("eikonal.harness.test-support.tools-testkit"
                "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.native.timeout-policy"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

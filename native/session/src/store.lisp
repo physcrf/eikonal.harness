@@ -45,7 +45,7 @@
 ;;;;     resolves the same symbol instead of interning its own.
 ;;;;   The plugin tail is a native service
 ;;;;     `cordis:defservice' becomes SESSION-STORE, a plain DEFINE-SERVICE class
-;;;;     that does NOT inherit `cordis:service': the compat adapter provides the
+;;;;     that does NOT inherit `cordis:service': the native host provides the
 ;;;;     instance under the consumer-visible key, and a framework service would be
 ;;;;     activated a second time by that provide (docs/migration-playbook.md
 ;;;;     §2.8).  The store resolves no service of its own — every entry point that
@@ -68,7 +68,7 @@
 See the file header for why this is a symbol rather than the original's string.
 
 The value is a symbol of this package, so the composition's row maps the native
-keyword `:session-store' to this key through the compat adapter's `:provide'
+keyword `:session-store' to this key through the host's `:provide'
 alist, and a consumer that switches to EIKONAL.HARNESS.NATIVE.SESSION imports this
 constant rather than interning its own.")
 

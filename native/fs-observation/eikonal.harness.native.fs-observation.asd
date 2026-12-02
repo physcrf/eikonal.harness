@@ -7,7 +7,7 @@ cordis plugin is the service shape: the listener capability arrives as a
 constructor argument, ACTIVATE registers the four decisions, DEACTIVATE calls
 every disposer and clears the state.
 
-The system names no cordis symbol; native.compat owns the capability's
+The system names no framework symbol; the host owns the capability's
 translation."
   :version "0.1.0"
   :license "MIT"
@@ -24,7 +24,7 @@ translation."
 (defsystem "eikonal.harness.native.fs-observation/tests"
   :description "FiveAM suite for the native observed-state gate"
   :depends-on ("eikonal.harness.native.fs-observation"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "fiveam")
   :serial t

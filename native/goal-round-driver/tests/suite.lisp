@@ -54,13 +54,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-goal-round-driver (ctx)
   "Mount the native goal-round driver over CTX, as the tree's row does.
@@ -70,16 +65,12 @@ nothing to the surrounding tree: it only observes it.  Every dependency is a
 constructor argument resolved from that tree — HOST-SERVICE reads the agent
 registry, the goal service, and the session store, while LISTENER-CAPABILITY
 hands over the event registration the service retains a disposer for."
-  (cordis:context-plugin
-   ctx 'native-context-plugin
-   (list :services
-         (list (make-goal-round-driver-service
+  (host:context-mount-bundle ctx (list (make-goal-round-driver-service
                 :agents (host-service ctx +agents-service-name+)
                 :goals (host-service ctx +goal-service-name+)
                 :sessions (host-service ctx +sessions-service-name+)
                 :on (listener-capability ctx)
-                :logger (context-logger ctx)))
-         :provide nil)))
+                :logger (context-logger ctx))) :provide nil))
 
 (defun goals-of (ctx)
   "The goal service CTX provides."
@@ -337,14 +328,16 @@ replacement, so a second call reaches the original."
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*."
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
+
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current case's sink saw a warning holding NEEDLE."

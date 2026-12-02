@@ -22,7 +22,7 @@
 ;;;;
 ;;;; Two native adaptations:
 ;;;;
-;;;;   * the fixture mounts the service through the compat bridge, so ACTIVATE has
+;;;;   * the fixture mounts the service through the native host, so ACTIVATE has
 ;;;;     run before any pass reads the resolved budgets;
 ;;;;   * one additional case mounts the native object under the consumer's own
 ;;;;     service symbol and drives the legacy `pruneSession' entry point on it,

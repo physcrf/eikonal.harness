@@ -104,7 +104,9 @@ SERVICE-ACTIVATION-FAILED."
             (progn
               (activate service)
               (setf (service-active-p service) t)
-              (setf (fiber-state fiber) :active))
+              (setf (fiber-state fiber) :active)
+              ;; A dependency may have been waiting for this name.
+              (context-notify-provision-change context))
           (error (cause)
             (setf (service-active-p service) nil)
             ;; Effects first, then the service's own teardown, matching the
@@ -179,3 +181,98 @@ service must not keep claiming to be active."
           (setf (fiber-state fiber) :failed
                 (fiber-error fiber) condition))
         (error condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The accessors a native service may specialize
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Cordis' service base class carries the registration context and the raw
+;;; configuration as slots, and a few native classes specialize the accessors to
+;;; answer a constructor argument instead.  The host states the two generics
+;;; without the slot: OWNER is what mounting assigns, and a service that keeps
+;;; configuration in a slot specializes SERVICE-CONFIG.
+
+(defgeneric service-ctx (service)
+  (:documentation
+   "The context SERVICE was registered in.
+
+The default answers the owner CONTEXT-MOUNT-SERVICE assigned, which is the
+native equivalent of the framework slot.  A class that keeps the context in a
+constructor slot specializes the accessor to answer that slot instead.")
+  (:method ((service service))
+    (service-owner service)))
+
+(defgeneric service-config (service)
+  (:documentation
+   "The raw configuration SERVICE was constructed with, or NIL.
+
+The native protocol passes configuration as an explicit constructor argument, so
+the default states that the host knows none; a class that keeps it in a slot
+specializes the accessor to answer that slot.")
+  (:method ((service service))
+    (declare (ignore service))
+    nil))
+
+;;; ---------------------------------------------------------------------------
+;;; Mounting a bundle of services in one child scope
+;;; ---------------------------------------------------------------------------
+
+(defun %bundle-instances (items config context)
+  "ITEMS as service instances, constructing a hosted keyword rule for CONFIG.
+
+A bundle row may name a service instance or a keyword `DEFINE-HOSTED-SERVICE'
+rule; the keyword form is what lets a fixture state a configuration as data.
+A rule answering several services contributes the first, as the loader does."
+  (mapcar (lambda (item)
+            (if (service-p item)
+                item
+                (let ((result (instantiate-hosted-service
+                               (if (keywordp item)
+                                   item
+                                   (intern (symbol-name item) :keyword))
+                               context config)))
+                  (if (service-p result) result (first result)))))
+          items))
+
+(defun context-mount-bundle (context services &key (name "bundle") provide config)
+  "Mount SERVICES in one shared child scope of CONTEXT and answer its fiber.
+
+This is the runtime equivalent of a loader entry: the scope is transparent, so
+the keys PROVIDE publishes into it are visible from CONTEXT, and disposing the
+answered fiber withdraws both the provisions and the activated services.
+
+SERVICES is a sequence of service instances or hosted-rule keywords constructed
+against CONFIG, which is the loader row's own configuration.  PROVIDE is NIL for
+none, `:ALL' for every service under its own name, or an alist of
+`(native-name . key)' whose left side names a service's own name and whose right
+side is the key dependents resolve.
+
+A refused activation disposes the child scope and records the failure on its
+fiber, as an entry mount does: the scope keeps nothing behind, FIBER-STATE is
+`:FAILED`, and FIBER-ERROR carries the condition.  A caller that wants the
+failure loud calls FIBER-AWAIT, which re-signals it."
+  (let ((scope (context-extend context :name name :share t)))
+    (handler-case
+        (let ((instances (%bundle-instances (coerce services 'list) config scope)))
+          (context-mount-services scope instances)
+          (flet ((service-for (native)
+                   (or (find native instances
+                             :key #'service-name :test #'equal)
+                       (context-service scope native))))
+            (cond
+              ((null provide) nil)
+              ((eq provide :all)
+               (dolist (service instances)
+                 (context-provide scope (service-name service) service)))
+              (t
+               (dolist (item provide)
+                 (if (consp item)
+                     (context-provide scope (cdr item) (service-for (car item)))
+                     (context-provide scope item (service-for item)))))))
+          (context-fiber scope))
+      (error (condition)
+        (ignore-errors (dispose-context scope))
+        (let ((fiber (context-fiber scope)))
+          (setf (fiber-state fiber) :failed
+                (fiber-error fiber) condition)
+          fiber)))))

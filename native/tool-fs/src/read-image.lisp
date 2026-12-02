@@ -129,7 +129,7 @@ constructor-injected equivalent of the plugin's `ctx.get("llm")'."
     (when (or (null provider) (null model) (null llm))
       (image-refusal "cannot read \"~a\" as an image: the current model route could not be resolved"
                      requested-path))
-    (let* ((active (llm-resolve-model-info (cordis:service-ctx llm) provider model
+    (let* ((active (llm-resolve-model-info (host:service-ctx llm) provider model
                                            (execution-signal exec)))
            (modalities (getf active :input-modalities)))
       ;; MODALITIES is the LLM seam's keyword vector (`#(:text :image)'), not a
@@ -381,7 +381,7 @@ runtime; a missing store still refuses defensively for a direct caller."
                                         (fs-target-display-path target)))
           (let ((ref (%save-read-image attachments target data media-type
                                        extension declared limits)))
-            (cordis:context-emit ctx 'fs/observed target
+            (host:context-emit ctx 'fs/observed target
                                  (list :kind :present :version (fs-info-version info))
                                  (%actor exec))
             (%image-value target ref)))))))

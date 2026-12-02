@@ -14,9 +14,8 @@
                 #:agent-preset-registry-rows
                 #:agent-preset-registry-register
                 #:make-agent-presets-service)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx

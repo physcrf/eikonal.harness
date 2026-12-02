@@ -25,9 +25,9 @@ are injected."
                "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.native.tool-ask-user"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

@@ -18,7 +18,7 @@ OPTIONS is a plist whose `:doc' is the raw document and `:writable' the write
 policy.  The native service is mounted through the adapter, provided under the
 consumer-visible `settings' key, so every `context-get' below reaches the object
 the tree gives production code."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (multiple-value-bind (provider fiber)
         (eikonal.harness.test-support.settings-testkit:mount-native-settings
          ctx
@@ -46,7 +46,7 @@ A mount that failed signals here rather than answering NIL."
 (defun record-updates (ctx)
   "Record every `settings/updated` emission into *UPDATES*."
   (setf *updates* '())
-  (cordis:context-on ctx 'settings/updated
+  (host:context-on ctx 'settings/updated
                      (lambda (ns next prev source)
                        (push (list :ns ns :next next :prev prev :source source) *updates*)))
   (values))
@@ -60,17 +60,19 @@ A mount that failed signals here rather than answering NIL."
 
 (defun %message-text (message)
   "MESSAGE's arguments rendered, which is what the logger would print."
-  (apply #'format nil (cordis:message-args message)))
+  (apply #'format nil (host:message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*."
-  (cordis:logger-service-add-exporter
-   ctx
-   (cordis:make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) cordis:+log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  "Route CTX's WARN-and-error log records into the observation list.
+
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."

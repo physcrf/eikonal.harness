@@ -380,7 +380,7 @@ failure part way through withdraws exactly what this activation installed."
             ;; Readers catch up independently; eager observation bounds ordinary
             ;; read latency without creating state for sessions no consumer has
             ;; read.
-            (keep (cordis:context-on ctx 'session/event
+            (keep (host:context-on ctx 'session/event
                                      (lambda (session event)
                                        (declare (ignore event))
                                        (when (gethash session (%states meter))

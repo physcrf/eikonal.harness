@@ -16,7 +16,7 @@ Context interface with an optional `launchEnvironment` slot; Common Lisp has no
 such declaration, so the name is carried by +DSH-LAUNCH-ENVIRONMENT-KEY+."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "cordis")
+  :depends-on ("alexandria" "eikonal.harness.native.host")
   :serial t
   :components ((:module "src"
                 :serial t

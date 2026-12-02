@@ -5,7 +5,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The source loaded the Cordis plugin `skill-registry'.  Here
 ;;;;     MOUNT-SKILL-REGISTRY constructs the native SKILL-REGISTRY through
-;;;;     TEST-SUPPORT/SKILL-TESTKIT and the compat adapter provides it under
+;;;;     TEST-SUPPORT/SKILL-TESTKIT and the native host provides it under
 ;;;;     +SKILLS-SERVICE-NAME+, so SKILLS-OF still answers the object a consumer
 ;;;;     resolves.  Every provider call, lookup, and warning assertion below is
 ;;;;     unchanged.
@@ -87,8 +87,7 @@ mints one from the context it is handed, so the scope inherits that plugin's
 dependency API rather than the root's.  The parts make a failure report
 readable."
   (let ((scope nil))
-    (context-plugin ctx
-                    (lambda (inner config)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                       (declare (ignore config))
                       (setf scope (create-scope inner (list* :skill-scope parts)))))
     scope))
@@ -243,17 +242,16 @@ twice over."
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
 
-The sink is reset here, so each test reads only the warnings it caused."
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
   (setf *warnings* '())
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun recorded-warnings ()
   "The warnings the current test's sink recorded, oldest first."

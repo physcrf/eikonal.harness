@@ -7,7 +7,7 @@
 ;;;; registry.
 
 (defpackage #:eikonal.harness.test-support.agent-loop-testkit/tests
-  (:use #:cl #:fiveam #:cordis)
+  (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-id)
@@ -41,4 +41,10 @@
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness
                 #:unsupported-inbox)
+  (:import-from #:eikonal.harness.native.host
+                #:make-context
+                #:context-fiber
+                #:context-get
+                #:context-on
+                #:fiber-dispose)
   (:export #:run-tests))

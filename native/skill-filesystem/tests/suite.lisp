@@ -17,7 +17,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The original loads the Cordis plugin `skill-filesystem'.  Here
 ;;;;     MOUNT-SKILL-FILESYSTEM constructs SKILL-FILESYSTEM-SERVICE from the
-;;;;     instances the mount resolves with the compat bridge's HOST-SERVICE and
+;;;;     instances the mount resolves with the native host's HOST-SERVICE and
 ;;;;     provides nothing back to the tree: the provider registers itself into
 ;;;;     the skill registry and its `fs/observed' listener into the context, so a
 ;;;;     scoped mount behaves like the plugin's.  The one plugin-metadata case is
@@ -120,13 +120,8 @@ a multi-line format string."
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-skill-registry (ctx &optional config)
   "Mount the native skill registry over CTX, as the tree's row does.
@@ -152,7 +147,7 @@ registry a consumer resolves under +SKILLS-SERVICE-NAME+."
 The filesystem is the native service's one optional dependency, and absence is a
 value here rather than a failed mount, which is the arm the provider's host
 fallback exists for."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
 
 (defun warn-sink (ctx)
@@ -161,9 +156,9 @@ fallback exists for."
 The provider takes the sink as a constructor argument instead of reading the
 context's logger at each warning site, so this fixture is the composition's one
 translation."
-  (let ((logger (cordis:context-logger ctx)))
+  (let ((logger (host:context-logger ctx)))
     (lambda (format-control &rest arguments)
-      (cordis:logger-warn logger (apply #'format nil format-control arguments)))))
+      (host:logger-warn logger (apply #'format nil format-control arguments)))))
 
 (defun skill-filesystem-services (ctx)
   "The instances the native skill filesystem provider is constructed from.
@@ -172,9 +167,9 @@ CTX is the context the registration lands in.  The skill registry is required;
 the filesystem is optional; the listener capability and the warning sink come
 from the surrounding host.  Reading them once here is what keeps the provider and
 its `fs/observed' listener free of a context lookup."
-  (list :skills (eikonal.harness.native.compat:host-service ctx +skills-service-name+)
+  (list :skills (host:host-service ctx +skills-service-name+)
         :fs (optional-host-service ctx +fs-service-name+)
-        :on (eikonal.harness.native.compat:listener-capability ctx)
+        :on (host:listener-capability ctx)
         :warn (warn-sink ctx)))
 
 (defun mount-skill-filesystem (ctx &optional config)
@@ -187,16 +182,12 @@ behaves like the plugin's.  Answers the plugin's fiber, whose disposal stops the
 service and withdraws the registrations.  A refused configuration is re-signalled
 here, as PLUG does for a failed plugin load."
   (let ((fiber
-          (cordis:context-plugin
-           ctx 'eikonal.harness.native.compat:native-context-plugin
-           (list :services
-                 (list (make-skill-filesystem-service
+          (host:context-mount-bundle ctx (list (make-skill-filesystem-service
                         :context ctx
                         :services (skill-filesystem-services ctx)
-                        :configuration config))
-                 :provide nil))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+                        :configuration config)) :provide nil)))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     fiber))
 
 (defun setup-local (home &optional config)
@@ -306,7 +297,7 @@ Every injected failure is a member of a set, so a case turns one on, observes ho
 discovery reads it, and turns it off again without remounting the plugin.
 
 The class is a native service through its FILE-SYSTEM parent: a fixture
-constructs it with :NAME and mounts it through the compat adapter's testkit,
+constructs it with :NAME and mounts it through the host's testkit,
 which provides it under +FS-SERVICE-NAME+.  The source's `cordis:defservice' is
 what that adapter replaces."))
 

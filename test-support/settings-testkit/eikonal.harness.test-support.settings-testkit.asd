@@ -8,9 +8,9 @@ in-memory provider the migrated consumer suites share, so the wiring of the
 service's constructor arguments and its provide mapping lives in one place."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.settings")
   :serial t
   :components ((:module "src"

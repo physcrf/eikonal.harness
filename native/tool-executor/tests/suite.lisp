@@ -13,19 +13,16 @@
 
 (defun mounted ()
   "A context with the prompt registry and the tool registry, as the tree mounts them."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     ctx))
 
 (defun registry-of (ctx)
-  (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
+  (host:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
 
 (defun mount (ctx)
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services (list (make-native-executor :registry (registry-of ctx)))
-         :provide nil)))
+  (host:context-mount-bundle ctx (list (make-native-executor :registry (registry-of ctx))) :provide nil))
 
 (test mounting-selects-native-execution
   (let* ((ctx (mounted))
@@ -49,7 +46,7 @@
          (fiber (mount ctx))
          (selected (eikonal.harness.native.tools:tool-runtime-executor (registry-of ctx))))
     (is (typep selected 'eikonal.harness.native.tools:native-tool-executor))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (let ((after (eikonal.harness.native.tools:tool-runtime-executor (registry-of ctx))))
       (is (null after))
       (is (not (eq selected after))))))

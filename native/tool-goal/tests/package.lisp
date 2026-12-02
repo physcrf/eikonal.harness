@@ -25,17 +25,12 @@
                 #:tool-goal
                 #:goal-tool-error
                 #:goal-tool-error-code)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:fiber-state
                 #:fiber-await
-                #:fiber-dispose
-                #:lookup-plugin
-                #:plugin-spec-name
-                #:plugin-spec-inject
-                #:plugin-spec-callback)
+                #:fiber-dispose)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-store

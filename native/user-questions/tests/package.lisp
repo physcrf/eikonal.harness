@@ -4,7 +4,7 @@
 ;;;; its readers, and its failure family are resolved by the names a consumer
 ;;;; would read.
 ;;;;
-;;;; The compat bridge is imported because the fixture mounts the native service
+;;;; The native host is imported because the fixture mounts the native service
 ;;;; through NATIVE-CONTEXT-PLUGIN with `:provide nil': the live agent registry
 ;;;; the service takes as a constructor argument is resolved with HOST-SERVICE,
 ;;;; and the fixture keeps the constructed instance instead of reading it from a
@@ -19,7 +19,7 @@
 ;;;; abort signal the platform would have given the original.
 
 (defpackage #:eikonal.harness.native.user-questions/tests
-  (:use #:cl #:fiveam #:cordis
+  (:use #:cl #:fiveam #:host
         #:eikonal.harness.native.user-questions
         #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent
@@ -30,9 +30,8 @@
   (:import-from #:eikonal.harness.native.llm
                 #:harness.error.message
                 #:harness.error.cause)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:import-from #:eikonal.harness.util.timeout

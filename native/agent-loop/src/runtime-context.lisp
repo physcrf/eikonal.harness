@@ -184,7 +184,7 @@ messages."
           (return))))
     (let ((projection (make-instance 'runtime-context-projection
                                      :ctx ctx :session session :retained retained)))
-      (cordis:context-on ctx 'session/event
+      (host:context-on ctx 'session/event
                          (lambda (session event)
                            (%context-projection-follow
                             projection session (decode-event event))))

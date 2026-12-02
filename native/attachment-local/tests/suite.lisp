@@ -5,7 +5,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The original loads the Cordis plugin `local-attachment-store' with its
 ;;;;     configuration.  Here BOOT-FIBER constructs LOCAL-ATTACHMENT-STORE from the
-;;;;     row's configuration and mounts it through the compat bridge with
+;;;;     row's configuration and mounts it through the native host with
 ;;;;     `:provide nil': the provider publishes no service of its own, and the
 ;;;;     attachment seam's key is the tree row's to map, so the fixture keeps the
 ;;;;     instance it built.  A refused configuration fails the bridge's
@@ -152,23 +152,21 @@ it already compares pairwise."
   "Mount the native provider with CONFIG and answer (VALUES CTX STORE FIBER).
 
 The instance is constructed from the row's own configuration and mounted through
-the compat bridge with `:provide nil': the attachment seam's key is the tree
+the native host with `:provide nil': the attachment seam's key is the tree
 row's to map through the adapter's `:provide' alist, so the fixture keeps the
 instance it built rather than reading it back from a context key.  A refused
 configuration fails the bridge's activation, so the fiber carries the reason and
 this answers it without signalling."
-  (let ((ctx (cordis:make-context))
+  (let ((ctx (host:make-context))
         (store (make-instance 'local-attachment-store :configuration config)))
     (values ctx store
-            (cordis:context-plugin
-             ctx 'eikonal.harness.native.compat:native-context-plugin
-             (list :services (list store) :provide nil)))))
+            (host:context-mount-bundle ctx (list store) :provide nil))))
 
 (defun boot (config)
   "Load the provider with CONFIG and answer (VALUES CTX STORE)."
   (multiple-value-bind (ctx store fiber) (boot-fiber config)
-    (when (cordis:fiber-error fiber)
-      (error (cordis:fiber-error fiber)))
+    (when (host:fiber-error fiber)
+      (error (host:fiber-error fiber)))
     (values ctx store)))
 
 (defun boot-at (directory &rest config)

@@ -7,7 +7,9 @@ suite reports failures the same way and a new suite does not start from a copy.
 Components load in the order PACKAGE, SUPPORT."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "fiveam")
+  :depends-on ("uiop" "fiveam"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.agent")
   :serial t
   :components ((:module "src"
                 :serial t

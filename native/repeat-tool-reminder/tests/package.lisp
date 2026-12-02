@@ -9,9 +9,8 @@
 
 (defpackage #:eikonal.harness.native.repeat-tool-reminder/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.repeat-tool-reminder)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:fiber-state

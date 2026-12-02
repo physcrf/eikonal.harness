@@ -284,8 +284,8 @@ as constructor arguments rather than resolving them from a context."
     (is (equal '("bashx") (terminal-list-backends (terminals ctx))))
     ;; A second registration under a live type is refused rather than shadowing.
     (let ((fiber (mount-terminal-bash-fiber ctx (list :backend-type "bashx"))))
-      (is (eq :failed (cordis:fiber-state fiber)))
-      (is (not (null (signalled-condition (lambda () (cordis:fiber-await fiber)))))))))
+      (is (eq :failed (host:fiber-state fiber)))
+      (is (not (null (signalled-condition (lambda () (host:fiber-await fiber)))))))))
 
 (test the-service-refuses-a-configuration-whose-bounds-do-not-compose
   (let ((ctx (boot-deployment :mode :danger-full-access :workspace-root "/tmp"
@@ -293,9 +293,9 @@ as constructor arguments rather than resolving them from a context."
     (let ((fiber (mount-terminal-bash-fiber
                   ctx (list :max-read-bytes 8192
                             :scrollback-max-bytes 1024))))
-      (is (eq :failed (cordis:fiber-state fiber)))
+      (is (eq :failed (host:fiber-state fiber)))
       (is (signalled-with "must not exceed"
-                          (lambda () (cordis:fiber-await fiber)))))
+                          (lambda () (host:fiber-await fiber)))))
     (is (equal '() (terminal-list-backends (terminals ctx))))))
 
 ;;; ---------------------------------------------------------------------------

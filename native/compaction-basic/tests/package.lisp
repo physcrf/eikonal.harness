@@ -79,10 +79,9 @@
                 #:compaction-result-summary
                 #:compact-checkpoint-source
                 #:is-compact-checkpoint-source)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service
-                #:listener-capability
-                #:native-context-plugin)
+                #:listener-capability)
   (:import-from #:eikonal.harness.native.session
                 #:session-create
                 #:session-append

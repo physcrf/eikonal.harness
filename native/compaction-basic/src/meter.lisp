@@ -54,16 +54,15 @@ symbols a consumer imports rather than strings it spells.")
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice token-meter (cordis:service)
-    ()
-  :provide +token-meter-service-name+
-  :documentation
-  "The conversation meter the basic compaction backend prices a history through.
+(define-service token-meter
+    (:documentation
+     "The conversation meter the basic compaction backend prices a history through.
 
 `@deepseek-ai/dsh-token-meter' is not ported here, so this is the seam alone:
-subclass it, implement TOKEN-METER-MEASURE and TOKEN-METER-ESTIMATE-MESSAGE, and
-load the subclass as a plugin.  One implementation per context, which is the
-singleton the original's `ctx.tokenMeter' is.")
+subclass it and implement TOKEN-METER-MEASURE and TOKEN-METER-ESTIMATE-MESSAGE.
+The composition provides the implementation under +TOKEN-METER-SERVICE-NAME+; the
+service's own DEFINE-SERVICE name is its keyword, and the row's :PROVIDE mapping
+is what makes the shared spelling resolve."))
 
 (defgeneric token-meter-measure (meter session &optional request-header)
   (:documentation

@@ -27,9 +27,8 @@
                 #:run
                 #:results-status
                 #:explain!)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:fiber-state
                 #:fiber-await
@@ -53,7 +52,7 @@
   (:import-from #:eikonal.harness.native.service
                 #:service-name
                 #:service-active-p)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+

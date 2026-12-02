@@ -82,12 +82,12 @@ When the deployment mounts the `agentPresets' registry, the new Agent joins the 
 composition before publication — the row set is what provides its tools and persona, so joining
 after the first turn began would hand that turn the host tree's base tools instead.  A deployment
 without the registry (the minimal tree) keeps the preset's route-and-identity meaning."
-  (let* ((service (cordis:context-get ctx +agent-loop-service-name+))
+  (let* ((service (host:context-get ctx +agent-loop-service-name+))
          (id (or id (format nil "session-~a" (eikonal.harness.util.crypto:random-uuid))))
          (normalized (normalize-agent-preset preset config))
          (meta (append (getf normalized :meta)
                        (when cwd (list :cwd cwd))))
-         (presets (cordis:context-get
+         (presets (host:context-get
                    ctx eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                    :strict nil))
          (handle
@@ -122,9 +122,9 @@ signals `unconfigured-persistence-error' rather than inventing a history.
 
 PRESET, when stated, rejoins the live preset composition exactly as CREATE-AGENT
 does; the persisted session's own event history is restored independently."
-  (let* ((service (cordis:context-get ctx +agent-loop-service-name+))
+  (let* ((service (host:context-get ctx +agent-loop-service-name+))
          (normalized (normalize-agent-preset preset config))
-         (presets (cordis:context-get
+         (presets (host:context-get
                    ctx eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                    :strict nil))
          (handle

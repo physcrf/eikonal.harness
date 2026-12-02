@@ -23,7 +23,7 @@ STEPS is a list of thunks, each answering the disposer for what it did; they run
 in order and the recorded disposers are released in reverse when the returned
 disposer is called or CTX's fiber unloads.  A step that signals releases the steps
 before it, in reverse, before the failure propagates."
-  (cordis:context-effect
+  (host:context-effect
    ctx
    (lambda ()
      (let ((disposers '()))

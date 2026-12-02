@@ -205,7 +205,7 @@ attachment state.  A plain invocation submits nothing."
 (defun %run-goal-command (ctx invocation command)
   "Execute one parsed human COMMAND through the domain that owns persistence."
   (let* ((agent (getf invocation :agent))
-         (goals (cordis:context-get ctx +goal-service-name+))
+         (goals (host:context-get ctx +goal-service-name+))
          (current (goal-service-get goals agent))
          (objective (getf command :objective)))
     (case (getf command :kind)

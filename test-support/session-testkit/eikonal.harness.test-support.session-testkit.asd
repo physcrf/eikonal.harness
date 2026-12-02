@@ -8,8 +8,8 @@ so a test's `context-get' and protocol calls meet the same object the tree's row
 provides."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
-               "eikonal.harness.native.compat"
+  :depends-on ("eikonal.harness.native.host"
+
                "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"

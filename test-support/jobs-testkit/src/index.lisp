@@ -27,7 +27,4 @@ under its own key without depending on the production spelling."
              registry))
     (values
      registry
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list registry)
-            :provide (list (cons name key)))))))
+     (host:context-mount-bundle ctx (list registry) :provide (list (cons name key))))))

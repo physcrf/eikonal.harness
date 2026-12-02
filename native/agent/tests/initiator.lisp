@@ -19,7 +19,7 @@
 (test reports-an-absent-initiator-and-requires-an-active-boundary
   (multiple-value-bind (ctx fiber) (boot)
     (declare (ignore ctx))
-    (let ((registry (agents (cordis:fiber-ctx fiber))))
+    (let ((registry (agents (host:fiber-ctx fiber))))
       (is (null (agent-registry-current-initiator registry)))
       (is (signalled-with "no initiating agent is active"
                           (lambda () (agent-registry-require-initiator registry)))))))
@@ -80,7 +80,7 @@
       (is (eq agent (agent-registry-with-initiator registry agent
                                                    (lambda ()
                                                      (agent-registry-require-initiator registry)))))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (signalled-with "agent initiator scope is disposed"
                           (lambda () (agent-registry-with-initiator registry agent (lambda () 1)))))
       (is (signalled-with "agent initiator scope is disposed"

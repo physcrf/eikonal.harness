@@ -3,7 +3,7 @@
 ;;;; The source suite loaded the Cordis plugin `spill-policy' and drove the
 ;;;; `tools/post-execute' waterfall.  This suite does the same through the native
 ;;;; service: MOUNT-SPILL-POLICY constructs SPILL-POLICY-SERVICE from the
-;;;; instances HOST-SERVICE resolves and mounts it through the compat bridge with
+;;;; instances HOST-SERVICE resolves and mounts it through the native host with
 ;;;; `:provide nil', so the service registers only the waterfall listener and
 ;;;; publishes no service back to the tree.
 ;;;
@@ -38,7 +38,7 @@
 The spill store, the llm runtime, the attachment store, and the filesystem are the
 optional members of the native service's plist: the source read each of them
 defensively, so a deployment without one keeps its inline result."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
 
 (defun spill-policy-services (ctx)
@@ -51,18 +51,18 @@ ON and ON-PREPEND are the listener capabilities — the source registered with
 `:prepend t', so ON-PREPEND wins when supplied — and WARN is the host's warning
 sink for a contained retention failure."
   (flet ((service (name)
-           (eikonal.harness.native.compat:host-service ctx name)))
+           (host:host-service ctx name)))
     (list :tools (service +tool-runtime-service-name+)
           :spill-store (optional-host-service ctx +spill-store-service-name+)
           :llm (optional-host-service ctx 'llm)
           :attachments (optional-host-service ctx "attachments")
           :fs (optional-host-service ctx "fs")
-          :on (eikonal.harness.native.compat:listener-capability ctx)
+          :on (host:listener-capability ctx)
           :on-prepend (lambda (name handler)
-                        (cordis:context-on ctx name handler :prepend t))
-          :warn (let ((logger (cordis:context-logger ctx)))
+                        (host:context-on ctx name handler :prepend t))
+          :warn (let ((logger (host:context-logger ctx)))
                   (lambda (control &rest arguments)
-                    (apply #'cordis:logger-warn logger control arguments))))))
+                    (apply #'host:logger-warn logger control arguments))))))
 
 (defun mount-spill-policy (ctx &optional config)
   "Mount the native policy over CTX's services, as the tree's row does.
@@ -71,27 +71,20 @@ The bridge constructs the service from the instances SPILL-POLICY-SERVICES reads
 and provides nothing to the surrounding tree: the service only registers a
 waterfall listener, so a scoped mount behaves like the plugin's.  Answers the
 plugin's fiber, whose disposal stops the service and withdraws the listener."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-spill-policy-service
+  (host:context-mount-bundle ctx (list (make-spill-policy-service
                 :services (spill-policy-services ctx)
-                :configuration config))
-         :provide nil)))
+                :configuration config)) :provide nil))
 
 (defun mount-fake-spill-store (ctx)
   "Mount a fresh recording spill backend over CTX under the seam's key.
 
 The source constructed the class with the context, because the Cordis base class
 registered itself on construction.  A native backend is a plain class, so the
-fixture mounts it through the compat adapter and maps its own native service name
+fixture mounts it through the native host and maps its own native service name
 onto +SPILL-STORE-SERVICE-NAME+."
   (let ((store (make-instance 'fake-spill-store)))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list store)
-           :provide (list (cons (eikonal.harness.native.service:service-name store)
-                                +spill-store-service-name+))))
+    (host:context-mount-bundle ctx (list store) :provide (list (cons (eikonal.harness.native.service:service-name store)
+                                +spill-store-service-name+)))
     store))
 
 (defun policy-context (&key (max-inline-tokens 20) (store t))
@@ -101,8 +94,8 @@ The tool registry is provided as a token value: the service takes the registry a
 its injected dependency, while the hook itself only needs the waterfall, which any
 context can run.  The fake spill store is mounted as a native service and provided
 under the seam's own key when STORE is true."
-  (let ((ctx (cordis:make-context)))
-    (cordis:context-provide ctx +tool-runtime-service-name+ t)
+  (let ((ctx (host:make-context)))
+    (host:context-provide ctx +tool-runtime-service-name+ t)
     (when store
       (mount-fake-spill-store ctx))
     (mount-spill-policy ctx (list :max-inline-tokens max-inline-tokens))
@@ -110,7 +103,7 @@ under the seam's own key when STORE is true."
 
 (defun post-execute (ctx exec result)
   "Drive the `tools/post-execute' waterfall through the service's hook."
-  (cordis:context-waterfall
+  (host:context-waterfall
    ctx 'tools/post-execute exec result
    (lambda (exec result next)
      (declare (ignore exec result next))
@@ -130,17 +123,17 @@ under the seam's own key when STORE is true."
   ;; `tools' dependency is supplied so the failure is the budget, not a missing
   ;; registration dependency.
   (dolist (cap (list -1 1.5))
-    (let* ((ctx (cordis:make-context)))
-      (cordis:context-provide ctx +tool-runtime-service-name+ t)
+    (let* ((ctx (host:make-context)))
+      (host:context-provide ctx +tool-runtime-service-name+ t)
       (let ((fiber (mount-spill-policy ctx (list :max-inline-tokens cap))))
-        (is (eq :failed (cordis:fiber-state fiber)))
-        (signals error (cordis:fiber-await fiber))))))
+        (is (eq :failed (host:fiber-state fiber)))
+        (signals error (host:fiber-await fiber))))))
 
 (test the-service-registers-no-hook-when-the-budget-is-omitted
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (exec (exec-for "bash"))
          (result (list :content (vector (text "hello")))))
-    (cordis:context-provide ctx +tool-runtime-service-name+ t)
+    (host:context-provide ctx +tool-runtime-service-name+ t)
     (mount-spill-policy ctx)
     (let ((decision (post-execute ctx exec result)))
       (is (eq :accept (getf decision :kind)))
@@ -163,7 +156,7 @@ under the seam's own key when STORE is true."
          (result (list :content (vector (text (make-string 2000 :initial-element #\a)))))
          (decision (post-execute ctx exec result))
          (content (getf decision :content))
-         (store (eikonal.harness.native.compat:host-service ctx +spill-store-service-name+))
+         (store (host:host-service ctx +spill-store-service-name+))
          (rendered (with-output-to-string (out)
                      (loop for block across content
                            do (format out "~a" (getf block :text))))))

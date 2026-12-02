@@ -198,7 +198,7 @@ through, so the constructor argument takes the place of the plugin's `ctx.llm'."
                                   :purpose "compaction")
                             (when signal (list :signal signal))))
            (assembler (make-block-assembler)))
-      (loop for chunk across (llm-stream (cordis:service-ctx llm) options)
+      (loop for chunk across (llm-stream (host:service-ctx llm) options)
             do (assembler-push assembler chunk))
       (let ((error (finish-error (assembler-finish assembler))))
         (when error (error error)))

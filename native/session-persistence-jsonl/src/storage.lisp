@@ -593,10 +593,10 @@ Answers the disposers in registration order.  The source's plugin relied on its
 fiber owning them; a native service has no fiber of its own, so the caller keeps
 this list and its DEACTIVATE runs it in reverse.  A registration that fails after
 earlier ones succeeded is rolled back here before the condition is re-signalled."
-  (let ((logger (cordis:context-logger ctx))
+  (let ((logger (host:context-logger ctx))
         (disposers '()))
     (flet ((on (name callback)
-             (push (cordis:context-on ctx name callback) disposers)))
+             (push (host:context-on ctx name callback) disposers)))
       (handler-case
           (progn
             (on 'session/event
@@ -606,7 +606,7 @@ earlier ones succeeded is rolled back here before the condition is re-signalled.
                       (jsonl-session-handle-enqueue-live
                        writer event
                        (lambda (error)
-                         (cordis:logger-warn
+                         (host:logger-warn
                           logger
                           "session-persistence: background write for session \"~a\" failed (buffered events retained): ~a"
                           (session-id session) error)))))))
@@ -622,11 +622,11 @@ earlier ones succeeded is rolled back here before the condition is re-signalled.
                     (when (typep writer 'jsonl-session-handle)
                       (handler-case (session-handle-close writer)
                         (error (condition)
-                          (cordis:logger-warn
+                          (host:logger-warn
                            logger
                            "session-persistence: final drain for session \"~a\" failed: ~a"
                            (session-id session) condition)))))))
-            (push (cordis:context-effect
+            (push (host:context-effect
                    ctx
                    (lambda ()
                      (lambda ()

@@ -338,7 +338,7 @@ agent-scoped mount each stage and commit their own calls."
     (list
      (tool-runtime-register (getf services :tools) ctx
                             (present-tool-definition services pending max-files))
-     (cordis:context-on ctx 'tools/result
+     (host:context-on ctx 'tools/result
                         (lambda (exec result)
                           (%record-delivery pending exec result))))))
 

@@ -56,26 +56,23 @@
 (defun provide-capability (ctx)
   "A function (KEY VALUE) providing VALUE on CTX under KEY, answering its disposer."
   (lambda (key value)
-    (cordis:context-provide ctx key value)))
+    (host:context-provide ctx key value)))
 
 (defun warn-capability (ctx)
   "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger."
-  (let ((logger (cordis:context-logger ctx)))
+  (let ((logger (host:context-logger ctx)))
     (lambda (control &rest arguments)
-      (apply #'cordis:logger-warn logger control arguments))))
+      (apply #'host:logger-warn logger control arguments))))
 
 (defun log-error-capability (ctx)
   "A function (CONTROL &REST ARGS) logging at ERROR through CTX's logger."
-  (let ((logger (cordis:context-logger ctx)))
+  (let ((logger (host:context-logger ctx)))
     (lambda (control &rest arguments)
-      (apply #'cordis:logger-error logger control arguments))))
+      (apply #'host:logger-error logger control arguments))))
 
 (defun mount-native-hub (ctx)
   "Mount the native storage hub under the consumer-visible `storage' symbol."
-  (cordis:context-plugin
-   ctx 'native-context-plugin
-   (list :services (list (make-storage-hub))
-         :provide (list (cons :storage-hub +storage-service-name+)))))
+  (host:context-mount-bundle ctx (list (make-storage-hub)) :provide (list (cons :storage-hub +storage-service-name+))))
 
 (defun mount-native-storage-json (ctx root)
   "Mount the native JSON backend over CTX's native storage hub at ROOT.
@@ -83,14 +80,10 @@
 The provide capability is the service's own, exactly as a deployment's
 composition root states it: the backend's lifecycle-only key reaches the tree
 while the adapter publishes nothing extra."
-  (cordis:context-plugin
-   ctx 'native-context-plugin
-   (list :services
-         (list (make-storage-json-service
+  (host:context-mount-bundle ctx (list (make-storage-json-service
                 :hub (host-service ctx 'storage)
                 :configuration (list :root root)
-                :provide (provide-capability ctx)))
-         :provide nil)))
+                :provide (provide-capability ctx))) :provide nil))
 
 (defun build-facility (ctx config)
   "A domain facility over CTX's hub, for a case that mounts a second one directly."
@@ -108,9 +101,7 @@ while the adapter publishes nothing extra."
                    :emit (emitter-capability ctx)
                    :warn (warn-capability ctx)
                    :log-error (log-error-capability ctx)))
-         (fiber (cordis:context-plugin
-                 ctx 'native-context-plugin
-                 (list :services (list service) :provide nil))))
+         (fiber (host:context-mount-bundle ctx (list service) :provide nil)))
     (values service fiber)))
 
 (defun build-harness (&key pool config root)
@@ -122,12 +113,12 @@ inject a write failure or serve no facet, and it is the default route.  An
 explicit `:BACKEND' or `:ROUTES' in CONFIG wins over the appended defaults,
 because GETF reads the first occurrence.
 
-The domain service is mounted through the compat bridge with `:provide nil',
+The domain service is mounted through the native host with `:provide nil',
 exactly as the sibling native suites mount theirs; its own provide capability
 publishes the facility under +STORAGE-DOMAIN-SERVICE-NAME+, which is the key
 HOST-SERVICE resolves it by."
   (let* ((root (or root (make-scratch-dir)))
-         (ctx (cordis:make-context))
+         (ctx (host:make-context))
          (recorder (make-change-recorder))
          (backend (make-memory-storage-backend
                    (or pool (make-memory-media-pool)))))
@@ -138,7 +129,7 @@ HOST-SERVICE resolves it by."
       (multiple-value-bind (service fiber)
           (mount-domain-service ctx (append config
                                             (list :backend "memory" :routes '())))
-        (cordis:context-on ctx 'domain/changed
+        (host:context-on ctx 'domain/changed
                            (lambda (change) (record-change recorder change)))
         (make-domain-harness ctx root backend service fiber
                              (storage-domain-service-facility service)
@@ -407,7 +398,7 @@ HOST-SERVICE resolves it by."
   ;; observable contract left here is: an unmounted instance owns nothing, one
   ;; ACTIVATE mounts exactly one form, and disposal withdraws both the form and
   ;; the facility key.
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (mount-native-hub ctx)
     (let* ((service (make-storage-domain-service
                      :hub (host-service ctx 'storage)
@@ -420,16 +411,14 @@ HOST-SERVICE resolves it by."
       (is (signalled-storage-code
            :form-not-mounted
            (lambda () (storage-domain (host-service ctx 'storage)))))
-      (let ((fiber (cordis:context-plugin
-                    ctx 'native-context-plugin
-                    (list :services (list service) :provide nil))))
+      (let ((fiber (host:context-mount-bundle ctx (list service) :provide nil)))
         (is (typep (host-service ctx +storage-domain-service-name+)
                    'domain-facility))
         (is (eq (storage-domain (host-service ctx 'storage))
                 (storage-domain-service-facility service)))
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (is (null (storage-domain-service-facility service)))
-        (is (null (cordis:context-get ctx +storage-domain-service-name+)))
+        (is (null (host:context-get ctx +storage-domain-service-name+)))
         (is (signalled-storage-code
              :form-not-mounted
              (lambda () (storage-domain (host-service ctx 'storage)))))))))
@@ -596,7 +585,7 @@ HOST-SERVICE resolves it by."
 (test unmounting-the-facility-closes-domains-the-consumer-never-closed
   ;; Disposing the service's mounted fiber runs its DEACTIVATE: the facility key
   ;; is withdrawn, the domain the consumer never closed is closed, and the form
-  ;; leaves the hub.  The fiber's owner is the compat bridge, exactly as in a
+  ;; leaves the hub.  The fiber's owner is the native host, exactly as in a
   ;; deployment, so this drives the real lifecycle.
   (let* ((harness (build-harness))
          (ctx (domain-harness-ctx harness))
@@ -604,10 +593,10 @@ HOST-SERVICE resolves it by."
          (domain (domain-facility-open facility +bare-spec+))
          (table (domain-table domain "rows")))
     (kv-table-put table "a" (list :label "x" :count 1))
-    (cordis:fiber-dispose (domain-harness-fiber harness))
+    (host:fiber-dispose (domain-harness-fiber harness))
     (is (signalled-domain-code :closed
                                (lambda () (kv-table-put table "b" (list :label "y" :count 2)))))
-    (is (null (cordis:context-get ctx +storage-domain-service-name+)))
+    (is (null (host:context-get ctx +storage-domain-service-name+)))
     (is (signalled-storage-code
          :form-not-mounted
          (lambda () (storage-domain (host-service ctx 'storage)))))))
@@ -620,7 +609,7 @@ HOST-SERVICE resolves it by."
          (table (domain-table domain "items")))
     ;; Registered after the recorder, so the well-behaved listener has already
     ;; observed the event by the time this one throws.
-    (cordis:context-on ctx 'domain/changed
+    (host:context-on ctx 'domain/changed
                        (lambda (change)
                          (declare (ignore change))
                          (error 'hostile-observer-error)))

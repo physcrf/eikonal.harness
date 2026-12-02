@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition for the test suite
 
 (defpackage #:eikonal.harness.native.agent-instructions/tests
-  (:use #:cl #:fiveam #:cordis)
+  (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.native.agent-instructions
                 #:agent-instructions-service
                 #:make-agent-instructions-service
@@ -81,7 +81,7 @@
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service
                 #:listener-capability)
   (:import-from #:eikonal.harness.native.service
@@ -129,6 +129,15 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.home-paths
                 #:normalize-path)
+  (:import-from #:eikonal.harness.native.host
+                #:make-context
+                #:context-get
+                #:fiber-await
+                #:fiber-dispose
+                #:fiber-state
+                #:host-service
+                #:listener-capability
+                #:service-active-p)
   (:export #:run-tests)
   (:import-from #:eikonal.harness.native.tools
                 #:execution-agent))

@@ -308,17 +308,14 @@ service name."
   (let ((*sweep-roots* roots)
         (*default-roots-base* (or base (make-scratch-dir)))
         (key (native-store-key plugin)))
-    (let* ((ctx (or ctx (cordis:make-context)))
+    (let* ((ctx (or ctx (host:make-context)))
            (store (make-instance plugin
                                  :name key
                                  :configuration (config-for root cleanup-period-days)
                                  :warn warn)))
       (values ctx
-              (cordis:context-plugin
-               ctx 'eikonal.harness.native.compat:native-context-plugin
-               (list :services (list store)
-                     :provide (list (cons key
-                                          'eikonal.harness.native.spill:spill-store))))))))
+              (host:context-mount-bundle ctx (list store) :provide (list (cons key
+                                          'eikonal.harness.native.spill:spill-store)))))))
 
 (defun load-store (root &key cleanup-period-days (plugin 'local-spill-store)
                             roots base ctx (warn #'quiet-warn))
@@ -330,7 +327,7 @@ consumer performs, so a load that failed signals here rather than answering NIL.
       (load-fiber root :cleanup-period-days cleanup-period-days :plugin plugin
                        :roots roots :base base :ctx ctx :warn warn)
     (values ctx
-            (eikonal.harness.native.compat:host-service
+            (host:host-service
              ctx 'eikonal.harness.native.spill:spill-store)
             fiber)))
 
@@ -344,7 +341,7 @@ what the original reads after `await fiber.dispose()`."
                                                    :cleanup-period-days cleanup-period-days
                                                    :roots roots)
     (declare (ignore ctx))
-    (cordis:fiber-dispose fiber))
+    (host:fiber-dispose fiber))
   (values))
 
 (defun run-discovering-sweep (root base &optional (cleanup-period-days 30))
@@ -354,7 +351,7 @@ gather-roots."
       (load-fiber root :plugin 'discovering-store
                        :cleanup-period-days cleanup-period-days :base base)
     (declare (ignore ctx))
-    (cordis:fiber-dispose fiber))
+    (host:fiber-dispose fiber))
   (values))
 
 (defun active (path)

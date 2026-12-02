@@ -12,12 +12,12 @@
 ;;;; MAKE-ABORT-SIGNAL and ABORT-SIGNAL-ABORT are imported because the
 ;;;; cancellation cases build and trip an abort signal.
 ;;;;
-;;;; The native compat bridge is reached with its package prefix at each mount,
+;;;; The native native host is reached with its package prefix at each mount,
 ;;;; the way the sibling native suites do: only the bridge knows how a native
 ;;;; service is mounted inside a cordis tree.
 
 (defpackage #:eikonal.harness.native.web-search-deepseek/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.web
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.web
         #:eikonal.harness.native.web-search-deepseek)
   (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code

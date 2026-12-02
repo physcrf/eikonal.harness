@@ -13,7 +13,7 @@
 ;;;;     MOUNT-WORKING-DIRECTORY constructs WORKING-DIRECTORY-SERVICE from the
 ;;;;     filesystem, projection registry, and prompt registry instances
 ;;;;     HOST-SERVICE resolves, plus the host's warning sink, and mounts it
-;;;;     through the compat bridge with `:provide nil': the service registers a
+;;;;     through the native host with `:provide nil': the service registers a
 ;;;;     projection unit and a runtime-context contribution and publishes no
 ;;;;     service back to the tree, so the fixture keeps the instance instead of
 ;;;;     reading it from a context key.
@@ -111,20 +111,15 @@ RUN-TESTS sweeps anything a failed case left behind.")
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-local-filesystem (ctx cwd)
   "Mount the native local filesystem backend over CTX, rooted at CWD.
 
 The source fixture loaded the backend as a Cordis plugin; the native service is
 constructed from the row's configuration with an explicit :NAME and mounted
-through the compat adapter, which provides it under the consumer's `fs' key.
+through the native host, which provides it under the consumer's `fs' key.
 Answers the compat fiber."
   (nth-value
    1
@@ -137,10 +132,10 @@ Answers the compat fiber."
   "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger.
 
 The service names no cordis symbol: this is the host's warning sink, exactly as
-the compat bridge's LISTENER-CAPABILITY is the host's listener sink."
-  (let ((logger (cordis:context-logger ctx)))
+the native host's LISTENER-CAPABILITY is the host's listener sink."
+  (let ((logger (host:context-logger ctx)))
     (lambda (control &rest arguments)
-      (apply #'cordis:logger-warn logger control arguments))))
+      (apply #'host:logger-warn logger control arguments))))
 
 (defun mount-working-directory (ctx &key default-directory)
   "Mount the native working-directory service over CTX's dependencies.
@@ -159,11 +154,9 @@ re-signalled the way PLUG does for a failed plugin load."
            :warn (warn-capability ctx)
            :configuration (when default-directory
                             (list :default-directory default-directory)))))
-    (let ((fiber (cordis:context-plugin
-                  ctx 'native-context-plugin
-                  (list :services (list service) :provide nil))))
-      (when (eq :failed (cordis:fiber-state fiber))
-        (cordis:fiber-await fiber))
+    (let ((fiber (host:context-mount-bundle ctx (list service) :provide nil)))
+      (when (eq :failed (host:fiber-state fiber))
+        (host:fiber-await fiber))
       (values service fiber))))
 
 (defun boot (&key default-directory)
@@ -173,7 +166,7 @@ The order is the original's: the AgentLoop prerequisites, the local filesystem
 backend rooted at a scratch directory, this service, then the loop harness the
 cases create their Agents from."
   (let* ((root (make-scratch-dir))
-         (ctx (cordis:make-context)))
+         (ctx (host:make-context)))
     (mount-agent-loop-test-dependencies ctx)
     (mount-local-filesystem ctx root)
     (multiple-value-bind (service fiber)
@@ -187,8 +180,8 @@ cases create their Agents from."
   `(let ((,fixture (boot ,@options)))
      (unwind-protect (progn ,@body)
        (ignore-errors
-         (cordis:fiber-dispose
-          (cordis:context-fiber (getf ,fixture :ctx))))
+         (host:fiber-dispose
+          (host:context-fiber (getf ,fixture :ctx))))
        (ignore-errors (remove-tree (getf ,fixture :root))))))
 
 (defvar *agent-counter* 0)

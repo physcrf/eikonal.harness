@@ -30,8 +30,8 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "cordis"
-               "cordis-loader"
+
+
                ;; The tree a preset's rows mount into is the native host's; the
                ;; Cordis entry tree stays only for a Cordis caller.
                "eikonal.harness.native.host"
@@ -63,7 +63,7 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
   :description "FiveAM suite for the native agent-preset registry"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.native.agent-preset-registry"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent-loop"
@@ -72,8 +72,8 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                "eikonal.harness.native.session-projection"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
-               "cordis"
-               "cordis-loader"
+
+
                "fiveam")
   :serial t
   :components ((:module "tests"

@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition for the test suite
 ;;;;
-;;;; The fixture mounts the native shell-env service through the compat bridge
+;;;; The fixture mounts the native shell-env service through the native host
 ;;;; with `:provide nil', because the service publishes nothing back to the tree:
 ;;;; its registrations are contributor disposers it owns, and the tree row maps
 ;;;; the instance onto +SHELL-ENV-SERVICE-NAME+ through the adapter's `:provide'
@@ -40,9 +40,8 @@
                 #:bash-env-key-conflict-error
                 #:undeclared-bash-env-key-error
                 #:non-string-bash-env-value-error)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.util.home-paths
                 #:+eikonal.harness.home-env+
                 #:resolve-dsh-home

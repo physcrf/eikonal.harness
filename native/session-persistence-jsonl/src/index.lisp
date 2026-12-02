@@ -724,12 +724,12 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
     (setf (%cold-log-order backend) (delete id (%cold-log-order backend) :test #'equal))
     (%repair backend header truncate-to)
     (if reason
-        (cordis:logger-warn
-         (cordis:context-logger (jsonl-session-persistence-context backend))
+        (host:logger-warn
+         (host:context-logger (jsonl-session-persistence-context backend))
          "session-persistence-jsonl: session \"~a\" has a corrupt committed event (~a); kept the complete prefix before it and discarded every later byte"
          id reason)
-        (cordis:logger-warn
-         (cordis:context-logger (jsonl-session-persistence-context backend))
+        (host:logger-warn
+         (host:context-logger (jsonl-session-persistence-context backend))
          "session-persistence-jsonl: session \"~a\" recovered from a torn tail; incomplete tail bytes were discarded"
          id)))
   (values))

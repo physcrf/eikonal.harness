@@ -202,13 +202,13 @@ CONFIG is `(:time-zone NAME :refresh-interval-ms N)'; an omitted zone is UTC."
                       +default-refresh-interval-ms+)))
         ;; The constant is a value, not a quoted symbol: the service is registered
         ;; under the string it names.
-        (projections (cordis:context-get
+        (projections (host:context-get
                       ctx
                       eikonal.harness.native.session-projection:+session-projections-service-name+)))
     (let ((handle
             (eikonal.harness.native.session-projection:session-projection-registry-register
              projections ctx (time-context-projection-definition))))
-      (cordis:context-on
+      (host:context-on
        ctx 'agent/pre-step
        (lambda (payload next)
          (%time-context-decision handle zone refresh payload next))))

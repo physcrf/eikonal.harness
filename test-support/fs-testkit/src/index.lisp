@@ -23,7 +23,4 @@ under its own key without depending on the production spelling."
              filesystem))
     (values
      filesystem
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list filesystem)
-            :provide (list (cons name key)))))))
+     (host:context-mount-bundle ctx (list filesystem) :provide (list (cons name key))))))

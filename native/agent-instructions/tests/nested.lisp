@@ -58,7 +58,7 @@
 
 The source mounted this as a Cordis plugin that registered itself under the
 seam's pinned \"fs\" name.  It is a native service here: the fixture constructs it
-with :NAME and the shared testkit mounts it through the compat adapter, which
+with :NAME and the shared testkit mounts it through the native host, which
 maps that name onto +FS-SERVICE-NAME+."))
 
 (defun recording-put (fs path type &key content version)
@@ -119,7 +119,7 @@ maps that name onto +FS-SERVICE-NAME+."))
                             (agent (execution-agent exec))
                             (cwd (and agent (session-header-cwd
                                              (session-header (agent-session agent)))))
-                            (fs (cordis:context-get ctx +fs-service-name+))
+                            (fs (host:context-get ctx +fs-service-name+))
                             (target (file-system-resolve fs path :cwd cwd)))
                        (unless (file-system-stat fs target)
                          (error (make-fs-error (format nil "not found: ~a" path)
@@ -130,10 +130,10 @@ maps that name onto +FS-SERVICE-NAME+."))
   "Mount dependencies, the turn boundary, the read fixture, and the harness."
   (mount-agent-loop-test-dependencies ctx)
   (session-projection-registry-register
-   (cordis:context-get ctx +session-projections-service-name+) ctx
+   (host:context-get ctx +session-projections-service-name+) ctx
    +turn-boundary-projection-definition+)
   (let ((harness (mount-agent-loop-test-harness ctx)))
-    (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
+    (tool-runtime-register (host:context-get ctx +tool-runtime-service-name+)
                            ctx (read-fixture ctx))
     harness))
 
@@ -149,7 +149,7 @@ Answers (VALUES CTX FS)."
     (mount-recording-filesystem ctx)
     (setf *harness* (boot-base ctx))
     (mount-agent-instructions ctx config)
-    (values ctx (cordis:context-get ctx +fs-service-name+))))
+    (values ctx (host:context-get ctx +fs-service-name+))))
 
 (defun boot-local (config)
   "Mount the local filesystem, the harness, and the loader; answers CTX."
@@ -199,7 +199,7 @@ Answers (VALUES CTX FS)."
       (when (eq (message-source-kind (message-source message)) :agent-instructions)
         (let ((event (session-append (agent-session agent) :user/message message
                                      :surface-op :append)))
-          (cordis:context-emit ctx 'session/event (agent-session agent) event)
+          (host:context-emit ctx 'session/event (agent-session agent) event)
           (setf last (event-seq event)))))
     last))
 
@@ -214,7 +214,7 @@ Answers (VALUES CTX FS)."
     (dolist (message (coerce (getf decision :messages) 'list))
       (let ((event (session-append (agent-session agent) :user/message message
                                    :surface-op :append)))
-        (cordis:context-emit ctx 'session/event (agent-session agent) event)))))
+        (host:context-emit ctx 'session/event (agent-session agent) event)))))
 
 (defun baseline-events (agent)
   (remove-if-not (lambda (event)
@@ -226,7 +226,7 @@ Answers (VALUES CTX FS)."
 
 (defun tool-call (ctx agent path &key signal)
   (tool-runtime-execute
-   (cordis:context-get ctx +tool-runtime-service-name+)
+   (host:context-get ctx +tool-runtime-service-name+)
    (list :call-id (fresh-call-id) :name "read"
          :arguments (list "file_path" path)
          :signal (or signal +test-signal+) :agent agent)))
@@ -240,7 +240,7 @@ Answers (VALUES CTX FS)."
   (list :is-error nil :content (vector (list :type :text :text "ok")) :value 'null))
 
 (defun emit-tools-result (ctx exec result)
-  (cordis:context-emit ctx 'tools/result exec result))
+  (host:context-emit ctx 'tools/result exec result))
 
 (defun text-of (message)
   (format nil "~{~a~}"
@@ -312,8 +312,8 @@ Answers (VALUES CTX FS)."
   (multiple-value-bind (ctx fs)
       (boot-recording (list :dsh-home "/virtual-home" :max-bytes 65536))
     (declare (ignore fs))
-    (recording-put (cordis:context-get ctx +fs-service-name+) "/virtual-repo/.git" :directory)
-    (recording-put (cordis:context-get ctx +fs-service-name+) "/virtual-repo/pkg/AGENTS.md"
+    (recording-put (host:context-get ctx +fs-service-name+) "/virtual-repo/.git" :directory)
+    (recording-put (host:context-get ctx +fs-service-name+) "/virtual-repo/pkg/AGENTS.md"
                    :file :content "nested package rule")
     (let* ((agent (stub-agent "/virtual-repo"))
            (controller (eikonal.harness.util.timeout:make-abort-signal)))
@@ -384,7 +384,7 @@ Answers (VALUES CTX FS)."
       (mkdirs (concatenate 'string root "/.git"))
       (write-file (concatenate 'string root "/pkg/AGENTS.md") "nested package rule")
       (write-file (concatenate 'string root "/pkg/deep/file.txt") "hello")
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (let ((agent (stub-agent root)))
         (let ((result (tool-call ctx agent (join-path "pkg" "deep/file.txt"))))
           (is (null (getf result :is-error)))

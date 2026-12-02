@@ -17,17 +17,13 @@
 
 Re-signals a failed activation, so a case that expects a refusal sees one."
   (let ((fiber
-          (cordis:context-plugin
-           ctx 'eikonal.harness.native.compat:native-context-plugin
-           (list :services
-                 (list (make-persona-service
+          (host:context-mount-bundle ctx (list (make-persona-service
                         :context ctx
-                        :prompts (eikonal.harness.native.compat:host-service
+                        :prompts (host:host-service
                                   ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                        :configuration config))
-                 :provide nil))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+                        :configuration config)) :provide nil)))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     fiber))
 
 ;;; ---------------------------------------------------------------------------
@@ -35,18 +31,8 @@ Re-signals a failed activation, so a case that expects a refusal sees one."
 ;;; ---------------------------------------------------------------------------
 
 (defun load-plugin (ctx plugin &optional config)
-  "Mount PLUGIN with CONFIG under CTX, signalling the error its fiber recorded.
-
-A plugin body that signals — an unscoped persona colliding with the registry's
-own registration — marks its fiber failed and keeps the condition there rather
-than throwing it; a caller that wants a failed load to fail loudly re-signals
-what the fiber kept."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (error (cordis:fiber-error fiber)))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount (&optional config)
   "Mount the prompt registry on a fresh context with CONFIG.

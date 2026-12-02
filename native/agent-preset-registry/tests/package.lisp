@@ -27,17 +27,11 @@
                 #:session-events
                 #:event-type
                 #:event-data)
-  (:import-from #:cordis-loader
-                #:make-loader
-                #:register-builtin
-                #:entry-tree-root
-                #:entry-tree-entries
-                #:entry-group-update)
+
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.test-support.session-projection-testkit
                 #:mount-native-session-projection)
   (:export #:run-tests #:agent-preset-registry-suite))

@@ -143,7 +143,7 @@ check, and still needs its own read."
                                    (file-system-read-text fs target
                                                           (execution-signal exec)))))))
       (when (and text (search old-string text))
-        (cordis:context-emit ctx 'fs/observed target
+        (host:context-emit ctx 'fs/observed target
                              (list :kind :present
                                    :version (fs-info-version info))
                              (%actor exec))
@@ -199,7 +199,7 @@ check, and still needs its own read."
     ;; single retry (see %OBSERVE-ANCHORED-EDIT-TARGET).
     (flet ((attempt ()
              (let ((intent
-                     (cordis:context-waterfall
+                     (host:context-waterfall
                       ctx 'fs/edit-intent target (%actor exec)
                       (lambda (&rest ignored)
                         (declare (ignore ignored))
@@ -238,7 +238,7 @@ check, and still needs its own read."
                         (handler-case (attempt)
                           (fs-error (retry) (refuse retry)))
                         (refuse condition)))))))
-        (cordis:context-emit
+        (host:context-emit
          ctx 'fs/observed target
          (list :kind :present
                :version (fs-edit-outcome-version outcome))

@@ -9,9 +9,9 @@ wiring of the service's constructor arguments and `:provide' mapping lives in on
 place."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.goal"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection")

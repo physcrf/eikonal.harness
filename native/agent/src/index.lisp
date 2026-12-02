@@ -578,35 +578,30 @@ The source service had none; answering NIL keeps a framework-shaped read's answe
   (declare (ignore registry))
   nil)
 
-(defun %mount-agent-registry (ctx config)
+(defun mount-agent-registry (ctx &key (projections nil projections-p))
   "Build, activate, and provide the native registry over CTX.
 
-CONFIG is the row's configuration, which the registry does not take.  The
-session-projection registry is optional, exactly as it is for the constructor: a
-composition that mounts none keeps a registry without the turn-boundary unit.
-Answers the mounted registry."
-  (declare (ignore config))
+CTX is the registration context.  PROJECTIONS defaults to the session-projection
+registry CTX already provides; a composition that states NIL keeps a registry
+without the turn-boundary unit.  The mount is owned by CTX's fiber: disposing it
+deactivates the registry and withdraws the provision, which is the lifetime the
+`agent-registry' row had.
+
+This is the function form the test fixtures call; a production tree mounts the
+registry through its hosted rule and the host loader's effect frame."
   (let* ((projections
-           (ignore-errors
-             (context-get ctx +session-projections-service-name+ :strict nil)))
+           (if projections-p
+               projections
+               (host:context-get ctx +session-projections-service-name+ :strict nil)))
          (registry (make-agent-registry
                     :context ctx
                     :projections projections
                     :on (lambda (name handler)
-                          (context-on ctx name handler)))))
-    (activate registry)
-    (context-effect ctx (lambda () (list (lambda () (deactivate registry))))
-                    "agents.registry()")
-    (context-provide ctx +agents-service-name+ registry)
+                          (host:context-on ctx name handler)))))
+    (host:context-effect
+     ctx (lambda ()
+           (activate registry)
+           (list (lambda () (deactivate registry))))
+     "agents.registry()")
+    (host:context-provide ctx +agents-service-name+ registry)
     registry))
-
-(cordis:defplugin agent-registry
-    (:inject (list +session-projections-service-name+))
-  (ctx config)
-  "The `agent-registry' row: mount the native registry over the loading context.
-
-The session-projection registry is injected, as the source service declared it:
-the row needs the registry to register the turn-boundary unit.  A composition that
-mounts the registry directly (the standard driver's hosted rule) supplies the
-instance and may pass NIL."
-  (%mount-agent-registry ctx config))

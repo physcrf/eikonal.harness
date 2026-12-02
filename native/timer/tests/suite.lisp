@@ -38,7 +38,7 @@
 ;; takes only the registration context, so the rule names no service key; a rule
 ;; that did would have to quote the key symbol, because the adapter passes a
 ;; context and the rule is the only place that knows the consumer's name.
-(eikonal.harness.native.compat:define-hosted-service
+(host:define-hosted-service
     eikonal.harness.native.timer:timer-service (host config)
   :context host)
 
@@ -47,9 +47,7 @@
 
 Answers (VALUES SERVICE FIBER): the instance HOST-SERVICE resolves under
 +TIMER-SERVICE-NAME+ and the adapter fiber whose disposal stops the service."
-  (let ((fiber (context-plugin
-                ctx 'native-context-plugin
-                (list :services (list :timer-service)
+  (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list :timer-service)
                       :provide (list (cons :timer-service +timer-service-name+))))))
     (values (host-service ctx +timer-service-name+) fiber)))
 

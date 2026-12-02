@@ -71,18 +71,15 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Mount a legacy plugin, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config (context-plugin ctx plugin config) (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-local-filesystem (ctx &optional (cwd "/"))
   "Mount the native local filesystem backend over CTX under the consumer's `fs' key.
 
 The source fixture loaded the backend as a Cordis plugin with a `:cwd' config.  The
 native service is constructed from that configuration with an explicit :NAME and
-mounted through the compat adapter, which provides it under the consumer key;
+mounted through the native host, which provides it under the consumer key;
 answers the compat fiber."
   (nth-value
    1
@@ -105,9 +102,9 @@ value here rather than a failed mount: a providerless deployment must be a no-op
 The loader takes the sink as a constructor argument instead of reading the
 context's logger at each warning site, so this fixture is the composition's one
 translation."
-  (let ((logger (cordis:context-logger ctx)))
+  (let ((logger (host:context-logger ctx)))
     (lambda (format-control &rest arguments)
-      (cordis:logger-warn logger (apply #'format nil format-control arguments)))))
+      (host:logger-warn logger (apply #'format nil format-control arguments)))))
 
 (defun mount-agent-instructions (ctx config)
   "Mount the native loader over CTX's services.
@@ -123,9 +120,7 @@ plugin load."
                    :on (listener-capability ctx)
                    :warn (warn-sink ctx)
                    :configuration config))
-         (fiber (context-plugin
-                 ctx 'eikonal.harness.native.compat:native-context-plugin
-                 (list :services (list service) :provide nil))))
+         (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
     (values fiber service)))

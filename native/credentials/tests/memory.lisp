@@ -60,11 +60,11 @@ committed-change fan-out dispatches through."
   (when (zerop (length value))
     (error "memory credentials: an empty value cannot be stored; use unset"))
   (setf (gethash ref (memory-credentials-store provider)) value)
-  (cordis:context-emit (cordis:service-ctx provider) 'credentials/reference-updated ref))
+  (host:context-emit (host:service-ctx provider) 'credentials/reference-updated ref))
 
 (defmethod credential-unset ((provider memory-credentials) ref)
   (when (remhash ref (memory-credentials-store provider))
-    (cordis:context-emit (cordis:service-ctx provider) 'credentials/reference-updated ref)))
+    (host:context-emit (host:service-ctx provider) 'credentials/reference-updated ref)))
 
 (defmethod credential-read-record ((provider memory-credentials) key)
   (gethash key (memory-credentials-records provider)))
@@ -90,10 +90,10 @@ committed-change fan-out dispatches through."
         current
         (progn
           (setf (gethash key (memory-credentials-records provider)) next)
-          (cordis:context-emit (cordis:service-ctx provider)
+          (host:context-emit (host:service-ctx provider)
                                'credentials/record-updated key)
           next))))
 
 (defmethod credential-delete-record ((provider memory-credentials) key)
   (when (remhash key (memory-credentials-records provider))
-    (cordis:context-emit (cordis:service-ctx provider) 'credentials/record-updated key)))
+    (host:context-emit (host:service-ctx provider) 'credentials/record-updated key)))

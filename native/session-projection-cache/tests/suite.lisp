@@ -14,7 +14,7 @@
 ;;;;     MOUNT-CACHE constructs SESSION-PROJECTION-CACHE-SERVICE from the three
 ;;;;     service instances HOST-SERVICE resolves and the listener and warning
 ;;;;     capabilities LISTENER-CAPABILITY and WARN-CAPABILITY hand it, then mounts
-;;;;     it through the compat bridge with `:provide nil': the cache registers its
+;;;;     it through the native host with `:provide nil': the cache registers its
 ;;;;     listeners into the context and publishes no service back to the tree, so
 ;;;;     a fixture keeps the instance in its own table instead of reading it from
 ;;;;     a context key.
@@ -166,13 +166,16 @@
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test #'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
+
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   (some (lambda (message) (search needle message)) *warnings*))
@@ -259,9 +262,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  (if config
-      (context-plugin ctx plugin config)
-      (context-plugin ctx plugin)))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun store-of (ctx) (context-get ctx +sessions-service-name+))
 (defun registry-of (ctx) (context-get ctx +session-projections-service-name+))
@@ -303,9 +305,7 @@ whose disposal runs the service's DEACTIVATE."
                 :warn (warn-capability ctx)
                 :configuration config)))
     (setf (gethash ctx *caches*) cache)
-    (let ((fiber (context-plugin
-                  ctx 'native-context-plugin
-                  (list :services (list cache) :provide nil))))
+    (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list cache) :provide nil))))
       (setf (gethash ctx *cache-fibers*) fiber)
       (when (eq :failed (fiber-state fiber))
         (fiber-await fiber))
@@ -313,42 +313,32 @@ whose disposal runs the service's DEACTIVATE."
 
 (defun mount-native-hub (ctx)
   "Mount the native storage hub under the consumer-visible `storage' symbol."
-  (context-plugin
-   ctx 'native-context-plugin
-   (list :services (list (eikonal.harness.native.storage:make-storage-hub))
+  (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list (eikonal.harness.native.storage:make-storage-hub))
          :provide (list (cons :storage-hub
                               +storage-service-name+)))))
 
 (defun mount-native-storage-json (ctx root)
   "Mount the native JSON backend over CTX's native storage hub."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.storage-json:make-storage-json-service
-                :hub (eikonal.harness.native.compat:host-service
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.storage-json:make-storage-json-service
+                :hub (host:host-service
                       ctx +storage-service-name+)
                 :configuration (list :root root)
-                :provide (lambda (key value) (cordis:context-provide ctx key value))))
-         :provide nil)))
+                :provide (lambda (key value) (host:context-provide ctx key value)))) :provide nil))
 
 (defun mount-native-storage-domain (ctx)
   "Mount the native storage-domain service over CTX's native hub and JSON backend."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.storage-domain:make-storage-domain-service
-                :hub (eikonal.harness.native.compat:host-service
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.storage-domain:make-storage-domain-service
+                :hub (host:host-service
                       ctx +storage-service-name+)
                 :configuration (list :backend "json")
-                :provide (lambda (key value) (cordis:context-provide ctx key value))
-                :emit (eikonal.harness.native.compat:emitter-capability ctx)
-                :warn (let ((logger (cordis:context-logger ctx)))
+                :provide (lambda (key value) (host:context-provide ctx key value))
+                :emit (host:emitter-capability ctx)
+                :warn (let ((logger (host:context-logger ctx)))
                         (lambda (control &rest arguments)
-                          (apply #'cordis:logger-warn logger control arguments)))
-                :log-error (let ((logger (cordis:context-logger ctx)))
+                          (apply #'host:logger-warn logger control arguments)))
+                :log-error (let ((logger (host:context-logger ctx)))
                              (lambda (control &rest arguments)
-                               (apply #'cordis:logger-error logger control arguments)))))
-         :provide nil)))
+                               (apply #'host:logger-error logger control arguments))))) :provide nil))
 
 (defun harness (&key root (config (list :write-every-events 100
                                         :write-interval-ms 60000))
@@ -417,9 +407,7 @@ whose disposal runs the service's DEACTIVATE."
   "Detach, the live-to-cold moment, is the final mandatory point."
   (multiple-value-bind (ctx root) (harness)
     (let ((session nil))
-      (let ((fiber (context-plugin
-                    ctx
-                    (lambda (inner config)
+      (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                       (declare (ignore config))
                       (setf session (session-store-create (store-of ctx) inner "detach"))))))
         (is (not (null session)))

@@ -180,9 +180,7 @@ the native context names it."
 Answers (VALUES CTX REGISTRY)."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
-    (context-plugin
-     ctx 'native-context-plugin
-     (list :services (list :session-projection-registry)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list :session-projection-registry)
            :provide
            (list (cons :session-projection-registry
                        eikonal.harness.native.session-projection:+session-projections-service-name+))))
@@ -205,7 +203,7 @@ Answers (VALUES CTX REGISTRY SESSION)."
 
 THUNK receives the plugin's own context, which is what owns the registrations it
 makes; disposing the fiber is what the HMR-safety case observes."
-  (context-plugin ctx (lambda (inner config)
+  (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                         (declare (ignore config))
                         (funcall thunk inner))))
 

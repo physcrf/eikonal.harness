@@ -117,7 +117,7 @@
   (signals error (resolve-terminal-tools-config (list :max-result-bytes 1.5))))
 
 (test the-six-tool-builders-name-their-tools
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (config (resolve-terminal-tools-config '()))
          (seams (list :context ctx))
          (definitions (mapcar (lambda (builder) (funcall builder seams config))
@@ -132,7 +132,7 @@
       (is (eikonal.harness.util.json:json-object-field definition "output")))))
 
 (test the-background-description-follows-the-configuration
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (seams (list :context ctx))
          (on (funcall #'%terminal-send-tool seams (resolve-terminal-tools-config '())))
          (off (funcall #'%terminal-send-tool
@@ -147,19 +147,17 @@
 ;;; ---------------------------------------------------------------------------
 
 (test the-native-service-registers-the-six-tools-and-the-guidance
-  ;; The service is mounted through the compat adapter, as a composition row
+  ;; The service is mounted through the native host, as a composition row
   ;; mounts it; the tools and prompt registries are the instances the fixture
   ;; resolves with the toolkit and passes as constructor arguments.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (prompts (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx))
          (tools (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime
                  ctx :system-prompt prompts))
          (service (make-tool-terminal-service
                    :context ctx :terminals nil :tools tools
                    :system-prompt prompts :configuration '())))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service) :provide nil))
+    (host:context-mount-bundle ctx (list service) :provide nil)
     (flet ((names ()
              (map 'list (lambda (schema) (getf schema :name))
                   (eikonal.harness.native.tools:tool-runtime-schemas tools))))

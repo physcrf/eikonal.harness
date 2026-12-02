@@ -19,8 +19,8 @@ The components load in the order PACKAGE, ERRORS, API-EXTENSIONS."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
-               "cordis"
+
+               "eikonal.harness.native.host"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.values")
   :serial t
@@ -34,9 +34,9 @@ The components load in the order PACKAGE, ERRORS, API-EXTENSIONS."
 (defsystem "eikonal.harness.native.deepseek-llm-api-extensions/tests"
   :description "FiveAM suite for the native DeepSeek request-field registry"
   :depends-on ("eikonal.harness.native.deepseek-llm-api-extensions"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.util.timeout"
                "fiveam")
   :serial t

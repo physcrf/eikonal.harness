@@ -183,7 +183,7 @@ selection, retention, and shrink decision the ported cases make."))
 
 (defun stub-meter ()
   "One fresh stub meter, owned by a private context it registers on."
-  (make-instance 'stub-token-meter :ctx (cordis:make-context)))
+  (make-instance 'stub-token-meter))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One summarizer hook for the region cases

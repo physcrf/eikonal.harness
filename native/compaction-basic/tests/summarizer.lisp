@@ -93,7 +93,7 @@
 
 Answers the injected LLM runtime (what the native summarizer takes as its
 constructor-injected argument) and the adapter the case reads."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (let ((adapter (make-instance 'scripted-adapter
                                   :blocks (or blocks (vector))

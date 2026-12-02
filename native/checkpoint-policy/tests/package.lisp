@@ -9,18 +9,13 @@
 
 (defpackage #:eikonal.harness.native.checkpoint-policy/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.checkpoint-policy)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:fiber-state
                 #:fiber-await
-                #:fiber-dispose
-                #:find-plugin-by-name
-                #:plugin-spec-name
-                #:plugin-spec-inject
-                #:plugin-spec-callback)
+                #:fiber-dispose)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-id

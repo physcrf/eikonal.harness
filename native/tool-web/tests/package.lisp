@@ -6,15 +6,14 @@
 ;;;; scope layer are imported, because each fixture mounts or restricts one of
 ;;;; them; FIVEAM is used for the suite itself.
 ;;;;
-;;;; The native compat bridge is reached with its package prefix at each mount,
+;;;; The native native host is reached with its package prefix at each mount,
 ;;;; the way the sibling native suites do: only the bridge knows how a native
 ;;;; service is constructed from the instances a mount resolves.
 
 (defpackage #:eikonal.harness.native.tool-web/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.tool-web)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:fiber-state
                 #:fiber-error

@@ -15,13 +15,9 @@
 (in-suite fs-search-suite)
 (defun mount-native-executor (ctx)
   "Select native execution through the native service, as the tree's row does."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.tool-executor:make-native-executor
-                :registry (cordis:context-get
-                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
-         :provide nil)))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.tool-executor:make-native-executor
+                :registry (host:context-get
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+))) :provide nil))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -132,34 +128,29 @@ atoms."
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-fake-subprocess (ctx &optional (runtime (make-instance 'fake-subprocess-runtime
                                                                   :name :fake-subprocess-runtime)))
   "Mount the scripted provider over CTX, provided under the seam's key.
 
 The source loaded it by plugin name; the native seam is a native service, so the
-fixture mounts the instance through the compat adapter and maps its own service
+fixture mounts the instance through the native host and maps its own service
 name onto +SUBPROCESS-SERVICE-NAME+ — the key a consumer resolves."
   (eikonal.harness.test-support.subprocess-testkit:mount-native-subprocess ctx runtime))
 
 (defun registry-of (ctx)
   "The tool registry CTX provides."
-  (cordis:context-get ctx +tool-runtime-service-name+))
+  (host:context-get ctx +tool-runtime-service-name+))
 
 (defun subprocess-of (ctx)
   "The subprocess provider CTX provides."
-  (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+))
+  (host:host-service ctx +subprocess-service-name+))
 
 (defun spill-of (ctx)
   "The deployment-wide spill backend, resolved under the seam's native key."
-  (eikonal.harness.native.compat:host-service ctx +spill-store-service-name+))
+  (host:host-service ctx +spill-store-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting the native service
@@ -172,7 +163,7 @@ HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  The spill store is the one optional member of the native service's
 plist: the source resolved it per call, so a deployment without one keeps the
 inline result."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
 
 (defun tool-fs-search-services (ctx)
@@ -188,7 +179,7 @@ declaration — the same read the tree's hosted rule performs.  A required servi
 that is missing signals here, so a composition missing its subprocess provider
 fails before the service registers anything."
   (flet ((service (name)
-           (eikonal.harness.native.compat:host-service ctx name)))
+           (host:host-service ctx name)))
     (list :tools (service +tool-runtime-service-name+)
           :prompts (service +system-prompt-service-name+)
           :subprocess (service +subprocess-service-name+)
@@ -204,16 +195,12 @@ behaves like the plugin's.  Answers the plugin's fiber, whose disposal stops the
 service and withdraws the registrations.  A refused configuration or composition
 is re-signalled here, as PLUG does for a failed plugin load."
   (let ((fiber
-          (cordis:context-plugin
-           ctx 'eikonal.harness.native.compat:native-context-plugin
-           (list :services
-                 (list (make-tool-fs-search-service
+          (host:context-mount-bundle ctx (list (make-tool-fs-search-service
                         :context ctx
                         :services (tool-fs-search-services ctx)
-                        :configuration config))
-                 :provide nil))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+                        :configuration config)) :provide nil)))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     fiber))
 
 ;;; ---------------------------------------------------------------------------
@@ -295,7 +282,7 @@ scripted by the armed HANDLER, and executable resolution answers RESOLVED.
 
 The source declared this with `cordis:defservice'; the native seam is a plain
 native service, so the class is an ordinary defclass over it and a fixture mounts
-an instance through the compat adapter, provided under the `subprocess' key."))
+an instance through the native host, provided under the `subprocess' key."))
 
 (defmethod subprocess-resolve-executable ((runtime fake-subprocess-runtime)
                                           command &optional env signal)
@@ -344,7 +331,7 @@ an instance through the compat adapter, provided under the `subprocess' key."))
 
 The source declared the same subclass with `cordis:defservice'.  A native backend
 is a plain class, so MOUNT-FAKE-SPILL-STORE constructs it and publishes it through
-the compat adapter under the seam's key."))
+the native host under the seam's key."))
 
 (defmethod save-text ((store fake-spill-store) input)
   (when (fake-spill-fail-with store)
@@ -358,11 +345,8 @@ the compat adapter under the seam's key."))
 (defun mount-fake-spill-store (ctx)
   "Mount a fresh fake spill backend over CTX under the seam's key."
   (let ((store (make-instance 'fake-spill-store)))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list store)
-           :provide (list (cons (eikonal.harness.native.service:service-name store)
-                                +spill-store-service-name+))))
+    (host:context-mount-bundle ctx (list store) :provide (list (cons (eikonal.harness.native.service:service-name store)
+                                +spill-store-service-name+)))
     store))
 
 ;;; ---------------------------------------------------------------------------
@@ -380,7 +364,7 @@ the compat adapter under the seam's key."))
   "Mount the services the tools run inside, and answer the pieces a case reads.
 
 Answers (VALUES CTX SUBPROCESS SPILL FIBER)."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)

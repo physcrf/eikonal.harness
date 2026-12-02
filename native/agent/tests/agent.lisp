@@ -28,12 +28,12 @@ Both listeners end with NIL because `agent/created' is a SERIAL dispatch: a
 listener whose return value is non-NIL bails the chain and starves the ones
 behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
   (let ((entries '()))
-    (cordis:context-on ctx 'agent/created
+    (host:context-on ctx 'agent/created
                        (lambda (payload)
                          (push (format nil "created:~a" (agent-id (getf payload :agent)))
                                entries)
                          nil))
-    (cordis:context-on ctx 'agent/disposed
+    (host:context-on ctx 'agent/disposed
                        (lambda (payload)
                          (push (format nil "disposed:~a" (agent-id (getf payload :agent)))
                                entries)
@@ -85,7 +85,7 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
   (let* ((ctx (booted))
          (registry (agents ctx))
          (lifecycle (record-lifecycle ctx)))
-    (cordis:context-on ctx 'agent/created
+    (host:context-on ctx 'agent/created
                        (lambda (payload)
                          (declare (ignore payload))
                          (error "creation veto")))
@@ -99,20 +99,20 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
          (registry (agents ctx))
          (heard '()))
     (capture-logger-warnings ctx)
-    (cordis:context-on ctx 'agent/created
+    (host:context-on ctx 'agent/created
                        (lambda (payload)
                          (declare (ignore payload))
                          (error "created failure")))
-    (cordis:context-on ctx 'agent/created
+    (host:context-on ctx 'agent/created
                        (lambda (payload)
                          (declare (ignore payload))
                          (push "unreachable" heard)
                          nil))
-    (cordis:context-on ctx 'agent/disposed
+    (host:context-on ctx 'agent/disposed
                        (lambda (payload)
                          (declare (ignore payload))
                          (error "disposed failure")))
-    (cordis:context-on ctx 'agent/disposed
+    (host:context-on ctx 'agent/disposed
                        (lambda (payload)
                          (push (agent-id (getf payload :agent)) heard)))
     (is (signalled-with "created failure"
@@ -152,7 +152,7 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
          (order '())
          (agent (stub-agent "reentrant"))
          (detach nil))
-    (cordis:context-on ctx 'agent/created
+    (host:context-on ctx 'agent/created
                        (lambda (payload)
                          (declare (ignore payload))
                          (push (format nil "first:~a"
@@ -163,14 +163,14 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
                                        (eq agent (agent-registry-get registry "reentrant")))
                                order)
                          nil))
-    (cordis:context-on ctx 'agent/created
+    (host:context-on ctx 'agent/created
                        (lambda (payload)
                          (declare (ignore payload))
                          (push (format nil "second:~a"
                                        (eq agent (agent-registry-get registry "reentrant")))
                                order)
                          nil))
-    (cordis:context-on ctx 'agent/disposed
+    (host:context-on ctx 'agent/disposed
                        (lambda (payload)
                          (declare (ignore payload))
                          (push "disposed" order)
@@ -181,15 +181,15 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
     (is (null (agent-registry-get registry "reentrant")))))
 
 (test contains-each-synchronous-throw-from-an-emitted-listener
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (heard '()))
     (capture-logger-warnings ctx)
     (let ((agent (stub-agent "event")))
-      (cordis:context-on ctx 'agent/status
+      (host:context-on ctx 'agent/status
                          (lambda (payload)
                            (declare (ignore payload))
                            (error "sync listener")))
-      (cordis:context-on ctx 'agent/status
+      (host:context-on ctx 'agent/status
                          (lambda (payload) (push (getf payload :status) heard)))
       (agent-dispatch-emit (agent-events ctx agent) 'agent/status (list :status :running))
       (is (equal '(:running) heard))
@@ -197,11 +197,11 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
       (is (warned-about-p "sync listener")))))
 
 (test dispatches-serial-listeners-with-the-fused-agent-subject
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (agent (stub-agent "serial-event"))
          (signal (make-abort-signal))
          (heard '()))
-    (cordis:context-on ctx 'agent/turn-stopping
+    (host:context-on ctx 'agent/turn-stopping
                        (lambda (payload)
                          (push (list (getf payload :agent)
                                      (getf payload :turn)
@@ -216,11 +216,11 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
     (is (eq signal (third (first heard))))))
 
 (test injects-the-fused-subject-even-when-the-payload-carries-a-conflicting-agent-field
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (agent (stub-agent "fused-subject"))
          (other (stub-agent "payload-agent"))
          (heard '()))
-    (cordis:context-on ctx 'agent/status
+    (host:context-on ctx 'agent/status
                        (lambda (payload) (push (getf payload :agent) heard)))
     (agent-dispatch-emit (agent-events ctx agent) 'agent/status
                          (list :status :running :agent other))
@@ -239,9 +239,7 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
     (let ((factory (stub-factory))
           (caller nil))
       (agent-registry-set-factory registry ctx factory)
-      (cordis:context-plugin
-       ctx
-       (lambda (inner &optional config)
+      (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner &optional config)
          (declare (ignore config))
          (setf caller inner)
          (agent-registry-create registry inner (list :session-id "create-s"))
@@ -266,16 +264,14 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
 (test rejects-a-second-factory-and-clears-the-slot-with-its-owner
   (let* ((ctx (booted))
          (registry (agents ctx)))
-    (let ((owner (cordis:context-plugin
-                  ctx
-                  (lambda (inner &optional config)
+    (let ((owner (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner &optional config)
                     (declare (ignore config))
                     (agent-registry-set-factory registry inner (stub-factory))
                     (is (signalled-with "already registered"
                                         (lambda () (agent-registry-set-factory registry inner
                                                                                 (stub-factory)))))))))
       (is (agent-registry-create registry ctx (list :session-id "before-s")))
-      (cordis:fiber-dispose owner)
+      (host:fiber-dispose owner)
       (is (signalled-with "no agent factory"
                           (lambda () (agent-registry-create registry ctx
                                                              (list :session-id "after-s"))))))))

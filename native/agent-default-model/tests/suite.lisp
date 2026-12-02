@@ -6,7 +6,7 @@
 ;;;;     The source loads the Cordis plugin `agent-default-model-config' with a
 ;;;;     configuration plist.  Here MOUNT-AGENT-DEFAULT-MODEL constructs
 ;;;;     AGENT-DEFAULT-MODEL-SERVICE from the live settings instance and the
-;;;;     composition entry, then mounts it through the compat bridge with
+;;;;     composition entry, then mounts it through the native host with
 ;;;;     `:provide nil': the service registers its section through the settings
 ;;;;     seam, not through a tree key, so nothing is provided back.
 ;;;;
@@ -46,9 +46,7 @@ fiber whose disposal stops the service."
                    :context ctx
                    :settings settings
                    :configuration configuration))
-         (fiber (context-plugin
-                 ctx 'eikonal.harness.native.compat:native-context-plugin
-                 (list :services (list service) :provide nil))))
+         (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
     (values service fiber)))

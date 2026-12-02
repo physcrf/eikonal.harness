@@ -8,7 +8,7 @@
 ;;;; agent registry the live owner a job belongs to, and the timeout package the
 ;;;; bounded wait and its cancellation.  The seam is the NATIVE one: its
 ;;;; JOB-REGISTRY class is a plain native service, so this provider can inherit it
-;;;; without any class being activated twice by the compat adapter's provide.
+;;;; without any class being activated twice by the host's provide.
 ;;;;
 ;;;; The framework is named only where an owner effect is attached to a Cordis
 ;;;; agent scope; no service and no configuration is resolved through it.

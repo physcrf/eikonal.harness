@@ -165,7 +165,7 @@ service starts rather than loading with a silently ignored answer."
                               ;; unfiltered: a global change concerns every
                               ;; agent's next assembly, so a scoped listener
                               ;; subscribing here sees every change.
-                              (lambda () (cordis:context-emit ctx 'tools/change))))
+                              (lambda () (host:context-emit ctx 'tools/change))))
     nil))
 
 (defmethod activate ((registry tool-runtime-service))

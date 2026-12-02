@@ -39,7 +39,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The original loads the Cordis plugin `tool-web'.  Here MOUNT-TOOL-WEB
 ;;;;     constructs TOOL-WEB-SERVICE from the instances the mount resolves with
-;;;;     the compat bridge's HOST-SERVICE and provides nothing back to the tree:
+;;;;     the native host's HOST-SERVICE and provides nothing back to the tree:
 ;;;;     the tools register themselves into the tool registry and their guidance
 ;;;;     into the prompt registry, so a scoped mount behaves like the plugin's.
 ;;;;   The plugin-metadata case is behavioral
@@ -223,13 +223,8 @@
   (context-get ctx +web-service-name+))
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX and answer its fiber, re-signalling a failed load."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-error fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun web-services (ctx)
   "The service instances the native web tools are constructed from.
@@ -242,7 +237,7 @@ HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
 in a scope where a root-provided sibling is not visible without an inject
 declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
-           (eikonal.harness.native.compat:host-service ctx name)))
+           (host:host-service ctx name)))
     (list :tools (service +tool-runtime-service-name+)
           :web (service +web-service-name+)
           :prompts (service +system-prompt-service-name+))))
@@ -255,9 +250,7 @@ provides nothing to the surrounding tree: the tools register themselves into the
 tool registry and their guidance into the prompt registry.  Answers the plugin's
 fiber, whose disposal stops the service and withdraws the registrations.  A
 refused configuration leaves the fiber failed, which is what a caller inspects."
-  (context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
+  (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services
          (list (make-tool-web-service
                 :context ctx
                 :services (web-services ctx)
@@ -1311,8 +1304,7 @@ answer two"
            (search-visible (and (member "web_search" allow :test #'equal) t))
            (fetch-visible (and (member "web_fetch" allow :test #'equal) t))
            (scope nil))
-      (context-plugin ctx
-                      (lambda (inner config)
+      (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                         (declare (ignore config))
                         (setf scope (create-scope inner (cons :guidance allow)))))
       (let* ((key (scope-of (scope-ctx scope)))

@@ -123,10 +123,10 @@ wants a process layer states one; a test that wants none omits it."
          (list :source :user-env :path "/home/.dsh/.env" :values user))))
 
 (defun activation-cause (condition)
-  "CONDITION with the compat adapter's native-context activation wrapper peeled away.
+  "CONDITION with the host's native-context activation wrapper peeled away.
 
 The native service resolves its configuration and reads its document in ACTIVATE
-and signals the provider's own refusal; the compat adapter's native context start
+and signals the provider's own refusal; the host's native context start
 wraps that in SERVICE-ACTIVATION-FAILED before the Cordis fiber records it.  A
 failure case unwraps back to the condition the source suite asserted, so the
 provider's own class and sentence stay the observable facts."
@@ -138,22 +138,19 @@ provider's own class and sentence stay the observable facts."
   "Mount the native provider with CONFIG and answer (VALUES CTX FIBER).
 
 The instance is constructed from the row's own configuration and the launch
-environment the caller names, then mounted through the compat bridge with the
+environment the caller names, then mounted through the native host with the
 `:provide' alist that maps its service keyword onto the seam's `credentials'
 symbol.  The adapter starts the native context, so a rejected configuration or a
 failing load leaves the fiber in the :FAILED state rather than signalling; this
 is what a test uses when it expects a mount to go wrong."
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (service (make-credentials-local-service
                    :context ctx
                    :environment environment
                    :configuration config)))
     (values ctx
-            (cordis:context-plugin
-             ctx 'eikonal.harness.native.compat:native-context-plugin
-             (list :services (list service)
-                   :provide (list (cons :credentials-local-service
-                                        +credentials-service-name+)))))))
+            (host:context-mount-bundle ctx (list service) :provide (list (cons :credentials-local-service
+                                        +credentials-service-name+))))))
 
 (defun host-credentials (ctx)
   "The credentials provider CTX's tree provides, resolved through the adapter.
@@ -161,13 +158,13 @@ is what a test uses when it expects a mount to go wrong."
 HOST-SERVICE asks CTX and falls back to its root, which is how a sibling native
 fixture resolves an instance a composition provides under the consumer-visible
 key.  A missing service signals rather than answering NIL."
-  (eikonal.harness.native.compat:host-service ctx +credentials-service-name+))
+  (host:host-service ctx +credentials-service-name+))
 
 (defun boot (config &optional environment)
   "Load the provider with CONFIG and answer CTX, requiring the service."
   (multiple-value-bind (ctx fiber) (boot-fiber config environment)
-    (when (cordis:fiber-error fiber)
-      (error (activation-cause (cordis:fiber-error fiber))))
+    (when (host:fiber-error fiber)
+      (error (activation-cause (host:fiber-error fiber))))
     (host-credentials ctx)
     ctx))
 
@@ -175,7 +172,7 @@ key.  A missing service signals rather than answering NIL."
   "The error a mount with CONFIG failed with, or NIL when it succeeded."
   (multiple-value-bind (ctx fiber) (boot-fiber config environment)
     (declare (ignore ctx))
-    (let ((error (cordis:fiber-error fiber)))
+    (let ((error (host:fiber-error fiber)))
       (and error (activation-cause error)))))
 
 (defun boot-at (directory &optional environment)
@@ -193,14 +190,14 @@ The listener pushes onto a list the caller cannot reach, so the answer is a
 reader rather than the list: a Common Lisp caller holds a value, and a local
 variable a closure pushes onto would still read as NIL at the call site."
   (let ((seen '()))
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (ref) (push ref seen)))
     (lambda () (nreverse seen))))
 
 (defun record-updates (ctx)
   "Answer a function returning the committed record keys, oldest first."
   (let ((seen '()))
-    (cordis:context-on ctx 'credentials/record-updated
+    (host:context-on ctx 'credentials/record-updated
                        (lambda (key) (push key seen)))
     (lambda () (nreverse seen))))
 

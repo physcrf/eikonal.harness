@@ -71,20 +71,19 @@ typed error carry no class to match; the same report is what this port can match
 
 (defun %message-text (message)
   "MESSAGE's arguments rendered, which is what the logger would print."
-  (apply #'format nil (cordis:message-args message)))
+  (apply #'format nil (host:message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into the observation list.
 
-The service reports through a context logger, so the only way to observe what it
-says is an exporter whose threshold admits WARN."
-  (cordis:logger-service-add-exporter
-   ctx
-   (cordis:make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) cordis:+log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."
@@ -99,8 +98,8 @@ says is an exporter whose threshold admits WARN."
 
 The agent registry takes the projection registry as a constructor argument,
 because it owns the `turnBoundary' unit, and the helper mounts it through the
-compat adapter under the consumer-visible key."
-  (let ((ctx (cordis:make-context)))
+native host under the consumer-visible key."
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (multiple-value-bind (service fiber)
         (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
@@ -118,11 +117,11 @@ A load that failed signals here rather than answering NIL."
 
 (defun agents (ctx)
   "The registry mounted on CTX."
-  (cordis:context-get ctx +agents-service-name+))
+  (host:context-get ctx +agents-service-name+))
 
 (defun dispose-context (ctx)
   "Unload CTX's whole tree, which is what `await ctx.fiber.dispose()' does."
-  (cordis:fiber-dispose (cordis:context-fiber ctx)))
+  (host:fiber-dispose (host:context-fiber ctx)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Agents and factories

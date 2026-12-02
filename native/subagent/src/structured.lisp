@@ -151,7 +151,7 @@ Answers a STRUCTURED-ATTACHMENT; read its captured value once the child settles.
       ;; The commit observes the immutable, authoritative result after the whole
       ;; pipeline and the outer error normalization: this notification cannot
       ;; transform the outcome, so nothing is wrapped around the verdict.
-      (cordis:context-on
+      (host:context-on
        child-ctx 'tools/result
        (lambda (exec result)
          (let* ((execution (execution-from-plist exec))

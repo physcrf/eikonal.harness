@@ -25,19 +25,15 @@
   (:import-from #:eikonal.harness.native.goal-round-driver
                 #:render-goal-round-prompt
                 #:make-goal-round-driver-service)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service
-                #:listener-capability
-                #:native-context-plugin)
-  (:import-from #:cordis
+                #:listener-capability)
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-on
                 #:fiber-state
                 #:fiber-await
                 #:context-logger
-                #:logger-service-add-exporter
-                #:make-exporter
                 #:message-args
                 #:+log-warn+)
   (:import-from #:eikonal.harness.native.session

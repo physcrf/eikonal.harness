@@ -99,19 +99,16 @@ an SSH session."
 ;;; The launcher's snapshot
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin launch-environment-probe () (ctx config)
-  (declare (ignore ctx config))
-  nil)
 
 (test the-launcher-snapshot-is-returned-when-provided
-  (let* ((root (cordis:make-context))
+  (let* ((root (host:make-context))
          (environment (layered)))
-    (cordis:context-provide root +dsh-launch-environment-key+ environment)
+    (host:context-provide root +dsh-launch-environment-key+ environment)
     (is (eq environment (launch-environment-of root)))))
 
 (test a-bare-context-falls-back-to-the-inherited-environment
   "With no launcher, the process layer is the only layer."
-  (let* ((root (cordis:make-context))
+  (let* ((root (host:make-context))
          (environment (launch-environment-of root)))
     (let ((entry (launch-environment-get environment "PATH")))
       (is (not (null entry)))
@@ -122,15 +119,15 @@ an SSH session."
 (test a-plugin-context-whose-launcher-provided-nothing-falls-back
   "A missing name signals on a plugin context rather than returning NIL, so the
 fallback has to survive that."
-  (let* ((root (cordis:make-context))
-         (fiber (cordis:context-plugin root 'launch-environment-probe))
-         (environment (launch-environment-of (cordis:fiber-ctx fiber))))
+  (let* ((root (host:make-context))
+         (fiber (host:context-scope root :name "launch-environment-probe"))
+         (environment (launch-environment-of (host:fiber-ctx fiber))))
     (is (not (null (launch-environment-get environment "PATH"))))))
 
 (test a-plugin-context-finds-the-launcher-snapshot
   "The snapshot provided on the root is visible to a dependent plugin."
-  (let* ((root (cordis:make-context))
+  (let* ((root (host:make-context))
          (environment (layered)))
-    (cordis:context-provide root +dsh-launch-environment-key+ environment)
-    (let ((fiber (cordis:context-plugin root 'launch-environment-probe)))
-      (is (eq environment (launch-environment-of (cordis:fiber-ctx fiber)))))))
+    (host:context-provide root +dsh-launch-environment-key+ environment)
+    (let ((fiber (host:context-scope root :name "launch-environment-probe")))
+      (is (eq environment (launch-environment-of (host:fiber-ctx fiber)))))))

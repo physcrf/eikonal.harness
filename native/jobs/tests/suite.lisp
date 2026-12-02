@@ -3,7 +3,7 @@
 ;;;; Port of the fixtures in `jobs/jobs/tests/service.spec.ts' and
 ;;;; `jobs/jobs/tests/events.spec.ts'.  A case that used to construct a registry
 ;;;; subclass against a context and let Cordis register it mounts the native
-;;;; registry through the shared jobs testkit instead: the compat adapter provides
+;;;; registry through the shared jobs testkit instead: the native host provides
 ;;;; it under +JOBS-SERVICE-NAME+, the key a consumer resolves.
 
 (in-package #:eikonal.harness.native.jobs/tests)

@@ -59,28 +59,14 @@
                 #:bind-scope-parent
                 #:scope-of
                 #:scope-parent-of)
-  (:import-from #:cordis
+  (:import-from #:eikonal.harness.native.host
                 #:context-effect
                 #:context-emit
                 #:context-on
                 #:fiber-error
                 #:fiber-ctx
-                #:fiber-inject
                 #:service-config
                 #:service-ctx)
-  (:import-from #:cordis-loader
-                #:expr-p
-                #:expr-form
-                #:entry-tree-entries
-                #:entry-tree-ctx
-                #:entry-options
-                #:entry-id
-                #:entry-fiber
-                #:entry-parent
-                #:entry-owner-entry
-                #:entry-group-tree
-                #:entry-disabled-of
-                #:loader-config)
   (:export
    ;; the client payloads
    #:make-agent-preset-row

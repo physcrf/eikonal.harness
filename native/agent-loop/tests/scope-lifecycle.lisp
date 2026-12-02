@@ -161,15 +161,17 @@ The original's `disposeCurrentLifecycle': the effect is found by its metadata
 label, and the owner fiber itself is not disposed."
   (let ((label (format nil "agentLoop.lifecycle(~a)" id))
         (fiber (context-fiber owner-ctx)))
-    (dolist (disposable (cordis::dl-values (fiber-disposables fiber)))
-      (let ((meta (gethash disposable cordis::*effect-meta*)))
-        (when (and meta (equal label (effect-meta-label meta)))
-          (return-from dispose-lifecycle-of (funcall disposable)))))
+    (dolist (effect (fiber-cleanups fiber))
+      (when (and (effect-live-p effect)
+                 (equal label (effect-label effect)))
+        (return-from dispose-lifecycle-of (run-effect effect))))
     (error "agent lifecycle effect not found for ~s" id)))
 
 (defun lifecycle-labels (ctx)
-  "The labels of every effect registered on CTX's own fiber, in order."
-  (mapcar #'effect-meta-label (fiber-get-effects (context-fiber ctx))))
+  "The labels of every effect registered on CTX's own fiber, newest first."
+  (mapcar #'effect-label
+          (remove-if-not #'effect-live-p
+                         (fiber-cleanups (context-fiber ctx)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The scope-minting hook
@@ -214,13 +216,13 @@ header on why the fiber is not picked out by name."
 (defun add-section (ctx section)
   "Register SECTION through CTX's prompt registry, in CTX's own scope."
   (system-prompt-section
-   (eikonal.harness.native.compat:host-service ctx +system-prompt-service-name+)
+   (host:host-service ctx +system-prompt-service-name+)
    ctx section))
 
 (defun add-tool (ctx definition)
   "Register DEFINITION through CTX's tool registry, in CTX's own scope."
   (tool-runtime-register
-   (eikonal.harness.native.compat:host-service ctx +tool-runtime-service-name+)
+   (host:host-service ctx +tool-runtime-service-name+)
    ctx definition))
 
 (defun scoped-tool (name description)
@@ -266,7 +268,7 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
 (defun projection-state (ctx session key)
   "Two values: SESSION's KEY projection state, and whether KEY is registered."
   (session-projection-registry-state-of
-   (eikonal.harness.native.compat:host-service
+   (host:host-service
     ctx +session-projections-service-name+)
    session key))
 

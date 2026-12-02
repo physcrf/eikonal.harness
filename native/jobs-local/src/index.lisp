@@ -160,7 +160,7 @@ disposer, never by a name a second registrant could shadow."
   (:documentation
    "The in-memory `jobs' registry as a native service.
 
-It subclasses the seam's JOB-REGISTRY, and the compat adapter provides the
+It subclasses the seam's JOB-REGISTRY, and the native host provides the
 instance under +JOBS-SERVICE-NAME+ without either side being a `cordis:service'.
 See the Service Definition contract in EIKONAL.HARNESS.NATIVE.JOBS for the
 ownership, isolation, and lifecycle semantics this implementation honors.
@@ -491,7 +491,7 @@ registered instance."
       (error 'stale-job-owner-error :id (agent-id owner)))
     (unless (gethash owner (%owner-cleanups registry))
       ;; Record only after attach succeeds; a disposing scope rejects new effects.
-      (let ((detach (cordis:context-effect
+      (let ((detach (host:context-effect
                      (agent-ctx owner)
                      (lambda ()
                        (lambda ()

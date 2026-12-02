@@ -392,7 +392,7 @@ the section, the tool definition, and the post-execute listener."
          (definition (tool-definition-plist tool))
          (registration (tool-runtime-register registry ctx definition))
          (listener
-           (cordis:context-on
+           (host:context-on
             ctx 'tools/post-execute
             (lambda (exec result next)
               (let* ((decision (funcall next))

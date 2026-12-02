@@ -9,19 +9,14 @@
 
 (defpackage #:eikonal.harness.native.tool-present/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.tool-present)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:fiber-state
                 #:fiber-error
                 #:fiber-await
-                #:fiber-dispose
-                #:find-plugin-by-name
-                #:plugin-spec-name
-                #:plugin-spec-inject
-                #:plugin-spec-callback)
+                #:fiber-dispose)
   (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

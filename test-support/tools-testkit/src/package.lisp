@@ -7,6 +7,6 @@
                 #:+tool-runtime-service-name+)
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:export #:mount-native-tool-runtime))

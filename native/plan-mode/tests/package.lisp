@@ -35,9 +35,8 @@
                 #:exit-plan-mode-inactive-error
                 #:exit-plan-mode-plan-shape-error
                 #:plan-review-unavailable-error)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:fiber-state

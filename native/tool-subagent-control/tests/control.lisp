@@ -23,10 +23,10 @@ The two operations are replaced through their function cells for the duration,
 which is the boundary the tool itself uses; an unwind-protect puts them back."
   `(let* ((send-original (symbol-function 'eikonal.harness.native.subagent:subagent-runtime-send-message))
           (interrupt-original (symbol-function 'eikonal.harness.native.subagent:subagent-runtime-interrupt))
-          (,fixture (make-control-fixture :ctx (cordis:make-context))))
+          (,fixture (make-control-fixture :ctx (host:make-context))))
      (unwind-protect
           (progn
-            (cordis:context-provide (control-fixture-ctx ,fixture) +subagents-service-name+
+            (host:context-provide (control-fixture-ctx ,fixture) +subagents-service-name+
                                     (list :placeholder t))
             (mount-agent-loop-test-dependencies (control-fixture-ctx ,fixture))
             (setf (symbol-function 'eikonal.harness.native.subagent:subagent-runtime-send-message)
@@ -51,7 +51,7 @@ which is the boundary the tool itself uses; an unwind-protect puts them back."
 (defun definition-named (fixture name)
   "The definition the plugin registers under NAME."
   (let* ((ctx (control-fixture-ctx fixture))
-         (subagents (cordis:context-get ctx +subagents-service-name+)))
+         (subagents (host:context-get ctx +subagents-service-name+)))
     (if (string= name +send-message-tool-name+)
         (send-message-tool-definition ctx subagents)
         (interrupt-agent-tool-definition ctx subagents))))
@@ -136,7 +136,7 @@ which is the boundary the tool itself uses; an unwind-protect puts them back."
     (let* ((ctx (control-fixture-ctx fixture))
            (registrations (apply-tool-subagent-control
                            ctx
-                           (cordis:context-get ctx +tool-runtime-service-name+)
-                           (cordis:context-get ctx +subagents-service-name+))))
+                           (host:context-get ctx +tool-runtime-service-name+)
+                           (host:context-get ctx +subagents-service-name+))))
       (is (= 2 (length registrations)))
       (is (every #'functionp registrations)))))

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The native package is used, because the service, its readers, and its mode
 ;;;; vocabulary are resolved by the names a consumer would read.  The testkit is
-;;;; imported because the native service is mounted through the compat adapter
+;;;; imported because the native service is mounted through the native host
 ;;;; rather than as the source Cordis plugin.
 ;;;;
 ;;;; EIKONAL.HARNESS.CORE.AGENT is needed only for the live agent this module reads
@@ -14,7 +14,7 @@
 ;;;; constructor and reads it under the consumer-visible name.
 
 (defpackage #:eikonal.harness.native.sandbox-policy/tests
-  (:use #:cl #:fiveam #:cordis
+  (:use #:cl #:fiveam #:host
         #:eikonal.harness.native.sandbox-policy
         #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent

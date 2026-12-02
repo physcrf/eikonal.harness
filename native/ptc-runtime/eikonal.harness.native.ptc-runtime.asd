@@ -33,10 +33,10 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :description "FiveAM test suite for the native PTC execution seam"
   :depends-on ("eikonal.harness.native.ptc-runtime"
                "eikonal.harness.test-support.ptc-runtime-testkit"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "eikonal.harness.util.timeout"
-               "cordis"
+               "eikonal.harness.native.host"
                "uiop"
                "fiveam")
   :serial t

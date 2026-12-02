@@ -212,13 +212,10 @@ answers the live capacity.  The private owner scope is retained here and release
 by DISPOSE-CONTINUABLE-ACTIVATION-REGISTRY, which drains first: a cleanup effect on
 the same scope as the Agent handles would let structural handle disposal bypass
 child-first ordering."
-  (let* ((scope (cordis:context-plugin
-                ctx (lambda (&rest arguments)
-                      (declare (ignore arguments))
-                      nil)))
+  (let* ((scope (host:context-scope ctx))
          (registry (%make-continuable-activation-registry
                     :ctx ctx
-                    :owner-ctx (cordis:fiber-ctx scope)
+                    :owner-ctx (host:fiber-ctx scope)
                     :observe-activation observe-activation
                     :max-active-subagents max-active-subagents
                     :services services
@@ -226,7 +223,7 @@ child-first ordering."
     ;; Registered after the registry exists: the listener closes over it, and an
     ;; init form cannot see the object being initialized.
     (setf (continuable-activation-registry-dispose-listener registry)
-          (cordis:context-on
+          (host:context-on
            ctx 'agent/disposed
            (lambda (payload)
              (remhash (getf payload :agent)
@@ -244,14 +241,14 @@ teardown can miss the listener that tracks closing roots."
     (setf (continuable-activation-registry-disposed-p registry) t)
     (handler-case (drain registry)
       (error (condition)
-        (cordis:logger-warn
-         (cordis:context-logger (continuable-activation-registry-ctx registry)) "~a"
+        (host:logger-warn
+         (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
          (format nil "subagent continuations: drain during disposal failed: ~a"
                  (render-thrown condition)))))
     (when (continuable-activation-registry-dispose-listener registry)
       (funcall (continuable-activation-registry-dispose-listener registry)))
     (when (continuable-activation-registry-scope registry)
-      (cordis:fiber-dispose (continuable-activation-registry-scope registry))))
+      (host:fiber-dispose (continuable-activation-registry-scope registry))))
   (values))
 
 (defun registry-get (registry child-id)
@@ -296,8 +293,8 @@ or disposal answer the caller is holding."
                               (activation-child-id activation)
                               (lambda () (%settlement-attempt registry activation)))
             (error (condition)
-              (cordis:logger-warn
-               (cordis:context-logger (continuable-activation-registry-ctx registry)) "~a"
+              (host:logger-warn
+               (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
                (format nil "subagent \"~a\" settlement check failed: ~a"
                        (activation-child-id activation) (render-thrown condition))))))))))
 
@@ -346,8 +343,8 @@ only to log a teardown failure, the way the original logs the awaited `done'."
            (multiple-value-bind (value error) (job-completion-await completion)
              (declare (ignore value))
              (when error
-               (cordis:logger-warn
-                (cordis:context-logger (continuable-activation-registry-ctx registry)) "~a"
+               (host:logger-warn
+                (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
                 (format nil "subagent \"~a\" activation teardown failed: ~a"
                         (activation-child-id activation) (render-thrown error)))))))))))
 
@@ -679,17 +676,17 @@ Answers the published process-local Activation."
               (assert-admitting registry parent)
               (acquire-ownership registry parent child-id)
               (let ((child-ctx (agent-ctx (getf handle :agent))))
-                (cordis:context-on
+                (host:context-on
                  child-ctx 'agent/inbox/claimed
                  (lambda (payload)
                    (declare (ignore payload))
                    (request-settlement registry activation)))
-                (cordis:context-on
+                (host:context-on
                  child-ctx 'agent/inbox/discarded
                  (lambda (payload)
                    (declare (ignore payload))
                    (request-settlement registry activation)))
-                (cordis:context-on
+                (host:context-on
                  child-ctx 'agent/status
                  (lambda (payload)
                    (when (eq (getf payload :status) :idle)
@@ -838,8 +835,8 @@ Answers the single teardown failure, or NIL when every boundary clean."
                   (send-waking registry parent message
                                (if (eq (agent-status parent) :idle) :queue :steer))))))
       (error (condition)
-        (cordis:logger-warn
-         (cordis:context-logger (continuable-activation-registry-ctx registry)) "~a"
+        (host:logger-warn
+         (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
          (format nil "subagent \"~a\" settlement notice was not delivered to its parent: ~a"
                  (activation-child-id activation) (render-thrown condition)))))))
 
@@ -850,8 +847,8 @@ Answers the single teardown failure, or NIL when every boundary clean."
     (when sessions
       (handler-case (session-store-flush sessions (agent-session child))
         (error (condition)
-          (cordis:logger-warn
-           (cordis:context-logger (continuable-activation-registry-ctx registry)) "~a"
+          (host:logger-warn
+           (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
            (format nil
                    "subagent \"~a\" best-effort final session flush failed; the persisted state may be unavailable or stale on resume: ~a"
                    (activation-child-id activation) (render-thrown condition))))))))

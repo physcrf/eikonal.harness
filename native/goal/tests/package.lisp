@@ -54,16 +54,13 @@
                 #:goal-replay-failure-error
                 #:goal-replay-failure-error-message
                 #:goal-projection-missing-error)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose
-                #:logger-service-add-exporter
-                #:make-exporter
                 #:+log-warn+
                 #:message-args)
   (:import-from #:eikonal.harness.native.session
@@ -122,7 +119,7 @@
                 #:deactivate
                 #:service-activation-failed
                 #:service-activation-failed-cause)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:emitter-capability
                 #:listener-capability)
   (:import-from #:eikonal.harness.util.values

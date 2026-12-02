@@ -69,20 +69,17 @@
                 #:session-title-error
                 #:session-title-error-code
                 #:session-title-invalid-error)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service
                 #:listener-capability)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:context-logger
                 #:fiber-state
                 #:fiber-await
                 #:logger-warn
-                #:logger-service-add-exporter
-                #:make-exporter
                 #:+log-warn+
                 #:message-args)
   (:import-from #:eikonal.harness.native.session

@@ -13,9 +13,9 @@ method bridge in NATIVE.LLM is what keeps the adapter protocol calls working in
 either direction."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.llm")
   :serial t
   :components ((:module "src"

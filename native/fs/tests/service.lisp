@@ -24,7 +24,7 @@ FILE-SYSTEM-PROCESS-PATH-FROM-HOST-PATH keep the base class's defaults, which is
 what the registration test pins.
 
 The class is a native service through its FILE-SYSTEM parent, so a fixture
-constructs it with :NAME and mounts it through the compat adapter's testkit; the
+constructs it with :NAME and mounts it through the host's testkit; the
 source's `cordis:defservice' is what that adapter replaces."))
 
 (defun %fake-content (fs key)
@@ -170,25 +170,25 @@ local backend."
   ;; native context, so the native side could hold two fakes; what refuses the
   ;; second is the adapter's provide of +FS-SERVICE-NAME+, which is the same
   ;; one-implementation-per-context rule the source got from Cordis' own guard.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (first (make-instance 'fake-file-system :name :fake-file-system)))
     (multiple-value-bind (service fiber)
         (eikonal.harness.test-support.fs-testkit:mount-native-fs ctx first)
       (declare (ignore service))
-      (is (eq :active (cordis:fiber-state fiber))))
+      (is (eq :active (host:fiber-state fiber))))
     (let ((second (nth-value
                    1
                    (eikonal.harness.test-support.fs-testkit:mount-native-fs
                     ctx (make-instance 'fake-file-system :name :fake-file-system)))))
-      (is (eq :failed (cordis:fiber-state second)))
-      (is (typep (cordis:fiber-error second) 'cordis:duplicate-service-error)))
+      (is (eq :failed (host:fiber-state second)))
+      (is (typep (host:fiber-error second) 'host:duplicate-service)))
     ;; the first implementation is still the one registered
     (is (typep (fake-of ctx) 'fake-file-system))))
 
 (test disposal-releases-the-service
   (multiple-value-bind (ctx fiber) (mount-fake)
     (is (typep (fake-of ctx) 'fake-file-system))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (null (fake-of ctx)))))
 
 ;;; ---------------------------------------------------------------------------

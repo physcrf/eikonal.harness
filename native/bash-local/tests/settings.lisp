@@ -57,7 +57,7 @@
                                  :config (config :timeout-ms 60000))
     (settings-update settings +shell-settings-namespace+ (list :timeout-ms 5000))
     (is (eql 5000 (getf (bash-local-executor-config bash) :timeout-ms)))
-    (cordis:fiber-dispose settings-fiber)
+    (host:fiber-dispose settings-fiber)
     (is (eql 60000 (getf (bash-local-executor-config bash) :timeout-ms)))))
 
 (test keeps-the-composition-entry-when-no-settings-provider-is-mounted
@@ -71,7 +71,7 @@
     (is (member +shell-settings-namespace+
                 (map 'list #'settings-descriptor-ns (settings-describe settings))
                 :test #'equal))
-    (cordis:fiber-dispose executor)
+    (host:fiber-dispose executor)
     (is (not (member +shell-settings-namespace+
                      (map 'list #'settings-descriptor-ns (settings-describe settings))
                      :test #'equal)))))

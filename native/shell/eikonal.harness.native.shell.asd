@@ -38,10 +38,10 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, RENDER, INDEX."
   :description "FiveAM test suite for the native bash execution seam"
   :depends-on ("eikonal.harness.native.shell"
                "eikonal.harness.test-support.shell-testkit"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.subprocess"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

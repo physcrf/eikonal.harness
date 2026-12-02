@@ -147,8 +147,8 @@ layer when the host provided none.
 
 CTX is the consuming plugin's context.  A missing name signals on a plugin
 context rather than returning NIL, so the probe catches that condition."
-  (or (handler-case (cordis:context-get ctx +dsh-launch-environment-key+)
-        (cordis:cannot-get-error () nil))
+  (or (handler-case (host:context-get ctx +dsh-launch-environment-key+)
+        (host:unknown-service () nil))
       (create-launch-environment-snapshot
        (list (list :source :process :values (%process-environment))))))
 

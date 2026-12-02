@@ -58,8 +58,12 @@
 HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  A fixture that deliberately omits the agent registry gets NIL here
 rather than a failed mount, which is what the no-registry case asserts."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
+
+(host:define-hosted-service local-job-registry (host config)
+  :configuration config
+  :agents (optional-host-service host +agents-service-name+))
 
 (defun mount-local-jobs (ctx &optional config)
   "Mount the native local job registry over CTX, provided under the consumer key.
@@ -79,8 +83,8 @@ adapter's fiber, whose disposal drains and stops the registry."
                     ;; logger; injecting that sink keeps the suite's output
                     ;; quiet without changing what containment means.
                     :warn (lambda (control &rest arguments)
-                            (apply #'cordis:logger-warn
-                                   (cordis:context-logger ctx) control arguments)))))
+                            (apply #'host:logger-warn
+                                   (host:context-logger ctx) control arguments)))))
     (multiple-value-bind (registry fiber)
         (eikonal.harness.test-support.jobs-testkit:mount-native-jobs ctx registry)
       (declare (ignore registry))
@@ -94,24 +98,11 @@ still the Cordis plugin the fixture needs (the agent registry, and the anonymous
 lifecycle scopes)."
   (if (eq plugin 'local-job-registry)
       (mount-local-jobs ctx config)
-      (let ((fiber (if config
-                       (cordis:context-plugin ctx plugin config)
-                       (cordis:context-plugin ctx plugin))))
-        (when (eq :failed (cordis:fiber-state fiber))
-          (cordis:fiber-await fiber))
-        fiber)))
+      (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config)))
 
 (defun registry-of (ctx)
   "The jobs registry CTX provides, read by the name a consumer would use."
-  (eikonal.harness.native.compat:host-service ctx +jobs-service-name+))
-
-;;; The hosted rule the invalid-configuration case mounts through.  A row that
-;;; names the class construct it with the row's config, which is the shape the
-;;; tree's own rule uses and the one that makes a refused configuration a failed
-;;; load rather than a half-constructed service.
-(eikonal.harness.native.compat:define-hosted-service local-job-registry (host config)
-  :configuration config
-  :agents (optional-host-service host +agents-service-name+))
+  (host:host-service ctx +jobs-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Stub agents
@@ -128,10 +119,10 @@ reaches that preset's layer.  Answers (VALUES AGENT FIBER)."
                             nil)))
          (owner-ctx (if preset-scope
                         (eikonal.harness.core.scope:scope-ctx
-                         (eikonal.harness.core.scope:create-scope (cordis:fiber-ctx fiber)
+                         (eikonal.harness.core.scope:create-scope (host:fiber-ctx fiber)
                                                       (gensym "AGENT-SCOPE-")
                                                       :parent preset-scope))
-                        (cordis:fiber-ctx fiber)))
+                        (host:fiber-ctx fiber)))
          (session (eikonal.harness.native.session:session-create raw-id))
          (agent (make-instance 'agent
                                :id raw-id
@@ -142,7 +133,7 @@ reaches that preset's layer.  Answers (VALUES AGENT FIBER)."
 
 (defun dispose-agent-scope (fiber)
   "Dispose the owner scope FIBER, as agent disposal does."
-  (cordis:fiber-dispose fiber))
+  (host:fiber-dispose fiber))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Controllable producers
@@ -184,7 +175,7 @@ case uses to settle the producer at cancellation."
 
 (defun harness (&optional (config '()))
   "A context with the agent registry, the job registry, and a global controller."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry config)
@@ -196,7 +187,7 @@ case uses to settle the producer at cancellation."
 resolves `ctx.jobs', so the controller files into THAT context's scope layer.
 
 Answers the plugin's fiber, which a case disposes to unload the contribution."
-  (cordis:context-inject
+  (host:context-inject
    ctx (list +jobs-service-name+)
    (lambda (inner config)
      (declare (ignore config))
@@ -204,7 +195,7 @@ Answers the plugin's fiber, which a case disposes to unload the contribution."
 
 (defun register-agent (ctx agent)
   "Register AGENT in CTX's agent registry, answering the detach disposer."
-  (agent-registry-register (cordis:context-get ctx +agents-service-name+) ctx agent))
+  (agent-registry-register (host:context-get ctx +agents-service-name+) ctx agent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; In-flight waits

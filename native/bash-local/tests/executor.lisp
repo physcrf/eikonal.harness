@@ -327,7 +327,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (test a-background-process-survives-executor-fiber-disposal-and-dies-with-the-service
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (manager (nth-value
                    1
                    (make-native-subprocess ctx :spill-dir *spill-dir*))))
@@ -345,19 +345,19 @@
                                      (read-until process (string #\Newline))))))
              (is (and (integerp pid) (plusp pid)))
              ;; Executor reload/disposal leaves background work running.
-             (cordis:fiber-dispose executor-fiber)
+             (host:fiber-dispose executor-fiber)
              (is (eq :running (shell-process-status process)))
              (is (pid-alive-p pid))
              ;; Service disposal kills the group and awaits its exit (no orphans).
-             (cordis:fiber-dispose manager)
+             (host:fiber-dispose manager)
              (wait-until (lambda () (not (eq :running (shell-process-status process)))))
              (is (not (pid-alive-p pid)))
              (shell-process-done process)
              (is (eq :killed (shell-process-status process)))))
-      (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx))))))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx))))))
 
 (test service-disposal-escalates-to-sigkill-for-term-trapping-children
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (manager (nth-value
                    1
                    (make-native-subprocess ctx :spill-dir *spill-dir*))))
@@ -371,10 +371,10 @@
              (shell-process-done finished)
              (is (eq :completed (shell-process-status finished)))
              (read-until trapping "armed")
-             (cordis:fiber-dispose manager)
+             (host:fiber-dispose manager)
              ;; A settled process was untouched; the live one died by escalation.
              (is (eq :completed (shell-process-status finished)))
              (shell-process-done trapping)
              (is (eq :killed (shell-process-status trapping)))
              (is (eq :sigkill (shell-process-signal trapping)))))
-      (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx))))))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx))))))

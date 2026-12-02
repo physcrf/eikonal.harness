@@ -23,7 +23,7 @@
 
 (defun prompts-of (ctx)
   "The prompt registry CTX provides."
-  (cordis:context-get ctx +system-prompt-service-name+))
+  (host:context-get ctx +system-prompt-service-name+))
 
 (defun current-directory-name ()
   "The working directory, as a string without a trailing separator."
@@ -67,7 +67,7 @@
                 (getf (schema-of ctx "glob") :description)))))
 
 (test refuses-to-mount-without-ctx-subprocess
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (is (and (signals-p (lambda () (mount-tool-fs-search ctx (merge-config)))) ; no subprocess service
@@ -77,7 +77,7 @@
   (multiple-value-bind (ctx subprocess spill fiber) (setup)
     (declare (ignore subprocess spill))
     (is (= 2 (length (tool-runtime-schemas (registry-of ctx)))))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))
     (let ((sections (map 'list (lambda (section) (getf section :name))
                          (getf (system-prompt-assemble (prompts-of ctx) ctx) :sections))))
@@ -127,7 +127,7 @@
                   ("stderrMaxBytes" (:stderr-max-bytes -1))
                   ("timeoutMs" (:timeout-ms -100))))
     (destructuring-bind (name overrides) case
-      (let ((ctx (cordis:make-context)))
+      (let ((ctx (host:make-context)))
         (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
         (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
         (mount-fake-subprocess ctx)
@@ -556,7 +556,7 @@
 
 (test glob-caps-and-saves-the-full-sorted-list
   (multiple-value-bind (ctx subprocess spill) (setup :config (list :glob-max-results 2) :spill t)
-    (cordis:context-on
+    (host:context-on
      ctx 'tools/post-execute
      (lambda (exec result next)
        (declare (ignore exec result next))
@@ -681,7 +681,7 @@
 (test glob-preserves-a-downstream-canonical-value-replacement
   (multiple-value-bind (ctx subprocess spill)
       (setup :config (list :glob-max-results 1) :spill t)
-    (cordis:context-on
+    (host:context-on
      ctx 'tools/post-execute
      (lambda (exec result next)
        (declare (ignore exec result next))
@@ -811,7 +811,7 @@
 
 (test grep-caps-and-spills-the-full-formatted-match-list
   (multiple-value-bind (ctx subprocess spill) (setup :config (list :grep-max-matches 2) :spill t)
-    (cordis:context-on
+    (host:context-on
      ctx 'tools/post-execute
      (lambda (exec result next)
        (declare (ignore exec result next))
@@ -846,7 +846,7 @@
 (test grep-preserves-a-downstream-canonical-value-replacement
   (multiple-value-bind (ctx subprocess spill)
       (setup :config (list :grep-max-matches 1) :spill t)
-    (cordis:context-on
+    (host:context-on
      ctx 'tools/post-execute
      (lambda (exec result next)
        (declare (ignore exec result next))
@@ -1084,7 +1084,7 @@
 Answers (VALUES KEY SCOPE-CONTEXT)."
   (let ((key (list :agent "search-guidance"))
         (scope-ctx nil))
-    (cordis:context-inject
+    (host:context-inject
      ctx (list +tool-runtime-service-name+ +system-prompt-service-name+)
      (lambda (inner config)
        (declare (ignore config))

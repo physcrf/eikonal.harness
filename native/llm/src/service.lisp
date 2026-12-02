@@ -405,7 +405,7 @@ starts clean."
   (setf (llm-runtime-disposers service) '())
   (values))
 
-(defmethod cordis:service-ctx ((service llm-runtime))
+(defmethod host:service-ctx ((service llm-runtime))
   "The host context SERVICE was constructed with.
 
 This class is not a framework service, so the framework accessor answers the
@@ -431,9 +431,9 @@ summarizer take — keeps working against the native instance."
 Two keys are tried: the exported LLM key the adapter's `:provide' mapping uses,
 and `:LLM-RUNTIME', the service's own name for a composition that provides it
 under that instead."
-  (or (handler-case (eikonal.harness.native.compat:host-service ctx 'llm)
+  (or (handler-case (host:host-service ctx 'llm)
         (error () nil))
-      (handler-case (eikonal.harness.native.compat:host-service ctx :llm-runtime)
+      (handler-case (host:host-service ctx :llm-runtime)
         (error () nil))))
 
 (defun %llm-context (source)
@@ -459,9 +459,9 @@ that asked for it, not to the service's construction context."
 Both lines go to the context logger, as they do in the original.  The message is
 passed as an argument rather than as the control string, so a failure whose text
 holds a tilde cannot be read as format syntax."
-  (let ((logger (cordis:context-logger ctx)))
-    (cordis:logger-warn logger "~a" "llm: an llm/adapters-updated listener failed")
-    (cordis:logger-warn logger "~a" error)))
+  (let ((logger (host:context-logger ctx)))
+    (host:logger-warn logger "~a" "llm: an llm/adapters-updated listener failed")
+    (host:logger-warn logger "~a" error)))
 
 (defun %emit-adapters-updated (ctx)
   "Notify topology observers without letting one broken listener veto the commit.
@@ -470,7 +470,7 @@ Registry notifications are non-vetoing, so each listener is contained
 independently; an INVARIANT-coded failure is remembered and re-signalled once the
 rest have run.  See the file header for why this reaches past CONTEXT-EMIT."
   (let ((invariant nil))
-    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
+    (dolist (listener (host:events-dispatch (host:context-events ctx)
                                                :emit 'llm/adapters-updated '() ctx))
       (handler-case (funcall listener)
         (error (condition)
@@ -569,7 +569,7 @@ are gone and nothing would be left to release what it added."
     (labels ((commit (registrations)
                (setf owned (%commit-routes service owned registrations))))
       (let ((dispose
-              (cordis:context-effect
+              (host:context-effect
                ctx
                (lambda ()
                  (when (null providers)
@@ -675,7 +675,7 @@ initial registration."
     (labels ((commit (candidates)
                (setf held (%directory-commit service held candidates))))
       (let ((dispose
-              (cordis:context-effect
+              (host:context-effect
                ctx
                (lambda ()
                  (when (null entries)
@@ -720,7 +720,7 @@ a vector of discovered models.  Owned by CTX's fiber.  Returns the disposer that
 withdraws the offer."
   (let ((service (%llm ctx)))
     (let ((dispose
-            (cordis:context-effect
+            (host:context-effect
              ctx
              (lambda ()
                (when (zerop (length settings-ns))
@@ -1254,7 +1254,7 @@ The last argument is the innermost continuation, which reaches the adapter's
 stream when every listener has passed the request along; a listener that returns
 without calling `next` replaces the stream instead.  A listener receives the
 request and the continuation, and returns the chunk vector."
-  (cordis:context-waterfall
+  (host:context-waterfall
    ctx
    'llm/stream
    options

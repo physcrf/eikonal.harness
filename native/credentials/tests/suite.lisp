@@ -17,14 +17,11 @@
 The provider is constructed with SEED and CONTEXT and mounted through the compat
 adapter, provided under the seam's own key — the two steps a deployment row
 performs, and the reading the P3 recipe records for a ported service's fixture."
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (provider (make-memory-credentials :seed seed :context ctx)))
     (values ctx
-            (cordis:context-plugin
-             ctx 'eikonal.harness.native.compat:native-context-plugin
-             (list :services (list provider)
-                   :provide (list (cons :memory-credentials
-                                        +credentials-service-name+)))))))
+            (host:context-mount-bundle ctx (list provider) :provide (list (cons :memory-credentials
+                                        +credentials-service-name+))))))
 
 (defun booted (&optional seed)
   "Mount the memory provider with SEED and answer CTX, requiring the service.
@@ -44,20 +41,19 @@ A load that failed signals here rather than answering NIL."
 
 (defun %message-text (message)
   "MESSAGE's arguments rendered, which is what the logger would print."
-  (apply #'format nil (cordis:message-args message)))
+  (apply #'format nil (host:message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into the observation list.
 
-The service reports through its context logger, so the only way to observe what it
-says is an exporter whose threshold admits WARN."
-  (cordis:logger-service-add-exporter
-   ctx
-   (cordis:make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) cordis:+log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."

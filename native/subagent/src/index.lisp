@@ -242,13 +242,10 @@ through it."
                 ;; The section gets its own structural scope, so DEACTIVATE withdraws
                 ;; it even when the service's own registration context outlives the
                 ;; fiber that mounted it.
-                (let ((scope (cordis:context-plugin
-                ctx (lambda (&rest arguments)
-                      (declare (ignore arguments))
-                      nil))))
-                  (keep (lambda () (cordis:fiber-dispose scope)))
+                (let ((scope (host:context-scope ctx)))
+                  (keep (lambda () (host:fiber-dispose scope)))
                   (settings-install-section
-                   settings (cordis:fiber-ctx scope)
+                   settings (host:fiber-ctx scope)
                    +subagent-settings-namespace+ +config-schema+ config
                    (list :validate
                          (lambda (value)
@@ -321,7 +318,7 @@ failure rolls the registration back, which is the fail-loud semantics the rest o
 the repository's registrations follow."
   (let ((name (subagent-provider-name provider))
         (ctx (subagent-runtime-context runtime)))
-    (cordis:context-effect
+    (host:context-effect
      ctx
      (lambda ()
        (when (gethash name (subagent-runtime-providers runtime))
@@ -346,7 +343,7 @@ the repository's registrations follow."
          ;; otherwise leak the entry it had just inserted.
          (handler-case
              (progn
-               (cordis:context-emit ctx 'subagent/provider-added provider)
+               (host:context-emit ctx 'subagent/provider-added provider)
                rollback)
            (error (condition)
              (funcall rollback)
@@ -450,8 +447,8 @@ Answers the published holder-owned run."
             ;; teardown that also fails is contained rather than masking it.
             (handler-case (funcall (subagent-run-dispose run))
               (error (cleanup)
-                (cordis:logger-warn
-                 (cordis:context-logger (subagent-runtime-context runtime))
+                (host:logger-warn
+                 (host:context-logger (subagent-runtime-context runtime))
                  "~a"
                  (format nil
                          "subagent: disposal after catalog append failure also failed: ~a"

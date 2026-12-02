@@ -69,8 +69,8 @@ cannot read as a number), holds only safe characters, and is not a reserved word
     ((null value) "null")
     ((stringp value) (%yaml-string value))
     ((numberp value) (princ-to-string value))
-    ((cordis-loader:expr-p value)
-     (format nil "!!js ~s" (cordis-loader:expr-form value)))
+    ((%expr-p value)
+     (format nil "!!js ~s" (%expr-form value)))
     (t (error "entry-list YAML cannot render ~s as a scalar" value))))
 
 (defun %yaml-inline-collection-p (value)
@@ -94,7 +94,7 @@ cannot read as a number), holds only safe characters, and is not a reserved word
     ((%yaml-inline-collection-p value) nil)
     ((and (vectorp value) (not (stringp value)))
      (%yaml-sequence-lines value indent))
-    ((and (consp value) (not (cordis-loader:expr-p value)))
+    ((and (consp value) (not (%expr-p value)))
      (%yaml-mapping-lines value indent))
     (t nil)))
 

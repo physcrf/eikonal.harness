@@ -31,7 +31,7 @@
 ;;;;     the service's own, so disposal no longer depends on the plugin fiber.
 ;;;;   `ctx.on' is the host's listener capability
 ;;;;     ON is a function `(NAME HANDLER)' answering the disposer, the same
-;;;;     capability the compat bridge's LISTENER-CAPABILITY hands a native service
+;;;;     capability the native host's LISTENER-CAPABILITY hands a native service
 ;;;;     (the reading EIKONAL.HARNESS.NATIVE.COMPACTION-BASIC and
 ;;;;     EIKONAL.HARNESS.NATIVE.SESSION-PROJECTION-CACHE take).
 ;;;;   The two listeners are functions of a payload plist and a continuation

@@ -37,6 +37,9 @@
    (name :initarg :name :initform nil :accessor context-name)
    (share-provides-p :initarg :share :initform nil
                      :accessor context-share-provides-p)
+   ;; Pending and detached injections are kept on the root; see the injection
+   ;; section below.
+   (injections :initform '() :accessor context-injections)
    (tree :initform nil :accessor context-tree))
   (:documentation
    "One scope of a native host: a registry, a fiber, and the realm above it.
@@ -115,6 +118,11 @@ caller that needs a fresh filter; every other scope inherits."
                                      :parent (context-fiber context)
                                      :state :active))
     (push child (context-children context))
+    ;; A new scope is the host's plugin-fiber creation: a listener armed for
+    ;; `internal/plugin' sees the fiber, as Cordis' plugin loader emitted it.
+    (dolist (callback (%admitted-listeners (context-events child)
+                                           'internal/plugin child))
+      (funcall callback (context-fiber child)))
     child))
 
 (defun context-scope (context &key name (share nil) (filter nil filter-supplied-p))
@@ -200,11 +208,13 @@ collide."
   (let* ((parent (context-parent target))
          (share (and parent (context-share-provides-p target)))
          (owner (or owner (context-fiber target))))
+    ;; Providing the value already registered is an update, not a refusal: the
+    ;; loader registers a service in its scope before publishing it, so the
+    ;; publish is the same object.  It must still mirror into the parent and own
+    ;; its removal.
     (multiple-value-bind (existing present) (%local-service target name)
-      (when present
-        (if (eq existing value)
-            (return-from %provide (lambda () nil))
-            (error 'duplicate-service :name name))))
+      (when (and present (not (eq existing value)))
+        (error 'duplicate-service :name name)))
     (when share
       (multiple-value-bind (existing present) (%local-service parent name)
         (when (and present (not (eq existing value)))
@@ -217,6 +227,9 @@ collide."
                          (not (nth-value 1 (%local-service parent name))))))
       (when mirrored
         (setf (gethash name (context-service-table parent)) value))
+      ;; Notify after the mirror: an injection may be watching the parent realm,
+      ;; which only now sees the name.
+      (%notify-provision-change target)
       (let* ((effect (make-effect :label (format nil "ctx.provide(~s)" name)))
              (disposer (lambda ()
                          (%remhash-if-eq (context-service-table target)
@@ -233,6 +246,7 @@ collide."
         (%remhash-if-eq (context-service-table target) name value)
         (when mirrored
           (%remhash-if-eq (context-service-table parent) name value))
+        (%notify-provision-change target)
         nil))))
 
 (defun context-provide (context name value &optional check)
@@ -253,6 +267,7 @@ CONTEXT removes whichever value is current."
     (unless present
       (error 'unknown-service :name name))
     (setf (gethash name (context-service-table context)) value)
+    (%reload-injections-for (context-root context) name)
     (let ((parent (context-parent context)))
       (when (and parent
                  (context-share-provides-p context)
@@ -328,11 +343,19 @@ by the scope its listener belongs to."
                       :prepend prepend))
     dispose))
 
+(defvar *dispatch-context* nil
+  "The context the event currently being dispatched was dispatched from.
+
+A listener that needs the carrier the caller handed the dispatcher reads this;
+it is NIL outside a dispatch.  It is the host's spelling of the Cordis variable
+of the same purpose.")
+
 (defun context-emit (context name &rest arguments)
   "Dispatch NAME synchronously; listener return values are ignored."
-  (dolist (callback (events-dispatch (context-events context) :emit
-                                     name arguments context))
-    (apply callback arguments))
+  (let ((*dispatch-context* context))
+    (dolist (callback (events-dispatch (context-events context) :emit
+                                       name arguments context))
+      (apply callback arguments)))
   nil)
 
 (defun context-parallel (context name &rest arguments)
@@ -340,7 +363,8 @@ by the scope its listener belongs to."
 
 Every listener runs even when an earlier one fails, so one bad observer cannot
 starve the others."
-  (let ((errors '()))
+  (let ((errors '())
+        (*dispatch-context* context))
     (dolist (callback (events-dispatch (context-events context) :parallel
                                        name arguments context))
       (handler-case (apply callback arguments)
@@ -357,20 +381,22 @@ starve the others."
 
 (defun context-serial (context name &rest arguments)
   "Run listeners for NAME until one returns a non-NIL value."
-  (dolist (callback (events-dispatch (context-events context) :serial
-                                     name arguments context))
-    (let ((result (apply callback arguments)))
-      (when (%bailed-p result)
-        (return-from context-serial result))))
+  (let ((*dispatch-context* context))
+    (dolist (callback (events-dispatch (context-events context) :serial
+                                       name arguments context))
+      (let ((result (apply callback arguments)))
+        (when (%bailed-p result)
+          (return-from context-serial result)))))
   nil)
 
 (defun context-bail (context name &rest arguments)
   "Run listeners for NAME until one returns a non-NIL value."
-  (dolist (callback (events-dispatch (context-events context) :bail
-                                     name arguments context))
-    (let ((result (apply callback arguments)))
-      (when (%bailed-p result)
-        (return-from context-bail result))))
+  (let ((*dispatch-context* context))
+    (dolist (callback (events-dispatch (context-events context) :bail
+                                       name arguments context))
+      (let ((result (apply callback arguments)))
+        (when (%bailed-p result)
+          (return-from context-bail result)))))
   nil)
 
 (defun context-waterfall (context name &rest arguments)
@@ -383,7 +409,8 @@ vetoes the rest of the chain."
   (let* ((callbacks (events-dispatch (context-events context) :waterfall
                                      name arguments context))
          (inner (car (last arguments)))
-         (rest (butlast arguments)))
+         (rest (butlast arguments))
+         (*dispatch-context* context))
     (labels ((next ()
                (let ((callback (or (pop callbacks) inner)))
                  (apply callback (append rest (list #'next))))))
@@ -424,32 +451,161 @@ Cordis' INJECT-RESOLVE accepts; a host keeps the first element as the name."
     (t (error 'host-error
               :message (format nil "invalid inject declaration ~s" inject)))))
 
+;;; ---------------------------------------------------------------------------
+;;; Deferred injection
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A native service may register a callback for a service that is not mounted
+;;; yet — an optional prompt registry, or a settings provider a later row adds.
+;;; The Cordis contract is that the callback runs when the name resolves, is
+;;; unloaded when it goes away, and runs again if it comes back.  The host keeps
+;;; one injection record per call on the root, and every provision change
+;;; reconciles them.
+;;;
+;;; The callback runs in a child scope of the requesting context, so everything
+;;; it registers is withdrawn with the scope.  A dependency that is missing when
+;;; the callback runs leaves the scope `:PENDING`; the record is retried by
+;;; RECONCILE-INJECTIONS on the next provision change.
+
+(defstruct (injection (:constructor make-injection
+                                    (&key context dependencies callback name scope ran-p)))
+  "One deferred CONTEXT-INJECT call."
+  (context nil)
+  (dependencies '())
+  (callback nil)
+  (name "inject")
+  (scope nil)
+  (ran-p nil))
+
+(defvar *reconciling-injections* nil
+  "True while a provision change is driving the injection table.")
+
+(defun %injection-live-p (injection)
+  "Whether INJECTION's scope can still acquire effects."
+  (let ((scope (injection-scope injection)))
+    (and scope
+         (not (eq (fiber-state (context-fiber scope)) :disposed)))))
+
+(defun %injection-satisfied-p (injection)
+  "Whether every dependency of INJECTION resolves from its context."
+  (every (lambda (dependency)
+           (context-service (injection-context injection) dependency :errorp nil))
+         (injection-dependencies injection)))
+
+(defun %run-injection (injection)
+  "Run INJECTION's callback in its scope.
+
+A callback failure marks the scope `:FAILED` and drops the record, so a refused
+body is reported once rather than retried on every provision change."
+  (let* ((scope (injection-scope injection))
+         (context (injection-context injection))
+         (root (context-root context)))
+    (setf (fiber-state (context-fiber scope)) :loading)
+    ;; The callback owns its effects on the injection scope, not on whatever
+    ;; activation frame happened to be open when CONTEXT-INJECT was called: an
+    ;; inject created inside a service's ACTIVATE must survive that activation.
+    (let ((*effect-frame* nil))
+      (handler-case
+          (progn
+            (funcall (injection-callback injection) scope nil)
+            (setf (fiber-state (context-fiber scope)) :active
+                  (injection-ran-p injection) t))
+        (error (condition)
+          (ignore-errors (dispose-context scope))
+          (setf (injection-scope injection) nil
+                (injection-ran-p injection) nil
+                (context-injections root)
+                (remove injection (context-injections root) :test #'eq))
+          (let ((fiber (context-fiber scope)))
+            (setf (fiber-state fiber) :failed
+                  (fiber-error fiber) condition)))))))
+
+(defun %reconcile-injections (root)
+  "Run or withdraw every injection of ROOT whose dependency state changed."
+  (let ((*reconciling-injections* t))
+    (dolist (injection (copy-list (context-injections root)))
+      (let ((satisfied (%injection-satisfied-p injection)))
+        (cond
+          ((and satisfied (null (injection-scope injection)))
+           (let ((scope (context-extend (injection-context injection)
+                                        :name (injection-name injection))))
+             (setf (injection-scope injection) scope)
+             (%run-injection injection)))
+          ((and satisfied (%injection-live-p injection)
+                (not (injection-ran-p injection)))
+           (%run-injection injection))
+          ((and (not satisfied) (%injection-live-p injection))
+           ;; The provider went away: withdraw what the callback registered and
+           ;; keep the record so a later provider runs the callback again.
+           (let ((scope (injection-scope injection)))
+             (setf (injection-scope injection) nil
+                   (injection-ran-p injection) nil)
+             (ignore-errors (dispose-context scope))))))))
+  nil)
+
+(defun %reload-injections-for (root name)
+  "Withdraw and retry the injections of ROOT that depend on NAME.
+
+CONTEXT-SET replaces a provider's value without removing the name, which is the
+one change `:PENDING'/`:ACTIVE' reconciliation cannot see: a callback watching
+the value must run again against the new one."
+  (unless *reconciling-injections*
+    (let ((*reconciling-injections* t))
+      (dolist (injection (copy-list (context-injections root)))
+        (when (member name (injection-dependencies injection) :test #'equal)
+          (when (%injection-live-p injection)
+            (let ((scope (injection-scope injection)))
+              (setf (injection-scope injection) nil
+                    (injection-ran-p injection) nil)
+              (ignore-errors (dispose-context scope))))))
+      (%reconcile-injections root)))
+  nil)
+
+(defun context-notify-provision-change (context)
+  "Public spelling of %NOTIFY-PROVISION-CHANGE for the lifecycle code."
+  (%notify-provision-change context))
+
+(defun %notify-provision-change (context)
+  "Reconcile ROOT's injections after CONTEXT's service table changed."
+  (unless *reconciling-injections*
+    (let ((root (and context (context-root context))))
+      (when root (%reconcile-injections root))))
+  nil)
+
 (defun context-inject (context dependencies callback &key (name "inject"))
   "Run CALLBACK in a child scope once every name in DEPENDENCIES resolves.
 
-CALLBACK receives the child context and NIL, the Cordis plugin-body shape.  A
-disposer it returns becomes an effect of the scope.  Answers the scope's fiber:
-disposing it withdraws whatever CALLBACK registered, and disposing CONTEXT
-disposes it too.
+CALLBACK receives the child context and NIL, the Cordis plugin-body shape.  Its
+return value is discarded, as Cordis' CONTEXT-INJECT discards it: the cleanup a
+body owns is what it registers through CONTEXT-EFFECT and CONTEXT-ON on the
+scope.
 
-A host is synchronous, so a dependency that is missing when this call runs is an
-error rather than a pending state; the loader handles pending entries itself."
-  (let ((scope (context-extend context :name name))
-        (names (%inject-names dependencies)))
-    (dolist (dependency names)
-      (let ((service (context-service scope dependency :errorp nil)))
-        (unless service
-          (dispose-context scope)
-          (error 'missing-dependency :service name :dependency dependency))))
-    (handler-case
-        (let ((result (funcall callback scope nil)))
-          (when result
-            (context-effect scope
-                            (lambda () result)
-                            (format nil "ctx.inject(~s)" name))))
-      (error (condition)
-        (dispose-context scope)
-        (error condition)))
+When every dependency is already visible the callback runs before this returns
+and the answer is an `:ACTIVE` fiber.  Otherwise the answer is a `:PENDING`
+fiber, and every provision change retries the record; a provider that goes away
+withdraws the callback's registrations, and a later one runs it again.  A
+disposed answer withdraws the record, so a caller can cancel an injection by
+disposing the fiber."
+  (let* ((root (context-root context))
+         (names (%inject-names dependencies))
+         (scope (context-extend context :name name))
+         (injection (make-injection :context context
+                                    :dependencies names
+                                    :callback callback
+                                    :name name
+                                    :scope scope)))
+    ;; A caller that disposes the answer cancels the injection; a reconcile that
+    ;; disposes it keeps the record so a returning provider can retry.
+    (push (lambda ()
+            (unless *reconciling-injections*
+              (setf (injection-scope injection) nil)
+              (setf (context-injections root)
+                    (remove injection (context-injections root) :test #'eq))))
+          (fiber-cleanups (context-fiber scope)))
+    (push injection (context-injections root))
+    (cond
+      ((%injection-satisfied-p injection) (%run-injection injection))
+      (t (setf (fiber-state (context-fiber scope)) :pending)))
     (context-fiber scope)))
 
 ;;; ---------------------------------------------------------------------------
@@ -477,6 +633,7 @@ NAME defaults to the context's own name, then to \"host\"."
 (defun %unregister-service (context service)
   "Remove SERVICE from CONTEXT's table when it is still the registered value."
   (%remhash-if-eq (context-service-table context) (service-name service) service)
+  (%notify-provision-change context)
   nil)
 
 (defun %run-mount (mount)

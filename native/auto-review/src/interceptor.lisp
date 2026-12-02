@@ -207,8 +207,8 @@ SERVICES is a plist:
 (defun %shutdown (ctx services)
   "Stop admitting reviews; when the root fiber is live, move Auto Sessions off Auto."
   (setf (getf services :accepting) nil)
-  (let* ((root (cordis:context-root ctx))
-         (root-live (eq (cordis:fiber-state (cordis:context-fiber root)) :active)))
+  (let* ((root (host:context-root ctx))
+         (root-live (eq (host:fiber-state (host:context-fiber root)) :active)))
     (when root-live
       (dolist (session (session-store-list (getf services :sessions)))
         (when (equal (permission-preset-service-current (getf services :presets) session)
@@ -283,7 +283,7 @@ context.")
       ;; registration, then the lifecycle effect.  DEACTIVATE reverses it, so the
       ;; lifecycle effect that refuses new reviews runs first and the listener is
       ;; withdrawn last.
-      (push (cordis:context-on context 'tools/pre-execute
+      (push (host:context-on context 'tools/pre-execute
                                (lambda (exec next)
                                  (review-exec services exec next))
                                :prepend t)
@@ -294,7 +294,7 @@ context.")
                (unless (getf services :accepting)
                  (%auto-review-error "auto-review: integration is closing"))))
             disposers)
-      (push (cordis:context-effect context
+      (push (host:context-effect context
                                    (lambda ()
                                      (lambda () (%shutdown context services)))
                                    "auto-review lifecycle")

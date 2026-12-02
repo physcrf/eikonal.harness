@@ -15,8 +15,8 @@
   (let ((ctx (tool-fixture-ctx fixture)))
     (register-list-subagent-models
      ctx
-     (cordis:context-get ctx +tool-runtime-service-name+)
-     (cordis:context-get ctx 'eikonal.harness.native.llm:llm)
+     (host:context-get ctx +tool-runtime-service-name+)
+     (host:context-get ctx 'eikonal.harness.native.llm:llm)
      policy))
   (registered-tool fixture +list-subagent-models-name+))
 

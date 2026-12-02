@@ -195,7 +195,7 @@
       (setf (local-sandbox-provider-internals provider)
             (list :chain '(:bwrap) :probe-bwrap (lambda () t)))
       (is (eq :full (getf (confine provider) :enforcement)))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (null (handler-case (service-provider ctx) (error () nil)))))))
 
 ;;; ---------------------------------------------------------------------------

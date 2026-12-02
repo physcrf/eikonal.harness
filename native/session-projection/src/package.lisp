@@ -20,7 +20,7 @@
 
 (defpackage #:eikonal.harness.native.session-projection
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-effect)
   (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value)

@@ -436,8 +436,8 @@ description bound registers nothing at all."
      (tool-runtime-register tools ctx tool)
      ;; The gesture listener next, so the waterfall hands it the
      ;; catalog-bearing list to extend.
-     (cordis:context-on ctx 'agent/pre-step (%gesture-listener registry))
-     (cordis:context-on ctx 'agent/pre-step
+     (host:context-on ctx 'agent/pre-step (%gesture-listener registry))
+     (host:context-on ctx 'agent/pre-step
                         (%catalog-listener tools registry tool max-length)))))
 
 ;;; ---------------------------------------------------------------------------

@@ -9,9 +9,9 @@ the surrounding tree, constructs the native service from those instances, and
 answers the instance and its mounting fiber."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.system-prompt")

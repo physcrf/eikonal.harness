@@ -18,7 +18,7 @@
 
 (defun registry-of (ctx)
   "The tool registry CTX provides, read the way a hosted rule reads it."
-  (eikonal.harness.native.compat:host-service ctx +tool-runtime-service-name+))
+  (host:host-service ctx +tool-runtime-service-name+))
 
 ;;; The mounted provider is the seam's concrete stub, because the native base class
 ;;; is abstract and a plain native service rather than a mountable Cordis plugin.
@@ -38,7 +38,7 @@
 
 (defun mounted ()
   "A fresh context with the prompt registry, the tool registry, and the PTC runtime."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.ptc-runtime-testkit:mount-native-ptc-runtime
@@ -46,18 +46,14 @@
     ctx))
 
 (defun mount (ctx &key max-parallel-sub-calls)
-  "Mount the native PTC executor service through the compat bridge.
+  "Mount the native PTC executor service through the native host.
 
 The service is constructed from the instances the mount resolves, and the bridge
 provides nothing back to the tree (`:provide nil').  Answers the plugin's fiber,
 whose disposal stops the service and runs the selection's disposer."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-ptc-tool-executor-service
+  (host:context-mount-bundle ctx (list (make-ptc-tool-executor-service
                 :registry (registry-of ctx)
-                :max-parallel-sub-calls max-parallel-sub-calls))
-         :provide nil)))
+                :max-parallel-sub-calls max-parallel-sub-calls)) :provide nil))
 
 (test mounting-the-row-selects-ptc-execution
   (let ((ctx (mounted)))
@@ -107,7 +103,7 @@ whose disposal stops the service and runs the selection's disposer."
          (fiber (mount ctx))
          (selected (tool-runtime-executor (registry-of ctx))))
     (is (typep selected 'ptc-executor))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     ;; Disposing the row runs the selection's disposer, so nothing keeps running
     ;; a dead row; a fresh selection is the composition's next decision.
     (let ((after (tool-runtime-executor (registry-of ctx))))

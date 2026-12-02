@@ -30,7 +30,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :depends-on ("alexandria"
                "cl-ppcre"
                "eikonal.harness.native.config"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.service"
                "eikonal.harness.util.values"
                "eikonal.harness.core.scope")
@@ -46,11 +46,11 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :description "FiveAM test suite for the native system-prompt seam"
   :depends-on ("eikonal.harness.native.system-prompt"
                "eikonal.harness.test-support.system-prompt-testkit"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "eikonal.harness.core.scope"
                "eikonal.harness.util.json"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "fiveam")
   :serial t

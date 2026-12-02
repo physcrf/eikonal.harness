@@ -51,7 +51,7 @@
 
 A symbol rather than the original's string, because a context resolves a service
 by whatever key it was provided under and EQUAL keeps a symbol and a string
-apart.  The compat adapter's `:provide' alist maps the native service onto this
+apart.  The host's `:provide' alist maps the native service onto this
 exact symbol, which is the key every consumer imports and resolves.")
 
 (alexandria:define-constant +policy-context-name+ "sandbox:policy"

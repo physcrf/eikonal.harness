@@ -73,13 +73,13 @@ would have been in the original."
 A synchronous throw is logged through CTX's logger without starving a peer
 listener, changing the run, or — for provider removal, which fires from a
 disposer — breaking teardown."
-  (dolist (callback (cordis:events-dispatch
-                     (cordis:context-events dispatch-ctx) :emit name (list info)
+  (dolist (callback (host:events-dispatch
+                     (host:context-events dispatch-ctx) :emit name (list info)
                      dispatch-ctx))
     (handler-case (funcall callback info)
       (error (condition)
-        (cordis:logger-warn
-         (cordis:context-logger ctx) "~a"
+        (host:logger-warn
+         (host:context-logger ctx) "~a"
          (format nil "subagent: ~a listener threw: ~a"
                  (string-downcase (string name)) (render-thrown condition))))))
   (values))

@@ -110,13 +110,13 @@ from the module could not catch a change to it.")
 ;;; Mounting the loop
 ;;; ---------------------------------------------------------------------------
 ;; The source fixture loaded the loop as a cordis plugin and read its service from
-;; the context.  The native loop is a plain service the compat adapter mounts and
+;; the context.  The native loop is a plain service the native host mounts and
 ;; provides under the same consumer-visible key; every deployment it needs is
 ;; resolved here, in the fixture, and handed over as a constructor argument.
 
 (defun optional-host-service (ctx name)
   "CTX's service NAME, or NIL when the tree provides none."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
 
 (defun make-native-agent-loop (ctx &key configuration)
@@ -124,12 +124,12 @@ from the module could not catch a change to it.")
   (make-agent-loop-service
    :context ctx
    :configuration configuration
-   :agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+)
-   :sessions (eikonal.harness.native.compat:host-service ctx +sessions-service-name+)
-   :tool-runtime (eikonal.harness.native.compat:host-service ctx +tool-runtime-service-name+)
-   :system-prompt (eikonal.harness.native.compat:host-service
+   :agents (host:host-service ctx +agents-service-name+)
+   :sessions (host:host-service ctx +sessions-service-name+)
+   :tool-runtime (host:host-service ctx +tool-runtime-service-name+)
+   :system-prompt (host:host-service
                    ctx +system-prompt-service-name+)
-   :projections (eikonal.harness.native.compat:host-service
+   :projections (host:host-service
                  ctx +session-projections-service-name+)
    :settings (optional-host-service ctx 'eikonal.harness.native.settings:settings)
    :persistence (optional-host-service ctx +session-persistence-service-name+)))
@@ -144,19 +144,15 @@ PROVIDE NIL mounts the service without publishing it."
   (let* ((service (make-native-agent-loop ctx :configuration configuration))
          (name (eikonal.harness.native.service:service-name service))
          (fiber
-           (cordis:context-plugin
-            ctx
-            'eikonal.harness.native.compat:native-context-plugin
-            (list :services (list service)
-                  :provide (when provide
-                             (list (cons name +agent-loop-service-name+)))))))
-    (when (and await (eq :failed (cordis:fiber-state fiber)))
-      (cordis:fiber-await fiber))
+           (host:context-mount-bundle ctx (list service) :provide (when provide
+                             (list (cons name +agent-loop-service-name+))))))
+    (when (and await (eq :failed (host:fiber-state fiber)))
+      (host:fiber-await fiber))
     fiber))
 
 (defun loop-service (ctx)
   "CTX's native loop service, read by the key a consumer would use."
-  (eikonal.harness.native.compat:host-service ctx +agent-loop-service-name+))
+  (host:host-service ctx +agent-loop-service-name+))
 
 (defun store-of (ctx)
   "The session store mounted on CTX."
@@ -268,7 +264,7 @@ the agent registry — everything the scheduler reaches, and nothing more."
 
 (defun tools-of (ctx)
   "The tool registry CTX reaches, falling back to the root it was minted under."
-  (eikonal.harness.native.compat:host-service ctx +tool-runtime-service-name+))
+  (host:host-service ctx +tool-runtime-service-name+))
 
 (defun make-journal ()
   "A mutable record several fixtures append their visits to.
@@ -635,7 +631,7 @@ dependency lives."
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (register-inbox ctx)
     (let ((driver-ctx
-            (cordis:fiber-ctx
+            (host:fiber-ctx
              (context-inject ctx (list +agents-service-name+
                                        +sessions-service-name+
                                        ;; The LLM runtime's service is named
@@ -695,20 +691,19 @@ out to reach the append's own refusal."
 
 (defun %message-text (message)
   "MESSAGE's arguments rendered, which is what the logger would print."
-  (apply #'format nil (cordis:message-args message)))
+  (apply #'format nil (host:message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into the observation list.
 
-The driver reports a contained listener failure through a context logger, so an
-exporter whose threshold admits WARN is the only way to observe what it said."
-  (cordis:logger-service-add-exporter
-   ctx
-   (cordis:make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) cordis:+log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current case's sink saw a warning holding NEEDLE."

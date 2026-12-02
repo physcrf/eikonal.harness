@@ -29,9 +29,9 @@ injected and whose context is the lookup base the executor closes over."
                "eikonal.harness.test-support.goal-testkit"
                "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.native.command-goal"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

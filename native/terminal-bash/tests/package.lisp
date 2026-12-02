@@ -4,7 +4,7 @@
 ;;;; stand in for a service the module consumes, through that service's own
 ;;;; package: the terminal registry, the sandbox provider, the policy owner, the
 ;;;; subprocess provider, and the projection registry are all mounted through the
-;;;; compat adapter here exactly as a deployment mounts them.
+;;;; native host here exactly as a deployment mounts them.
 
 (defpackage #:eikonal.harness.native.terminal-bash/tests
   (:use #:cl #:fiveam)

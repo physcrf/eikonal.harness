@@ -71,7 +71,7 @@
                 #:shell-exec-spec-env
                 #:shell-exec-spec-dsh-env
                 #:shell-exec-spec-sandbox-policy)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:import-from #:eikonal.harness.native.settings
                 #:settings

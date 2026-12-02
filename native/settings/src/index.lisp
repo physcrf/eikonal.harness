@@ -266,24 +266,24 @@ the owner will."
 
 (defun warn-watcher-failure (provider ns condition)
   "Report one contained watcher failure."
-  (let ((logger (cordis:context-logger (settings-service-context provider))))
-    (cordis:logger-warn logger "~a" (format nil "settings: watcher for ~s failed" ns))
-    (cordis:logger-warn logger "~a" condition)))
+  (let ((logger (host:context-logger (settings-service-context provider))))
+    (host:logger-warn logger "~a" (format nil "settings: watcher for ~s failed" ns))
+    (host:logger-warn logger "~a" condition)))
 
 (defun warn-listener-failure (provider ns condition)
   "Report one contained listener failure."
-  (let ((logger (cordis:context-logger (settings-service-context provider))))
-    (cordis:logger-warn logger "~a"
+  (let ((logger (host:context-logger (settings-service-context provider))))
+    (host:logger-warn logger "~a"
                         (format nil "settings: a settings/updated listener for ~s failed" ns))
-    (cordis:logger-warn logger "~a" condition)))
+    (host:logger-warn logger "~a" condition)))
 
 (defun warn-invalid-section (provider ns condition)
   "Report one stored section that the schema or the owner's check refused."
-  (let ((logger (cordis:context-logger (settings-service-context provider))))
-    (cordis:logger-warn logger "~a"
+  (let ((logger (host:context-logger (settings-service-context provider))))
+    (host:logger-warn logger "~a"
                         (format nil "settings: keeping last good ~s after invalid stored section"
                                 ns))
-    (cordis:logger-warn logger "~a" condition)))
+    (host:logger-warn logger "~a" condition)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Contained fan-out
@@ -295,7 +295,7 @@ the owner will."
 (defun emit-document-updated (provider ns revision)
   "Fan `settings/document-updated` out, containing every listener failure."
   (let ((ctx (settings-service-context provider)))
-    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
+    (dolist (listener (host:events-dispatch (host:context-events ctx)
                                                :emit 'settings/document-updated
                                                (list ns revision) ctx))
       (handler-case (funcall listener ns revision)
@@ -304,7 +304,7 @@ the owner will."
 (defun emit-updated (provider ns next prev source)
   "Fan `settings/updated` out, containing every listener failure."
   (let ((ctx (settings-service-context provider)))
-    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
+    (dolist (listener (host:events-dispatch (host:context-events ctx)
                                                :emit 'settings/updated
                                                (list ns next prev source) ctx))
       (handler-case (funcall listener ns next prev source)
@@ -524,7 +524,7 @@ the second registrant would silently take the first one's place."
       (setf (registration-resolved registration)
             (multiple-value-bind (section present) (stored-section provider parsed)
               (resolve-registration registration section present)))
-      (cordis:context-effect
+      (host:context-effect
        ctx
        (lambda ()
          (setf (gethash parsed (settings-registrations provider)) registration)
@@ -545,9 +545,10 @@ A consumer's teardown must not re-derive anything from the configuration it is
 releasing, so the fallback work below is suppressed while its fiber unloads.  A
 disposed fiber has no uid left, and one being unloaded still reports :UNLOADING
 while its disposers run."
-  (let ((fiber (cordis:context-fiber ctx)))
-    (or (null (cordis:fiber-uid fiber))
-        (member (cordis:fiber-state fiber) '(:unloading :disposed)))))
+  (let ((fiber (host:context-fiber ctx)))
+    ;; A host fiber has no uid: :UNLOADING while its disposers run and :DISPOSED
+    ;; afterwards are the two states the original's cleared uid stood for.
+    (member (host:fiber-state fiber) '(:unloading :disposed))))
 
 (defun settings-install-section (provider ctx ns schema entry hooks &key owner)
   "Attach one optional-settings consumer to PROVIDER.
@@ -570,7 +571,7 @@ the consumer."
                       (list :base entry)))
          (scope (settings-register provider ctx ns schema options)))
     (funcall (settings-hooks-set-source hooks) (lambda () (settings-scope-get scope)))
-    (cordis:context-effect
+    (host:context-effect
      ctx
      (lambda ()
        (lambda ()

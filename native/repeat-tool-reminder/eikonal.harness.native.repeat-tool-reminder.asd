@@ -22,7 +22,7 @@ service whose listener capability arrives as a constructor argument."
 (defsystem "eikonal.harness.native.repeat-tool-reminder/tests"
   :description "FiveAM suite for the native repeat-call guard"
   :depends-on ("eikonal.harness.native.repeat-tool-reminder"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "eikonal.harness.test-support.agent-loop-testkit"
                "fiveam")

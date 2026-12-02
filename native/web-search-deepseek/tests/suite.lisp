@@ -45,7 +45,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The original loads the Cordis plugin `web-search-deepseek'.  Here
 ;;;;     MOUNT-WEB-SEARCH-DEEPSEEK constructs WEB-SEARCH-DEEPSEEK-SERVICE from
-;;;;     the web seam instance the mount resolves with the compat bridge's
+;;;;     the web seam instance the mount resolves with the native host's
 ;;;;     HOST-SERVICE, the transport capability the fixture supplies, and the
 ;;;;     row's configuration, then mounts it through NATIVE-CONTEXT-PLUGIN with
 ;;;;     `:provide nil': the service's effect is the provider registration
@@ -554,28 +554,26 @@ HOST-SERVICE asks CTX and falls back to its root, which is how the sibling nativ
 fixtures resolve an instance a composition provides."
   (eikonal.harness.test-support.web-testkit:mount-native-web
    ctx (list :search-provider +deepseek-provider-id+))
-  (eikonal.harness.native.compat:host-service ctx +web-service-name+))
+  (host:host-service ctx +web-service-name+))
 
 (defun mount-web-search-deepseek (ctx &key configuration fetch credentials agents)
   "Mount the native DeepSeek search provider over CTX's web seam, as a row does.
 
 The instance is constructed from the web seam instance HOST-SERVICE resolves, the
 row's own CONFIGURATION, the HTTP transport capability FETCH, and the optional
-CREDENTIALS and AGENTS instances.  The compat bridge mounts it with `:provide
+CREDENTIALS and AGENTS instances.  The native host mounts it with `:provide
 nil', because the service publishes nothing under a tree key: its effect is the
 provider registration inside the seam.  Answers the plugin fiber, whose disposal
 stops the service and withdraws the registration."
   (let ((service (make-web-search-deepseek-service
                   :context ctx
-                  :web (eikonal.harness.native.compat:host-service
+                  :web (host:host-service
                         ctx +web-service-name+)
                   :fetch fetch
                   :credentials credentials
                   :agents agents
                   :configuration configuration)))
-    (context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service) :provide nil))))
+    (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
 
 (defun web-search (web &key (query "q"))
   "Run one search through the web seam."

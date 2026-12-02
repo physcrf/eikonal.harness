@@ -27,18 +27,13 @@
                 #:generate-session-title-with-llm
                 #:session-title-llm-error
                 #:session-title-llm-error-message)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-get
                 #:context-logger
                 #:context-on
-                #:context-plugin
-                #:find-plugin-by-name
                 #:logger-warn
-                #:make-context
-                #:plugin-spec-callback
-                #:plugin-spec-inject
-                #:plugin-spec-name)
-  (:import-from #:eikonal.harness.native.compat
+                #:make-context)
+  (:import-from #:eikonal.harness.native.host
                 #:listener-capability)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+

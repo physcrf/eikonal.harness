@@ -8,7 +8,7 @@
 ;;;; which is one class and one method rather than a whole vocabulary.
 
 (defpackage #:eikonal.harness.native.agent-loop/tests
-  (:use #:cl #:fiveam #:cordis
+  (:use #:cl #:fiveam #:host
         #:eikonal.harness.native.session
         #:eikonal.harness.native.agent
         #:eikonal.harness.native.session-projection

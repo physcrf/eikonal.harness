@@ -20,12 +20,11 @@
                 #:retry-policy-initial-delay-ms
                 #:retry-policy-max-delay-ms
                 #:retry-policy-jitter-ratio)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-effect
                 #:context-get
                 #:context-logger
                 #:context-on
-                #:defplugin
                 #:logger-warn)
   (:import-from #:eikonal.harness.native.session
                 #:event-data

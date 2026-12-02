@@ -17,7 +17,7 @@ adapter's `:provide' alist.
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
@@ -34,10 +34,10 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :description "FiveAM suite for the native session-projection registry"
   :depends-on ("eikonal.harness.test-support.session-testkit"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.session"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "fiveam")
   :serial t

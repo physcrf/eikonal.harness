@@ -15,7 +15,7 @@
 
 (defun selection-service (fixture)
   "FIXTURE's mounted model-selection service."
-  (cordis:context-get (tool-fixture-ctx fixture) +subagent-model-selection-service-name+))
+  (host:context-get (tool-fixture-ctx fixture) +subagent-model-selection-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The preference itself
@@ -39,12 +39,12 @@
                          :allowed-models)))))
 
 (test a-mount-that-cannot-honour-its-preference-fails-loud
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (mount-agent-loop-test-dependencies ctx)
     ;; The native service validates its composition entry while it is being
     ;; constructed, which is the same fail-loud boundary the plugin's mount was.
     (signals error (mount-native-model-selection-config ctx :configuration (list :enabled t)))
-    (is (null (cordis:context-get ctx +subagent-model-selection-service-name+
+    (is (null (host:context-get ctx +subagent-model-selection-service-name+
                                   :strict nil)))))
 
 (test the-service-owns-its-composition-entry-and-detaches-every-answer
@@ -102,7 +102,7 @@
       (is (not (null (registered-tool fixture +list-subagent-models-name+))))
       ;; The decision is durable before the definition can reach a model request.
       (let ((recorded (subagent-model-selection-policy
-                       (cordis:context-get ctx +session-projections-service-name+)
+                       (host:context-get ctx +session-projections-service-name+)
                        session)))
         (is (= 1 (length recorded)))
         (is (string= "p" (allowed-model-route-provider (aref recorded 0))))))))
@@ -120,14 +120,14 @@
       (is (null (registered-tool fixture +list-subagent-models-name+)))
       ;; And nothing was recorded for the Session.
       (is (null (subagent-model-selection-policy
-                 (cordis:context-get ctx +session-projections-service-name+)
+                 (host:context-get ctx +session-projections-service-name+)
                  session))))))
 
 (test a-child-session-inherits-the-authority-its-parent-was-given
   (with-tool-fixture (fixture :config (enabled-config)
                               :selection (list :enabled t :allowed-models +test-routes+))
     (let* ((ctx (tool-fixture-ctx fixture))
-           (projections (cordis:context-get ctx +session-projections-service-name+))
+           (projections (host:context-get ctx +session-projections-service-name+))
            (parent (session-create "parent-session"))
            (child (session-create "child-session"
                                   :header (list :version +session-format-version+
@@ -158,8 +158,8 @@
   (with-tool-fixture (fixture :config (enabled-config)
                               :selection (list :enabled t :allowed-models +test-routes+))
     (let* ((ctx (tool-fixture-ctx fixture))
-           (tools (cordis:context-get ctx +tool-runtime-service-name+))
-           (agents (cordis:context-get ctx +agents-service-name+))
+           (tools (host:context-get ctx +tool-runtime-service-name+))
+           (agents (host:context-get ctx +agents-service-name+))
            (composition (create-scope ctx :composition))
            (scoped (scope-ctx composition))
            (agent-scope (create-scope ctx :composed-agent :parent :composition))

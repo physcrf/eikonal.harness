@@ -329,7 +329,7 @@ still unwinding, so the session's closing events precede its removal."
             ;; logged rather than lost.
             (let ((ctx (%agent-context agent)))
               (when ctx
-                (cordis:logger-warn (cordis:context-logger ctx) "~a"
+                (host:logger-warn (host:context-logger ctx) "~a"
                                     (format nil "agent ~s deferred teardown failed: ~a"
                                             (agent-id agent) (princ-to-string condition))))))))))
   nil)

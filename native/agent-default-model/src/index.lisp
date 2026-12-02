@@ -144,7 +144,7 @@ service's registration context as OWNER: the registration belongs to the
 injection fiber while the fallback check follows the consumer, which is what makes
 the composition entry return when the provider detaches."
   (let ((ctx (agent-default-model-service-context service)))
-    (cordis:context-inject
+    (host:context-inject
      ctx (list 'settings)
      (lambda (settings-ctx settings-config)
        (declare (ignore settings-config))
@@ -204,7 +204,7 @@ disposer so DEACTIVATE withdraws it in reverse."
     (when settings
       (let ((fiber (%install-settings-section service settings entry)))
         (setf (agent-default-model-service-injection service) fiber)
-        (push (lambda () (cordis:fiber-dispose fiber)) disposers)))
+        (push (lambda () (host:fiber-dispose fiber)) disposers)))
     (setf (agent-default-model-service-disposers service) (nreverse disposers))
     service))
 

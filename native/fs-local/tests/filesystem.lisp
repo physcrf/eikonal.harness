@@ -33,7 +33,7 @@ adapter's `:PROVIDE' alist maps onto the consumer key."
        (make-local-file-system :name :fs-local-test
                                :configuration configuration))
     (declare (ignore instance))
-    (values (eikonal.harness.native.compat:host-service ctx +fs-service-name+)
+    (values (host:host-service ctx +fs-service-name+)
             fiber)))
 
 (defun backend (&optional limit)
@@ -41,7 +41,7 @@ adapter's `:PROVIDE' alist maps onto the consumer key."
 
 Answers (VALUES DIR CTX FS FIBER), which is what a spec destructures."
   (let* ((dir (make-scratch-dir))
-         (ctx (cordis:make-context)))
+         (ctx (host:make-context)))
     (multiple-value-bind (fs fiber) (mount-backend ctx (config-for dir limit))
       (values dir ctx fs fiber))))
 
@@ -64,7 +64,7 @@ no framework channel, so the same contract is read behaviorally instead: the key
 HOST-SERVICE resolves is the backend, a relative path with no cwd resolves from
 the process working directory, and the service's resolved configuration carries
 the schema defaults."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (multiple-value-bind (fs fiber) (mount-backend ctx nil)
       (unwind-protect
            (let* ((default-cwd (string-right-trim "/" (namestring (uiop:getcwd))))
@@ -77,7 +77,7 @@ the schema defaults."
              (is (eql +default-diff-basis-max-bytes+
                       (getf (local-file-system-configuration fs)
                             :diff-basis-max-bytes))))
-        (cordis:fiber-dispose fiber)))))
+        (host:fiber-dispose fiber)))))
 
 (test maps-only-absolute-host-paths-into-its-process-path-namespace
   (multiple-value-bind (dir ctx fs fiber) (backend)
@@ -91,14 +91,14 @@ the schema defaults."
   ;; composition before a mount can succeed.  The source fixture observed the
   ;; failure through the plugin fiber's error slot; the native fixture observes
   ;; the same named refusal from the constructor.
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (multiple-value-bind (fs fiber)
         (mount-backend ctx (list :diff-basis-max-bytes +max-diff-basis-bytes+))
       (unwind-protect
            (is (eql +max-diff-basis-bytes+
                     (getf (local-file-system-configuration fs)
                           :diff-basis-max-bytes)))
-        (cordis:fiber-dispose fiber))))
+        (host:fiber-dispose fiber))))
   (dolist (limit (list 0 -1 3/2 (1+ +max-diff-basis-bytes+) (1+ (expt 2 53))))
     (let ((condition
             (signalled
@@ -951,9 +951,9 @@ the schema defaults."
 
 (test disposing-the-fiber-withdraws-the-service
   (let* ((dir (make-scratch-dir))
-         (ctx (cordis:make-context)))
+         (ctx (host:make-context)))
     (multiple-value-bind (fs fiber) (mount-backend ctx (config-for dir))
       (declare (ignore fs))
-      (is (typep (cordis:context-get ctx +fs-service-name+) 'local-file-system))
-      (cordis:fiber-dispose fiber)
-      (is (null (cordis:context-get ctx +fs-service-name+))))))
+      (is (typep (host:context-get ctx +fs-service-name+) 'local-file-system))
+      (host:fiber-dispose fiber)
+      (is (null (host:context-get ctx +fs-service-name+))))))

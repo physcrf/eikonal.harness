@@ -53,7 +53,7 @@
 ;;;;
 ;;;; The seam's service key is published by the composition, not by this module:
 ;;;; the tree row maps this native service name to
-;;;; `eikonal.harness.native.spill:spill-store' through the compat adapter's
+;;;; `eikonal.harness.native.spill:spill-store' through the host's
 ;;;; `:provide' alist.
 
 (in-package #:eikonal.harness.native.spill-local)

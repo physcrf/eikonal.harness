@@ -29,26 +29,17 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 
 (defun mount-llm-retry (ctx &optional config)
   "Mount the native retry service over CTX, as the tree's row does."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-llm-retry-service
+  (host:context-mount-bundle ctx (list (make-llm-retry-service
                 :context ctx
                 :registry (context-get ctx +session-projections-service-name+)
-                :logger (cordis:context-logger ctx)
-                :configuration config))
-         :provide nil)))
+                :logger (host:context-logger ctx)
+                :configuration config)) :provide nil))
 
 (defun plugin-context ()
   "A context carrying the three services the plugin composes with."

@@ -881,7 +881,7 @@ a suppressed runtime context stays empty however a listener edited it."
                                    :contexts contexts
                                    :variables variables))
                    (transformed
-                     (cordis:context-waterfall
+                     (host:context-waterfall
                       (eikonal.harness.core.scope:scope-target ctx registry scope)
                       'system-prompt/assemble assembly context
                       (lambda (current inner-context next)

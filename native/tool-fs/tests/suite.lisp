@@ -11,7 +11,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The original loads the Cordis plugin `tool-fs'.  Here MOUNT-TOOL-FS
 ;;;;     constructs TOOL-FS-SERVICE from the instances the mount resolves with the
-;;;;     compat bridge's HOST-SERVICE and provides nothing back to the tree: the
+;;;;     native host's HOST-SERVICE and provides nothing back to the tree: the
 ;;;;     tools register themselves into the tool registry and their guidance into
 ;;;;     the prompt registry, so a scoped mount behaves like the plugin's.  The
 ;;;;     attachment store, sandbox-policy resolver, approval service, and llm
@@ -161,7 +161,7 @@ observable, plus the two stubs a case needs (a reported type, a failing write).
 
 The source fixture mounted this as a Cordis plugin that inherited the ported local
 service's config validator.  It is a plain subclass of the native backend here,
-constructed from the row's configuration and mounted through the compat adapter,
+constructed from the row's configuration and mounted through the native host,
 so its inherited INITIALIZE-INSTANCE still validates the configuration."))
 
 (defmethod file-system-sandbox-mode ((filesystem recording-file-system))
@@ -204,41 +204,33 @@ so its inherited INITIALIZE-INSTANCE still validates the configuration."))
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-native-working-directory (ctx)
   "Mount the native working-directory service under the tree's consumer key.
 
 The filesystem, projection registry, and prompt registry are read from CTX; the
-compat adapter publishes the instance under +WORKING-DIRECTORY-SERVICE-NAME+,
+native host publishes the instance under +WORKING-DIRECTORY-SERVICE-NAME+,
 which is the key the tool layers resolve.  The warning sink is inert here because
 no case exercises a notice failure."
   (let ((service
           (make-working-directory-service
            :context ctx
-           :filesystem (eikonal.harness.native.compat:host-service ctx +fs-service-name+)
-           :projections (eikonal.harness.native.compat:host-service
+           :filesystem (host:host-service ctx +fs-service-name+)
+           :projections (host:host-service
                          ctx +session-projections-service-name+)
-           :prompts (eikonal.harness.native.compat:host-service
+           :prompts (host:host-service
                      ctx +system-prompt-service-name+)
            :warn (lambda (control &rest arguments)
                    (declare (ignore control arguments))
                    nil)
            :configuration nil)))
     (let ((fiber
-            (cordis:context-plugin
-             ctx 'eikonal.harness.native.compat:native-context-plugin
-             (list :services (list service)
-                   :provide (list (cons :working-directory-service
-                                        +working-directory-service-name+))))))
-      (when (eq :failed (cordis:fiber-state fiber))
-        (cordis:fiber-await fiber))
+            (host:context-mount-bundle ctx (list service) :provide (list (cons :working-directory-service
+                                        +working-directory-service-name+)))))
+      (when (eq :failed (host:fiber-state fiber))
+        (host:fiber-await fiber))
       service)))
 
 (defun mount-local-backend (ctx &key cwd recording)
@@ -246,7 +238,7 @@ no case exercises a notice failure."
 
 The source fixture loaded the local service as a Cordis plugin with a `:cwd'
 config.  The native backend is a native service now: construct it from the row's
-configuration with an explicit :NAME, then mount it through the compat adapter's
+configuration with an explicit :NAME, then mount it through the host's
 `:PROVIDE' mapping so the consumer key answers the same instance.  Answers the
 compat fiber."
   (nth-value
@@ -267,23 +259,20 @@ The approval service owns the `approvalState' projection unit, so the fixture
 mounts the registry first; its configuration is schemaless, which the service
 admits and defaults to `:ASK'."
   (let* ((projections
-           (eikonal.harness.native.compat:host-service
+           (host:host-service
             ctx
             eikonal.harness.native.session-projection:+session-projections-service-name+))
          (service (make-approval-service
                    :context ctx :projections projections :configuration nil)))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service)
-           :provide (list (cons :approval-service +approval-service-name+))))))
+    (host:context-mount-bundle ctx (list service) :provide (list (cons :approval-service +approval-service-name+)))))
 
 (defun registry-of (ctx)
   "The tool registry CTX provides."
-  (cordis:context-get ctx +tool-runtime-service-name+))
+  (host:context-get ctx +tool-runtime-service-name+))
 
 (defun backend-of (ctx)
   "The filesystem backend CTX provides."
-  (cordis:context-get ctx +fs-service-name+))
+  (host:context-get ctx +fs-service-name+))
 
 (defvar *agent-counter* 0
   "Makes every owner id this run mints distinct.")
@@ -315,7 +304,7 @@ admits and defaults to `:ASK'."
 
 Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
   (let* ((root (make-scratch-dir))
-         (ctx (cordis:make-context)))
+         (ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
@@ -350,7 +339,7 @@ performs.  The optional members of the native service's plist — the attachment
 store, the sandbox-policy resolver, the approval service, and the llm runtime —
 are absent in some deployments, and absence is a value here rather than a failed
 mount."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
 
 (defun tool-fs-services (ctx)
@@ -365,7 +354,7 @@ HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
 in a scope where a root-provided sibling is not visible without an inject
 declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
-           (eikonal.harness.native.compat:host-service ctx name)))
+           (host:host-service ctx name)))
     (list :tools (service +tool-runtime-service-name+)
           :prompts (service +system-prompt-service-name+)
           :fs (service +fs-service-name+)
@@ -385,16 +374,12 @@ behaves like the plugin's.  Answers the plugin's fiber, whose disposal stops
 the service and withdraws the registrations.  A refused configuration is
 re-signalled here, as PLUG does for a failed plugin load."
   (let ((fiber
-          (cordis:context-plugin
-           ctx 'eikonal.harness.native.compat:native-context-plugin
-           (list :services
-                 (list (make-tool-fs-service
+          (host:context-mount-bundle ctx (list (make-tool-fs-service
                         :context ctx
                         :services (tool-fs-services ctx)
-                        :configuration config))
-                 :provide nil))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+                        :configuration config)) :provide nil)))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     fiber))
 
 ;;; ---------------------------------------------------------------------------
@@ -406,12 +391,8 @@ re-signalled here, as PLUG does for a failed plugin load."
 
 FS-POLICY used to name the ported plugin; the gate now arrives as a service whose
 listener capability is the host's, and its decisions are the same four events."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.fs-observation:make-fs-observation
-                :on (eikonal.harness.native.compat:listener-capability ctx)))
-         :provide nil)))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.fs-observation:make-fs-observation
+                :on (host:listener-capability ctx))) :provide nil))
 
 (defvar *call-counter* 0
   "Makes every call id this run mints distinct.")

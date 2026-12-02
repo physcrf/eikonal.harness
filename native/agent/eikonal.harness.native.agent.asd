@@ -17,7 +17,7 @@ The components load in the order PACKAGE, ERRORS, TYPES, DISPATCH, CONSUMED-WORK
 MODEL-SELECTION, PROJECTION, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.util.timeout"
@@ -52,7 +52,7 @@ MODEL-SELECTION, PROJECTION, INDEX."
                "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.values"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

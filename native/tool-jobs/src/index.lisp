@@ -750,7 +750,7 @@ or wake budget registers nothing at all."
         ;; Nothing spends the budget under quiet delivery, so nothing refills it.
         (when (eq delivery :wakeup)
           (remember
-           (cordis:context-on
+           (host:context-on
             ctx 'agent/inbox/claimed
             (lambda (payload)
               ;; Claiming is the point the human's input actually enters a step; a
@@ -759,7 +759,7 @@ or wake budget registers nothing at all."
                 (remhash (getf payload :agent) spent-wakes))
               nil))))
         (remember
-         (cordis:context-on
+         (host:context-on
           ctx 'tools/pre-execute
           (lambda (exec next)
             (let ((max-bytes (%visible-output-limit jobs exec)))

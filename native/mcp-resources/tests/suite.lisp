@@ -45,7 +45,7 @@
 ;;;;     The source mounts the Cordis plugin `mcp-resource-runtime'.  Here
 ;;;;     MOUNT-MCP-RESOURCES constructs MCP-RESOURCE-RUNTIME-SERVICE from the
 ;;;;     tool and prompt registry instances MCP-RESOURCES-SERVICES resolves with
-;;;;     the compat bridge's HOST-SERVICE, and mounts it through
+;;;;     the native host's HOST-SERVICE, and mounts it through
 ;;;;     NATIVE-CONTEXT-PLUGIN with `:provide nil`: the service registers its
 ;;;;     prompt section and its tools into the surrounding registries, so it does
 ;;;;     not publish itself back to the tree.  The fixture keeps the instance in
@@ -70,11 +70,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (context-plugin ctx plugin config)))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defvar *runtimes* (make-hash-table :test 'eq)
   "The native service mounted over each test context, keyed by that context.
@@ -103,7 +100,7 @@ the prompt registry is optional, so a composition that mounts none still carries
 the three tools and their scoped providers.  HOST-SERVICE asks CTX and falls back
 to its root, which is the read a preset row performs."
   (flet ((service (name)
-           (eikonal.harness.native.compat:host-service ctx name)))
+           (host:host-service ctx name)))
     (list :tools (service +tool-runtime-service-name+)
           :prompts (service +system-prompt-service-name+))))
 
@@ -119,9 +116,7 @@ service and withdraws every registration it kept."
                    :context ctx
                    :services (mcp-resources-services ctx)
                    :configuration config))
-         (fiber (context-plugin
-                 ctx 'eikonal.harness.native.compat:native-context-plugin
-                 (list :services (list runtime) :provide nil))))
+         (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list runtime) :provide nil))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
     (setf (gethash ctx *runtimes*) runtime)
@@ -136,7 +131,7 @@ service and withdraws every registration it kept."
 (defun runtime-of (ctx)
   "The native resource runtime mounted over CTX, or its root context."
   (or (gethash ctx *runtimes*)
-      (gethash (cordis:context-root ctx) *runtimes*)
+      (gethash (host:context-root ctx) *runtimes*)
       (error "no native mcp-resources service mounted over ~a" ctx)))
 
 (defun registry-of (ctx)
@@ -155,9 +150,7 @@ original's `createScope(inner, owner).ctx.mcpResources.register(…)'.  A plain
 function plugin is the port's stand-in for the inject child: its context owns the
 registration, so disposing its fiber withdraws the provider."
   (let ((runtime (runtime-of ctx)))
-    (context-plugin
-     ctx
-     (lambda (inner config)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
        (declare (ignore config))
        (let ((register-ctx (if owner
                                (scope-ctx (create-scope inner owner))
@@ -425,9 +418,7 @@ leaves the prompt."
          (other (list :other))
          (provider (provider-fn (make-resource-provider :value (list "resources" #())))))
     (let ((dispose-global (register ctx "docs" provider)))
-      (let ((fiber (context-plugin
-                    ctx
-                    (lambda (inner config)
+      (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                       (declare (ignore config))
                       (let ((scoped (create-scope inner owner)))
                         (register inner "docs" provider (scope-ctx scoped))
@@ -526,9 +517,7 @@ one scope is refused."
          (other (list :other))
          (dispose nil))
     (register ctx "docs" (provider-fn global))
-    (context-plugin
-     ctx
-     (lambda (inner config)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
        (declare (ignore config))
        (let ((scoped (create-scope inner owner)))
          (setf dispose (register inner "docs" (provider-fn local) (scope-ctx scoped)))

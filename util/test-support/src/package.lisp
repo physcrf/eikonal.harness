@@ -8,4 +8,5 @@
    #:code-of
    #:octets
    #:octet-vector
-   #:define-test-runner))
+   #:define-test-runner
+   #:mount-test-plugin))

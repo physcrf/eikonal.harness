@@ -50,13 +50,13 @@ The components load in the order PACKAGE, WIRE, RUNTIME, HOST-TOOLS, COMPOSITION
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.tool-schedule"
                "eikonal.harness.native.tool-executor"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.tools"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.json"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

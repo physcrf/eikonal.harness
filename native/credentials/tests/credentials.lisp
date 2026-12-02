@@ -110,7 +110,7 @@ pairwise."
          (provider (host-service ctx +credentials-service-name+))
          (ref (credential-ref "DEEPSEEK_API_KEY"))
          (events '()))
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (subject) (push subject events)))
     (credential-set provider ref "sk-live")
     (is (same (list :value "sk-live" :source "memory")
@@ -125,7 +125,7 @@ pairwise."
          (provider (host-service ctx +credentials-service-name+))
          (ref (credential-ref "DEEPSEEK_API_KEY"))
          (events '()))
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (subject) (push subject events)))
     (is (search "empty value"
                 (error-text (lambda () (credential-set provider ref "")))))
@@ -136,8 +136,8 @@ pairwise."
   "Disposing the provider's fiber unregisters the name."
   (multiple-value-bind (ctx fiber) (boot)
     (is (typep (host-service ctx +credentials-service-name+) 'credentials))
-    (cordis:fiber-dispose fiber)
-    (is (null (cordis:context-get ctx +credentials-service-name+)))))
+    (host:fiber-dispose fiber)
+    (is (null (host:context-get ctx +credentials-service-name+)))))
 
 (test a-throwing-listener-cannot-starve-the-ones-behind-it
   "Containment is the reviewed listener-lifecycle contract, and it is reported."
@@ -146,11 +146,11 @@ pairwise."
          (ref (credential-ref "DEEPSEEK_API_KEY"))
          (seen 0))
     (capture-logger-warnings ctx)
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (subject)
                          (declare (ignore subject))
                          (error "first listener boom")))
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (subject)
                          (declare (ignore subject))
                          (incf seen)))
@@ -173,7 +173,7 @@ pairwise."
          (provider (host-service ctx +credentials-service-name+))
          (key (credential-key "llm-pi-ai" "openai"))
          (events '()))
-    (cordis:context-on ctx 'credentials/record-updated
+    (host:context-on ctx 'credentials/record-updated
                        (lambda (subject) (push subject events)))
 
     ;; Nothing stored yet, and a description still answers the writability.

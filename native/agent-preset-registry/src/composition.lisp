@@ -95,15 +95,30 @@ ROWS is empty when BROKEN explains why they cannot be read."
 ;;; Declared compositions
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; Configuration expressions
+;;; ---------------------------------------------------------------------------
+;;; A row's `disabled' member may be a literal or a `!!js' expression, which the
+;;; loader spells (:EXPR FORM).  The registry reads only the shape; the composition
+;;; is the evaluator's business.
+
+(defun %expr-p (value)
+  "Whether VALUE is a configuration expression, (:EXPR FORM)."
+  (and (consp value) (eq (car value) :expr)))
+
+(defun %expr-form (value)
+  "The form a configuration expression carries."
+  (second value))
+
 (defun %disabled-contribution (value evaluator)
   "One `disabled' node's contribution to effective enablement.
 
 A `!!js' expression is asked of EVALUATOR; a refusal leaves the decision to a
 mount and answers :CONDITIONAL.  Anything else disables exactly when Boolean of
 it does, which in this JSON model is \"not NIL\"."
-  (if (cordis-loader:expr-p value)
+  (if (%expr-p value)
       (handler-case
-          (if (funcall evaluator (cordis-loader:expr-form value)) t nil)
+          (if (funcall evaluator (%expr-form value)) t nil)
         (error () :conditional))
       (if value t nil)))
 
@@ -132,9 +147,9 @@ lets children inherit its `disabled', so only their children are emitted."
                    :enabled (if (eq disabled t) nil (if (eq disabled :conditional)
                                                        :conditional
                                                        t))
-                   :condition (when (cordis-loader:expr-p (getf row :disabled))
+                   :condition (when (%expr-p (getf row :disabled))
                                 (princ-to-string
-                                 (cordis-loader:expr-form (getf row :disabled)))))
+                                 (%expr-form (getf row :disabled)))))
                   found)))))
 
 (defun definition-composition (rows evaluator)
@@ -153,17 +168,6 @@ itself is malformed."
 ;;; ---------------------------------------------------------------------------
 ;;; Live mounts
 ;;; ---------------------------------------------------------------------------
-
-(defun %tree-base-url (tree)
-  "The configured module base URL of TREE's loader, when it states one."
-  (let ((loader (ignore-errors
-                  (cordis:context-get (cordis-loader:entry-tree-ctx tree) 'loader))))
-    (and loader (getf (cordis-loader:loader-config loader) :base-url))))
-
-(defun %owner-tree (entry)
-  "The tree the entry sits directly in, or NIL at the root group."
-  (ignore-errors
-    (cordis-loader:entry-group-tree (cordis-loader:entry-parent entry))))
 
 (defun %host-module-name (name)
   "NAME rendered as a composition row's module specifier."
@@ -206,30 +210,7 @@ loader's owner prefix."
   "Plugin rows of one live standing composition, in mount order.
 
 Rows carry the mount's evaluated enablement and the root-fiber state."
-  (if (eikonal.harness.native.host:host-tree-p tree)
-      (%host-mounted-composition-rows tree)
-      (let ((found (make-array 0 :adjustable t :fill-pointer 0)))
-        (dolist (entry (cordis-loader:entry-tree-entries tree))
-          (let ((options (cordis-loader:entry-options entry)))
-            (unless (getf options :group)
-              (let ((id (cordis-loader:entry-id entry))
-                    (owner (ignore-errors
-                             (cordis-loader:entry-owner-entry entry)))
-                    (fiber (cordis-loader:entry-fiber entry)))
-                (vector-push-extend
-                 (append
-                  (list :entry-id (if (and id owner)
-                                      (subseq id (min (length id)
-                                                      (1+ (length (cordis-loader:entry-id owner)))))
-                                      id)
-                        :module-name (getf options :name)
-                        :enabled (not (cordis-loader:entry-disabled-of entry options)))
-                  (when (cordis-loader:expr-p (getf options :disabled))
-                    (list :condition
-                          (format nil "~s" (cordis-loader:expr-form (getf options :disabled)))))
-                  (when fiber (list :fiber-state (cordis:fiber-state fiber))))
-                 found)))))
-        (coerce found 'vector))))
+  (%host-mounted-composition-rows tree))
 
 (defun %host-active-composition-modules (tree)
   "Active module references of one native host composition.
@@ -253,27 +234,9 @@ module specifiers, so the host base is never in play."
     (coerce modules 'vector)))
 
 (defun active-composition-modules (tree)
-  "Read active module references without exposing Loader entries.
+  "Read active module references of a live standing composition.
 
-Answers a vector in mount order; each module states its specifier, the declaring
-configuration's base URL when one is configured, and whether its bare specifiers
-use the application's module base (that is, whether it sits in the root tree).
-A native host composition has no module base, so both are NIL there."
-  (if (eikonal.harness.native.host:host-tree-p tree)
-      (%host-active-composition-modules tree)
-      (let ((modules (make-array 0 :adjustable t :fill-pointer 0)))
-        (dolist (entry (cordis-loader:entry-tree-entries tree))
-          (let ((options (cordis-loader:entry-options entry))
-                (fiber (cordis-loader:entry-fiber entry)))
-            (when (and (not (getf options :group))
-                       (not (cordis-loader:entry-disabled-of entry options))
-                       fiber
-                       (eq (cordis:fiber-state fiber) :active))
-              (let ((owner-tree (%owner-tree entry)))
-                (vector-push-extend
-                 (make-composition-module
-                  :module-name (getf options :name)
-                  :base-url (and owner-tree (%tree-base-url owner-tree))
-                  :use-host-base (eq owner-tree tree))
-                 modules)))))
-        (coerce modules 'vector))))
+Answers a vector in mount order; each module states its specifier.  A native host
+composition has no module base URL — its rows name hosted services — so both base
+members are NIL there."
+  (%host-active-composition-modules tree))

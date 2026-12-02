@@ -22,7 +22,4 @@ under its own key without depending on the production spelling."
              executor))
     (values
      executor
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list executor)
-            :provide (list (cons name key)))))))
+     (host:context-mount-bundle ctx (list executor) :provide (list (cons name key))))))

@@ -34,7 +34,7 @@ tool -> executed call) before more of the capability moves."
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.test-support"
                "eikonal.harness.util.timeout"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

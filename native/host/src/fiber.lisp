@@ -36,8 +36,12 @@
 (defvar *current-entry* nil
   "The loader entry whose hosted rule is being instantiated.")
 
+(defvar *fiber-uid-counter* 0
+  "Source of the per-image fiber identity numbers.")
+
 (defclass host-fiber ()
-  ((context :initarg :context :initform nil :accessor fiber-context)
+  ((uid :initform (incf *fiber-uid-counter*) :reader fiber-uid)
+   (context :initarg :context :initform nil :accessor fiber-context)
    (parent :initarg :parent :initform nil :accessor fiber-parent)
    (state :initarg :state :initform :active :accessor fiber-state)
    (error :initarg :error :initform nil :accessor fiber-error)
@@ -81,6 +85,13 @@ the contract the caller relies on: a failed fiber re-signals its error."
   "FIBER's state as a lower-case string, for reports."
   (string-downcase (symbol-name (fiber-state fiber))))
 
+;;; EFFECT-P is the DEFSTRUCT predicate below; it is exported so a caller that
+;;; receives a cleanup record can tell an effect from a mount record.
+
+(defun effect-live-p (effect)
+  "Whether EFFECT has not run yet."
+  (and (effect-p effect) (effect-live effect)))
+
 (defun %normalize-effect (value)
   "VALUE as a list of disposers."
   (cond
@@ -108,6 +119,10 @@ the contract the caller relies on: a failed fiber re-signals its error."
     (dolist (disposer (reverse (effect-disposers effect)))
       (funcall disposer)))
   nil)
+
+(defun run-effect (effect)
+  "Run EFFECT's disposers newest first, once.  Answers NIL."
+  (%run-effect effect))
 
 (defun %run-effect-frame (frame)
   "Run the cleanup collected in FRAME newest first.

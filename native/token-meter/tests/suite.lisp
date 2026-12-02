@@ -16,10 +16,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX and answer its fiber."
-  (if config
-      (context-plugin ctx plugin config)
-      (context-plugin ctx plugin)))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun signals-p (thunk)
   "Whether THUNK signalled an error at all."
@@ -43,9 +41,7 @@ meter is reached through HOST-SERVICE exactly as a hosted composition reads it."
                    :registry (host-service ctx +session-projections-service-name+)
                    :llm llm
                    :configuration config))
-         (fiber (context-plugin
-                 ctx 'eikonal.harness.native.compat:native-context-plugin
-                 (list :services (list service)
+         (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service)
                        :provide (list (cons (service-name service)
                                             +token-meter-service-name+))))))
     (when (eq :failed (fiber-state fiber))

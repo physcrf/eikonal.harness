@@ -53,31 +53,14 @@
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 
-(defun %mount (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering its fiber.
-
-The awaited load is what the original's `await ctx.plugin(…)' amounts to; a mount
-that is still pending when its fiber is asked to settle is driven to a stable
-state first."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
-
 (defun mount-native-executor (ctx)
   "Select native execution through the native service.
 
 CTX must already provide the tool registry; the service is mounted through the
 adapter exactly as a composition row mounts it."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.tool-executor:make-native-executor
-                :registry (cordis:context-get
-                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
-         :provide nil)))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.tool-executor:make-native-executor
+                :registry (host:context-get
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+))) :provide nil))
 
 (defun mount-agent-loop-test-dependencies (ctx &optional options)
   "Mount the standard prerequisite services for an AgentLoop test on CTX.
@@ -123,7 +106,7 @@ below."
 
 (defun optional-host-service (ctx name)
   "CTX's service NAME, or NIL when the tree provides none."
-  (handler-case (eikonal.harness.native.compat:host-service ctx name)
+  (handler-case (host:host-service ctx name)
     (error () nil)))
 
 (defun make-native-agent-loop (ctx &key configuration)
@@ -135,12 +118,12 @@ loop's own inject-carrying context (see MOUNT-AGENT-LOOP-TEST-HARNESS)."
   (make-agent-loop-service
    :context ctx
    :configuration configuration
-   :agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+)
-   :sessions (eikonal.harness.native.compat:host-service ctx +sessions-service-name+)
-   :tool-runtime (eikonal.harness.native.compat:host-service ctx +tool-runtime-service-name+)
-   :system-prompt (eikonal.harness.native.compat:host-service
+   :agents (host:host-service ctx +agents-service-name+)
+   :sessions (host:host-service ctx +sessions-service-name+)
+   :tool-runtime (host:host-service ctx +tool-runtime-service-name+)
+   :system-prompt (host:host-service
                    ctx +system-prompt-service-name+)
-   :projections (eikonal.harness.native.compat:host-service
+   :projections (host:host-service
                  ctx +session-projections-service-name+)
    :settings (optional-host-service ctx 'eikonal.harness.native.settings:settings)
    :persistence (optional-host-service ctx +session-persistence-service-name+)))
@@ -148,13 +131,13 @@ loop's own inject-carrying context (see MOUNT-AGENT-LOOP-TEST-HARNESS)."
 (defun %mount-native-loop (loop-ctx)
   "Mount the loop built over LOOP-CTX, providing it on LOOP-CTX's root."
   (let ((service (make-native-agent-loop loop-ctx :configuration (list :agents #()))))
-    (%mount (cordis:context-root loop-ctx)
-            'eikonal.harness.native.compat:native-context-plugin
-            (list :services (list service)
-                  :provide (list (cons (eikonal.harness.native.service:service-name service)
-                                       +agent-loop-service-name+)))))
+    (host:context-mount-bundle
+     (host:context-root loop-ctx)
+     (list service)
+     :provide (list (cons (eikonal.harness.native.service:service-name service)
+                          +agent-loop-service-name+))))
   (%make-agent-loop-test-harness
-   (context-get (cordis:context-root loop-ctx) +agent-loop-service-name+)))
+   (context-get (host:context-root loop-ctx) +agent-loop-service-name+)))
 
 (defun mount-agent-loop-test-harness (ctx)
   "Mount the production AgentLoop on CTX and answer its test-driver face.

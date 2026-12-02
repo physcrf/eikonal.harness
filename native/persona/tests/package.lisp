@@ -5,7 +5,7 @@
 ;;;; store, and Cordis itself.
 
 (defpackage #:eikonal.harness.native.persona/tests
-  (:use #:cl #:fiveam #:cordis)
+  (:use #:cl #:fiveam #:host)
   (:import-from #:eikonal.harness.native.persona
                 #:+config-schema+
                 #:check-config

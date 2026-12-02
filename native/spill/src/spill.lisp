@@ -56,7 +56,7 @@ The source registers every backend under the literal `'spillStore'`, so a
 consumer resolves that one name whatever the implementation is called.  This is
 the native package's own SPILL-STORE symbol — the same symbol that names the
 class — so re-homing the key and the class keeps the source's single spelling.
-The compat adapter's `:provide' alist maps a backend's native service name onto
+The host's `:provide' alist maps a backend's native service name onto
 this exact object.")
 
 ;;; ---------------------------------------------------------------------------
@@ -135,7 +135,7 @@ It is a hint, never a path: the backend sanitizes it to one safe segment."
 `spill-store' (+SPILL-STORE-SERVICE-NAME+).
 
 Subclass it, implement SAVE-TEXT, and mount the subclass as one native service.
-One implementation per tree key: the compat adapter's provide fails on a
+One implementation per tree key: the host's provide fails on a
 duplicate, which is the same one-implementation-per-context rule the source got
 from Cordis' duplicate-service guard.
 

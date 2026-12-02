@@ -221,7 +221,7 @@ call — see the file header."
 (defun factory-ownership-active-p (ownership)
   "Whether OWNERSHIP can still own or serve a new lifecycle."
   (and (factory-ownership-accepting ownership)
-       (not (member (cordis:fiber-state (factory-ownership-fiber ownership))
+       (not (member (host:fiber-state (factory-ownership-fiber ownership))
                     +inactive-fiber-states+))))
 
 (defun factory-ownership-track (ownership dispose)
@@ -254,7 +254,7 @@ buys, since it starts every entry before it can reject."
         (error (condition) (push condition failures))))
     (cond ((null failures) nil)
           ((null (cdr failures)) (error (car failures)))
-          (t (error 'cordis:aggregate-error :errors (nreverse failures))))))
+          (t (error 'host:aggregate-error :errors (nreverse failures))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Small readers
@@ -306,8 +306,7 @@ is what the original's `toAbortError' builds."
 
 Read from the reflection store, which answers NIL for a property nothing
 provided — the closest the port has to the original's optional read."
-  (cordis:reflect-get (cordis:context-reflect ctx) ctx
-                      +configured-agent-identities-key+))
+  (host:context-get ctx +configured-agent-identities-key+ :strict nil))
 
 (defun %without-keys (plist keys)
   "PLIST without any of KEYS, in order."
@@ -472,7 +471,7 @@ behind."
            :limit (lambda () (%live-cap service))
            :timeout (lambda () (getf entry :dispatch-timeout-seconds)))
           (%runtime-ctx service) ctx
-          (%ownership service) (%make-factory-ownership (cordis:context-fiber ctx)))
+          (%ownership service) (%make-factory-ownership (host:context-fiber ctx)))
     (%validate-configured-agents (agent-loop-settings-agents (%resolved-config service)))
     (values)))
 
@@ -492,7 +491,7 @@ section and re-seeds the composition entry when the provider detaches."
                          :dispatch-timeout-seconds
                          (agent-loop-settings-dispatch-timeout-seconds
                           (%resolved-config service)))))
-        (cordis:context-inject
+        (host:context-inject
          ctx (list 'eikonal.harness.native.settings:settings)
          (lambda (settings-ctx settings-config)
            (declare (ignore settings-config))
@@ -531,7 +530,7 @@ registrations that exist."
     ;; constructor installs it before anything else.
     (let ((fiber (%install-settings-section service)))
       (when fiber
-        (push (lambda () (cordis:fiber-dispose fiber))
+        (push (lambda () (host:fiber-dispose fiber))
               (agent-loop-service-disposers service))))
     ;; The inbox projection is registered before the factory effects, so the reverse
     ;; unwind withdraws the factory and the agents before the projection.
@@ -642,17 +641,17 @@ is logged rather than allowed to replace the failure being reported."
   (when (factory-ownership-active-p (%ownership service))
     (let ((ctx (%runtime-ctx service))
           (payload (list :session-id session-id :error error)))
-      (cordis:logger-warn
-       (cordis:context-logger ctx) "~a"
+      (host:logger-warn
+       (host:context-logger ctx) "~a"
        (format nil "agent ~s: config-driven ~a of ~s failed: ~a"
                config-id action session-id (error-chain error)))
-      (dolist (callback (cordis:events-dispatch (cordis:context-events ctx)
+      (dolist (callback (host:events-dispatch (host:context-events ctx)
                                                  :emit 'agent-loop/config-start-failed
                                                  (list payload) ctx))
         (handler-case (funcall callback payload)
           (error (condition)
-            (cordis:logger-warn
-             (cordis:context-logger ctx) "~a"
+            (host:logger-warn
+             (host:context-logger ctx) "~a"
              (format nil "agent ~s: config-start-failed listener threw: ~a"
                      config-id (error-chain condition))))))))
   (values))
@@ -815,8 +814,8 @@ on the agent and runs when the phase returns to idle."
                          (when failures
                            (let ((ctx (%agent-context (lifecycle-machine lifecycle))))
                              (when ctx
-                               (cordis:logger-warn
-                                (cordis:context-logger ctx) "~a"
+                               (host:logger-warn
+                                (host:context-logger ctx) "~a"
                                 (format nil "agent ~s disposal failed: ~a"
                                         (lifecycle-id lifecycle)
                                         (princ-to-string (car failures))))))))))
@@ -824,7 +823,7 @@ on the agent and runs when the phase returns to idle."
              (let ((failures (funcall finish)))
                (cond ((null failures) nil)
                      ((null (cdr failures)) (error (car failures)))
-                     (t (error 'cordis:aggregate-error
+                     (t (error 'host:aggregate-error
                                :errors (nreverse failures)))))))))))
 
 (defmethod lifecycle-publish ((lifecycle agent-lifecycle) source)
@@ -927,7 +926,7 @@ The teardown is registered with the factory and the owner fiber BEFORE
 publication, so a mid-setup unload rolls everything back; the signal fuses caller
 cancellation with lifecycle teardown for the work in between."
   (%assert-agent-options options)
-  (cordis:fiber-assert-active (cordis:context-fiber owner-ctx))
+  (host:fiber-assert-active (host:context-fiber owner-ctx))
   (unless (factory-ownership-active-p (%ownership service))
     (error 'inactive-agent-loop-error))
   (when (and caller-signal (abort-signal-aborted-p caller-signal))
@@ -970,7 +969,7 @@ cancellation with lifecycle teardown for the work in between."
             (lifecycle-untrack lifecycle)
             (factory-ownership-track ownership dispose)
             (lifecycle-unfollow-owner lifecycle)
-            (cordis:context-effect
+            (host:context-effect
              owner-ctx
              (lambda () (lifecycle-install-owner-effect lifecycle))
              (format nil "agentLoop.lifecycle(~a)" id)))
@@ -1167,7 +1166,7 @@ in this process a live agent's handle holds the claim."
          (ctx (%runtime-ctx service))
          (owner-abort (make-abort-signal))
          (unfollow-owner
-           (cordis:context-effect
+           (host:context-effect
             owner-ctx
             (lambda ()
               (lambda ()
@@ -1216,7 +1215,7 @@ in this process a live agent's handle holds the claim."
                                        :stored-count (+ (length persisted) (length closers))))
                     (%append-unstored-suffix stored (session-preparation-session preparation))))
              (funcall unfollow-owner))
-           (cordis:fiber-assert-active (cordis:context-fiber owner-ctx))
+           (host:fiber-assert-active (host:context-fiber owner-ctx))
            (unless (factory-ownership-active-p (%ownership service))
              (error 'inactive-agent-loop-error))
            (let ((owned stored))

@@ -45,23 +45,16 @@
 ;;; rethrows it.
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 
 (defun mount-policy (ctx)
   "Mount the checkpoint policy as the native service, as the tree's row does."
-  (context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
+  (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services
          (list (make-checkpoint-policy
                 :store (context-get ctx +sessions-service-name+)
-                :on (eikonal.harness.native.compat:listener-capability ctx)))
+                :on (host:listener-capability ctx)))
          :provide nil)))
 
 (defun mount-persistence-seam (ctx)
@@ -69,9 +62,7 @@
 
 The cases only need the seam's presence, so none opens a handle through it; the
 base class answers every unimplemented operation with its refusal."
-  (context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services (list (make-session-persistence))
+  (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list (make-session-persistence))
          :provide (list (cons :session-persistence
                               +session-persistence-service-name+)))))
 

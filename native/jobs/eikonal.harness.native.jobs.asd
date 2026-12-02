@@ -43,9 +43,9 @@ COMPLETION, EVENTS, INDEX."
   :description "FiveAM test suite for the native job-registry seam"
   :depends-on ("eikonal.harness.native.jobs"
                "eikonal.harness.test-support.jobs-testkit"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

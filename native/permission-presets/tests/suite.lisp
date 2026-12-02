@@ -66,7 +66,7 @@
 Nothing executes: the three execution generic functions are left to the base
 class, which refuses them — the fixture exists for the CAPABILITY FACT alone.
 The class is a native service through its SHELL-EXECUTOR parent, so the fixture
-is constructed with :MODE and mounted through the compat adapter's testkit."))
+is constructed with :MODE and mounted through the host's testkit."))
 
 (defmethod shell-sandbox-mode ((shell scripted-shell))
   "The mode the fixture was configured with, or NIL when it confines nothing."
@@ -122,12 +122,8 @@ A session id is a string here, so ID is passed straight to SESSION-CREATE."
 ;;; ---------------------------------------------------------------------------
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defvar *services* (make-hash-table :test 'eq)
   "The native permission service mounted per context.
@@ -173,9 +169,7 @@ resolves, which is the mapping a deployment row states."
                    :commands commands-service
                    :configuration config))
          (fiber
-           (context-plugin
-            ctx 'native-context-plugin
-            (list :services (list service)
+           (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service)
                   :provide (list (cons (service-name service)
                                        +permission-presets-service-name+))))))
     (setf (gethash ctx *services*) service
@@ -232,7 +226,7 @@ arguments."
 case that only created a session would never reach the pin.  The event is emitted
 directly because these cases need no live registry entry."
   (let ((session (session-store-create (store-of ctx) ctx id options)))
-    (cordis:context-emit ctx 'agent/created
+    (host:context-emit ctx 'agent/created
                          (list :agent (make-instance 'recording-agent
                                                      :id id :session session
                                                      :inbox nil :ctx nil)
@@ -245,7 +239,7 @@ directly because these cases need no live registry entry."
   (context-inject-auto ctx admit))
 
 (defun context-inject-auto (ctx admit)
-  (cordis:context-inject
+  (host:context-inject
    ctx (list +permission-presets-service-name+)
    (lambda (inner config)
      (declare (ignore config))
@@ -310,17 +304,12 @@ directly because these cases need no live registry entry."
     (and condition (princ-to-string condition))))
 
 (defun capture-warnings (ctx)
-  "Register an exporter capturing rendered WARN lines; answer a reader closure."
-  (let ((lines '())
-        (levels (make-hash-table :test #'eq)))
-    (setf (gethash :default levels) +log-debug+)
-    (logger-service-add-exporter
-     ctx
-     (make-exporter :levels levels :export-fn (lambda (message)
-                                 (when (= (message-level message) +log-warn+)
-                                   (let ((args (message-args message)))
-                                     (push (apply #'format nil (car args) (cdr args))
-                                           lines))))))
+  "Capture rendered WARN lines through the host logger sink; answer a reader."
+  (let ((lines '()))
+    (setf (host:logger-service-sink (host:context-logger-service ctx))
+          (lambda (message)
+            (when (= (host:message-level message) host:+log-warn+)
+              (push (apply #'format nil (host:message-args message)) lines))))
     (lambda () (reverse lines))))
 
 ;;; ---------------------------------------------------------------------------
@@ -827,7 +816,7 @@ directly because these cases need no live registry entry."
   (let ((agent (make-instance 'recording-agent
                               :id (session-id session) :session session
                               :inbox nil :ctx nil)))
-    (cordis:context-inject
+    (host:context-inject
      ctx (list +commands-service-name+)
      (lambda (inner config)
        (declare (ignore config))
@@ -895,7 +884,7 @@ directly because these cases need no live registry entry."
   (let* ((ctx (mounted))
          (service (service-of ctx))
          (session (fresh-session "sess-protocol-native")))
-    (is (eq ctx (cordis:service-ctx service)))
+    (is (eq ctx (host:service-ctx service)))
     (is (equal '("workspace-write" "danger-full-access")
                (permission-preset-service-names service)))
     (is (equal "workspace-write"

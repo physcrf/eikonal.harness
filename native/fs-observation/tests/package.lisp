@@ -6,6 +6,6 @@
         #:eikonal.harness.native.fs-observation)
   (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:listener-capability)
   (:export #:run-tests))

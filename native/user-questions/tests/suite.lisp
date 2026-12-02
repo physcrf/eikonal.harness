@@ -21,7 +21,7 @@
 ;;;;     The original loads the Cordis plugin `user-question-service'.  Here
 ;;;;     MOUNT-USER-QUESTIONS constructs USER-QUESTION-SERVICE from the
 ;;;;     registration context and the registry instance, and mounts it through
-;;;;     the compat bridge with `:provide nil': the test keeps the instance
+;;;;     the native host with `:provide nil': the test keeps the instance
 ;;;;     instead of reading it from a context key, which is what a deployment
 ;;;;     row's `:provide' alist would publish it under.
 
@@ -66,17 +66,8 @@ full of them."
 ;;; ---------------------------------------------------------------------------
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber.
-
-Cordis records a startup failure on the fiber instead of signalling out of the
-load, so a case that means to observe the failure calls FIBER-AWAIT, which
-rethrows it."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defvar *services* (make-hash-table :test 'eq)
   "The native user-questions service mounted per context.

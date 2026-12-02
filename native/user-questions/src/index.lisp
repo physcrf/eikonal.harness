@@ -172,7 +172,7 @@ its agent guard."
 The original's `this.ctx.get('agents')', which answers `undefined' when nothing
 provides the service.  The native service takes the instance as a constructor
 argument, so an agentless deployment passes NIL and no body has to look a
-service up; the row resolves it with the compat bridge's HOST-SERVICE."
+service up; the row resolves it with the native host's HOST-SERVICE."
   (user-question-service-agents service))
 
 (defun %assert-live-caller (service agent)
@@ -212,10 +212,10 @@ the service's context.  The innermost continuation is the no-answerer refusal."
              (declare (ignore req next))
              (error (no-answerer-question))))
       (if agent
-          (cordis:context-waterfall
+          (host:context-waterfall
            (scope-target (user-question-service-context service) agent agent)
            'user-questions/request request #'no-answerer)
-          (cordis:context-waterfall
+          (host:context-waterfall
            (user-question-service-context service)
            'user-questions/request request #'no-answerer)))))
 

@@ -667,7 +667,7 @@ through and the event bus `skills/change' is dispatched on.  CONFIGURATION is th
 row's own configuration; INITIALIZE-INSTANCE resolves its cache bound so a direct
 construction and a row mount refuse the same value.
 
-The class is a plain native service, not a `cordis:service': the compat adapter
+The class is a plain native service, not a `cordis:service': the native host
 provides the instance under the imported +SKILLS-SERVICE-NAME+ key, which is why
 it is not a framework service.  ACTIVATE resets DISPOSERS and DEACTIVATE runs
 them reversed; the seam owns no registration of its own, so the list is empty
@@ -732,7 +732,7 @@ cleared afterwards so a reload starts clean."
   (setf (skill-registry-disposers registry) '())
   (values))
 
-(defmethod cordis:service-ctx ((registry skill-registry))
+(defmethod host:service-ctx ((registry skill-registry))
   "The context REGISTRY was constructed with.
 
 This class is not a framework service, so the framework accessor answers the
@@ -847,8 +847,8 @@ the winner."
     (if (and existing
              (nth-value 1 (gethash name (skill-layer-runtime existing))))
         (progn
-          (cordis:logger-warn
-           (cordis:context-logger (skill-registry-context registry))
+          (host:logger-warn
+           (host:context-logger (skill-registry-context registry))
            (format nil "runtime skill \"~a\" ignored because it is already registered"
                    name))
           (lambda () nil))
@@ -975,8 +975,8 @@ answers its second, uncached result instead of retrying forever."
     (dolist (entry entries)
       (let ((candidate (indexed-candidate-candidate entry)))
         (if (gethash (skill-summary-name candidate) seen)
-            (cordis:logger-warn
-             (cordis:context-logger (skill-registry-context registry))
+            (host:logger-warn
+             (host:context-logger (skill-registry-context registry))
              (format nil "skill \"~a\" from ~a ignored because a higher-priority skill already exists"
                      (skill-summary-name candidate)
                      (skill-summary-source candidate)))
@@ -1021,8 +1021,8 @@ caller's signal is what aborted, in which case the reason replaces the failure."
                 (error (%to-error (abort-signal-reason signal)))
                 (progn
                   (setf cacheable nil)
-                  (cordis:logger-warn
-                   (cordis:context-logger ctx)
+                  (host:logger-warn
+                   (host:context-logger ctx)
                    (format nil "skill provider \"~a\" skipped: ~a"
                            (skill-provider-name provider)
                            (%error-message condition)))))))
@@ -1120,9 +1120,9 @@ Dispatched with CONTEXT-PARALLEL rather than CONTEXT-EMIT because the port's
 emit does not contain a throwing listener, and an observer must not veto the
 mutation that notified it."
   (let ((ctx (skill-registry-context registry)))
-    (handler-case (cordis:context-parallel ctx 'skills/change)
-      (cordis:aggregate-error (condition)
-        (dolist (failure (cordis:aggregate-error-errors condition))
-          (cordis:logger-warn
-           (cordis:context-logger ctx)
+    (handler-case (host:context-parallel ctx 'skills/change)
+      (host:aggregate-error (condition)
+        (dolist (failure (host:aggregate-error-errors condition))
+          (host:logger-warn
+           (host:context-logger ctx)
            (format nil "skills/change listener threw: ~a" (%error-message failure))))))))

@@ -4,7 +4,7 @@
 ;;;; its readers, and its failure family are resolved by the names a consumer
 ;;;; would read.
 ;;;;
-;;;; The compat bridge is imported because the fixture mounts the native service
+;;;; The native host is imported because the fixture mounts the native service
 ;;;; through NATIVE-CONTEXT-PLUGIN with a `:provide' mapping onto the shared
 ;;;; consumer key; the shell, approval, session store, projection registry,
 ;;;; settings provider, and command registry the service takes as constructor
@@ -21,10 +21,8 @@
   (:use #:cl #:fiveam #:eikonal.harness.native.permission-presets)
   (:import-from #:eikonal.harness.native.llm
                 #:encode-message)
-  (:import-from #:cordis
-                #:defservice
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:context-on
                 #:context-inject
@@ -32,17 +30,14 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose
-                #:logger-service-add-exporter
-                #:make-exporter
                 #:message-level
                 #:message-args
                 #:+log-debug+
                 #:+log-warn+)
   (:import-from #:eikonal.harness.native.service
                 #:service-name)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-create

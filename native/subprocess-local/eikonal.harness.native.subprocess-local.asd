@@ -54,11 +54,11 @@ SHELL-ACTIVITY, INDEX, TERMINAL."
 (defsystem "eikonal.harness.native.subprocess-local/tests"
   :description "FiveAM suite for the native local subprocess backend"
   :depends-on ("eikonal.harness.native.subprocess-local"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.service"
                "eikonal.harness.native.subprocess"
                "eikonal.harness.util.timeout"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam"
                "uiop")
   :serial t

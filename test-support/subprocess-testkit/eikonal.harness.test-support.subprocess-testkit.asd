@@ -11,9 +11,9 @@ The seam is the native service that owns +SUBPROCESS-SERVICE-NAME+ and the
 protocol generics the mounted instance implements."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.subprocess-local"
                "eikonal.harness.native.subprocess")
   :serial t

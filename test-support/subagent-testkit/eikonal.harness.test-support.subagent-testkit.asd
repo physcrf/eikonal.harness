@@ -9,7 +9,7 @@ continuable, tool, control, and backend suites all need the same mount shape."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.subagent"
                "eikonal.harness.native.tool-subagent"
                "eikonal.harness.native.tool-subagent-control")

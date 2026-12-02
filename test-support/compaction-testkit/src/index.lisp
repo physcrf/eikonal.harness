@@ -28,7 +28,4 @@ under its own key without depending on the production spelling."
              engine))
     (values
      engine
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list engine)
-            :provide (list (cons name key)))))))
+     (host:context-mount-bundle ctx (list engine) :provide (list (cons name key))))))

@@ -8,10 +8,9 @@
 
 (defpackage #:eikonal.harness.native.llm-retry/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.llm #:eikonal.harness.native.llm-retry)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-get
                 #:context-on
-                #:context-plugin
                 #:context-waterfall
                 #:fiber-await
                 #:fiber-dispose

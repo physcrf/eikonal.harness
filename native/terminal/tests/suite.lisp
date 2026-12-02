@@ -60,31 +60,28 @@ The source loaded the registry as a Cordis service whose constructor read
 constructor argument, so the fixture resolves the mounted instance with
 HOST-SERVICE and injects it; the adapter's `:PROVIDE' alist then maps the native
 service's own name onto +TERMINALS-SERVICE-NAME+, the key a consumer resolves."
-  (let* ((agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+))
+  (let* ((agents (host:host-service ctx +agents-service-name+))
          (service (make-terminal-session-service :agents agents))
          (name (eikonal.harness.native.service:service-name service)))
     (unless name
       (error "mount-native-terminal: ~a has no service name" service))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service)
-           :provide (list (cons name +terminals-service-name+))))))
+    (host:context-mount-bundle ctx (list service) :provide (list (cons name +terminals-service-name+)))))
 
 (defun boot ()
   "Mount the agent registry and the PTY service, and answer the root context."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (cordis:context-plugin ctx 'agent-registry)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx 'agent-registry)
     (mount-native-terminal ctx)
     ctx))
 
 (defun terminals (ctx)
   "The PTY registry mounted on CTX."
-  (eikonal.harness.native.compat:host-service ctx +terminals-service-name+))
+  (host:host-service ctx +terminals-service-name+))
 
 (defun agents (ctx)
   "The agent registry mounted on CTX."
-  (eikonal.harness.native.compat:host-service ctx +agents-service-name+))
+  (host:host-service ctx +agents-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Agents
@@ -220,13 +217,13 @@ found already closing is a reentrant call, and the gate is what makes one."))
 The scope is a plugin of its own, which is what the original's
 `ctx.plugin(() => {})' scope fiber is: an owner whose disposal is a scope
 disposal.  The agent is not published; a case that wants it live registers it."
-  (let* ((fiber (cordis:context-plugin ctx (lambda (inner config)
+  (let* ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                                              (declare (ignore inner config))
                                              nil)))
          (agent (make-instance 'stub-agent
                                :id id
                                :session (session-create id)
-                               :ctx (cordis:fiber-ctx fiber))))
+                               :ctx (host:fiber-ctx fiber))))
     (values agent fiber)))
 
 (defun register-stub-agent (ctx id)
@@ -237,7 +234,7 @@ disposal.  The agent is not published; a case that wants it live registers it."
 
 (defun dispose-scope (fiber)
   "Unload an owner's scope fiber, which is what `scopeFiber.dispose()' does."
-  (cordis:fiber-dispose fiber))
+  (host:fiber-dispose fiber))
 
 ;;; ---------------------------------------------------------------------------
 ;;; A backend that fails in a way no plain provider can

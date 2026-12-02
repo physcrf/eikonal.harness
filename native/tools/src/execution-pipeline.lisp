@@ -24,7 +24,7 @@ must not fail the dispatch or omit the settle event.  Private to the bridge this
 registry constructs, which receives it as a capability parameter — the waterfall,
 not this invoker, is the public extension point."
   (handler-case
-      (cordis:context-waterfall
+      (host:context-waterfall
        (scope-target (tool-runtime-service-context registry) registry (getf dispatch :agent))
        'tools/ptc-dispatch-log dispatch
        (lambda (dispatch next)
@@ -357,7 +357,7 @@ scheduler's PREPARE answers it unchanged."
       (handler-case
           (let* ((carrier (scope-target (tool-runtime-service-context registry) registry (execution-agent exec)))
                  (gate (tool-decision-from-plist
-                        (cordis:context-waterfall
+                        (host:context-waterfall
                          carrier 'tools/pre-execute exec
                          (lambda (exec next)
                            (declare (ignore exec next))

@@ -7,7 +7,7 @@
 ;;;;
 ;;;; The source mounted the stub as a Cordis service whose base class pinned the
 ;;;; `shell' name.  The native stub is a plain native service, so the shared
-;;;; testkit mounts it through the compat adapter and maps its own service name
+;;;; testkit mounts it through the native host and maps its own service name
 ;;;; onto +SHELL-SERVICE-NAME+ — the key a consumer reads.  The rest of the suite
 ;;;; therefore reads the same `shell' key the source did.
 
@@ -70,10 +70,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (test a-concrete-subclass-registers-as-shell-and-serves-the-abstract-api
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (executor (make-instance 'stub-executor :name :stub-executor)))
     (eikonal.harness.test-support.shell-testkit:mount-native-shell ctx executor)
-    (is (eq executor (cordis:context-get ctx +shell-service-name+)))
+    (is (eq executor (host:context-get ctx +shell-service-name+)))
     (let ((spec (shell-resolve executor (list :command "echo hi"))))
       (is (equal (list :command "echo hi" :workdir "/stub" :timeout-ms 1000
                        :stdout-max-bytes 64000 :sandbox-policy nil)
@@ -89,7 +89,7 @@
       (is (null (shell-process-done process))))))
 
 (test reports-no-default-sandbox-mode-from-the-task-free-base-seam
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (executor (make-instance 'stub-executor :name :stub-executor)))
     (eikonal.harness.test-support.shell-testkit:mount-native-shell ctx executor)
     (is (null (shell-sandbox-mode executor)))))
@@ -98,7 +98,7 @@
   (:documentation "A second provider, which the one-service rule must refuse."))
 
 (test loading-a-second-implementation-refuses-one-bash-service-per-context
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (executor (make-instance 'stub-executor :name :stub-executor)))
     (eikonal.harness.test-support.shell-testkit:mount-native-shell ctx executor)
     ;; One implementation per tree key.  Each native-context-plugin starts its own
@@ -110,6 +110,6 @@
              1
              (eikonal.harness.test-support.shell-testkit:mount-native-shell
               ctx (make-instance 'second-executor :name :second-executor)))))
-      (is (typep (cordis:fiber-error second-fiber) 'cordis:duplicate-service-error))
-      (is (search "has been registered"
-                  (princ-to-string (cordis:fiber-error second-fiber)))))))
+      (is (typep (host:fiber-error second-fiber) 'host:duplicate-service))
+      (is (search "already registered"
+                  (princ-to-string (host:fiber-error second-fiber)))))))

@@ -11,7 +11,7 @@
 ;;;; agent boundary through it.
 
 (defpackage #:eikonal.harness.native.tool-skill/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.tool-skill)
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.tool-skill)
   (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

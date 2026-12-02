@@ -5,7 +5,7 @@
 ;;;; The original's `storeOf()' is an object literal asserting against
 ;;;; `AttachmentStore.prototype'; here the double is a real subclass of the native
 ;;;; ATTACHMENT-STORE, so the base batch gate is genuinely reused, and COMPOSED-STORE
-;;;; mounts it through the compat adapter under the seam's own key — the two steps a
+;;;; mounts it through the native host under the seam's own key — the two steps a
 ;;;; deployment row performs.
 ;;;;
 ;;;; Differences from the original:
@@ -73,11 +73,11 @@ admission is writing."))
 
 A case passes this function to MOUNTED's `:store' argument, because the registry
 snapshots the store at construction time.  The double is mounted through the
-compat adapter and provided under the seam's own key, which is how a deployment
+native host and provided under the seam's own key, which is how a deployment
 row publishes a provider; the native service is not a Cordis service, so
 constructing it registers nothing by itself."
   (let ((store (make-instance 'test-store :name :test-store)))
-    (load-plugin ctx 'eikonal.harness.native.compat:native-context-plugin
+    (load-plugin ctx 'native-context-plugin
                  (list :services (list store)
                        :provide (list (cons :test-store +attachments-service-name+))))
     store))

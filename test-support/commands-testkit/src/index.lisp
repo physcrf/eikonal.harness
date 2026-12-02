@@ -8,18 +8,14 @@
 The service is provided under the consumer-visible name, so protocol calls and
 `context-get' meet the same object the tree gives production code.  A test that
 previously mounted the ported `command-runtime' plugin calls this instead."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.commands:make-command-runtime-service
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.commands:make-command-runtime-service
                 :context ctx
                 :attachments (lambda ()
                                (handler-case
-                                   (eikonal.harness.native.compat:host-service
+                                   (host:host-service
                                     ctx eikonal.harness.native.attachment:+attachments-service-name+)
                                  (error () nil)))
-                :warn (let ((logger (cordis:context-logger ctx)))
+                :warn (let ((logger (host:context-logger ctx)))
                         (lambda (control &rest arguments)
-                          (apply #'cordis:logger-warn logger control arguments)))))
-         :provide (list (cons :command-runtime-service
-                              eikonal.harness.native.commands:+commands-service-name+)))))
+                          (apply #'host:logger-warn logger control arguments))))) :provide (list (cons :command-runtime-service
+                              eikonal.harness.native.commands:+commands-service-name+))))

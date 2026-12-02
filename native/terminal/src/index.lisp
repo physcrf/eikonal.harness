@@ -412,7 +412,7 @@ second one."
   (when (gethash owner (%owner-cleanups service))
     (return-from %ensure-owner-cleanup nil))
   (setf (gethash owner (%owner-cleanups service))
-        (cordis:context-effect
+        (host:context-effect
          (agent-ctx owner)
          (lambda ()
            (lambda ()

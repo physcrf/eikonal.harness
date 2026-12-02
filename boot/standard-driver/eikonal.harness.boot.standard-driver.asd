@@ -24,11 +24,8 @@ stops."
   :depends-on ("alexandria"
                ;; The native host is the container this tree mounts into: the
                ;; deployment creates the root, mounts the written tree, audits it,
-               ;; and disposes the result.  The bridge diverts the Cordis context
-               ;; operations the native services still import, until the service
-               ;; imports move to the host.
+               ;; and disposes the result.
                "eikonal.harness.native.host"
-               "eikonal.harness.native.cordis-bridge"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.home-paths"
                ;; the host face's systems

@@ -25,7 +25,7 @@
 ;;;;     fiber-disposal case, whose `{ inject: [\'web\'] }' becomes `:inject'.
 ;;;;   The service is mounted as a native service
 ;;;;     The original loads the Cordis plugin `web-runtime'.  MOUNT-WEB constructs
-;;;;     the native WEB-RUNTIME and mounts it through the compat bridge, provided
+;;;;     the native WEB-RUNTIME and mounts it through the native host, provided
 ;;;;     under the native package's +WEB-SERVICE-NAME+, so the tests read it from
 ;;;;     the same key production consumers use.
 
@@ -104,35 +104,31 @@ A different condition, or one with another code, answers NIL so the case fails."
                          :truncated nil))
 
 (defun mount-web (&optional config)
-  "Mount the native web runtime through the compat bridge.
+  "Mount the native web runtime through the native host.
 
 The service is constructed with the registration context and the row's
 configuration, then provided to the surrounding tree under +WEB-SERVICE-NAME+,
 which is the native package's own service key.  Answers (VALUES CTX WEB)."
   (let* ((ctx (make-context))
          (web (make-web-runtime :context ctx :configuration config)))
-    (context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list web)
+    (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list web)
            :provide (list (cons :web-runtime +web-service-name+))))
     (values ctx (context-get ctx +web-service-name+))))
 
-(defplugin web-contributing-plugin
-    (:inject (list +web-service-name+))
-    (ctx config)
-  ;; Registers a scripted search provider through its own context, which is the
-  ;; original's function plugin carrying `{ inject: [\'web\'] }'.  The inject
-  ;; declaration is what lets the body read the `web' service.
-  (declare (ignore config))
-  (web-runtime-register-search-provider
-   (context-get ctx +web-service-name+) ctx
-   (make-search-provider "exa" t
-                         (lambda (request signal)
-                           (declare (ignore request signal))
-                           (search-result "exa"))))
-  ;; Answer NIL rather than the disposer, matching the original's brace-bodied
-  ;; arrow.  The registration's own effect owns the cleanup.
-  nil)
+(defun mount-web-contributing-plugin (ctx)
+  "Register the scripted search provider in a child scope of CTX.
+
+The source's function plugin carried `{ inject: [\'web\'] }'; the native host has
+no inject declaration for a test body, so the scope reads the runtime itself and
+owns the registration, which disposing the answered fiber withdraws."
+  (let ((scope (host:context-scope ctx :name "web-contributing-plugin")))
+    (web-runtime-register-search-provider
+     (host:context-get ctx +web-service-name+) scope
+     (make-search-provider "exa" t
+                           (lambda (request signal)
+                             (declare (ignore request signal))
+                             (search-result "exa"))))
+    (host:context-fiber scope)))
 
 (defun search-of (web &key (query "q") max-results)
   "Run one search on WEB."
@@ -188,7 +184,7 @@ which is the native package's own service key.  Answers (VALUES CTX WEB)."
 
 (test disposes-provider-registrations-when-the-contributing-fiber-is-disposed
   (multiple-value-bind (ctx web) (mount-web)
-    (let ((fiber (context-plugin ctx 'web-contributing-plugin)))
+    (let ((fiber (mount-web-contributing-plugin ctx)))
       (is (equal "exa" (web-search-result-content (search-of web))))
       (fiber-dispose fiber)
       (is (signals-code "WEB_PROVIDER_UNAVAILABLE" (lambda () (search-of web)))))))

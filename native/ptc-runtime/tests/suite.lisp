@@ -12,13 +12,13 @@
 ;;; ---------------------------------------------------------------------------
 ;;; The source mounted its stub as a Cordis service whose base class pinned the
 ;;; `ptcRuntime' name.  The native stub is a plain native service, so the shared
-;;; testkit mounts it through the compat adapter and maps its own service name onto
+;;; testkit mounts it through the native host and maps its own service name onto
 ;;; +PTC-RUNTIME-SERVICE-NAME+ — the key a consumer reads.  The rest of the suite
 ;;; therefore reads the same key the source did.
 
 (defun boot ()
   "Mount a fresh stub runtime and answer (VALUES CTX FIBER)."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (values
      ctx
      (nth-value 1
@@ -27,7 +27,7 @@
 
 (defun runtime-of (ctx)
   "The PTC runtime CTX provides, read by the name a consumer would use."
-  (cordis:context-get ctx +ptc-runtime-service-name+))
+  (host:context-get ctx +ptc-runtime-service-name+))
 
 (defun %without (plist &rest keys)
   "PLIST without the entries KEYS name, in order."

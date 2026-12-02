@@ -3,7 +3,7 @@
 ;;;; Port of `jobs/jobs/src/index.ts'.  JOB-REGISTRY is the seam's one abstract
 ;;;; service, registered as the `jobs' service: subclass it, implement the
 ;;;; abstract members, and mount the subclass as a native service.  One
-;;;; implementation per tree key: the compat adapter's provide step refuses a
+;;;; implementation per tree key: the host's provide step refuses a
 ;;;; second one, which is the tree-level form of cordis' duplicate-service
 ;;;; behavior.  The process-local registry lives in `@deepseek-ai/dsh-jobs-local' /
 ;;;; EIKONAL.HARNESS.NATIVE.JOBS-LOCAL and is still mounted from the tree row.
@@ -108,7 +108,7 @@ are symbols a consumer imports rather than strings it spells.")
      "Abstract background job registry, registered as the `jobs' service.
 
 Subclass it, implement the abstract members, and mount the subclass as a native
-service.  One implementation per tree key: the compat adapter's provide of
+service.  One implementation per tree key: the host's provide of
 +JOBS-SERVICE-NAME+ refuses a second one.  Constructing the seam itself fails loud
 (see ABSTRACT-JOB-REGISTRY-ERROR), which is the guard the original's abstract-erasure
 check buys.

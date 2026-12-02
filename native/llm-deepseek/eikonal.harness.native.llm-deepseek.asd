@@ -32,7 +32,7 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
   :license "MIT"
   :depends-on (
                "alexandria"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "cl-ppcre"
                "cosmokit"
@@ -87,7 +87,7 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
   :description "FiveAM suite for the native DeepSeek LLM provider"
   :depends-on (
                "eikonal.harness.test-support.llm-testkit" "eikonal.harness.native.llm-deepseek"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.settings"
                "eikonal.harness.test-support.settings-testkit"
                "eikonal.harness.util.test-support"
@@ -100,7 +100,7 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
                "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.http"
                "eikonal.harness.util.launch-environment"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

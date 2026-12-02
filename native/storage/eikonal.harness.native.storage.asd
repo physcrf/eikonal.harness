@@ -18,9 +18,9 @@ the consumer-visible `storage' symbol by the adapter's provide mapping."
 (defsystem "eikonal.harness.native.storage/tests"
   :description "FiveAM suite for the native storage hub"
   :depends-on ("eikonal.harness.native.storage"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

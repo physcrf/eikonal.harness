@@ -28,13 +28,9 @@
 (in-suite tool-bash-suite)
 (defun mount-native-executor (ctx)
   "Select native execution through the native service, as the tree's row does."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.tool-executor:make-native-executor
-                :registry (cordis:context-get
-                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
-         :provide nil)))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.tool-executor:make-native-executor
+                :registry (host:context-get
+                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+))) :provide nil))
 
 
 (defun keys-of (plist)
@@ -197,7 +193,7 @@
 
 (test contributes-the-exit-code-habit-as-its-prompt-section
   (let* ((ctx (setup))
-         (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+         (prompts (host:context-get ctx +system-prompt-service-name+)))
     (system-prompt-section prompts ctx
                            (list :name "test:before-bash"
                                  :order (- (system-prompt-get-section-order prompts :tool-bash) 10)
@@ -217,7 +213,7 @@
         (is (search "[exit code: N]" (getf section :text)))))))
 
 (test unregisters-everything-when-the-service-is-deactivated
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
@@ -226,15 +222,15 @@
     (mount-shell-env ctx)
     (let ((fiber (mount-tool-bash ctx)))
       (is (= 1 (length (tool-runtime-schemas (registry-of ctx)))))
-      (let* ((prompts (cordis:context-get ctx +system-prompt-service-name+))
+      (let* ((prompts (host:context-get ctx +system-prompt-service-name+))
              (names (map 'list (lambda (s) (getf s :name))
                          (getf (system-prompt-assemble prompts ctx) :sections))))
         (is (equal '("harness:identity" "deployment:persona-prefix" "tool:bash"
                      "deployment:persona-suffix")
                    names)))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))
-      (let* ((prompts (cordis:context-get ctx +system-prompt-service-name+))
+      (let* ((prompts (host:context-get ctx +system-prompt-service-name+))
              (names (map 'list (lambda (s) (getf s :name))
                          (getf (system-prompt-assemble prompts ctx) :sections))))
         (is (equal '("harness:identity" "deployment:persona-prefix"
@@ -242,7 +238,7 @@
                    names))))))
 
 (test requires-the-shell-executor-as-a-constructor-dependency
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
@@ -255,7 +251,7 @@
     (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))))
 
 (test applies-the-built-in-background-default-when-register-bash-receives-a-bare-config
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
@@ -474,7 +470,7 @@
 
 CONTROLLER, when true, also attaches a global job controller; the job registry is
 mounted either way, so the preflight-refusal case can reach `jobs.start'."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)

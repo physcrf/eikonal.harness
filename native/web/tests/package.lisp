@@ -13,7 +13,7 @@
 ;;;; the harness base's reader rather than a name this module re-exports.
 
 (defpackage #:eikonal.harness.native.web/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.web)
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.web)
   (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code)
   (:import-from #:eikonal.harness.util.timeout

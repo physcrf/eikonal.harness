@@ -3,7 +3,7 @@
 ;;;; The fixtures are the source suite's: the historical notice, the artifact it
 ;;;; formats against, and the first-replacement helper its malformed-notice cases
 ;;;; build with.  Only the mount moved — the plugin cases in INDEX.LISP construct
-;;;; the native service through the compat bridge instead of loading a Cordis
+;;;; the native service through the native host instead of loading a Cordis
 ;;;; plugin.
 
 (in-package #:eikonal.harness.native.spill-policy/tests)

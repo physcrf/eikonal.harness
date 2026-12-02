@@ -24,11 +24,11 @@ the tool body and its wire contract are unchanged."
   :depends-on ("eikonal.harness.native.fs"
                "eikonal.harness.native.fs-local"
                "eikonal.harness.native.tool-working-directory"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

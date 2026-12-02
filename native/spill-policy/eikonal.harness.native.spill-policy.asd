@@ -44,13 +44,13 @@ The components load in the order PACKAGE, NOTICE, RETENTION, INDEX."
 (defsystem "eikonal.harness.native.spill-policy/tests"
   :description "FiveAM test suite for the native spill policy service"
   :depends-on ("eikonal.harness.native.spill-policy"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.tools"
                "eikonal.harness.native.spill"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

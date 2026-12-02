@@ -421,12 +421,12 @@
   (multiple-value-bind (ctx store) (mount-store)
     (capture-logger-warnings ctx)
     (let ((heard '()))
-      (cordis:context-on ctx 'internal/dispatch
+      (host:context-on ctx 'internal/dispatch
                          (lambda (mode name args this-arg)
                            (declare (ignore mode args this-arg))
                            (when (event-name-p name 'session/disposed)
                              (error "disposed dispatch instrumentation"))))
-      (cordis:context-on ctx 'session/disposed (lambda (session) (push session heard)))
+      (host:context-on ctx 'session/disposed (lambda (session) (push session heard)))
       (let* ((session (session-store-prepare store "disposed-dispatch"))
              (detach (session-store-enter store ctx session)))
         (session-store-announce store session)
@@ -442,12 +442,12 @@
   ;; it, and an observer must not have the disposed session substituted under it.
   (multiple-value-bind (ctx store) (mount-store)
     (let ((heard '()))
-      (cordis:context-on ctx 'internal/dispatch
+      (host:context-on ctx 'internal/dispatch
                          (lambda (mode name args this-arg)
                            (declare (ignore mode this-arg))
                            (when (event-name-p name 'session/disposed)
                              (setf (car args) (session-create "replacement")))))
-      (cordis:context-on ctx 'session/disposed (lambda (session) (push session heard)))
+      (host:context-on ctx 'session/disposed (lambda (session) (push session heard)))
       (let* ((session (session-store-prepare store "fixed-disposed-tuple"))
              (detach (session-store-enter store ctx session)))
         (session-store-announce store session)

@@ -9,7 +9,7 @@
 
 (defun mount-native-system-prompt
     (ctx &key configuration
-              (emit (eikonal.harness.native.compat:emitter-capability ctx))
+              (emit (host:emitter-capability ctx))
               (await t)
               (provide t))
   "Mount the native system-prompt registry over CTX and answer (VALUES SERVICE FIBER).
@@ -32,13 +32,9 @@ row provides."
                    :emit emit))
          (name (eikonal.harness.native.service:service-name service))
          (fiber
-           (cordis:context-plugin
-            ctx
-            'eikonal.harness.native.compat:native-context-plugin
-            (list :services (list service)
-                  :provide (when provide
+           (host:context-mount-bundle ctx (list service) :provide (when provide
                              (list (cons name
-                                         eikonal.harness.native.system-prompt:+system-prompt-service-name+)))))))
-    (when (and await (eq :failed (cordis:fiber-state fiber)))
-      (cordis:fiber-await fiber))
+                                         eikonal.harness.native.system-prompt:+system-prompt-service-name+))))))
+    (when (and await (eq :failed (host:fiber-state fiber)))
+      (host:fiber-await fiber))
     (values service fiber)))

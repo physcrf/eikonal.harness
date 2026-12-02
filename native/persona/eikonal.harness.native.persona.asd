@@ -7,7 +7,7 @@ disposers are withdrawn on deactivate."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "cordis"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.system-prompt")
@@ -22,9 +22,9 @@ disposers are withdrawn on deactivate."
   :description "FiveAM suite for the native persona row"
   :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.native.persona"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

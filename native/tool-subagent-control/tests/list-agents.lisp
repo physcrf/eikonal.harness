@@ -26,7 +26,7 @@
          (agent (make-instance 'test-agent :id id :session (session-create id) :ctx ctx)))
     (when status
       (setf (agent-status agent) status)
-      (agent-registry-enter (cordis:context-get ctx +agents-service-name+) agent nil))
+      (agent-registry-enter (host:context-get ctx +agents-service-name+) agent nil))
     agent))
 
 (defmacro with-list-agents-fixture ((fixture) &body body)
@@ -39,10 +39,10 @@ durable id and the signal the tool scanned under."
             (symbol-function 'eikonal.harness.native.subagent:subagent-runtime-list-children))
           (descendants-original
             (symbol-function 'eikonal.harness.native.subagent:subagent-runtime-list-descendants))
-          (,fixture (make-list-fixture :ctx (cordis:make-context))))
+          (,fixture (make-list-fixture :ctx (host:make-context))))
      (unwind-protect
           (progn
-            (cordis:context-provide (list-fixture-ctx ,fixture) +subagents-service-name+
+            (host:context-provide (list-fixture-ctx ,fixture) +subagents-service-name+
                                     (list :placeholder t))
             (mount-agent-loop-test-dependencies (list-fixture-ctx ,fixture))
             (setf (list-fixture-caller ,fixture) (list-agents-agent ,fixture "caller")
@@ -83,8 +83,8 @@ durable id and the signal the tool scanned under."
   (let ((ctx (list-fixture-ctx fixture)))
     (list-agents-tool-definition
      ctx
-     (cordis:context-get ctx +subagents-service-name+)
-     (cordis:context-get ctx +agents-service-name+))))
+     (host:context-get ctx +subagents-service-name+)
+     (host:context-get ctx +agents-service-name+))))
 
 (defun execute-list-agents (fixture arguments &key agent signal)
   "Call the definition's body with ARGUMENTS, as the registry would.
@@ -254,7 +254,7 @@ AGENT defaults to the fixture's caller, so only the no-caller case states NIL."
     (let* ((ctx (list-fixture-ctx fixture))
            (disposer (apply-tool-subagent-list-agents
                       ctx
-                      (cordis:context-get ctx +tool-runtime-service-name+)
-                      (cordis:context-get ctx +subagents-service-name+)
-                      (cordis:context-get ctx +agents-service-name+))))
+                      (host:context-get ctx +tool-runtime-service-name+)
+                      (host:context-get ctx +subagents-service-name+)
+                      (host:context-get ctx +agents-service-name+))))
       (is (functionp disposer)))))

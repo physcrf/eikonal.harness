@@ -83,7 +83,7 @@ observable at all."
                   (lambda (request next)
                     (declare (ignore next))
                     (setf received request
-                          carrier (carrier-key-of cordis::*dispatch-ctx*))
+                          carrier (carrier-key-of host:*dispatch-context*))
                     :allowed-once))
       (let ((request (request-of agent :tool-name "scoped-tool"
                                        :call-id "scoped-call"
@@ -245,7 +245,7 @@ observable at all."
                                          (setf scope (create-scope inner agent))))))
       (context-on (scope-ctx scope) 'approval/request
                   (lambda (request next)
-                    (setf seen-key (carrier-key-of cordis::*dispatch-ctx*)
+                    (setf seen-key (carrier-key-of host:*dispatch-context*)
                           seen-agent (getf request :agent))
                     (funcall next)))
       (is (eq :unavailable (approval-service-request (approval-of ctx)
@@ -359,8 +359,7 @@ observable at all."
 (test drops-a-disposed-plugin-listener-from-the-chain
   (let* ((ctx (mounted))
          (agent (agent-for (open-session "hmr-listener"))))
-    (let ((fiber (context-plugin ctx
-                                 (lambda (inner config)
+    (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx (lambda (inner config)
                                    (declare (ignore config))
                                    (context-on inner 'approval/request
                                                (lambda (request next)

@@ -17,9 +17,9 @@ The key, the registry vocabulary, and the error family are the native package's
 own, because the native port is the only tool layer the tree mounts."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.tools"
                "eikonal.harness.native.system-prompt")
   :serial t

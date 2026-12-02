@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The source suite loaded each backend as a Cordis plugin and read the store
 ;;;; back with `context-get' under the base class's pinned `spillStore' name.
-;;;; Here every backend is a native service mounted through the compat adapter's
+;;;; Here every backend is a native service mounted through the host's
 ;;;; NATIVE-CONTEXT-PLUGIN with a `:provide' alist mapping its own native name
 ;;;; onto +SPILL-STORE-SERVICE-NAME+ — the exact symbol a consumer resolves — and
 ;;;; HOST-SERVICE performs that read.  The checks are the source's.
@@ -49,15 +49,12 @@ the fixture; the class inherits the seam's ACTIVATE/DEACTIVATE contract."))
 
 The `:provide' alist is the registration the source's base class performed by
 pinning its service name; a second mount of the same key is what the tree refuses."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services (list store)
-         :provide (list (cons (eikonal.harness.native.service:service-name store)
-                              +spill-store-service-name+)))))
+  (host:context-mount-bundle ctx (list store) :provide (list (cons (eikonal.harness.native.service:service-name store)
+                              +spill-store-service-name+))))
 
 (defun stub-of (ctx)
   "The store CTX provides under the seam's key."
-  (eikonal.harness.native.compat:host-service ctx +spill-store-service-name+))
+  (host:host-service ctx +spill-store-service-name+))
 
 (defun make-stub (&key (name :stub-store))
   "A fresh stub backend registered under the native NAME."
@@ -68,9 +65,9 @@ pinning its service name; a second mount of the same key is what the tree refuse
 ;;; ---------------------------------------------------------------------------
 
 (test a-concrete-backend-registers-and-saves-text
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (fiber (mount-store ctx (make-stub))))
-    (is (eq :active (cordis:fiber-state fiber)))
+    (is (eq :active (host:fiber-state fiber)))
     (let* ((store (stub-of ctx))
            (ref (save-text store (request "hello"))))
       (is (typep store 'stub-store))
@@ -86,24 +83,24 @@ pinning its service name; a second mount of the same key is what the tree refuse
   ;; native context, so the native side could hold two backends; what refuses the
   ;; second is the adapter's provide of +SPILL-STORE-SERVICE-NAME+, the same
   ;; one-implementation-per-context rule the source got from Cordis' own guard.
-  (let ((ctx (cordis:make-context)))
-    (is (eq :active (cordis:fiber-state (mount-store ctx (make-stub)))))
-    (is (eq :failed (cordis:fiber-state (mount-store ctx (make-stub)))))
+  (let ((ctx (host:make-context)))
+    (is (eq :active (host:fiber-state (mount-store ctx (make-stub)))))
+    (is (eq :failed (host:fiber-state (mount-store ctx (make-stub)))))
     ;; the first implementation is still the one registered
     (is (typep (stub-of ctx) 'stub-store))))
 
 (test disposal-releases-the-service
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (fiber (mount-store ctx (make-stub))))
     (is (typep (stub-of ctx) 'stub-store))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (null (stub-of ctx)))))
 
 (test the-base-service-implements-nothing
   ;; The stand-in for `abstract saveText': a backend that forgets to implement it
   ;; says so at the call.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (fiber (mount-store ctx (make-instance 'spill-store
                                                 :name :base-spill-store))))
-    (is (eq :active (cordis:fiber-state fiber)))
+    (is (eq :active (host:fiber-state fiber)))
     (signals error (save-text (stub-of ctx) (request "hello")))))

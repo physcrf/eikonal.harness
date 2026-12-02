@@ -49,7 +49,7 @@
     #:schema-natural
     #:schema-object
     #:schema-union)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-effect
                 #:context-emit
                 #:context-events
@@ -100,6 +100,7 @@
    ;; the native service and its constructor arguments
    #:agent-registry
    #:make-agent-registry
+   #:mount-agent-registry
    #:agent-registry-service-context
    #:agent-registry-service-projections
    #:agent-registry-service-on

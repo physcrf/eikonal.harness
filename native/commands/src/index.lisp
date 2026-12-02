@@ -421,8 +421,8 @@ The event bus stays the host's: observers register through Cordis, so the
 dispatch reads the constructor's registration context rather than a service
 lookup."
   (let* ((ctx (command-runtime-service-context runtime))
-         (callbacks (cordis:events-dispatch
-                     (cordis:context-events ctx) :emit 'commands/change '() ctx)))
+         (callbacks (host:events-dispatch
+                     (host:context-events ctx) :emit 'commands/change '() ctx)))
     (dolist (callback callbacks)
       (handler-case (funcall callback)
         (error (condition)

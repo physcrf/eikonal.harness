@@ -81,7 +81,11 @@
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
-    (is (signals-p (lambda () (mount-plan-mode ctx +plan-config+))))))
+    (let ((fiber (mount-plan-mode ctx +plan-config+)))
+      ;; The native service's mandatory constructor argument refuses ACTIVATE;
+      ;; the mount records it on the answered fiber.
+      (is (eq :failed (fiber-state fiber)))
+      (is (signals-p (lambda () (fiber-await fiber)))))))
 
 (test fails-when-the-required-plan-projection-key-is-absent
   (let ((ctx (make-context)))

@@ -17,9 +17,8 @@
         #:eikonal.harness.native.fs-sandbox
         #:eikonal.harness.native.fs
         #:eikonal.harness.native.fs-local)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-fiber
                 #:fiber-state
                 #:fiber-await

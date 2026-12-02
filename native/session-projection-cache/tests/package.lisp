@@ -4,7 +4,7 @@
 ;;;; through theirs: the session store and log, the projection registry and the
 ;;;; definition builder, the storage hub and its json backend, the domain form,
 ;;;; and the json and values seams.  The native service constructor is imported
-;;;; by its name, and the compat bridge's mount helpers are imported because the
+;;;; by its name, and the native host's mount helpers are imported because the
 ;;;; fixture is the composition root that states the hosted wiring.
 ;;;;
 ;;;; The module's seeded-record vocabulary is imported rather than used wholesale,
@@ -42,21 +42,17 @@
                 #:session-projection-cache-write
                 #:session-projection-cache-cold-snapshot
                 #:session-projection-cache-error)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service
-                #:listener-capability
-                #:native-context-plugin)
-  (:import-from #:cordis
+                #:listener-capability)
+  (:import-from #:host
                 #:context-get
                 #:context-logger
-                #:context-plugin
                 #:fiber-await
                 #:fiber-dispose
                 #:fiber-state
-                #:logger-service-add-exporter
                 #:logger-warn
                 #:make-context
-                #:make-exporter
                 #:+log-warn+
                 #:message-args)
   (:import-from #:eikonal.harness.native.session

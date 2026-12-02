@@ -21,9 +21,8 @@
                 #:run
                 #:results-status
                 #:explain!)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:make-context
-                #:context-plugin
                 #:context-get
                 #:fiber-state
                 #:fiber-await

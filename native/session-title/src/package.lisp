@@ -40,7 +40,7 @@
     #:schema-transform
     #:schema-union
     #:validation-error)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-fiber)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-registry-turn-boundary-of)

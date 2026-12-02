@@ -429,7 +429,7 @@ narrows an optional CONFIGURATION slot, which a direct construction can leave
 unset.  CONFIGURATION is read through CORDIS:SERVICE-CONFIG, which this class
 specializes onto its constructor argument."
   (or (approval-service-override-of service session)
-      (getf (cordis:service-config service) :policy)
+      (getf (host:service-config service) :policy)
       :ask))
 
 (defun approval-service-set-policy (service agent policy)
@@ -456,10 +456,10 @@ A missing or throwing answerer answers `:UNAVAILABLE' (fail closed), and a rogue
 non-vocabulary return value is normalized the same way rather than leaking into
 callers' closed-union switches.  The context is read through CORDIS:SERVICE-CTX,
 which this class specializes onto its constructor argument."
-  (let* ((ctx (cordis:service-ctx service))
+  (let* ((ctx (host:service-ctx service))
          (agent (getf request :agent)))
     (handler-case
-        (let ((outcome (cordis:context-waterfall
+        (let ((outcome (host:context-waterfall
                         (scope-target ctx agent agent)
                         'approval/request
                         request
@@ -531,14 +531,14 @@ Every service read goes through the two CORDIS accessors or the retained
 ;;; through the framework's accessors.  A native instance is not a framework
 ;;; service, so the accessors answer the constructor arguments instead.
 
-(defmethod cordis:service-ctx ((service approval-service))
+(defmethod host:service-ctx ((service approval-service))
   "The registration context the approval answerer waterfall dispatches from.
 
 This class is not a framework service, so the accessor answers the constructor
 argument instead of a framework slot."
   (approval-service-context service))
 
-(defmethod cordis:service-config ((service approval-service))
+(defmethod host:service-config ((service approval-service))
   "The configuration the effective-policy read answers.
 
 Reads the constructor argument the same way CORDIS:SERVICE-CONFIG reads a

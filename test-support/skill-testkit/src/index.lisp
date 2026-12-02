@@ -30,7 +30,4 @@ A fixture that used to load the plugin by name calls this instead."
              service))
     (values
      service
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service)
-            :provide (list (cons name key)))))))
+     (host:context-mount-bundle ctx (list service) :provide (list (cons name key))))))

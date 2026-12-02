@@ -12,7 +12,7 @@
 ;;;; abort signal the platform would have given the original.
 
 (defpackage #:eikonal.harness.native.subagent/tests
-  (:use #:cl #:fiveam #:cordis
+  (:use #:cl #:fiveam
         #:eikonal.harness.native.subagent
         #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent
@@ -144,4 +144,12 @@
   (:import-from #:eikonal.harness.test-support.subagent-testkit
                 #:mount-native-subagent-runtime
                 #:collect-subagent-services)
+  (:import-from #:eikonal.harness.native.host
+                #:make-context
+                #:context-fiber
+                #:context-get
+                #:context-on
+                #:context-provide
+                #:fiber-dispose
+                #:message-args)
   (:export #:run-tests))

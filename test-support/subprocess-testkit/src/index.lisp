@@ -23,10 +23,7 @@ under its own key without depending on the production spelling."
       (error "mount-native-subprocess: ~a has no service name" runtime))
     (values
      runtime
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list runtime)
-            :provide (list (cons name key)))))))
+     (host:context-mount-bundle ctx (list runtime) :provide (list (cons name key))))))
 
 (defun make-native-subprocess (ctx &key (internals nil internals-supplied-p)
                                     spill-dir)

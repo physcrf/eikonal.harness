@@ -17,7 +17,7 @@
 
 (defpackage #:eikonal.harness.native.goal-round-driver
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:logger-warn)
   (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+

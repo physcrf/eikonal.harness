@@ -13,9 +13,9 @@ helper.  The native-to-legacy method bridge in NATIVE.FS is what keeps the
 generic calls working in either direction."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.fs")
   :serial t
   :components ((:module "src"

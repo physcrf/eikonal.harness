@@ -28,9 +28,9 @@ The components load in the order PACKAGE, ERRORS, TIMER."
 (defsystem "eikonal.harness.native.timer/tests"
   :description "FiveAM suite for the native timer service"
   :depends-on ("eikonal.harness.native.timer"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

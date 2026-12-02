@@ -22,7 +22,7 @@
 (defun plan-context ()
   "A context whose filesystem backend is rooted at a fresh scratch directory."
   (let* ((root (make-scratch-dir))
-         (ctx (cordis:make-context)))
+         (ctx (host:make-context)))
     (mount-local-backend ctx :cwd root)
     (values (backend-of ctx) root ctx)))
 
@@ -175,7 +175,7 @@
     (is (not (null (schema-of on "apply_patch")))))
   ;; The guidance follows the tool: present with it, absent without it.
   (flet ((guidance (ctx)
-           (let* ((prompts (cordis:context-get ctx +system-prompt-service-name+))
+           (let* ((prompts (host:context-get ctx +system-prompt-service-name+))
                   (assembly (system-prompt-assemble prompts ctx)))
              (format nil "~{~a~^~%~}"
                      (map 'list (lambda (section) (getf section :text))

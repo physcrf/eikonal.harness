@@ -37,7 +37,7 @@
 ;;;;     disposes its fiber.  Here the fixture mounts the native storage hub and
 ;;;;     constructs STORAGE-JSON-SERVICE from the hub instance, the row's
 ;;;;     configuration, and the host's provide capability, then mounts it through
-;;;;     the compat bridge with `:provide nil' because the service itself owns the
+;;;;     the native host with `:provide nil' because the service itself owns the
 ;;;;     lifecycle-only service key.  Disposal is still the mounted fiber's, whose
 ;;;;     DEACTIVATE withdraws the key, unregisters the backend, and closes it, so
 ;;;;     the case drives exactly the lifecycle a deployment does.
@@ -588,11 +588,8 @@ to a root that must be prepended by the caller."
 
 (defun mount-native-hub (ctx)
   "Mount the native storage hub under the consumer-visible `storage' symbol."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services (list (eikonal.harness.native.storage:make-storage-hub))
-         :provide (list (cons :storage-hub
-                              +storage-service-name+)))))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.storage:make-storage-hub)) :provide (list (cons :storage-hub
+                              +storage-service-name+))))
 
 (defun mount-json-service (ctx root)
   "Mount the native JSON backend service over the hub already mounted on CTX.
@@ -603,33 +600,31 @@ service key is registered on the tree exactly as the plugin registered it.  The
 adapter mounts the instance with `:provide nil' because the service owns that key
 itself.  Answers (VALUES FIBER SERVICE)."
   (let ((service (make-storage-json-service
-                  :hub (cordis:context-get
+                  :hub (host:context-get
                         ctx +storage-service-name+)
                   :configuration (list :root root)
                   :provide (lambda (key value)
-                             (cordis:context-provide ctx key value)))))
+                             (host:context-provide ctx key value)))))
     (values
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service) :provide nil))
+     (host:context-mount-bundle ctx (list service) :provide nil)
      service)))
 
 (test registers-on-the-hub-via-the-service-and-closes-on-dispose
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (root (json-root)))
     (mount-native-hub ctx)
     (multiple-value-bind (fiber service) (mount-json-service ctx root)
       (declare (ignore service))
-      (let* ((hub (cordis:context-get ctx +storage-service-name+))
+      (let* ((hub (host:context-get ctx +storage-service-name+))
              (backend (backend-registry-get (storage-backend-registry hub) "json")))
-        (is (eq backend (cordis:context-get ctx (storage-backend-service-key "json"))))
+        (is (eq backend (host:context-get ctx (storage-backend-service-key "json"))))
         (let ((unit (open-unit-on backend (shape-descriptor))))
           (unit-put-record unit "t" "k" '("v" 1))
-          (cordis:fiber-dispose fiber)
+          (host:fiber-dispose fiber)
           (is (signalled-with-code
                :backend-not-found
                (lambda () (backend-registry-get (storage-backend-registry hub) "json"))))
-          (is (null (cordis:context-get ctx (storage-backend-service-key "json"))))
+          (is (null (host:context-get ctx (storage-backend-service-key "json"))))
           (is (signalled-with-code
                :closed
                (lambda () (unit-put-record unit "t" "x" +empty-object+)))))))

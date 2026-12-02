@@ -90,15 +90,15 @@
          (fiber (plug ctx (lambda (inner config)
                             (declare (ignore inner config))
                             nil)))
-         (store (cordis:context-get ctx +sessions-service-name+))
+         (store (host:context-get ctx +sessions-service-name+))
          (meta (list :version +session-format-version+ :id id :created-at 0 :is-seeded nil))
-         (session (session-store-create store (cordis:fiber-ctx fiber) id meta))
-         (agent (make-instance 'test-agent :id id :session session :ctx (cordis:fiber-ctx fiber))))
+         (session (session-store-create store (host:fiber-ctx fiber) id meta))
+         (agent (make-instance 'test-agent :id id :session session :ctx (host:fiber-ctx fiber))))
     (session-append session :turn/start (list :turn 1))
     (when mode
       (session-append session :sandbox/mode (list :mode mode)))
     (when register
-      (agent-registry-register (cordis:context-get ctx +agents-service-name+) ctx agent))
+      (agent-registry-register (host:context-get ctx +agents-service-name+) ctx agent))
     agent))
 
 (defun setup-sandboxed (&key approval jobs)
@@ -106,7 +106,7 @@
 
 APPROVAL, when true, mounts the approval service.  JOBS, when true, mounts the job
 registry and a controller."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
@@ -136,7 +136,7 @@ registry and a controller."
 ;;; ---------------------------------------------------------------------------
 
 (test fails-the-mount-when-a-confining-executor-has-no-shared-sandbox-policy-resolver
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-recording-sandbox-executor ctx)

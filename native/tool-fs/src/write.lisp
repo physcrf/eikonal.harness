@@ -134,7 +134,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
                   :cwd (or (getf sandbox-policy :workspace-root)
                            (session-cwd exec))
                   :signal (execution-signal exec)))
-         (intent (cordis:context-waterfall
+         (intent (host:context-waterfall
                   ctx 'fs/write-intent target (%actor exec)
                   (lambda (&rest ignored)
                     (declare (ignore ignored))
@@ -149,7 +149,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
                         (fs-sandbox-controller-map-error
                          sandbox condition sandbox-policy)
                         (fs-target-display-path target)))))))
-      (cordis:context-emit
+      (host:context-emit
        ctx 'fs/observed target
        (list :kind :present
              :version (fs-write-outcome-version outcome))

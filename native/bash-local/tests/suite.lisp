@@ -140,7 +140,7 @@ Answers (VALUES EXECUTOR FIBER), the mounting fiber being the source suite's
   "A context with the real local provider and the executor under test.
 
 Answers (VALUES CTX BASH PROVIDER)."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (make-native-subprocess ctx :spill-dir *spill-dir*)
     (mount-bash-local ctx :configuration (apply #'config overrides))
     (values ctx (shell-of ctx) (subprocess-provider ctx))))
@@ -151,7 +151,7 @@ Answers (VALUES CTX BASH PROVIDER)."
 BODY receives (VALUES CTX BASH PROVIDER)."
   (multiple-value-bind (ctx bash provider) (setup overrides)
     (unwind-protect (funcall body ctx bash provider)
-      (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx))))))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx))))))
 
 (defmacro with-setup ((ctx bash &optional provider overrides) &body body)
   "Bind the deployment over OVERRIDES, and dispose it afterwards."
@@ -218,7 +218,7 @@ the one the case built."))
   "A context whose subprocess provider answers HANDLE for every spawn.
 
 Answers (VALUES CTX BASH)."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (let ((runtime (make-instance 'scripted-subprocess-runtime
                                   :internals (list :spill-dir *spill-dir*))))
       (setf (scripted-runtime-forced runtime) handle)
@@ -231,7 +231,7 @@ Answers (VALUES CTX BASH)."
   `(multiple-value-bind (,ctx ,bash) (setup-scripted ,handle-form (config))
      (declare (ignorable ,ctx ,bash))
      (unwind-protect (progn ,@body)
-       (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ,ctx))))))
+       (ignore-errors (host:fiber-dispose (host:context-fiber ,ctx))))))
 
 (defun make-fake-handle (&key stdout stderr failure outcome)
   "A handle whose collected readers answer STDOUT and STDERR."
@@ -249,7 +249,7 @@ Answers (VALUES CTX BASH)."
   "Mount the provider (optionally), the settings provider, then the executor.
 
 Answers (VALUES CTX SETTINGS BASH SETTINGS-FIBER EXECUTOR-FIBER)."
-  (let* ((ctx (cordis:make-context)))
+  (let* ((ctx (host:make-context)))
     (make-native-subprocess ctx :spill-dir *spill-dir*)
     (multiple-value-bind (settings settings-fiber)
         (if with-settings
@@ -273,7 +273,7 @@ Answers (VALUES CTX SETTINGS BASH SETTINGS-FIBER EXECUTOR-FIBER)."
        (boot-settings :with-settings ,with-settings :config (or ,config (config)))
      (declare (ignorable ,ctx ,settings ,bash ,settings-fiber ,executor))
      (unwind-protect (progn ,@body)
-       (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ,ctx))))))
+       (ignore-errors (host:fiber-dispose (host:context-fiber ,ctx))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

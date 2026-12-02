@@ -35,7 +35,7 @@
     #:schema-union
     #:schema-validate
     #:validation-error)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-emit
                 #:context-waterfall)
   (:import-from #:eikonal.harness.util.values

@@ -143,26 +143,18 @@ probe; READ-BYTES-COUNT proves a declared file's contents were never read."))
 
 (defun mount-local-file-system (ctx root)
   "Mount a plain native local backend under the fs key."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.fs-local:make-local-file-system
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.fs-local:make-local-file-system
                 :configuration (eikonal.harness.native.fs-local:validate-config
-                                (list :cwd root))))
-         :provide (list (cons :local-file-system
-                              eikonal.harness.native.fs:+fs-service-name+)))))
+                                (list :cwd root)))) :provide (list (cons :local-file-system
+                              eikonal.harness.native.fs:+fs-service-name+))))
 
 (defun mount-recording-file-system (ctx root)
   "Mount a recording backend under the fs key."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-instance 'recording-file-system
+  (host:context-mount-bundle ctx (list (make-instance 'recording-file-system
                               :name :recording-file-system
                               :config (eikonal.harness.native.fs-local:validate-config
-                                       (list :cwd root))))
-         :provide (list (cons :recording-file-system
-                              eikonal.harness.native.fs:+fs-service-name+)))))
+                                       (list :cwd root)))) :provide (list (cons :recording-file-system
+                              eikonal.harness.native.fs:+fs-service-name+))))
 
 (defmethod file-system-read-bytes ((filesystem recording-file-system)
                                    target max-bytes &optional signal)
@@ -178,13 +170,8 @@ probe; READ-BYTES-COUNT proves a declared file's contents were never read."))
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun tools-of (ctx)
   "The tool registry mounted on CTX."
@@ -228,19 +215,15 @@ a shadowing tool or a second plugin mount in the agent's own scope."
 
 (defun mount-present (ctx config)
   "Mount the native present service over the mounted seams, as the tree's row does."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.tool-present:make-present-tool-service
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.tool-present:make-present-tool-service
                 :context ctx
-                :services (list :tools (eikonal.harness.native.compat:host-service
+                :services (list :tools (host:host-service
                                         ctx +tool-runtime-service-name+)
-                                :fs (eikonal.harness.native.compat:host-service
+                                :fs (host:host-service
                                      ctx eikonal.harness.native.fs:+fs-service-name+)
-                                :agents (eikonal.harness.native.compat:host-service
+                                :agents (host:host-service
                                          ctx eikonal.harness.native.agent:+agents-service-name+))
-                :configuration config))
-         :provide nil)))
+                :configuration config)) :provide nil))
 
 (defun boot (&key stat-override)
   "Mount the composition, plug present, and answer a (:CTX :ROOT :FIBER :AGENT :SCOPE) list."

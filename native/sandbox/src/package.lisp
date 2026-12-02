@@ -18,6 +18,8 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.util.values
                 #:assert-never)
+  (:import-from #:eikonal.harness.native.host
+                #:define-service)
   (:export
    ;; the service and its seam
    #:+sandbox-service-name+

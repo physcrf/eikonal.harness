@@ -15,7 +15,7 @@
 ;;;;   The controller is a native service
 ;;;;     The original loads the Cordis plugin `plan-mode-controller'.  Here
 ;;;;     MOUNT-PLAN-MODE constructs PLAN-MODE-CONTROLLER from the instances
-;;;;     PLAN-MODE-SERVICES resolves with the compat bridge's HOST-SERVICE and
+;;;;     PLAN-MODE-SERVICES resolves with the native host's HOST-SERVICE and
 ;;;;     mounts it through NATIVE-CONTEXT-PLUGIN, whose `:provide' alist publishes
 ;;;;     it under the native module's own service key.  Disposing the answered
 ;;;;     fiber stops the native context, which runs the service's DEACTIVATE and
@@ -86,19 +86,14 @@ falls back to EQUAL for atoms."
   "The plugin configuration every case mounts, except the ones that vary it.")
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-system-prompt (ctx)
   "Mount the native prompt registry over CTX and answer its fiber.
 
 The registry is a native service rather than a registered Cordis plugin: the
-testkit constructs it and mounts it through the compat adapter, which publishes
+testkit constructs it and mounts it through the native host, which publishes
 it under +SYSTEM-PROMPT-SERVICE-NAME+ — the key every consumer resolves."
   (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx))
 
@@ -125,7 +120,7 @@ HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
 in a scope where a root-provided sibling is not visible without an inject
 declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
-           (handler-case (eikonal.harness.native.compat:host-service ctx name)
+           (handler-case (host:host-service ctx name)
              (error () nil))))
     (list :context ctx
           :tools (service +tool-runtime-service-name+)
@@ -137,11 +132,11 @@ declaration — the same read the tree's hosted rule performs."
   "Mount the native plan-mode controller over CTX's services.
 
 The controller is constructed from the instances PLAN-MODE-SERVICES reads and
-mounted through the compat adapter, whose `:provide' alist publishes it under
+mounted through the native host, whose `:provide' alist publishes it under
 +PLAN-MODE-SERVICE-NAME+ — the exact symbol a consumer resolves.  Answers the
 plugin's fiber, whose disposal stops the service and withdraws the registrations."
   (load-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
+   ctx 'native-context-plugin
    (list :services
          (list (apply #'make-plan-mode-controller
                       (append (plan-mode-services ctx)
@@ -162,7 +157,7 @@ controller on a fresh context, as the original's `setup' does."
 
 (defun plan-mode-of (ctx)
   "The controller service CTX provides, read by the name a consumer would use."
-  (eikonal.harness.native.compat:host-service ctx +plan-mode-service-name+))
+  (host:host-service ctx +plan-mode-service-name+))
 
 (defun registry-of (ctx)
   "The tool registry CTX provides."

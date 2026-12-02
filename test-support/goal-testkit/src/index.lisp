@@ -4,7 +4,7 @@
 ;;;; seam is a plain service whose dependencies and capabilities are constructor
 ;;;; arguments.  This helper resolves the two services from the tree the caller
 ;;;; already mounted, constructs the goal service, and provides it through the
-;;;; compat adapter under the consumer-visible key, so a fixture's `context-get'
+;;;; native host under the consumer-visible key, so a fixture's `context-get'
 ;;;; and protocol calls meet the same object production code would.
 
 (in-package #:eikonal.harness.test-support.goal-testkit)
@@ -30,27 +30,24 @@ PLUG did; PROVIDE NIL mounts the service without publishing it, for a case that
 drives the instance directly."
   (let* ((agents (if agents-p
                      agents
-                     (cordis:context-get
+                     (host:context-get
                       ctx eikonal.harness.native.agent:+agents-service-name+)))
          (projections (if projections-p
                           projections
-                          (cordis:context-get
+                          (host:context-get
                            ctx
                            eikonal.harness.native.session-projection:+session-projections-service-name+)))
          (service (eikonal.harness.native.goal:make-goal-service
                    :context ctx
                    :agents agents
                    :projections projections
-                   :on (eikonal.harness.native.compat:listener-capability ctx)
-                   :emit (eikonal.harness.native.compat:emitter-capability ctx)
+                   :on (host:listener-capability ctx)
+                   :emit (host:emitter-capability ctx)
                    :configuration config))
          (fiber
-           (cordis:context-plugin
-            ctx 'eikonal.harness.native.compat:native-context-plugin
-            (list :services (list service)
-                  :provide (when provide
+           (host:context-mount-bundle ctx (list service) :provide (when provide
                              (list (cons (eikonal.harness.native.service:service-name service)
-                                         eikonal.harness.native.goal:+goal-service-name+)))))))
-    (when (and await (eq :failed (cordis:fiber-state fiber)))
-      (cordis:fiber-await fiber))
+                                         eikonal.harness.native.goal:+goal-service-name+))))))
+    (when (and await (eq :failed (host:fiber-state fiber)))
+      (host:fiber-await fiber))
     (values service fiber)))

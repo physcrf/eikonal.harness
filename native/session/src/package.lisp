@@ -24,7 +24,7 @@
 
 (defpackage #:eikonal.harness.native.session
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-effect
                 #:context-events
                 #:context-logger

@@ -89,15 +89,15 @@
 (test fails-invalid-config-before-registering-anything
   (let* ((ctx (config-ctx))
          (fiber (mount-tool-goal ctx (list :blocked-after-consecutive-rounds 1.5))))
-    (is (eq :failed (cordis:fiber-state fiber)))
+    (is (eq :failed (host:fiber-state fiber)))
     (is (signalled-with "blockedAfterConsecutiveRounds must be a positive safe integer"
-                        (lambda () (cordis:fiber-await fiber))))
+                        (lambda () (host:fiber-await fiber))))
     (is (null (tool-of ctx "get_goal")))))
 
 (test resolves-the-config-default-before-registration
   (let* ((ctx (config-ctx))
          (fiber (mount-tool-goal ctx '())))
-    (is (eq :active (cordis:fiber-state fiber)))
+    (is (eq :active (host:fiber-state fiber)))
     (let ((section (section-of ctx "tool:goal")))
       (is (search "at least 3 consecutive goal rounds" (getf section :text))))))
 

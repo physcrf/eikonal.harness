@@ -4,7 +4,7 @@
 ;;;; native seam is a plain service whose projection registry and status-listener
 ;;;; capability are constructor arguments.  This helper resolves the projection
 ;;;; registry from the tree the caller already mounted, constructs the registry,
-;;;; and provides it through the compat adapter under the legacy consumer-visible
+;;;; and provides it through the native host under the legacy consumer-visible
 ;;;; key, so a fixture's `context-get' and protocol calls meet the same object
 ;;;; production code would.
 
@@ -30,24 +30,20 @@ a case that drives the instance directly."
   (let* ((projections
            (if projections-p
                projections
-               (cordis:context-get
+               (host:context-get
                 ctx
                 eikonal.harness.native.session-projection:+session-projections-service-name+
                 :strict nil)))
-         (on (if on-p on (eikonal.harness.native.compat:listener-capability ctx)))
+         (on (if on-p on (host:listener-capability ctx)))
          (service (eikonal.harness.native.agent:make-agent-registry
                    :context ctx
                    :projections projections
                    :on on))
          (name (eikonal.harness.native.service:service-name service))
          (fiber
-           (cordis:context-plugin
-            ctx
-            'eikonal.harness.native.compat:native-context-plugin
-            (list :services (list service)
-                  :provide (when provide
+           (host:context-mount-bundle ctx (list service) :provide (when provide
                              (list (cons name
-                                         eikonal.harness.native.agent:+agents-service-name+)))))))
-    (when (and await (eq :failed (cordis:fiber-state fiber)))
-      (cordis:fiber-await fiber))
+                                         eikonal.harness.native.agent:+agents-service-name+))))))
+    (when (and await (eq :failed (host:fiber-state fiber)))
+      (host:fiber-await fiber))
     (values service fiber)))

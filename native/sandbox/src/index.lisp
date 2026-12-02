@@ -140,39 +140,31 @@ The original names it with the string \"sandbox\", which is the property a consu
 reaches.  A symbol is what this port's service names are, and a consumer imports
 this constant rather than writing the spelling a second time.")
 
-(cordis:defservice sandbox-provider (cordis:service)
-    ()
-  :documentation
-  "Abstract process-sandbox service, registered as the `sandbox' service.
+(defclass sandbox-provider (eikonal.harness.native.service:service)
+  ()
+  (:default-initargs :dependencies '())
+  (:documentation
+   "Abstract process-sandbox service, registered as the `sandbox' service.
 
 SANDBOX-CONFINE must answer enforcing argv or fail closed at wrap or
 runner-execution time; silent unconfined passthrough is forbidden.  Functional
 probes arbitrate multi-runner chains and may be skipped for a sole candidate, whose
 own refusal remains the fail-closed end.
 
-One implementation per context: a second load fails, the framework's standard
-duplicate-service behavior.")
+One implementation per context: a second mount fails, the framework's standard
+duplicate-service behavior.  INITIALIZE-INSTANCE pins the name to the shared key,
+so a provider subclass registers under it whatever the subclass is called."))
 
 (defmethod initialize-instance :before ((provider sandbox-provider)
                                         &key name &allow-other-keys)
   "Pin the name every provider registers under, whatever the provider is called.
 
-The original hardcodes `'sandbox'` in the base constructor, so a subclass that calls
-`super` is registered under it no matter what the subclass is named.  A DEFSERVICE
-class would instead register under its own name, which would make a provider
-reachable only as `my-sandbox' and would leave a consumer that reads
-+SANDBOX-SERVICE-NAME+ unable to find any provider at all.
-
-The name has to be pinned in a :BEFORE method on this base class rather than in an
-:AFTER method: CLOS runs :AFTER methods least-specific first, so SERVICE's own
-:AFTER — the one that registers — would run before any :AFTER written on a subclass.
-See EIKONAL.HARNESS.PTC-RUNTIME.PTC-RUNTIME:INITIALIZE-INSTANCE for the long form.
-
-The caller's NAME is read from the keyword arguments rather than from the slot,
-because a :BEFORE method runs before the slot initargs are stored, so the slot is
-still unbound there.  An explicit :NAME is left alone."
+The original hardcodes `'sandbox'` in the base constructor, so a subclass that
+calls `super` is registered under it no matter what the subclass is named; a
+composition then maps that name onto the consumer-visible key.  An explicit :NAME
+is left alone."
   (unless name
-    (setf (cordis:service-name provider) +sandbox-service-name+)))
+    (setf (eikonal.harness.native.service:service-name provider) +sandbox-service-name+)))
 
 (defun %unimplemented (object operation)
   "Report that OBJECT implements nothing for OPERATION."

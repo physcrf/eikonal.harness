@@ -7,18 +7,18 @@
 (defun composition-services (ctx)
   "The instances the composition takes as constructor arguments.
 
-Read through the compat adapter's HOST-SERVICE, which is what a hosted rule
+Read through the host's HOST-SERVICE, which is what a hosted rule
 does: the fixture never asks this module to look a service up."
-  (list :sessions (eikonal.harness.native.compat:host-service
+  (list :sessions (host:host-service
                    ctx eikonal.harness.native.session:+sessions-service-name+)
-        :tool-runtime (eikonal.harness.native.compat:host-service
+        :tool-runtime (host:host-service
                        ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
-        :system-prompt (eikonal.harness.native.compat:host-service
+        :system-prompt (host:host-service
                         ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
 
 (defun composition-context ()
   "A context with the session store, the tool registry, and the prompt registry."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)

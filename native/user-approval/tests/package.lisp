@@ -4,7 +4,7 @@
 ;;;; its readers, and its two closed vocabularies are resolved by the names a
 ;;;; consumer would read.
 ;;;;
-;;;; The compat bridge is imported because the fixture mounts the native service
+;;;; The native host is imported because the fixture mounts the native service
 ;;;; through NATIVE-CONTEXT-PLUGIN with a `:provide' mapping: the projection
 ;;;; registry and the optional prompt registry the service takes as constructor
 ;;;; arguments are resolved with HOST-SERVICE, and the instance is read back under
@@ -21,7 +21,7 @@
 ;;;; have given the original.
 
 (defpackage #:eikonal.harness.native.user-approval/tests
-  (:use #:cl #:fiveam #:cordis
+  (:use #:cl #:fiveam #:host
         #:eikonal.harness.native.user-approval
         #:eikonal.harness.native.session)
   (:import-from #:eikonal.harness.native.agent
@@ -38,9 +38,8 @@
   (:import-from #:eikonal.harness.native.llm
                 #:message-content
                 #:message-source)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)

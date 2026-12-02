@@ -66,12 +66,13 @@ its own.
      (declare (ignore name) (ignorable ,host ,config))
      (make-instance ',class ,@initargs)))
 
-(defun host-service (host name &key (errorp t))
-  "The service NAME as HOST sees it, signalling UNKNOWN-SERVICE when absent.
+(defun host-service (host name &key (errorp nil))
+  "The service NAME as HOST sees it, or NIL when nothing provides it.
 
-The constructor of a hosted service uses this for a dependency argument.  The
-lookup walks the host's parent chain, so a service mounted in a group reaches the
-realm above it."
+The constructor of a hosted service uses this for a dependency argument; an
+optional member reads NIL, and a caller that requires the name passes
+`:ERRORP T' to receive UNKNOWN-SERVICE instead.  The lookup walks the host's
+parent chain, so a service mounted in a group reaches the realm above it."
   (context-service host name :errorp errorp))
 
 ;;; ---------------------------------------------------------------------------
@@ -523,6 +524,24 @@ retry), or :FAILED."
                (not (eq (entry-state (entry-parent entry)) :active)))
       (setf (entry-phase entry) "parent group is not active")))
   tree)
+
+(defmethod print-object ((tree host-tree) stream)
+  "Print TREE without walking its cyclic entry graph."
+  (print-unreadable-object (tree stream :type t :identity t)
+    (format stream "~d entr~:@p under ~a"
+            (length (tree-entries tree))
+            (let ((host (tree-host tree)))
+              (if (host-context-p host) (context-name host) host)))))
+
+(defmethod print-object ((entry host-entry) stream)
+  "Print ENTRY by its row identity, never by its tree."
+  (print-unreadable-object (entry stream :type t :identity t)
+    (format stream "~a ~a ~a"
+            (entry-id entry)
+            (if (stringp (entry-name entry))
+                (entry-name entry)
+                (prin1-to-string (entry-name entry)))
+            (entry-state entry))))
 
 (defun mount-tree (host rows &key patches)
   "Mount ROWS, a Lisp-data entry tree, into HOST.

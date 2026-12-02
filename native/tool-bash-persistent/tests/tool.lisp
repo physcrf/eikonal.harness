@@ -103,14 +103,14 @@
     (is (equal (list +tool-name+) (schema-names (tool-runtime-of ctx))))
     ;; Disposing the mount is what an unload does: DEACTIVATE withdraws the tool
     ;; registration before the table's cleanup effect closes the shells.
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (equal '() (schema-names (tool-runtime-of ctx))))))
 
 (test the-service-refuses-a-configuration-whose-bounds-do-not-compose
   (let* ((ctx (boot-deployment))
          (fiber (mount-tool-bash-persistent-fiber ctx (list :timeout-ms 0))))
-    (is (eq :failed (cordis:fiber-state fiber)))
+    (is (eq :failed (host:fiber-state fiber)))
     (is (signalled-with "timeout-ms must be a positive safe integer"
-                        (lambda () (cordis:fiber-await fiber))))
+                        (lambda () (host:fiber-await fiber))))
     ;; A refused load registers nothing.
     (is (equal '() (schema-names (tool-runtime-of ctx))))))

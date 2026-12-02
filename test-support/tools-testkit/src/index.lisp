@@ -12,9 +12,9 @@
 
 The registry names no Cordis logger: this is the host's warning sink, taken as a
 constructor argument, exactly as the tree's hosted rule supplies it."
-  (let ((logger (cordis:context-logger ctx)))
+  (let ((logger (host:context-logger ctx)))
     (lambda (control &rest arguments)
-      (apply #'cordis:logger-warn logger control arguments))))
+      (apply #'host:logger-warn logger control arguments))))
 
 (defun mount-native-tool-runtime
     (ctx &key configuration system-prompt ptc-runtime sandbox-policy
@@ -50,13 +50,9 @@ row provides."
                    :working-directory working-directory
                    :warn (warn-capability ctx)))
          (fiber
-           (cordis:context-plugin
-            ctx
-            'eikonal.harness.native.compat:native-context-plugin
-            (list :services (list service)
-                  :provide (when provide
+           (host:context-mount-bundle ctx (list service) :provide (when provide
                              (list (cons :tool-runtime-service
-                                         +tool-runtime-service-name+)))))))
-    (when (and await (eq :failed (cordis:fiber-state fiber)))
-      (cordis:fiber-await fiber))
+                                         +tool-runtime-service-name+))))))
+    (when (and await (eq :failed (host:fiber-state fiber)))
+      (host:fiber-await fiber))
     (values service fiber)))

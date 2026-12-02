@@ -59,7 +59,7 @@ a default: a new tool must state its class here before the snapshot can build.")
        (eikonal.harness.boot.standard-driver:resolve-config
         (list :workspace root :home root)))
     (unwind-protect
-         (let* ((registry (cordis:context-get
+         (let* ((registry (host:context-get
                            ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
                 (schemas (eikonal.harness.native.tools:tool-runtime-all-schemas registry))
                 (rows (sort (map 'list

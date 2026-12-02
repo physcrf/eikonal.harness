@@ -19,9 +19,10 @@
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin native-agent-preset-integration-probe () (ctx config)
-  (declare (ignore ctx config))
-  nil)
+(eikonal.harness.native.service:define-service
+    native-agent-preset-integration-probe () ())
+
+(host:define-hosted-service native-agent-preset-integration-probe (host config))
 
 (defun row-config
     (&key (id "standard")
@@ -39,11 +40,8 @@ consumers import, so HOST-SERVICE resolves the same object production sees."
                   :context ctx
                   :configuration (list :default "standard"))))
     (values service
-            (cordis:context-plugin
-             ctx 'native-context-plugin
-             (list :services (list service)
-                   :provide (list (cons :agent-presets-service
-                                        +agent-presets-service-name+)))))))
+            (host:context-mount-bundle ctx (list service) :provide (list (cons :agent-presets-service
+                                        +agent-presets-service-name+))))))
 
 (defun registry-of (ctx)
   "The registry instance CTX provides, resolved by the consumer's key."
@@ -59,9 +57,7 @@ service as a constructor argument; the row provides nothing back to the tree."
                   :registry (registry-of ctx)
                   :configuration configuration)))
     (values service
-            (cordis:context-plugin
-             ctx 'native-context-plugin
-             (list :services (list service) :provide nil)))))
+            (host:context-mount-bundle ctx (list service) :provide nil))))
 
 (defun registry-with-preset (ctx)
   "The mounted registry with one `standard' definition registered under CTX."
@@ -74,7 +70,7 @@ service as a constructor argument; the row provides nothing back to the tree."
 ;;; ---------------------------------------------------------------------------
 
 (test a-parent-with-no-preset-composes-nothing
-  (let ((owner (cordis:make-context)))
+  (let ((owner (host:make-context)))
     (mount-registry owner)
     (let* ((registry (registry-with-preset owner))
            (parent-scope (create-scope owner (list :seam-free-parent)))
@@ -87,7 +83,7 @@ service as a constructor argument; the row provides nothing back to the tree."
         (scope-dispose child-scope)))))
 
 (test the-seam-composes-a-child-from-its-parent
-  (let ((owner (cordis:make-context)))
+  (let ((owner (host:make-context)))
     (mount-registry owner)
     (let* ((registry (registry-with-preset owner))
            (parent-scope (create-scope owner (list :seam-child-parent)))
@@ -103,7 +99,7 @@ service as a constructor argument; the row provides nothing back to the tree."
         (scope-dispose child-scope)))))
 
 (test the-seam-mounts-an-explicit-preset-for-a-child
-  (let ((owner (cordis:make-context)))
+  (let ((owner (host:make-context)))
     (mount-registry owner)
     (let* ((registry (registry-with-preset owner))
            (child-scope (create-scope owner (list :seam-explicit))))
@@ -126,7 +122,7 @@ service as a constructor argument; the row provides nothing back to the tree."
     (validate-config (list :id "a"))))
 
 (test loading-the-row-registers-its-definition
-  (let ((owner (cordis:make-context)))
+  (let ((owner (host:make-context)))
     (mount-registry owner)
     (let ((registry (registry-of owner)))
       (multiple-value-bind (service fiber)
@@ -144,7 +140,7 @@ service as a constructor argument; the row provides nothing back to the tree."
           ;; image), and the declaration reports it instead of disappearing.
           (is (stringp (getf (first rows) :broken))))
         ;; Unloading the declaring row unregisters its definition.
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (is (null (agent-preset-registry-rows registry)))))))
 
 (eikonal.harness.util.test-support:define-test-runner

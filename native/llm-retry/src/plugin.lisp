@@ -276,7 +276,7 @@ projection registry; LOGGER carries the delegated-recovery warning.")
            (llm-retry-service-registry service) ctx +llm-retry-projection-definition+))
     (setf (llm-retry-service-disposers service)
           (list
-           (cordis:context-on
+           (host:context-on
             ctx 'agent/request-error
             (lambda (payload next)
               (%recover (llm-retry-service-logger service)

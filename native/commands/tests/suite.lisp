@@ -15,7 +15,7 @@
 ;;;;     The original loads the Cordis plugin `command-runtime'.  Here
 ;;;;     MOUNT-COMMANDS constructs COMMAND-RUNTIME-SERVICE from the attachment
 ;;;;     store HOST-SERVICE resolves and the host's warning sink, and mounts it
-;;;;     through the compat bridge with `:provide nil': the test keeps the
+;;;;     through the native host with `:provide nil': the test keeps the
 ;;;;     instance instead of reading it from a context key.  A `mounted' that
 ;;;;     needs an attachment store composes it first, because the store is a
 ;;;;     constructor argument.
@@ -70,17 +70,8 @@ apart from an absent member."
 ;;; ---------------------------------------------------------------------------
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber.
-
-Cordis records a startup failure on the fiber instead of signalling out of the
-load, so a case that means to observe the failure calls FIBER-AWAIT, which
-rethrows it."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defvar *runtimes* (make-hash-table :test 'eq)
   "The native command registry mounted per context.
@@ -93,7 +84,7 @@ which is what a deployment root would be.")
   "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger.
 
 The service names no Cordis logger: this is the host's warning sink, exactly as
-the compat bridge's LISTENER-CAPABILITY is the host's listener sink."
+the native host's LISTENER-CAPABILITY is the host's listener sink."
   (let ((logger (context-logger ctx)))
     (lambda (control &rest arguments)
       (apply #'logger-warn logger control arguments))))
@@ -214,17 +205,16 @@ layer; the native registry takes that context as a register argument."
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
 
-The sink is reset here, so each test reads only the warnings it caused."
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
   (setf *warnings* '())
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun recorded-warnings ()
   "The warnings the current test's sink recorded, oldest first."

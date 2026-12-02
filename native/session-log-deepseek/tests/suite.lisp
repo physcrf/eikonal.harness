@@ -57,13 +57,8 @@
 ;;; rethrows it.
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-session-log-deepseek (ctx config)
   "Mount the native incremental session-log service over CTX, as the tree's row does.
@@ -74,12 +69,10 @@ because nothing above this row reads the service object.  Answers the bridge
 fiber, re-signalling a refused activation, which is how a malformed configuration
 is observed."
   (let ((fiber
-          (context-plugin
-           ctx 'eikonal.harness.native.compat:native-context-plugin
-           (list :services
+          (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services
                  (list (make-session-log-deepseek-service
                         :context ctx
-                        :store (eikonal.harness.native.compat:host-service
+                        :store (host:host-service
                                 ctx +sessions-service-name+)
                         :configuration config))
                  :provide nil))))
@@ -94,9 +87,7 @@ The adapter provides the registry under the native registry package's key, and t
 contribution reaches it through the registration context when it activates.
 Answers the adapter's fiber."
   (let ((fiber
-          (context-plugin
-           ctx 'eikonal.harness.native.compat:native-context-plugin
-           (list :services
+          (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services
                  (list (eikonal.harness.native.deepseek-llm-api-extensions:make-deepseek-llm-api-extensions-service
                         :context ctx))
                  :provide

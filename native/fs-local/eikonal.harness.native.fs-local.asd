@@ -52,11 +52,11 @@ The components load in the order PACKAGE, ERRORS, FSIO, INDEX."
   :description "FiveAM test suite for the native host-filesystem backend"
   :depends-on ("eikonal.harness.native.fs-local"
                "eikonal.harness.native.fs"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.test-support.fs-testkit"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.llm"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

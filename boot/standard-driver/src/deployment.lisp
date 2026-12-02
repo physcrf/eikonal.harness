@@ -253,9 +253,6 @@ nor a half-started host behind."
         (host nil))
     (handler-case
         (progn
-          ;; A Cordis reload replaces the plain-function diversions; the generic
-          ;; :AROUND methods survive, and this reinstalls the rest.
-          (eikonal.harness.native.cordis-bridge:install-cordis-bridge)
           (setf host (eikonal.harness.native.host:make-host-context :name +bin-name+))
           (eikonal.harness.native.host:mount-tree
            host (read-tree-file path) :patches patches)

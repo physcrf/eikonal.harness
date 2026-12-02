@@ -43,7 +43,7 @@
 ;;;;   The module is mounted as a native service
 ;;;;     The original loads the Cordis plugin `web-fetch-http'.  Here
 ;;;;     MOUNT-WEB-FETCH-HTTP constructs WEB-FETCH-HTTP-SERVICE from the web seam
-;;;;     instance the mount resolves with the compat bridge's HOST-SERVICE and the
+;;;;     instance the mount resolves with the native host's HOST-SERVICE and the
 ;;;;     transport capability the fixture supplies, then mounts it through
 ;;;;     NATIVE-CONTEXT-PLUGIN with `:provide nil': the service's effect is the
 ;;;;     provider registration inside the web seam, not a tree key.  The
@@ -354,7 +354,7 @@ HOST-SERVICE asks CTX and falls back to its root, which is how the sibling nativ
 fixtures resolve an instance a composition provides."
   (eikonal.harness.test-support.web-testkit:mount-native-web
    ctx (list :fetch-provider +local-fetch-provider-id+))
-  (eikonal.harness.native.compat:host-service ctx +web-service-name+))
+  (host:host-service ctx +web-service-name+))
 
 (defun mount-web-fetch-http (ctx &key configuration fetch)
   "Mount the native fetch provider over CTX's web seam, as the tree's row does.
@@ -366,13 +366,11 @@ a tree key: its effect is the provider registration inside the seam.  Answers th
 plugin fiber, whose disposal stops the service and withdraws the registration."
   (let ((service (make-web-fetch-http-service
                   :context ctx
-                  :web (eikonal.harness.native.compat:host-service
+                  :web (host:host-service
                         ctx +web-service-name+)
                   :fetch fetch
                   :configuration configuration)))
-    (context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service) :provide nil))))
+    (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
 
 (test registers-the-provider-into-the-web-seam-hmr-safe
   (reset-requests)

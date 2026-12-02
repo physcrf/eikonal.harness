@@ -9,7 +9,7 @@
 ;;;; The seam's SANDBOX-PROVIDER class is NOT imported: the native class
 ;;;; implements SANDBOX-CONFINE without inheriting it, so no case may assert the
 ;;;; seam class as a supertype.  SERVICE-ACTIVATION-FAILED and its CAUSE are
-;;;; imported because the compat adapter runs the native service lifecycle and a
+;;;; imported because the native host runs the native service lifecycle and a
 ;;;; refused configuration surfaces as the adapter's wrapper around the provider's
 ;;;; own condition; the fixture unwraps it so a case still asserts the refusal the
 ;;;; source suite named.

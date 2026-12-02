@@ -20,7 +20,7 @@ withdraws it in DEACTIVATE."
   :depends-on ("eikonal.harness.test-support.tools-testkit"
                "eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.native.tool-executor"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.test-support"
                "fiveam")

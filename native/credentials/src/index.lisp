@@ -120,7 +120,7 @@ and the list is cleared afterwards."
   (setf (credentials-disposers provider) '())
   (values))
 
-(defmethod cordis:service-ctx ((provider credentials))
+(defmethod host:service-ctx ((provider credentials))
   "The registration context the seam's notification fan-out dispatches through.
 
 This class is not a framework service, so the accessor answers the constructor
@@ -255,11 +255,11 @@ upper case, and the original's message spells the event the way the event is
 registered.  The message is passed as an argument rather than as the control
 string, so a subject or an event name holding a tilde cannot be read as format
 syntax."
-  (let ((logger (cordis:context-logger (cordis:service-ctx provider))))
-    (cordis:logger-warn logger "~a"
+  (let ((logger (host:context-logger (host:service-ctx provider))))
+    (host:logger-warn logger "~a"
                         (format nil "credentials: a ~a listener for ~s failed"
                                 (string-downcase (string event)) subject))
-    (cordis:logger-warn logger "~a" condition)))
+    (host:logger-warn logger "~a" condition)))
 
 (defun %fan-out (provider event subject)
   "Dispatch EVENT with SUBJECT, containing every listener failure.
@@ -270,8 +270,8 @@ failed.  This reaches the raw listener list rather than going through
 CONTEXT-EMIT, because that function stops at the first throwing listener and
 starves the ones behind it; EIKONAL.HARNESS.LLM.LLM's own notification does the same, and for
 the same reason."
-  (let ((ctx (cordis:service-ctx provider)))
-    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
+  (let ((ctx (host:service-ctx provider)))
+    (dolist (listener (host:events-dispatch (host:context-events ctx)
                                                :emit event (list subject) ctx))
       (handler-case (funcall listener subject)
         (error (condition) (%warn-listener-failure provider event subject condition))))))

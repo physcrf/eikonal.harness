@@ -6,13 +6,13 @@
 ;;;; service name and operations read unqualified, as a consumer in the harness
 ;;;; would spell them.
 ;;;;
-;;;; The compat bridge is imported only for HOST-SERVICE, which is how a fixture
+;;;; The native host is imported only for HOST-SERVICE, which is how a fixture
 ;;;; resolves the settings instance the composition supplies; the service under
 ;;;; test is constructed by the fixture and provided by nothing.
 
 (defpackage #:eikonal.harness.native.agent-default-model/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.settings
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.settings
         #:eikonal.harness.native.agent-default-model)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:export #:run-tests))

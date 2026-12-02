@@ -4,7 +4,7 @@
 ;;;; and the five condition families are resolved by the names a consumer would
 ;;;; read.
 ;;;;
-;;;; The compat bridge is imported because the fixture mounts the native service
+;;;; The native host is imported because the fixture mounts the native service
 ;;;; through NATIVE-CONTEXT-PLUGIN with `:provide nil': the attachment store the
 ;;;; executor takes as a constructor argument is resolved with HOST-SERVICE, and
 ;;;; the warning sink is the host's logger, which the constructor takes instead
@@ -37,25 +37,21 @@
                 #:attachment-store-validate-image
                 #:save-image-attachment-media-type
                 #:save-image-attachment-name)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:+log-warn+
                 #:context-logger
                 #:context-on
-                #:context-plugin
                 #:fiber-await
                 #:fiber-dispose
                 #:fiber-state
-                #:logger-service-add-exporter
                 #:logger-warn
                 #:make-context
-                #:make-exporter
                 #:message-args)
   (:export #:run-tests))

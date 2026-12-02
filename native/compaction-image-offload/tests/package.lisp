@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The fixture mounts the native session store and agent registry, the native
 ;;;; projection registry through the test-support helper, then the native
-;;;; image-offload service through the compat bridge.  HOST-SERVICE resolves the
+;;;; image-offload service through the native host.  HOST-SERVICE resolves the
 ;;;; two service instances the constructor takes; LISTENER-CAPABILITY is the
 ;;;; host's listener sink.  The service publishes nothing back to the tree
 ;;;; (`:provide nil`), so a fixture keeps its fiber and reads the store directly.
@@ -15,8 +15,7 @@
   (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-registry)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service
-                #:listener-capability
-                #:native-context-plugin)
+                #:listener-capability)
   (:export #:run-tests))

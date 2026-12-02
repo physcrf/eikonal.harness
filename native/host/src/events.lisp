@@ -78,17 +78,22 @@ and each disposer must take back the one it created."
           (setf removed t))))
     removed))
 
-(defun events-dispatch (bus mode name args context)
-  "The listener functions of BUS for NAME that CONTEXT admits, in dispatch order.
+(defun %internal-event-p (name)
+  "Whether NAME is one of the framework's own diagnostic events.
 
-MODE and ARGS are accepted for parity with the Cordis dispatch signature; only
-CONTEXT changes the answer.  A listener is admitted when it is GLOBAL, when the
-dispatching scope has no filter, or when that filter admits the listener's own
-scope.  A hook registered without a scope (the direct EVENTS-ADD-HOOK call) is
-passed NIL, which the scope filters read as untagged and admit.  A caller that
-wants to run the listeners itself (an event interceptor, for example) uses this
-rather than CONTEXT-EMIT."
-  (declare (ignore mode args))
+The test is the `internal/' prefix, matched case-insensitively on the canonical
+key, which is what Cordis does before it emits `internal/dispatch'."
+  (let ((string (symbol-name (event-key name))))
+    (and (>= (length string) 9)
+         (string-equal string "INTERNAL/" :end1 9))))
+
+(defun %admitted-listeners (bus name context)
+  "The listeners of BUS for NAME that CONTEXT admits, in dispatch order.
+
+A listener is admitted when it is GLOBAL, when the dispatching scope has no
+filter, or when that filter admits the listener's own scope.  A hook registered
+without a scope (the direct EVENTS-ADD-HOOK call) is passed NIL, which the scope
+filters read as untagged and admit."
   (let ((filter (and context (context-filter context))))
     (if (null filter)
         (events-listeners bus name)
@@ -96,6 +101,21 @@ rather than CONTEXT-EMIT."
               when (or (hook-global hook)
                        (funcall filter (hook-context hook)))
                 collect (hook-listener hook)))))
+
+(defun events-dispatch (bus mode name args context)
+  "The listener functions of BUS for NAME that CONTEXT admits, in dispatch order.
+
+Before resolving a non-internal event, the bus emits `internal/dispatch' with
+`(MODE NAME ARGS CONTEXT)', the framework diagnostic every dispatch carries; an
+`internal/' event does not recurse.  MODE and ARGS are otherwise accepted for
+parity with the Cordis dispatch signature.
+
+A caller that wants to run the listeners itself (an event interceptor, for
+example) uses this rather than CONTEXT-EMIT."
+  (unless (%internal-event-p name)
+    (dolist (callback (%admitted-listeners bus 'internal/dispatch context))
+      (funcall callback mode name args context)))
+  (%admitted-listeners bus name context))
 
 (defun events-clear (bus)
   "Forget every listener of BUS.  Used by a host whose root is being torn down

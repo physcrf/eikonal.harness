@@ -18,7 +18,7 @@ The components load in the order PACKAGE, ERRORS, FS, ATOMIC, FORMAT,
 SINGLE-UNIT, PER-RECORD-UNIT, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.storage-protocol"
@@ -41,10 +41,10 @@ SINGLE-UNIT, PER-RECORD-UNIT, INDEX."
   :description "FiveAM suite for the native JSON storage backend"
   :depends-on ("eikonal.harness.native.storage-json"
                "eikonal.harness.native.storage"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.storage-protocol"
                "eikonal.harness.util.json"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

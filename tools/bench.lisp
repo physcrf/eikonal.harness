@@ -55,13 +55,13 @@ until it measures something before the real run is sized."
 
 (defun %tool-runtime-bench ()
   "Registry lookup -> scheduler -> executor -> result plumbing."
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (registry
            (progn
              ;; The tool registry injects the prompt registry, so it mounts first.
              (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
              (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
-             (cordis:context-get
+             (host:context-get
               ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
          (call-id 0))
     (eikonal.harness.native.tools:tool-runtime-set-executor

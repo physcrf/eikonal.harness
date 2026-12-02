@@ -10,12 +10,11 @@
 
 (defpackage #:eikonal.harness.native.tool-subagent/tests
   (:use #:cl #:fiveam)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-emit
                 #:context-inject
                 #:context-get
                 #:context-on
-                #:context-plugin
                 #:context-provide
                 #:fiber-await
                 #:fiber-dispose

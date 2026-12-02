@@ -4,7 +4,7 @@
 ;;;; through the native protocol's: the domain API, the unit and descriptor
 ;;;; vocabulary, and the hub's conditions are all native names.  The
 ;;;; fixture is the composition root of the native stack — the storage hub, the
-;;;; native JSON backend, and the domain service — so the compat bridge's mount
+;;;; native JSON backend, and the domain service — so the native host's mount
 ;;;; helpers and the two backend constructors are imported by name.
 ;;;;
 ;;;; CORDIS stays qualified, as the sibling native suites keep it: the fixture
@@ -24,10 +24,9 @@
           #:schema-required
           #:schema-step
           #:schema-string)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:emitter-capability
-                #:host-service
-                #:native-context-plugin)
+                #:host-service)
   (:import-from #:eikonal.harness.native.storage
                 #:make-storage-hub)
   (:import-from #:eikonal.harness.native.storage-json

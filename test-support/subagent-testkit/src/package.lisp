@@ -13,7 +13,7 @@
   (:import-from #:eikonal.harness.native.tool-subagent-control
                 #:make-tool-subagent-control-service
                 #:make-tool-subagent-list-agents-service)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:export
    #:optional-host-service

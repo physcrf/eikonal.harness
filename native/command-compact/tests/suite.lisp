@@ -35,11 +35,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (context-plugin ctx plugin)))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin))
 
 (defun runtime-of (ctx)
   "The command registry mounted on CTX."
@@ -133,14 +130,10 @@ is named on each of them exactly when one was given."
 
 (defun mount-command-compact (ctx engine)
   "Mount the native /compact service over CTX and ENGINE."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-command-compact-service
+  (host:context-mount-bundle ctx (list (make-command-compact-service
                 :context ctx
-                :runtime (cordis:context-get ctx +commands-service-name+)
-                :compaction engine))
-         :provide nil)))
+                :runtime (host:context-get ctx +commands-service-name+)
+                :compaction engine)) :provide nil))
 
 (defun harness (&key (result +result+) failure operation)
   "Mount the composition, plug the command, and answer a fixture list.

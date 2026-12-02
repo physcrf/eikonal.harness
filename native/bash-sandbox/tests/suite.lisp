@@ -129,14 +129,11 @@ recurse."
         :runner-failure-rules +runner-failure+))
 
 (defclass fake-sandbox-provider (sandbox-provider)
-  ((calls :initform '() :accessor fake-provider-calls))
+  ((calls :initform '() :accessor fake-provider-calls)
+   (behavior :initarg :behavior :initform nil :accessor fake-provider-behavior))
   (:documentation
    "A recording `sandbox' provider whose behavior is injectable per case through
-the plugin config's `:behavior' member."))
-
-(defun fake-provider-behavior (provider)
-  "The injectable behavior of PROVIDER, or NIL for a passthrough wrap."
-  (getf (cordis:service-config provider) :behavior))
+its `:BEHAVIOR' constructor argument."))
 
 (defmethod sandbox-confine ((provider fake-sandbox-provider) argv policy
                             &optional signal)
@@ -160,12 +157,8 @@ the plugin config's `:behavior' member."))
   (fake-provider-calls (sandbox-provider-of-ctx ctx)))
 
 (defun plug (ctx plugin &optional config)
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun sandbox-setup (&key (mode :read-only)
                            (workspace-root (bash-sandbox-current-directory))
@@ -180,9 +173,14 @@ hosted rule performs; MOUNT-NATIVE-SHELL then provides the instance under the sh
 seam's consumer-visible key.
 
 Answers (VALUES CTX BASH PROVIDER)."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'fake-sandbox-provider (list :behavior behavior))
+    (host:context-mount-bundle
+     ctx
+     (list (make-instance 'fake-sandbox-provider
+                          :name :fake-sandbox-provider
+                          :behavior behavior))
+     :provide (list (cons :fake-sandbox-provider +sandbox-service-name+)))
     (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
      ctx (list :mode mode :workspace-root workspace-root))
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
@@ -201,7 +199,7 @@ Answers (VALUES CTX BASH PROVIDER)."
 (defun call-with-sandbox (arguments body)
   (multiple-value-bind (ctx bash provider) (apply #'sandbox-setup arguments)
     (unwind-protect (funcall body ctx bash provider)
-      (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx))))))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx))))))
 
 (defmacro with-sandbox ((ctx bash &optional provider) &body body)
   "Bind the deployment with the cases' default arguments, and dispose it."

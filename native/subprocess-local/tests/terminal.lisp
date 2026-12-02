@@ -408,6 +408,6 @@ write delivered before the shell was reading is nobody's error."
                                      (let ((members (terminal-session-members handle)))
                                        (and (plusp (length members)) members))))))
         (is (not (null survivors)))
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (is (null (remove-if-not #'member-alive-p survivors)))
         (is (null (live-handles runtime)))))))

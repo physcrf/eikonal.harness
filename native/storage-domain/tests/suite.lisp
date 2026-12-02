@@ -9,7 +9,7 @@
 ;;;;
 ;;;; The durable fixture is the native stack: the storage hub mounted under the
 ;;;; consumer-visible `storage' symbol, the native JSON backend over a scratch
-;;;; root, and the native domain service mounted through the compat bridge with
+;;;; root, and the native domain service mounted through the native host with
 ;;;; `:provide nil', resolving its dependencies with HOST-SERVICE.  The service's
 ;;;; own provide capability publishes the facility under
 ;;;; +STORAGE-DOMAIN-SERVICE-NAME+, which is the key a consumer resolves it by.

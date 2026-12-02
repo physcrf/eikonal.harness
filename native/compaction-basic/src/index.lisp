@@ -164,7 +164,7 @@ registered before a failure is still withdrawn here."
 resolve the runtime from the context they are handed; the runtime's own context
 is where that registration lives, so passing it is the constructor-injected
 equivalent of the plugin's `ctx.llm'."
-  (cordis:service-ctx (basic-compaction-engine-llm engine)))
+  (host:service-ctx (basic-compaction-engine-llm engine)))
 
 (defun %engine-log (engine control &rest arguments)
   "Report one informational line through ENGINE's logging sink, if it has one."
@@ -616,7 +616,7 @@ and continuing would send the request to a model that cannot take it."
   "Register between-step pressure, model-switch pressure, and overflow recovery.
 
 Answers the disposers in registration order so ACTIVATE can keep them and
-DEACTIVATE can run them in reverse.  ON is the compat bridge's two-argument
+DEACTIVATE can run them in reverse.  ON is the native host's two-argument
 listener capability; ON-PREPEND, when the composition supplies it, is the same
 contract for the model-switch listener, which must run outermost so the routing
 listeners' final selection is known.  A registration that fails part way rolls

@@ -76,11 +76,8 @@ top-level `nth-value' as one of its own predicates and reaches the wrong verdict
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (context-plugin ctx plugin)))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin))
 
 (defun runtime-of (ctx)
   "The command registry mounted on CTX."
@@ -100,9 +97,7 @@ Disposing FIBER stops the native context, which runs both services' DEACTIVATE."
          (runtime (host-service ctx +commands-service-name+))
          (feedback (make-session-feedback-service :store store))
          (command (make-command-feedback-service :context ctx :runtime runtime)))
-    (let ((fiber (context-plugin
-                  ctx 'eikonal.harness.native.compat:native-context-plugin
-                  (list :services (list feedback command) :provide nil))))
+    (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list feedback command) :provide nil))))
       (when (eq :failed (fiber-state fiber))
         (fiber-await fiber))
       (values fiber feedback command))))

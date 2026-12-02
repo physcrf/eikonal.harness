@@ -62,7 +62,7 @@
 
 (defun setup-recording-with-home (home)
   "A recording deployment whose shell-env registry uses HOME."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)

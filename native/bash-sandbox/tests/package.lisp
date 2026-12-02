@@ -33,7 +33,7 @@
                 #:shell-sandbox-info-denied
                 #:shell-sandbox-info-enforcement
                 #:shell-sandbox-info-runner-failed)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:import-from #:eikonal.harness.test-support.shell-testkit
                 #:mount-native-shell)

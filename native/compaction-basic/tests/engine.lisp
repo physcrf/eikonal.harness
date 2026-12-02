@@ -35,7 +35,7 @@
 
 (defun engine-context (&key (window 1000))
   "A context carrying the LLM seam and one routed adapter for the fixtures."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (llm-register-adapter ctx (list +model+ "unlisted-provider" "unknown-context")
                           (make-instance 'scripted-adapter
@@ -79,21 +79,21 @@ recovery wrapper has something to retry."))
 (defun prepend-listener-capability (ctx)
   "A two-argument listener capability that prepends, for the model-switch row.
 
-The compat bridge's LISTENER-CAPABILITY is the ordinary contract; the engine
+The native host's LISTENER-CAPABILITY is the ordinary contract; the engine
 takes this second capability for the one listener that must run outermost so the
 routing listeners' final selection is known while the committed header still names
 the model that can summarize the history."
   (lambda (name handler)
-    (cordis:context-on ctx name handler :prepend t)))
+    (host:context-on ctx name handler :prepend t)))
 
 (defun engine-log-sink (ctx level)
   "A function (CONTROL &REST ARGS) logging at LEVEL through CTX's logger."
-  (let ((logger (cordis:context-logger ctx)))
+  (let ((logger (host:context-logger ctx)))
     (ecase level
       (:info (lambda (control &rest arguments)
-               (apply #'cordis:logger-info logger control arguments)))
+               (apply #'host:logger-info logger control arguments)))
       (:warn (lambda (control &rest arguments)
-               (apply #'cordis:logger-warn logger control arguments))))))
+               (apply #'host:logger-warn logger control arguments))))))
 
 (defun engine-recover-capability (ctx)
   "The `compaction/summary-error' waterfall capability for CTX.
@@ -101,29 +101,27 @@ the model that can summarize the history."
 The service dispatches the same payload the original plugin did; the fixture
 supplies the waterfall with no listener, which answers NIL (no progress)."
   (lambda (payload)
-    (cordis:context-waterfall
+    (host:context-waterfall
      ctx 'compaction/summary-error payload
      (lambda (&rest ignored)
        (declare (ignore ignored))
        nil))))
 
 (defun mount-engine (ctx engine)
-  "Mount ENGINE through the compat bridge with `:provide nil'.
+  "Mount ENGINE through the native host with `:provide nil'.
 
 The engine registers its listeners and publishes no service back to the tree, so
 the fixture keeps the instance it constructed.  A failed ACTIVATE is re-signalled
 where the mount happened, as the bridge's `fiber-await' does."
-  (let ((fiber (cordis:context-plugin
-                ctx 'native-context-plugin
-                (list :services (list engine) :provide nil))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+  (let ((fiber (host:context-mount-bundle ctx (list engine) :provide nil)))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     engine))
 
 (defun make-engine (ctx &rest config)
   "Construct and mount one backend over CTX with a stub meter and CONFIG.
 
-The LLM runtime is resolved with the compat bridge's HOST-SERVICE, which is what a
+The LLM runtime is resolved with the native host's HOST-SERVICE, which is what a
 hosted composition does.  The fixture states a small headroom: these cases use
 1000-token windows, which the 0.2.1 default headroom (65536) would refuse
 outright.  A case that asserts the headroom itself passes its own value."
@@ -150,7 +148,7 @@ outright.  A case that asserts the headroom itself passes its own value."
 ENGINE is the mounted backend the fixture keeps for the listener's identity; the
 listeners themselves were registered on CTX by its ACTIVATE."
   (declare (ignore engine))
-  (cordis:context-waterfall
+  (host:context-waterfall
    ctx
    'agent/pre-step
    (list :agent (stub-agent session) :signal signal)
@@ -311,7 +309,7 @@ listeners themselves were registered on CTX by its ACTIVATE."
     (is (typep engine 'basic-compaction-engine))
     ;; A failure with another code is not this policy's.
     (is (equal :delegated
-               (cordis:context-waterfall
+               (host:context-waterfall
                 ctx 'agent/request-error
                 (list :agent (stub-agent session)
                       :failure (list :code "RATE_LIMIT" :message "rate limit")
@@ -319,7 +317,7 @@ listeners themselves were registered on CTX by its ACTIVATE."
                 (lambda (&rest ignored) (declare (ignore ignored)) :delegated))))
     ;; A canonical overflow forces one balanced reduction and retries.
     (is (equal '(:kind :retry)
-               (cordis:context-waterfall
+               (host:context-waterfall
                 ctx 'agent/request-error
                 (list :agent (stub-agent session)
                       :failure (list :code "CONTEXT_WINDOW_EXCEEDED" :message "overflow")
@@ -344,7 +342,7 @@ listeners themselves were registered on CTX by its ACTIVATE."
                           (make-instance 'scripted-adapter
                                          :window 1000
                                          :blocks (vector (text-block "small checkpoint"))))
-    (let ((returned (cordis:context-waterfall
+    (let ((returned (host:context-waterfall
                      ctx 'agent/request
                      (list :agent (stub-agent session)
                            :signal (make-abort-signal))
@@ -364,7 +362,7 @@ listeners themselves were registered on CTX by its ACTIVATE."
          (before (session-request-header session)))
     (handler-case
         (progn
-          (cordis:context-waterfall
+          (host:context-waterfall
            ctx 'agent/request
            (list :agent (stub-agent session) :signal (make-abort-signal))
            (lambda (&rest ignored)
@@ -384,7 +382,7 @@ listeners themselves were registered on CTX by its ACTIVATE."
   (let* ((ctx (engine-context :window 1000))
          (engine (make-engine ctx :threshold-ratio 0.5 :retain-tokens 180))
          (session (conversation 4)))
-    (cordis:context-waterfall
+    (host:context-waterfall
      ctx 'agent/request
      (list :agent (stub-agent session) :signal (make-abort-signal))
      (lambda (&rest ignored)

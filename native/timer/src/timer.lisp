@@ -7,7 +7,7 @@
 ;;;;
 ;;;; This native re-home keeps the helpers and their behavior, but the owner is
 ;;;; the TIMER-SERVICE instance.  A consumer resolves the instance (in a tree,
-;;;; through `eikonal.harness.native.compat:host-service') and passes it as the
+;;;; through `host:host-service') and passes it as the
 ;;;; helpers' first argument.  Registration is a list of disposers on the
 ;;;; service: each helper pushes the disposer for the timer it started, the
 ;;;; timeout and ticker dispose themselves when they end, and DEACTIVATE aborts

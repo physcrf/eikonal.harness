@@ -10,7 +10,7 @@
 ;;;; no event loop: the same end state is reached by the synchronous drain the
 ;;;; service runs at the model request, which DRIVE-MAIN-REQUEST performs.
 ;;;;
-;;;; The title service is mounted as the tree's row mounts it: the compat bridge's
+;;;; The title service is mounted as the tree's row mounts it: the native host's
 ;;;; NATIVE-CONTEXT-PLUGIN constructs it from the instances HOST-SERVICE resolves
 ;;;; and provides nothing back (`:provide nil').  The fixture therefore remembers
 ;;;; the instance it constructed — there is no context key to read it back — and
@@ -81,14 +81,16 @@
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*."
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test #'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
+
+The host logger service owns one sink and a child context shares it; replacing
+the sink also resets the observation, so each test reads only its own lines."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."
@@ -117,13 +119,8 @@ which is what a deployment root would be.")
   (gethash ctx *title-services*))
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun store-of (ctx)
   "CTX's session store, read the way a hosted composition reads it."
@@ -136,7 +133,7 @@ which is what a deployment root would be.")
 (defun prepend-listener-capability (ctx)
   "A listener capability for the one listener that must run outermost.
 
-The compat bridge's LISTENER-CAPABILITY is the ordinary contract; the title
+The native host's LISTENER-CAPABILITY is the ordinary contract; the title
 service takes this second capability for the `llm/stream' drain, which must run
 before the adapter and must see every marked request whichever context dispatches
 it — the original plugin's `:global t :prepend t'."
@@ -168,9 +165,7 @@ whose disposal runs the service's DEACTIVATE."
                   :warn (warn-capability ctx)
                   :configuration config)))
     (setf (gethash ctx *title-services*) service)
-    (let ((fiber (context-plugin
-                  ctx 'eikonal.harness.native.compat:native-context-plugin
-                  (list :services (list service) :provide nil))))
+    (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
       (when (eq :failed (fiber-state fiber))
         (fiber-await fiber))
       fiber)))

@@ -45,7 +45,7 @@
   (multiple-value-bind (ctx store fiber) (boot-fiber (list :dsh-home (make-scratch-dir)
                                                            :image-compression-concurrency 9))
     (declare (ignore ctx store))
-    (is (not (null (cordis:fiber-error fiber)))))
+    (is (not (null (host:fiber-error fiber)))))
   ;; And again in ACTIVATE, so a programmatic configuration that never went
   ;; through a mount cannot install an unusable bound.
   (is (typep (handler-case

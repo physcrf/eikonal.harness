@@ -33,7 +33,7 @@
     #:schema-transform
     #:schema-union
     #:validation-error)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:service-ctx)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+

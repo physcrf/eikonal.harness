@@ -13,9 +13,9 @@ The native-to-legacy method bridge in NATIVE.COMPACTION is what keeps the generi
 calls working in either direction."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.compaction")
   :serial t
   :components ((:module "src"

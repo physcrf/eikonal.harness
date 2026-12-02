@@ -17,22 +17,19 @@
 
 (defun %message-text (message)
   "MESSAGE's arguments rendered, which is what the logger would print."
-  (apply #'format nil (cordis:message-args message)))
+  (apply #'format nil (host:message-args message)))
 
 (defun capture-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into the observation list.
 
-The service reports through its context logger, so the only way to observe what it
-says is an exporter whose threshold admits WARN.  The exporter is owned by CTX's
-fiber, and a child context shares its logger service, so an exporter added here
-also sees what a plugin loaded under CTX logs."
-  (cordis:logger-service-add-exporter
-   ctx
-   (cordis:make-exporter
-    :levels (let ((levels (make-hash-table :test 'equal)))
-              (setf (gethash :default levels) cordis:+log-warn+)
-              levels)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."
@@ -61,7 +58,7 @@ also sees what a plugin loaded under CTX logs."
 (test fires-at-both-adapter-commit-points-with-the-registry-already-readable
   (let* ((ctx (setup))
          (observed '()))
-    (cordis:context-on ctx 'llm/adapters-updated
+    (host:context-on ctx 'llm/adapters-updated
                        (lambda () (push (provider-ids ctx) observed)))
     (multiple-value-bind (dispose replace)
         (llm-register-adapter ctx (list "a" "b") (make-instance 'stub-adapter))
@@ -75,8 +72,8 @@ also sees what a plugin loaded under CTX logs."
          (later 0))
     (setf *warnings* '())
     (capture-warnings ctx)
-    (cordis:context-on ctx 'llm/adapters-updated (lambda () (error "broken observer")))
-    (cordis:context-on ctx 'llm/adapters-updated (lambda () (incf later)))
+    (host:context-on ctx 'llm/adapters-updated (lambda () (error "broken observer")))
+    (host:context-on ctx 'llm/adapters-updated (lambda () (incf later)))
     (llm-register-adapter ctx (list "a") (make-instance 'stub-adapter))
     (is (same (list "a") (provider-ids ctx)))
     (is (= 1 later))
@@ -90,7 +87,7 @@ also sees what a plugin loaded under CTX logs."
     (multiple-value-bind (dispose replace)
         (llm-register-adapter ctx (list "a") (make-instance 'stub-adapter))
       (declare (ignore dispose))
-      (cordis:context-on ctx 'llm/adapters-updated
+      (host:context-on ctx 'llm/adapters-updated
                          (lambda () (push (provider-ids ctx) observed)))
       (funcall replace (list "a"))
       (is (same (list (list "a")) observed)))))
@@ -98,12 +95,12 @@ also sees what a plugin loaded under CTX logs."
 (test rethrows-the-first-invariant-coded-listener-failure-after-notifying-the-rest
   (let* ((ctx (setup))
          (later 0))
-    (cordis:context-on ctx 'llm/adapters-updated
+    (host:context-on ctx 'llm/adapters-updated
                        (lambda ()
                          (error (make-condition 'harness.error
                                                 :message "registry incoherent"
                                                 :code "INVARIANT"))))
-    (cordis:context-on ctx 'llm/adapters-updated (lambda () (incf later)))
+    (host:context-on ctx 'llm/adapters-updated (lambda () (incf later)))
     (is (same "registry incoherent"
               (error-text (lambda () (llm-register-adapter ctx (list "a")
                                                            (make-instance 'stub-adapter))))))
@@ -116,7 +113,7 @@ also sees what a plugin loaded under CTX logs."
 (test registers-directory-entries-lists-detached-copies-in-order-and-fires-the-event
   (let* ((ctx (setup))
          (events 0))
-    (cordis:context-on ctx 'llm/adapters-updated (lambda () (incf events)))
+    (host:context-on ctx 'llm/adapters-updated (lambda () (incf events)))
     (llm-register-configurable-providers
      ctx (list (entry :provider "deepseek-official" :display-name "DeepSeek"
                       :settings-ns "llm-deepseek" :settings-path #())
@@ -146,20 +143,20 @@ also sees what a plugin loaded under CTX logs."
         (llm-register-configurable-providers ctx (list (entry)))
       (declare (ignore replace))
       (let ((events 0))
-        (cordis:context-on ctx 'llm/adapters-updated (lambda () (incf events)))
+        (host:context-on ctx 'llm/adapters-updated (lambda () (incf events)))
         (funcall dispose)
         (is (same #() (llm-list-configurable-providers ctx)))
         (is (= 1 events))))))
 
 (test withdraws-directory-entries-when-the-contributing-fiber-disposes
   (let* ((ctx (setup))
-         (fiber (cordis:context-inject
+         (fiber (host:context-inject
                  ctx (list 'llm)
                  (lambda (inner config)
                    (declare (ignore config))
                    (llm-register-configurable-providers inner (list (entry)))))))
     (is (= 1 (length (llm-list-configurable-providers ctx))))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (same #() (llm-list-configurable-providers ctx)))))
 
 (test rejects-an-empty-directory-registration

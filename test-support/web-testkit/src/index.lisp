@@ -17,8 +17,5 @@ instead."
               :context ctx
               :configuration configuration)))
     (values web
-            (cordis:context-plugin
-             ctx 'eikonal.harness.native.compat:native-context-plugin
-             (list :services (list web)
-                   :provide (list (cons :web-runtime
-                                        eikonal.harness.native.web:+web-service-name+)))))))
+            (host:context-mount-bundle ctx (list web) :provide (list (cons :web-runtime
+                                        eikonal.harness.native.web:+web-service-name+))))))

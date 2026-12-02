@@ -9,7 +9,7 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The backend is a native service, mounted through the compat adapter
+;;;;   The backend is a native service, mounted through the native host
 ;;;;     The source fixture mounted `sandboxed-file-system' as a Cordis plugin and
 ;;;;     read it back with `context-get'.  The native provider is mounted through
 ;;;;     EIKONAL.HARNESS.TEST-SUPPORT.FS-TESTKIT, whose `:provide' mapping puts the
@@ -262,15 +262,11 @@ Answers the number of scratch roots that could not be removed."
 ;;; The native service takes its base backend, its policy, and its configuration
 ;;; as constructor arguments.  The fixture therefore mounts the two live Cordis
 ;;; dependencies first and hands them over; only the sandbox itself goes through
-;;; the compat adapter, under the consumer-visible `fs' key.
+;;; the native host, under the consumer-visible `fs' key.
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-policy (ctx mode workspace)
   "Mount the projection registry and the native policy service, answering the policy.
@@ -281,14 +277,14 @@ constructor takes."
   (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
   (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
    ctx (list :mode mode :workspace-root workspace))
-  (eikonal.harness.native.compat:host-service ctx +sandbox-policy-service-name+))
+  (host:host-service ctx +sandbox-policy-service-name+))
 
 (defun mount-base (workspace)
   "Mount the native local backend in its own context and answer the instance.
 
 The base is the source sandbox's inherited local implementation, ported to a
 native service: it is constructed from the row's configuration (with :NAME, the
-way every native provider is) and mounted through the compat adapter, exactly as
+way every native provider is) and mounted through the native host, exactly as
 the tree's hosted rule constructs it.  It is mechanics rather than the test
 tree's `fs' provider: keeping it out of the main context leaves exactly one
 provider under +FS-SERVICE-NAME+ — the native sandbox the adapter provides."
@@ -299,7 +295,7 @@ provider under +FS-SERVICE-NAME+ — the native sandbox the adapter provides."
      (make-local-file-system
       :name :fs-local-test-base
       :configuration (validate-config (list :cwd workspace))))
-    (eikonal.harness.native.compat:host-service ctx +fs-service-name+)))
+    (host:host-service ctx +fs-service-name+)))
 
 (defun make-sandbox (base policy workspace)
   "A native sandbox service decorating BASE from POLICY, resolving under WORKSPACE."
@@ -328,7 +324,7 @@ native constructor holds its instance."
 
 (defun fs-of (ctx)
   "The filesystem CTX provides, read by the name every consumer resolves."
-  (eikonal.harness.native.compat:host-service ctx +fs-service-name+))
+  (host:host-service ctx +fs-service-name+))
 
 (defun target (fs path)
   "Resolve PATH through the backend and answer its target."

@@ -35,7 +35,7 @@ omitted one is already the list the default expression produced."
   ctx config provider-name providers start-answer
   start-calls continuable-calls preflights disposed)
 
-(defun test-parent (&key (id "parent") options (ctx (cordis:make-context)))
+(defun test-parent (&key (id "parent") options (ctx (host:make-context)))
   "One calling agent named ID, carrying OPTIONS as its Agent options.
 
 CTX is the agent's own scope, which an owned background job's cleanup is attached
@@ -51,7 +51,7 @@ Agent as an owner — so this is the caller every job-owning case uses."
   (let* ((ctx (tool-fixture-ctx fixture))
          (agent (make-instance 'test-agent :id id :session (session-create id)
                                           :options options :ctx ctx)))
-    (agent-registry-register (cordis:context-get ctx +agents-service-name+) ctx agent)
+    (agent-registry-register (host:context-get ctx +agents-service-name+) ctx agent)
     agent))
 
 (defun child-result (&key (text "child answer") (stop-reason :completed)
@@ -119,7 +119,7 @@ it."
           (depth-original
             (symbol-function 'eikonal.harness.native.subagent:subagent-runtime-resolve-max-depth))
           (llm-original (symbol-function 'eikonal.harness.native.llm:llm-resolve-call-config))
-          (,fixture (make-tool-fixture :ctx (cordis:make-context)
+          (,fixture (make-tool-fixture :ctx (host:make-context)
                                        :provider-name ,provider-name
                                        :config (or ,config (list :provider ,provider-name)))))
      (unwind-protect
@@ -134,26 +134,22 @@ it."
                    (tool-fixture-ctx ,fixture)
                    (eikonal.harness.native.jobs-local:make-local-job-registry
                     :configuration (list :id-mode "sequential")
-                    :agents (eikonal.harness.native.compat:host-service
+                    :agents (host:host-service
                              (tool-fixture-ctx ,fixture)
                              eikonal.harness.native.agent:+agents-service-name+)))
-                  (cordis:context-plugin
-                   (tool-fixture-ctx ,fixture) 'eikonal.harness.native.compat:native-context-plugin
-                   (list :services
-                         (list (eikonal.harness.native.tool-jobs:make-tool-jobs-service
+                  (host:context-mount-bundle (tool-fixture-ctx ,fixture) (list (eikonal.harness.native.tool-jobs:make-tool-jobs-service
                                 :context (tool-fixture-ctx ,fixture)
                                 :services (list
-                                           :jobs (eikonal.harness.native.compat:host-service
+                                           :jobs (host:host-service
                                                   (tool-fixture-ctx ,fixture)
                                                   eikonal.harness.native.jobs:+jobs-service-name+)
-                                           :prompts (eikonal.harness.native.compat:host-service
+                                           :prompts (host:host-service
                                                      (tool-fixture-ctx ,fixture)
                                                      eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                                           :tools (eikonal.harness.native.compat:host-service
+                                           :tools (host:host-service
                                                    (tool-fixture-ctx ,fixture)
                                                    eikonal.harness.native.tools:+tool-runtime-service-name+))
-                                :configuration nil))
-                         :provide nil))))
+                                :configuration nil)) :provide nil)))
             ,@(when selection-document
                 `((eikonal.harness.test-support.settings-testkit:mount-native-settings
                    (tool-fixture-ctx ,fixture)
@@ -164,7 +160,7 @@ it."
                 `((mount-native-model-selection-config
                    (tool-fixture-ctx ,fixture)
                    :configuration ,(if (eq selection t) '(list) selection))))
-            (cordis:context-provide (tool-fixture-ctx ,fixture) +subagents-service-name+
+            (host:context-provide (tool-fixture-ctx ,fixture) +subagents-service-name+
                                     (list :placeholder t))
             (when ,present
               (setf (tool-fixture-providers ,fixture)
@@ -262,10 +258,10 @@ itself is the one the shared test kit mounted."
     (subagent-tool-definition
      ctx (tool-fixture-config fixture) (fixture-provider fixture)
      :policy policy
-     :subagents (cordis:context-get ctx +subagents-service-name+)
-     :llm (cordis:context-get ctx 'eikonal.harness.native.llm:llm)
+     :subagents (host:context-get ctx +subagents-service-name+)
+     :llm (host:context-get ctx 'eikonal.harness.native.llm:llm)
      :jobs (handler-case
-               (cordis:context-get ctx eikonal.harness.native.jobs:+jobs-service-name+)
+               (host:context-get ctx eikonal.harness.native.jobs:+jobs-service-name+)
              (error () nil)))))
 
 (defun apply-fixture-tool (fixture &key config session)
@@ -281,12 +277,12 @@ resolve them from the tree."
      (or config (tool-fixture-config fixture))
      :session session
      :tools (eikonal.harness.native.subagent:subagent-services-tool-runtime services)
-     :subagents (eikonal.harness.native.compat:host-service ctx +subagents-service-name+)
+     :subagents (host:host-service ctx +subagents-service-name+)
      :prompts (eikonal.harness.native.subagent:subagent-services-system-prompt services)
      :projections (eikonal.harness.native.subagent:subagent-services-projections services)
      :sessions (eikonal.harness.native.subagent:subagent-services-sessions services)
      :settings (handler-case
-                   (eikonal.harness.native.compat:host-service
+                   (host:host-service
                     ctx +subagent-model-selection-service-name+)
                  (error () nil))
      :services services)))
@@ -310,7 +306,7 @@ resolve them from the tree."
 
 (defun section-text (fixture name)
   "The text the prompt registry assembles for section NAME, or NIL when absent."
-  (let* ((registry (cordis:context-get (tool-fixture-ctx fixture)
+  (let* ((registry (host:context-get (tool-fixture-ctx fixture)
                                        +system-prompt-service-name+))
          (assembly (system-prompt-assemble registry (tool-fixture-ctx fixture)
                                            (list :scope nil))))
@@ -320,7 +316,7 @@ resolve them from the tree."
 
 (defun registered-tool (fixture name)
   "The definition NAME resolves to for the fixture's context, or NIL."
-  (tool-runtime-get (cordis:context-get (tool-fixture-ctx fixture)
+  (tool-runtime-get (host:context-get (tool-fixture-ctx fixture)
                                         +tool-runtime-service-name+)
                     name nil))
 

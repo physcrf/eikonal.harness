@@ -128,20 +128,18 @@ contract only (ids, snapshots, authorization-shaped signatures)."))
                         (eikonal.harness.test-support.jobs-testkit:mount-native-jobs
                          ctx (make-instance 'second-job-registry))))
            (condition (signalled-condition (lambda () (fiber-await second-fiber)))))
-      (is (typep condition 'duplicate-service-error))
-      (is (search "has been registered" (princ-to-string condition))))))
+      (is (typep condition 'host:duplicate-service))
+      (is (search "already registered" (princ-to-string condition))))))
 
 ;; The hosted rule a composition row's construction goes through.  It states the
 ;; seam's own defaults, so the constructor guard is what a row naming the seam
 ;; hits; the rule belongs to the test because the native seam is never a row.
-(eikonal.harness.native.compat:define-hosted-service job-registry (host config)
+(host:define-hosted-service job-registry (host config)
   :name :job-registry)
 
 (test mounting-the-abstract-seam-directly-fails-loudly-at-load
   (let* ((ctx (make-context))
-         (fiber (context-plugin
-                 ctx 'eikonal.harness.native.compat:native-context-plugin
-                 (list :services (list :job-registry)
+         (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list :job-registry)
                        :provide nil))))
     (is (eq :failed (fiber-state fiber)))
     (is (signalled-with "abstract job registry seam; load an implementation such as @deepseek-ai/dsh-jobs-local"

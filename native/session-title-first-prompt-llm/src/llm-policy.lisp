@@ -303,7 +303,7 @@ for one revision from the eligible messages."
     (unless (functionp select-messages)
       (error 'session-title-llm-error
              :message "session-title-llm: a message selector is required"))
-    (let ((service (cordis:context-get ctx +session-title-service-name+)))
+    (let ((service (host:context-get ctx +session-title-service-name+)))
       (unless service
         (error 'session-title-llm-error
                :message "session-title-llm: the sessionTitle service is not registered"))

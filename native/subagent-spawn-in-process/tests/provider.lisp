@@ -78,7 +78,7 @@
         (is (not (subagent-provider-inherits-parent-context-p provider))))
       ;; Disposing the mounting plugin stops the service, and the registration's
       ;; disposer withdraws the provider the runtime was serving.
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (null (subagent-runtime-get-provider runtime +spawn-provider-name+))))))
 
 (test the-service-registers-under-the-configured-name
@@ -88,7 +88,7 @@
     (let ((fiber (mount-spawn-in-process ctx (list :provider-name "in-process-spawn"))))
       (is (not (null (subagent-runtime-get-provider runtime "in-process-spawn"))))
       (is (null (subagent-runtime-get-provider runtime +spawn-provider-name+)))
-      (cordis:fiber-dispose fiber))))
+      (host:fiber-dispose fiber))))
 
 (test activate-refuses-an-unusable-configuration
   "An unusable configuration is refused before a provider registers."

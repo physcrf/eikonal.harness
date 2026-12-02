@@ -13,7 +13,7 @@
 ;;;;   The service is mounted as a native service
 ;;;;     The original constructs the Cordis plugin `tool-result-pruner'.  Here
 ;;;;     MOUNT-SERVICE constructs the native instance and mounts it through the
-;;;;     compat bridge with `:provide nil': the pruner publishes nothing back to
+;;;;     native host with `:provide nil': the pruner publishes nothing back to
 ;;;;     the tree for its ordinary reads, so the fixture keeps the instance.  The
 ;;;;     one case that proves the row's consumer key mounts it a second time with a
 ;;;;     `(native-name . consumer-key)' pair and resolves it with HOST-SERVICE.
@@ -82,16 +82,14 @@ against a constant."
 ;;; ---------------------------------------------------------------------------
 
 (defun mount-service (service &key provide)
-  "Mount SERVICE through the compat bridge, re-signalling a failed activation.
+  "Mount SERVICE through the native host, re-signalling a failed activation.
 
 PROVIDE is the bridge's `(native-name . consumer-key)' alist or NIL.  Answers
 `(VALUES SERVICE FIBER CTX)'; a failed ACTIVATE is re-signalled the way the
 bridge's own `fiber-await' does, so a malformed budget is observed where it
 happened."
   (let* ((ctx (make-context))
-         (fiber (context-plugin
-                 ctx 'native-context-plugin
-                 (list :services (list service)
+         (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service)
                        :provide provide))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))

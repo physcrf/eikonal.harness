@@ -43,11 +43,8 @@ case only asks whether a deferred resume reached the backend at all.")
 
 (defun mount-memory-persistence (ctx)
   "Mount the minimal backend as a native service under the seam key."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services (list (make-memory-persistence))
-         :provide (list (cons :memory-persistence
-                              +session-persistence-service-name+)))))
+  (host:context-mount-bundle ctx (list (make-memory-persistence)) :provide (list (cons :memory-persistence
+                              +session-persistence-service-name+))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting
@@ -58,13 +55,8 @@ case only asks whether a deferred resume reached the backend at all.")
 ;; that means to observe a refusal calls FIBER-AWAIT, which rethrows it.
 
 (defun load-plugin (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-deployments (ctx &optional system-prompt-config)
   "Mount the six deployments the plugin depends on, in the harness's own order.
@@ -126,11 +118,11 @@ and a case that does not, does not."
 
 (defun agent-registry-of (ctx)
   "CTX's agent registry."
-  (eikonal.harness.native.compat:host-service ctx +agents-service-name+))
+  (host:host-service ctx +agents-service-name+))
 
 (defun session-store-of (ctx)
   "CTX's session store."
-  (eikonal.harness.native.compat:host-service ctx +sessions-service-name+))
+  (host:host-service ctx +sessions-service-name+))
 
 (defun configured-agent-config (&rest rows)
   "A plugin configuration carrying ROWS as its declarative agents."

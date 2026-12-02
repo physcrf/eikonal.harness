@@ -15,27 +15,26 @@
 
 (defun mounted ()
   "A context with the prompt registry, the tool registry, and the native policy."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
-    (let ((registry (cordis:context-get
+    (let ((registry (host:context-get
                      ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
           (policy (make-timeout-policy
-                   :registry (cordis:context-get
+                   :registry (host:context-get
                               ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
-                   :on (eikonal.harness.native.compat:listener-capability ctx))))
-      (cordis:context-plugin ctx 'eikonal.harness.native.compat:native-context-plugin
-                             (list :services (list policy) :provide nil))
+                   :on (host:listener-capability ctx))))
+      (host:context-mount-bundle ctx (list policy) :provide nil)
       (values ctx registry))))
 
 (defun register (ctx definition)
   (eikonal.harness.native.tools:tool-runtime-register
-   (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
+   (host:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
    ctx definition))
 
 (defun call (ctx name &key signal)
   (eikonal.harness.native.tools:tool-runtime-execute
-   (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
+   (host:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
    (list :call-id "c1" :name name :arguments +empty-object+
          :signal (or signal (make-abort-signal)))))
 
@@ -109,18 +108,16 @@
       (is (search "timed out after 100ms" (getf (getf result :error) :message))))))
 
 (test disposal-withdraws-the-wrapper
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
-    (let* ((registry (cordis:context-get
+    (let* ((registry (host:context-get
                       ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
            (policy (make-timeout-policy
                     :registry registry
-                    :on (eikonal.harness.native.compat:listener-capability ctx)))
-           (fiber (cordis:context-plugin
-                   ctx 'eikonal.harness.native.compat:native-context-plugin
-                   (list :services (list policy) :provide nil))))
-      (cordis:fiber-dispose fiber)
+                    :on (host:listener-capability ctx)))
+           (fiber (host:context-mount-bundle ctx (list policy) :provide nil)))
+      (host:fiber-dispose fiber)
       ;; With the policy gone the cooperative body is not wrapped; it returns the
       ;; signal it was handed, un-aborted, rather than a TOOL_TIMEOUT result.
       (register ctx

@@ -2,10 +2,9 @@
 
 (defpackage #:eikonal.harness.native.session-persistence-jsonl/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.session-persistence-jsonl)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:define-hosted-service
-                #:host-service
-                #:native-context-plugin)
+                #:host-service)
   (:import-from #:eikonal.harness.native.session-persistence-jsonl
                 ;; A non-exported constant the ported boundary cases compare against.
                 #:+max-safe-integer+)

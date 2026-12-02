@@ -133,7 +133,7 @@ that is not a regular file."
                                       :signal (execution-signal (execution-from-plist exec))))
          (info (file-system-stat fs target (execution-signal (execution-from-plist exec)))))
     (when (null info)
-      (cordis:context-emit ctx 'fs/observed target (list :kind :absent) (%actor exec))
+      (host:context-emit ctx 'fs/observed target (list :kind :absent) (%actor exec))
       (error (make-fs-error
               (format nil "cannot read \"~a\": not found" (fs-target-display-path target))
               +fs-not-found-code+)))

@@ -6,13 +6,9 @@
 
 (defun mount-native-jsonl-persistence (ctx root)
   "Mount the native JSONL persistence backend under the seam key."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence
-                :context ctx :configuration (list :root root)))
-         :provide (list (cons :jsonl-session-persistence
-                              eikonal.harness.native.session-persistence:+session-persistence-service-name+)))))
+  (host:context-mount-bundle ctx (list (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence
+                :context ctx :configuration (list :root root))) :provide (list (cons :jsonl-session-persistence
+                              eikonal.harness.native.session-persistence:+session-persistence-service-name+))))
 
 (defvar *retention-counter* 0
   "Makes every scratch root this run mints distinct.")
@@ -85,5 +81,5 @@
              (is (not (null (find :user/message (session-events (agent-session agent) 0 nil :decode nil)
                                   :key #'event-type))))
              (dispose-handle resumed)))
-      (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx)))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx)))
       (remove-retention-root root))))

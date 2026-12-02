@@ -182,11 +182,11 @@ sees a live settings section."
                  (unless good-seen (error condition))
                  (setf last-raw raw)
                  (setf raw-seen t)
-                 (let ((logger (cordis:context-logger ctx)))
-                   (cordis:logger-error
+                 (let ((logger (host:context-logger ctx)))
+                   (host:logger-error
                     logger "~a"
                     "llm-deepseek: keeping the last good configuration after an invalid settings section")
-                   (cordis:logger-error logger "~a" condition))
+                   (host:logger-error logger "~a" condition))
                  last-good))))
          (resolve-api-key (connection)
            "One request's bearer token, resolved from the caller's own snapshot.
@@ -252,8 +252,8 @@ image operation is read rather than the file one, exactly as upstream."
                 :fetch (or (llm-deepseek-service-fetch service) (getf config :fetch))
                 :on-replay-degrade
                 (lambda (facts)
-                  (cordis:logger-warn
-                   (cordis:context-logger ctx) "~a"
+                  (host:logger-warn
+                   (host:context-logger ctx) "~a"
                    (format nil
                            "llm-deepseek: unusable Messages replay state on assistant history for route \"~a/~a\"; sending provider-neutral content (~a)"
                            (getf facts :provider) (getf facts :model) (getf facts :reason))))
@@ -293,7 +293,7 @@ back."
                 (let ((settings (llm-deepseek-service-settings service)))
                   (when settings
                     (setf (llm-deepseek-service-settings-context service)
-                          (cordis:context-inject
+                          (host:context-inject
                            ctx (list 'settings)
                            (lambda (settings-ctx settings-config)
                              (declare (ignore settings-config))

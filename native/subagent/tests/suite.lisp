@@ -60,19 +60,14 @@
   "Mount PLUGIN under CTX, re-signalling a failed mount and answering the fiber.
 
 The native runtime is constructed from the services CTX already mounts and mounted
-through the compat adapter, which provides the consumer-visible key.  A plugin
+through the native host, which provides the consumer-visible key.  A plugin
 this suite defines itself (the stub runtime) still loads the ordinary way."
   (if (and (symbolp plugin) (string= (symbol-name plugin) "SUBAGENT-RUNTIME"))
       (nth-value 1 (mount-native-subagent-runtime
                     ctx
                     :services (collect-subagent-services ctx)
                     :configuration config))
-      (let ((fiber (if config
-                       (context-plugin ctx plugin config)
-                       (context-plugin ctx plugin))))
-        (when (eq :failed (fiber-state fiber))
-          (fiber-await fiber))
-        fiber)))
+      (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config)))
 
 (defun service ()
   "Mount the projection registry and the subagent runtime on a fresh context.
@@ -198,15 +193,16 @@ every listener in this port is: there is no `this' to carry the carrier."
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*, resetting the sink first."
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
+
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
   (setf *warnings* '())
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test #'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun recorded-warnings ()
   "The warnings the current test's sink recorded, oldest first."

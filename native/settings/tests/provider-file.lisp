@@ -14,7 +14,7 @@
 
 (defun provider-at (path)
   "A provider reading PATH."
-  (make-instance 'settings-file-service :context (cordis:make-context) :configuration (list :path path)))
+  (make-instance 'settings-file-service :context (host:make-context) :configuration (list :path path)))
 
 (test reads-a-provider-config-plist-into-an-object
   (let* ((plist (list :path "/tmp/explicit.json" :dsh-home "/tmp/home"))
@@ -26,7 +26,7 @@
     (is (equal (resolve-file-document plist)
                (resolve-file-document config))))
   (let* ((path "/tmp/provider-retains-config.json")
-         (provider (make-instance 'settings-file-service :context (cordis:make-context)
+         (provider (make-instance 'settings-file-service :context (host:make-context)
                                                  :configuration (list :path path)))
          (config (settings-file-provider-config provider)))
     (is (provider-config-p config))

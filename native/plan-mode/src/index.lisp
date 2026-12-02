@@ -391,7 +391,7 @@ naming a dead service."
               ;; the log-only mode event inside an open turn without re-entering
               ;; the session.  A failed append remains pending for a later
               ;; accepted in-turn pre-step, and policy cannot block the step.
-              (keep (cordis:context-on
+              (keep (host:context-on
                      context 'agent/pre-step
                      (lambda (payload next)
                        (%pre-step controller payload next))))
@@ -513,8 +513,8 @@ mode and clears the pending intent."
         (let ((narration (%narration controller session (getf pending :active))))
           (handler-case (%on-boundary controller session)
             (error (condition)
-              (cordis:logger-warn
-               (cordis:context-logger (plan-mode-controller-context controller)) "~a"
+              (host:logger-warn
+               (host:context-logger (plan-mode-controller-context controller)) "~a"
                (format nil "dsh-plan-mode: failed to append selected plan mode at step start: ~a"
                        (princ-to-string condition)))
               (return-from %pre-step decision)))

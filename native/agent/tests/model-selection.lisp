@@ -14,7 +14,7 @@ the notice cases compare it by identity inside a longer batch.")
 
 (defun prompt-registry (ctx)
   "The prompt registry mounted on CTX."
-  (cordis:context-get ctx +system-prompt-service-name+))
+  (host:context-get ctx +system-prompt-service-name+))
 
 (defun assemble (ctx)
   "Assemble CTX's prompt once, answering the whole assembly."
@@ -32,7 +32,7 @@ the notice cases compare it by identity inside a longer batch.")
 
 (defun selection-context (&optional current)
   "A context with the prompt registry loaded and a selection installed."
-  (let* ((ctx (cordis:make-context)))
+  (let* ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (let ((selection (make-model-selection-ref :current current)))
       (list :ctx ctx

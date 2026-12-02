@@ -100,9 +100,9 @@ ATTACHMENTS and FS are constructor arguments of the native runtime, which is how
 the source's `ctx.get' lookups became injected dependencies.  They are also
 provided under the original strings so a fixture that reads them from the tree
 still finds them; the seam itself no longer does."
-  (let ((ctx (cordis:make-context)))
-    (when attachments (cordis:context-provide ctx "attachments" attachments))
-    (when fs (cordis:context-provide ctx "fs" fs))
+  (let ((ctx (host:make-context)))
+    (when attachments (host:context-provide ctx "attachments" attachments))
+    (when fs (host:context-provide ctx "fs" fs))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm
      ctx :attachments attachments :filesystem fs)
     ctx))
@@ -357,7 +357,7 @@ prepared call captured."
 
 (test unregisters-adapters-when-the-owning-fiber-is-disposed
   (let* ((ctx (setup))
-         (fiber (cordis:context-inject
+         (fiber (host:context-inject
                  ctx (list 'llm)
                  (lambda (inner config)
                    (declare (ignore config))
@@ -365,7 +365,7 @@ prepared call captured."
                                          (list "scoped-model")
                                          (make-instance 'stub-adapter))))))
     (is (same (vector (list :id "scoped-model" :name "scoped-model")) (llm-list-providers ctx)))
-    (cordis:fiber-dispose fiber)
+    (host:fiber-dispose fiber)
     (is (same #() (llm-list-providers ctx)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -446,7 +446,7 @@ prepared call captured."
   ;; failure and must not be flattened into a finish chunk.
   (let* ((ctx (setup)))
     (llm-register-adapter ctx (list "test") (make-instance 'stub-adapter))
-    (cordis:context-on ctx 'llm/stream
+    (host:context-on ctx 'llm/stream
                        (lambda (options next)
                          (declare (ignore options next))
                          (error "middleware failed")))
@@ -720,7 +720,7 @@ prepared call captured."
          (adapter (make-instance 'stub-adapter
                                  :resolve (reasoning-model-resolver +standard-efforts+ "standard"))))
     (llm-register-adapter ctx (list "routed") adapter)
-    (let ((dispose (cordis:context-on ctx 'llm/stream
+    (let ((dispose (host:context-on ctx 'llm/stream
                                       (lambda (options next)
                                         (setf (getf options :provider) "routed")
                                         (funcall next)))))
@@ -777,7 +777,7 @@ prepared call captured."
                                  :resolve (reasoning-model-resolver +high-efforts+ "high")))
          (prepared (progn (llm-register-adapter ctx (list "route") adapter)
                           (llm-prepare-call ctx (list :provider "route" :model "model")))))
-    (cordis:context-on ctx 'llm/stream
+    (host:context-on ctx 'llm/stream
                        (lambda (options next)
                          (setf (getf options :model) "other")
                          (funcall next)))
@@ -896,7 +896,7 @@ prepared call captured."
                                                   :input-modalities #("text")))
                                  :stream (lambda (options) (push options seen) +script+))))
     (llm-register-adapter ctx (list "route") adapter)
-    (cordis:context-on ctx 'llm/stream
+    (host:context-on ctx 'llm/stream
                        (lambda (options next)
                          (push options waterfall)
                          (funcall next)))
@@ -962,7 +962,7 @@ prepared call captured."
 (test lets-a-waterfall-listener-wrap-the-underlying-stream
   (let* ((ctx (setup)))
     (llm-register-adapter ctx (list "test-model") (make-instance 'stub-adapter))
-    (cordis:context-on ctx 'llm/stream
+    (host:context-on ctx 'llm/stream
                        (lambda (options next)
                          (declare (ignore options))
                          (concatenate 'vector
@@ -980,7 +980,7 @@ prepared call captured."
   (let* ((ctx (setup))
          (adapter (make-instance 'stub-adapter)))
     (llm-register-adapter ctx (list "routed") adapter)
-    (cordis:context-on ctx 'llm/stream
+    (host:context-on ctx 'llm/stream
                        (lambda (options next)
                          (setf (getf options :provider) "routed")
                          (funcall next)))

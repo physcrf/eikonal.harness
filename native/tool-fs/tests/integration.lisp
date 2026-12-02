@@ -482,7 +482,7 @@
   (let* ((bench (boot :fs-policy t))
          (ctx (getf bench :ctx))
          (path (bare (getf bench :root) "w.txt")))
-    (cordis:context-on ctx 'fs/observed
+    (host:context-on ctx 'fs/observed
                        (lambda (&rest ignored)
                          (declare (ignore ignored))
                          (error "recording bug")))

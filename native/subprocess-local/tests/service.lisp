@@ -33,10 +33,7 @@
 The `:PROVIDE' alist is the counterpart of the source base class pinning its
 service name to `subprocess': the native class is named for itself, and the
 composition maps that key onto the one a consumer resolves."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services (list runtime)
-         :provide (list (cons :local-subprocess-runtime +subprocess-service-name+)))))
+  (host:context-mount-bundle ctx (list runtime) :provide (list (cons :local-subprocess-runtime +subprocess-service-name+))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Registration
@@ -60,15 +57,15 @@ composition maps that key onto the one a consumer resolves."
 native context, so the native side could hold two; what refuses the second is the
 adapter's provide of +SUBPROCESS-SERVICE-NAME+, the same one-implementation-per-
 context rule the source got from Cordis' own guard."
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (first (make-local-subprocess-runtime)))
-    (is (eq :active (cordis:fiber-state (mount-runtime ctx first))))
+    (is (eq :active (host:fiber-state (mount-runtime ctx first))))
     (let ((second (mount-runtime ctx (make-local-subprocess-runtime))))
-      (is (eq :failed (cordis:fiber-state second)))
-      (is (typep (cordis:fiber-error second) 'cordis:duplicate-service-error)))
+      (is (eq :failed (host:fiber-state second)))
+      (is (typep (host:fiber-error second) 'host:duplicate-service)))
     ;; the first implementation is still the one registered
     (is (eq first
-            (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+)))))
+            (host:host-service ctx +subprocess-service-name+)))))
 
 (test the-native-service-implements-the-seam-without-the-cordis-base
   "The native class is a plain native service, not a `cordis:service' subclass.
@@ -118,7 +115,7 @@ calls."
                                  :stderr :inherit
                                  :grace-ms 5000))))
       (is (= 1 (length (live-handles runtime))))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       ;; disposal terminates, waits, and forgets, so the handle is settled and
       ;; the runtime no longer owns it by the time the call returns
       (is (equal (list :exit-code nil :signal :sigterm)

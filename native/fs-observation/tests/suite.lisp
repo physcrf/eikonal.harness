@@ -92,19 +92,19 @@
 ;;; ---------------------------------------------------------------------------
 
 (test the-service-registers-the-four-decisions-and-withdraws-them
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (service (make-fs-observation :on (listener-capability ctx)))
          (native (make-service-context :services (list service)))
          (actor (owner-exec "s"))
          (dispatch (lambda ()
-                     (cordis:context-waterfall
+                     (host:context-waterfall
                       ctx 'fs/write-intent (target "a") actor
                       (lambda (target actor next)
                         (declare (ignore target actor next))
                         :default)))))
     (context-start native)
     (is (equal '(:kind :create-if-absent) (funcall dispatch)))
-    (cordis:context-emit ctx 'fs/observed (target "a") (present 4) actor)
+    (host:context-emit ctx 'fs/observed (target "a") (present 4) actor)
     (is (equal '(:kind :replace-if-version :version 4) (funcall dispatch)))
     (context-stop native)
     (is (eq :default (funcall dispatch)))))

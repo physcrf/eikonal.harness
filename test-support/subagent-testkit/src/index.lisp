@@ -70,11 +70,8 @@ settings plist."
                   :configuration configuration)))
     (values
      service
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service)
-            :provide (list (cons (eikonal.harness.native.service:service-name service)
-                                 +subagents-service-name+)))))))
+     (host:context-mount-bundle ctx (list service) :provide (list (cons (eikonal.harness.native.service:service-name service)
+                                 +subagents-service-name+))))))
 
 (defun mount-native-model-selection-config (ctx &key settings configuration)
   "Mount the Host model-selection preference over CTX and answer (VALUES SERVICE FIBER)."
@@ -84,11 +81,8 @@ settings plist."
                   :configuration configuration)))
     (values
      service
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service)
-            :provide (list (cons (eikonal.harness.native.service:service-name service)
-                                 +subagent-model-selection-service-name+)))))))
+     (host:context-mount-bundle ctx (list service) :provide (list (cons (eikonal.harness.native.service:service-name service)
+                                 +subagent-model-selection-service-name+))))))
 
 (defun mount-native-tool-subagent
     (ctx &key services configuration settings tools subagents prompts)
@@ -107,9 +101,7 @@ settings plist."
                    :configuration configuration)))
     (values
      service
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service) :provide nil)))))
+     (host:context-mount-bundle ctx (list service) :provide nil))))
 
 (defun mount-native-tool-subagent-control (ctx &key services configuration tools subagents)
   "Mount the native control tools over CTX and answer (VALUES SERVICE FIBER)."
@@ -122,9 +114,7 @@ settings plist."
                    :configuration configuration)))
     (values
      service
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service) :provide nil)))))
+     (host:context-mount-bundle ctx (list service) :provide nil))))
 
 (defun mount-native-tool-subagent-list-agents
     (ctx &key services configuration tools subagents agents)
@@ -140,6 +130,4 @@ settings plist."
                    :configuration configuration)))
     (values
      service
-     (cordis:context-plugin
-      ctx 'eikonal.harness.native.compat:native-context-plugin
-      (list :services (list service) :provide nil)))))
+     (host:context-mount-bundle ctx (list service) :provide nil))))

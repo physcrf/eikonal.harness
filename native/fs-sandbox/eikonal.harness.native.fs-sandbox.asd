@@ -35,7 +35,7 @@ The components load in the order PACKAGE, CONTAINMENT, INDEX."
   :description "FiveAM suite for the native sandbox-enforcing filesystem backend"
   :depends-on ("eikonal.harness.native.fs-sandbox"
                "eikonal.harness.native.fs"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.test-support.fs-testkit"
                "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.util.test-support"
@@ -44,7 +44,7 @@ The components load in the order PACKAGE, CONTAINMENT, INDEX."
                "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.test-support.sandbox-policy-testkit"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

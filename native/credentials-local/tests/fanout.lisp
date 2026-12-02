@@ -12,11 +12,11 @@ failed."
          (ctx (boot (list :path path)))
          (provider (host-credentials ctx))
          (second-run nil))
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (ref)
                          (declare (ignore ref))
                          (error "observer boom")))
-    (cordis:context-on ctx 'credentials/reference-updated
+    (host:context-on ctx 'credentials/reference-updated
                        (lambda (ref) (setf second-run ref)))
     (credential-set provider (credential-ref "DSH_REVIEW_ALPHA") "one")
     (is (equal "DSH_REVIEW_ALPHA" second-run))
@@ -30,11 +30,11 @@ failed."
          (ctx (boot (list :path path)))
          (provider (host-credentials ctx))
          (second-run nil))
-    (cordis:context-on ctx 'credentials/record-updated
+    (host:context-on ctx 'credentials/record-updated
                        (lambda (key)
                          (declare (ignore key))
                          (error "observer boom")))
-    (cordis:context-on ctx 'credentials/record-updated
+    (host:context-on ctx 'credentials/record-updated
                        (lambda (key) (setf second-run key)))
     (credential-modify-record provider "llm-pi-ai/openai-codex"
                               (lambda (current)
@@ -49,7 +49,7 @@ failed."
          (path (document-path directory)))
     (multiple-value-bind (ctx fiber) (boot-fiber (list :path path))
       (let ((provider (host-credentials ctx)))
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (is (search "disposed"
                     (error-text (lambda ()
                                   (credential-set provider (credential-ref "DSH_REVIEW_ALPHA") "late")))))

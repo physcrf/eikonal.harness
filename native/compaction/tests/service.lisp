@@ -13,7 +13,7 @@
 ;;;;     The source's `make-instance' of a `cordis:defservice' subclass registered
 ;;;;     it under `compaction' as a side effect.  The native subclass is a plain
 ;;;;     DEFINE-SERVICE service, so MOUNT-NATIVE-COMPACTION provides it through the
-;;;;     compat adapter under the same key; both implementations then refuse a
+;;;;     native host under the same key; both implementations then refuse a
 ;;;;     second mount at the tree's provide step.
 ;;;;   The bare seam is refused where a row constructs it
 ;;;;     The source plugged the seam plugin and awaited the failed fiber.  The
@@ -120,21 +120,21 @@ the replacement `user/message' whose source is a checkpoint, and
 ;;; ---------------------------------------------------------------------------
 
 (test a-concrete-subclass-registers-as-the-compaction-service
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (engine (make-instance 'stub-compaction-engine)))
     (mount-engine ctx engine)
-    (is (eq engine (cordis:context-get ctx +compaction-service-name+)))
-    (is (typep (cordis:context-get ctx +compaction-service-name+) 'stub-compaction-engine))))
+    (is (eq engine (host:context-get ctx +compaction-service-name+)))
+    (is (typep (host:context-get ctx +compaction-service-name+) 'stub-compaction-engine))))
 
 (test disposing-the-fiber-unregisters-the-compaction-service
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (engine (make-instance 'stub-compaction-engine)))
     (multiple-value-bind (mounted fiber) (mount-engine ctx engine)
       (declare (ignore mounted))
-      (is (typep (cordis:context-get ctx +compaction-service-name+)
+      (is (typep (host:context-get ctx +compaction-service-name+)
                  'stub-compaction-engine))
-      (cordis:fiber-dispose fiber)
-      (is (null (cordis:context-get ctx +compaction-service-name+))))))
+      (host:fiber-dispose fiber)
+      (is (null (host:context-get ctx +compaction-service-name+))))))
 
 (test exposes-the-abstract-contract-methods
   (let* ((engine (make-instance 'stub-compaction-engine))
@@ -204,7 +204,7 @@ the replacement `user/message' whose source is a checkpoint, and
   (:documentation "A second provider, which the one-service rule must refuse."))
 
 (test loading-a-second-implementation-refuses-one-compaction-service-per-context
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (mount-engine ctx (make-instance 'stub-compaction-engine))
     ;; One implementation per tree key.  Each native-context-plugin starts its own
     ;; native context, so the native side could hold two engines; what refuses the
@@ -212,25 +212,22 @@ the replacement `user/message' whose source is a checkpoint, and
     ;; same one-implementation-per-context rule the source got from Cordis' guard.
     (let ((second-fiber
             (nth-value 1 (mount-engine ctx (make-instance 'second-compaction-engine)))))
-      (is (typep (cordis:fiber-error second-fiber) 'cordis:duplicate-service-error))
-      (is (search "has been registered"
-                  (princ-to-string (cordis:fiber-error second-fiber)))))))
+      (is (typep (host:fiber-error second-fiber) 'host:duplicate-service))
+      (is (search "already registered"
+                  (princ-to-string (host:fiber-error second-fiber)))))))
 
 ;; The hosted rule a composition row's construction goes through.  It states the
 ;; seam's own defaults, so the constructor guard is what a row naming the seam
 ;; hits; the rule belongs to the test because the native seam is never a row.
-(eikonal.harness.native.compat:define-hosted-service compaction-engine (host config)
+(host:define-hosted-service compaction-engine (host config)
   :name :compaction-engine)
 
 (test mounting-the-abstract-seam-directly-fails-loudly-at-load
-  (let* ((ctx (cordis:make-context))
-         (fiber (cordis:context-plugin
-                 ctx 'eikonal.harness.native.compat:native-context-plugin
-                 (list :services (list :compaction-engine)
-                       :provide nil))))
-    (is (eq :failed (cordis:fiber-state fiber)))
+  (let* ((ctx (host:make-context))
+         (fiber (host:context-mount-bundle ctx (list :compaction-engine) :provide nil)))
+    (is (eq :failed (host:fiber-state fiber)))
     (is (signalled-with
          "abstract compaction engine seam; load an implementation such as @deepseek-ai/dsh-compaction-basic"
-         (lambda () (cordis:fiber-await fiber))))
+         (lambda () (host:fiber-await fiber))))
     ;; A refused load registers nothing.
-    (is (null (cordis:context-get ctx +compaction-service-name+)))))
+    (is (null (host:context-get ctx +compaction-service-name+)))))

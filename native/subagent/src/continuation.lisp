@@ -530,14 +530,14 @@ dispatched."
           (let ((failure (%completion-error
                           (dispose-activation (%manager-activations manager) activation))))
             (when failure
-              (cordis:logger-warn
-               (cordis:context-logger (%manager-ctx manager)) "~a"
+              (host:logger-warn
+               (host:context-logger (%manager-ctx manager)) "~a"
                (format nil
                        "subagent continuation: disposal after admission or catalog append failure also failed: ~a"
                        (render-thrown failure)))))
         (error (cleanup)
-          (cordis:logger-warn
-           (cordis:context-logger (%manager-ctx manager)) "~a"
+          (host:logger-warn
+           (host:context-logger (%manager-ctx manager)) "~a"
            (format nil
                    "subagent continuation: disposal after admission or catalog append failure also failed: ~a"
                    (render-thrown cleanup)))))
@@ -559,7 +559,7 @@ dispatched."
     (when (and provider model)
       ;; Without an LLM registry, delivery defers to projection.
       (when (manager-service manager :llm)
-        (let* ((info (llm-resolve-model-info (cordis:context-root (%manager-ctx manager))
+        (let* ((info (llm-resolve-model-info (host:context-root (%manager-ctx manager))
                                              provider model signal))
                (modalities (getf info :input-modalities)))
           ;; The LLM seam's modalities are keywords (`#(:text :image)'), so this is

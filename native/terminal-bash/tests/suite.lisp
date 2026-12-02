@@ -437,16 +437,8 @@ backend's spawn can be tested without a live shell."))
   (list :kind :running))
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber.
-
-Cordis records a startup failure on the fiber instead of signalling out of the
-load, so a case that means to observe the failure calls FIBER-AWAIT."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun mount-native-terminal (ctx)
   "Mount a fresh native PTY registry over CTX and answer the plugin's fiber.
@@ -455,22 +447,19 @@ The source loaded the registry by plugin name, and its constructor read `ctx.age
 from the root.  The native registry is a plain native service whose agent registry
 is a constructor argument, so the adapter mounts an instance and maps its service
 name onto +TERMINALS-SERVICE-NAME+."
-  (let* ((agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+))
+  (let* ((agents (host:host-service ctx +agents-service-name+))
          (service (make-terminal-session-service :agents agents))
          (name (eikonal.harness.native.service:service-name service)))
     (unless name
       (error "mount-native-terminal: ~a has no service name" service))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service)
-           :provide (list (cons name +terminals-service-name+))))))
+    (host:context-mount-bundle ctx (list service) :provide (list (cons name +terminals-service-name+)))))
 
 (defun mount-stub-subprocess (ctx)
   "Mount the stub subprocess provider over CTX, provided under the seam's key.
 
 The source loaded `stub-subprocess' by plugin name because the seam's base class was
 a Cordis service.  The native seam is a plain native service, so an instance is
-constructed and mounted through the compat adapter."
+constructed and mounted through the native host."
   (eikonal.harness.test-support.subprocess-testkit:mount-native-subprocess
    ctx (make-instance 'stub-subprocess :name :stub-subprocess)))
 
@@ -482,7 +471,7 @@ The projection registry comes first because the policy service takes the registr
 instance as a constructor argument and registers its mode fold when activated.
 The session store is mounted by default: a session that is not entered into it
 publishes no events at all, and the sandbox-mode fence watches exactly those."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     ;; The agent registry injects the projection registry, so the projection
     ;; registry is mounted first: the native PTY service takes the agent registry
@@ -499,7 +488,7 @@ publishes no events at all, and the sandbox-mode fence watches exactly those."
 
 (defun terminals (ctx)
   "The PTY registry mounted on CTX."
-  (eikonal.harness.native.compat:host-service ctx +terminals-service-name+))
+  (host:host-service ctx +terminals-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service under test
@@ -512,31 +501,27 @@ HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  The terminal registry and the policy owner are required; the sandbox
 and subprocess providers are optional, because `:danger-full-access' consults
 neither and a fixture that only needs the registration need not mount them."
-  (list :terminals (eikonal.harness.native.compat:host-service
+  (list :terminals (host:host-service
                     ctx +terminals-service-name+)
-        :sandbox-policy (eikonal.harness.native.compat:host-service
+        :sandbox-policy (host:host-service
                          ctx +sandbox-policy-service-name+)
         :sandbox (handler-case
-                     (eikonal.harness.native.compat:host-service
+                     (host:host-service
                       ctx +sandbox-service-name+)
                    (error () nil))
         :subprocess (handler-case
-                        (eikonal.harness.native.compat:host-service
+                        (host:host-service
                          ctx +subprocess-service-name+)
                       (error () nil))))
 
 (defun mount-terminal-bash-fiber (ctx &optional config)
-  "Mount the native shell service through the compat bridge, answering its fiber.
+  "Mount the native shell service through the native host, answering its fiber.
 
 This is the raw mount: a refused configuration leaves the fiber in `:failed' state
 instead of re-signalling, which is what the refusal cases assert on."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (apply #'make-terminal-bash-service
+  (host:context-mount-bundle ctx (list (apply #'make-terminal-bash-service
                       (append (terminal-bash-services ctx)
-                              (list :configuration config))))
-         :provide nil)))
+                              (list :configuration config)))) :provide nil))
 
 (defun mount-terminal-bash (ctx &optional config)
   "Mount the native shell service over CTX's instances, as a row does.
@@ -547,23 +532,23 @@ a scoped mount behaves like the source plugin's.  Answers the plugin's fiber, wh
 disposal withdraws the backend.  A refused configuration is re-signalled here, as
 PLUG does for a failed plugin load."
   (let ((fiber (mount-terminal-bash-fiber ctx config)))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     fiber))
 
 (defun subprocess-provider (ctx)
   "The subprocess provider mounted on CTX, read through the adapter's lookup."
-  (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+))
+  (host:host-service ctx +subprocess-service-name+))
 
 (defun sandbox-provider-of (ctx)
   "The sandbox provider mounted on CTX, or NIL."
   (handler-case
-      (eikonal.harness.native.compat:host-service ctx +sandbox-service-name+)
+      (host:host-service ctx +sandbox-service-name+)
     (error () nil)))
 
 (defun policy-of (ctx)
   "The policy service mounted on CTX, read through the adapter's lookup."
-  (eikonal.harness.native.compat:host-service ctx +sandbox-policy-service-name+))
+  (host:host-service ctx +sandbox-policy-service-name+))
 
 (defclass test-agent (agent)
   ((ctx :initarg :ctx :initform nil :accessor test-agent-ctx)
@@ -587,8 +572,8 @@ which is what a deployment does and what the sandbox-mode fence observes."
   (let* ((fiber (plug ctx (lambda (inner config)
                             (declare (ignore inner config))
                             nil)))
-         (owner-ctx (cordis:fiber-ctx fiber))
-         (store (eikonal.harness.native.compat:host-service
+         (owner-ctx (host:fiber-ctx fiber))
+         (store (host:host-service
                  ctx +sessions-service-name+))
          (session (if store
                       (session-store-create store owner-ctx id
@@ -599,7 +584,7 @@ which is what a deployment does and what the sandbox-mode fence observes."
                                :session session
                                :ctx owner-ctx)))
     (agent-registry-register
-     (eikonal.harness.native.compat:host-service ctx +agents-service-name+)
+     (host:host-service ctx +agents-service-name+)
      ctx agent)
     (values agent fiber)))
 

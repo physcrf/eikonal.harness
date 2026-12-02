@@ -55,7 +55,7 @@ does not accept it."
   (multiple-value-bind (ctx home agent shells definition config)
       (apply #'local-deployment overrides)
     (unwind-protect (funcall body ctx home agent shells definition config)
-      (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx)))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx)))
       (remove-scratch home))))
 
 (defmacro with-local-deployment ((ctx home agent shells definition config
@@ -172,7 +172,7 @@ does not accept it."
       (is (equal (list id) (live-shell-ids ctx agent)))
       ;; The table's teardown is the effect the fixture installed on the root
       ;; fiber; disposing that fiber is what a native service unload does.
-      (cordis:fiber-dispose (cordis:context-fiber ctx))
+      (host:fiber-dispose (host:context-fiber ctx))
       (is (equal '() (mapcar #'terminal-session-snapshot-session-id
                              (terminal-list registry agent))))
       (is (null (shells-live-id shells agent))))))
@@ -187,5 +187,5 @@ does not accept it."
         (is (equal id (shells-live-id shells other)))
         ;; The owner's own scope carries the cache cleanup, so unwinding it drops
         ;; the entry without stopping the service at all.
-        (cordis:fiber-dispose fiber)
+        (host:fiber-dispose fiber)
         (is (null (shells-live-id shells other)))))))

@@ -190,7 +190,7 @@
 (test the-recorded-policy-round-trips-through-the-session-log
   (with-tool-fixture (fixture)
     (let* ((ctx (tool-fixture-ctx fixture))
-           (projections (cordis:context-get ctx +session-projections-service-name+))
+           (projections (host:context-get ctx +session-projections-service-name+))
            (session (session-create "policy-session"))
            (routes (vector (make-allowed-model-route "p" "m"))))
       (session-projection-registry-register projections ctx

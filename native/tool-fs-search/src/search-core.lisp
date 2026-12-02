@@ -347,14 +347,14 @@ storage is unavailable."
                           (session-header-id (session-header (agent-session agent))))))
     (cond
       ((null session-id)
-       (cordis:logger-warn
-        (cordis:context-logger ctx)
+       (host:logger-warn
+        (host:context-logger ctx)
         "tool-fs-search: no session owner for ~a result; complete result not saved"
         (execution-name exec))
        nil)
       ((null spill)
-       (cordis:logger-warn
-        (cordis:context-logger ctx)
+       (host:logger-warn
+        (host:context-logger ctx)
         "tool-fs-search: no spillStore backend loaded; complete ~a result not saved"
         (execution-name exec))
        nil)
@@ -369,8 +369,8 @@ storage is unavailable."
          (handler-case
              (save-text spill save)
            (error (condition)
-             (cordis:logger-warn
-              (cordis:context-logger ctx)
+             (host:logger-warn
+              (host:context-logger ctx)
               "tool-fs-search: saveText failed for ~a: ~a; complete result not saved"
               (execution-name exec) condition)
              nil)))))))

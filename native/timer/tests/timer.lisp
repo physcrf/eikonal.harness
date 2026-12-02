@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of the source suite's `tests/timer.lisp'.  Every case still runs a real
 ;;;; SBCL timer and waits out the delay it scheduled, so the delays are short and
-;;;; the waits are several times longer.  The mount fixture is the compat bridge:
+;;;; the waits are several times longer.  The mount fixture is the native host:
 ;;;; the service instance comes back from HOST-SERVICE, and disposing the adapter
 ;;;; fiber is what replaces disposing the source plugin's own fiber.
 

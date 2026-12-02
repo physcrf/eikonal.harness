@@ -127,7 +127,7 @@ service's configuration does."))
 (defun boot-image (&key (attachments t) (llm t) (store-config '()))
   "Mount the deployment a `read_image' case runs inside, answering the record."
   (let* ((root (make-scratch-dir "dsh-tool-fs-img-"))
-         (ctx (cordis:make-context)))
+         (ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-local-backend ctx :cwd root)
@@ -135,7 +135,7 @@ service's configuration does."))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-native-working-directory ctx)
     (when attachments
-      (plug ctx 'eikonal.harness.native.compat:native-context-plugin
+      (plug ctx 'native-context-plugin
             (list :services (list (make-instance 'fake-image-store
                                                  :name :fake-image-store
                                                  :options store-config))
@@ -260,7 +260,7 @@ The route comes from the agent's own options, which is the original's
       (is (same '("edit" "read" "read_image" "write")
                 (sort (copy-list (schema-names ctx)) #'string<)))
       ;; Disposing the whole plugin withdraws every tool, read_image included.
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (same '() (sort (copy-list (schema-names ctx)) #'string<))))))
 
 (test read-image-defensively-refuses-execution-without-a-store

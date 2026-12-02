@@ -57,7 +57,7 @@ already compares character by character, so only vectors and conses recurse."
   "An empty name, an upper-case one, a leading digit, an underscore, a dash."
   (dolist (value '("" "UI" "9lives" "a_b" "-lead"))
     (let ((ctx (booted)))
-      (is (typep (caught (lambda () (settings-register (cordis:context-get ctx 'settings)
+      (is (typep (caught (lambda () (settings-register (host:context-get ctx 'settings)
                                                        ctx value +theme-schema+)))
                  'type-error)))))
 
@@ -68,7 +68,7 @@ already compares character by character, so only vectors and conses recurse."
 (test registration-resolves-defaults-then-the-base-then-the-user-layer
   "The user layer wins over the base, and the base over the schema default."
   (let* ((ctx (booted (theme-config (list "ui-theme" (list :theme "light")))))
-         (scope (settings-register (cordis:context-get ctx 'settings) ctx "ui-theme"
+         (scope (settings-register (host:context-get ctx 'settings) ctx "ui-theme"
                                    +theme-schema+ (list :base (list :font-size 16)))))
     (is (same (list :theme "light" :font-size 16) (settings-scope-get scope)))))
 
@@ -110,7 +110,7 @@ already compares character by character, so only vectors and conses recurse."
     (is (search "unreadable"
                 (error-text
                  (lambda ()
-                   (settings-register (cordis:context-get ctx 'settings) ctx "ui-theme"
+                   (settings-register (host:context-get ctx 'settings) ctx "ui-theme"
                                       +theme-schema+
                                       (list :validate (lambda (value)
                                                         (when (< (getf value :font-size) 10)
@@ -120,7 +120,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-write-its-owner-could-not-act-on-is-refused-and-keeps-the-last-good-value
   "Both directions of the same contract: a refused write, then a refused reload."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "ui-theme" +theme-schema+
                                    (list :validate (lambda (value)
                                                      (when (< (getf value :font-size) 10)
@@ -140,7 +140,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-duplicate-namespace-fails-loud
   "The second registrant would silently take the first one's place."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings)))
+         (provider (host:context-get ctx 'settings)))
     (settings-register provider ctx "ui-theme" +theme-schema+)
     (is (search "already registered"
                 (error-text (lambda () (settings-register provider ctx "ui-theme"
@@ -149,20 +149,20 @@ already compares character by character, so only vectors and conses recurse."
 (test a-registration-fails-when-the-stored-section-is-invalid-for-the-schema
   "A stored section is judged at the earliest point it can be."
   (let ((ctx (booted (theme-config (list "ui-theme" (list :font-size "big"))))))
-    (is (caught (lambda () (settings-register (cordis:context-get ctx 'settings) ctx
+    (is (caught (lambda () (settings-register (host:context-get ctx 'settings) ctx
                                               "ui-theme" +theme-schema+))))))
 
 (test a-registration-fails-when-the-stored-section-is-not-an-object
   "A namespace holding a scalar is a malformed document, not an empty section."
   (let ((ctx (booted (theme-config (list "ui-theme" "dark")))))
     (is (search "must be an object"
-                (error-text (lambda () (settings-register (cordis:context-get ctx 'settings)
+                (error-text (lambda () (settings-register (host:context-get ctx 'settings)
                                                           ctx "ui-theme" +theme-schema+)))))))
 
 (test describe-reports-registration-order-schema-value-and-timing
   "One descriptor per namespace, in the order they were registered."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings)))
+         (provider (host:context-get ctx 'settings)))
     (settings-register provider ctx "ui-theme" +theme-schema+)
     (settings-register provider ctx "workspace" +nested-schema+ (list :applies :restart))
     (let ((descriptors (settings-describe provider)))
@@ -183,7 +183,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-descriptor-states-the-base-and-user-layers-only-when-there-are-some
   "Presence in the plist is how the port says what `undefined` says upstream."
   (let* ((ctx (booted (theme-config (list "ui-theme" (list :theme "light")))))
-         (provider (cordis:context-get ctx 'settings)))
+         (provider (host:context-get ctx 'settings)))
     (settings-register provider ctx "ui-theme" +theme-schema+ (list :base (list :font-size 16)))
     (let ((descriptor (aref (settings-describe provider) 0)))
       (is (same (list :font-size 16) (settings-descriptor-base descriptor)))
@@ -195,8 +195,8 @@ already compares character by character, so only vectors and conses recurse."
                 (settings-descriptor-user (aref (settings-describe provider) 0)))))
     ;; A namespace with neither layer omits both members.
     (let ((other (booted)))
-      (settings-register (cordis:context-get other 'settings) other "ui-theme" +theme-schema+)
-      (let ((descriptor (aref (settings-describe (cordis:context-get other 'settings)) 0)))
+      (settings-register (host:context-get other 'settings) other "ui-theme" +theme-schema+)
+      (let ((descriptor (aref (settings-describe (host:context-get other 'settings)) 0)))
         (is (not (member :base descriptor)))
         (is (not (member :user descriptor)))))))
 
@@ -214,7 +214,7 @@ already compares character by character, so only vectors and conses recurse."
 (test update-persists-the-merged-section-without-baking-in-the-base
   "Only the user layer is stored, so a base change is still felt afterwards."
   (let* ((ctx (booted (theme-config (list "ui-theme" (list :theme "light")))))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "ui-theme" +theme-schema+
                                    (list :base (list :font-size 16)))))
     (settings-scope-update scope (list :theme "dark"))
@@ -226,7 +226,7 @@ already compares character by character, so only vectors and conses recurse."
   (let* ((ctx (booted (list :doc (list "workspace"
                                        (list :retry (list :attempts 5 :delay-ms 300)
                                              :tags #("a" "b"))))))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "workspace" +nested-schema+)))
     (settings-scope-update scope (list :retry (list :attempts 7) :tags #("c")))
     (is (same (list (list :retry (list :attempts 7 :delay-ms 300) :tags #("c")))
@@ -237,7 +237,7 @@ already compares character by character, so only vectors and conses recurse."
 (test update-commits-notifies-observers-and-emits-with-source-update
   "One commit reaches the observer with both values and the listener with all four."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (seen '())
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (record-updates ctx)
@@ -255,7 +255,7 @@ already compares character by character, so only vectors and conses recurse."
 (test an-invalid-patch-is-refused-before-persisting-and-does-not-poison-later-writes
   "A failed write leaves storage and the commit stream untouched."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (record-updates ctx)
     (is (caught (lambda () (settings-scope-update scope (list :font-size "big")))))
@@ -268,7 +268,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-non-object-patch-is-refused
   "A vector or a foreign object cannot be a patch."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (is (search "must be a plain object"
                 (error-text (lambda () (settings-scope-update scope #(1))))))
@@ -286,7 +286,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-read-only-provider-refuses-before-persisting
   "The write control a surface disables is the same check the service makes."
   (let* ((ctx (booted (list :doc '() :writable nil)))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (is (search "read-only"
                 (error-text (lambda () (settings-scope-update scope (list :theme "light"))))))
@@ -295,7 +295,7 @@ already compares character by character, so only vectors and conses recurse."
 (test replace-removes-overrides-wholesale
   "Keys left out re-inherit the composition base, and an empty object resets all."
   (let* ((ctx (booted (theme-config (list "ui-theme" (list :theme "light" :font-size 20)))))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "ui-theme" +theme-schema+
                                    (list :base (list :font-size 16)))))
     (settings-scope-replace scope (list :theme "light"))
@@ -307,7 +307,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-write-snapshots-its-input-so-the-caller-cannot-leak-into-storage
   "Nothing the caller may keep mutating reaches the stored section."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "workspace" +nested-schema+))
          (inner (list :attempts 7))
          (patch (list :retry inner)))
@@ -322,7 +322,7 @@ already compares character by character, so only vectors and conses recurse."
 (test publish-notifies-observers-with-source-provider
   "A storage change reaches the same observer and the same event."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (seen '())
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (record-updates ctx)
@@ -336,7 +336,7 @@ already compares character by character, so only vectors and conses recurse."
 (test publish-stays-silent-when-the-resolved-value-is-deep-equal
   "Committing the same value is not a change."
   (let* ((ctx (booted (theme-config (list "ui-theme" (list :theme "light")))))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (seen '())
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (record-updates ctx)
@@ -348,7 +348,7 @@ already compares character by character, so only vectors and conses recurse."
 (test publish-keeps-the-last-good-value-while-the-other-namespaces-commit
   "A broken section strands only its own namespace."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (theme (settings-register provider ctx "ui-theme" +theme-schema+))
          (workspace (settings-register provider ctx "workspace" +nested-schema+)))
     (record-updates ctx)
@@ -365,7 +365,7 @@ already compares character by character, so only vectors and conses recurse."
 (test publish-recovers-once-storage-turns-valid-again
   "The namespace is not stranded by a document that was repaired."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (capture-logger-warnings ctx)
     (push-external provider (list "ui-theme" (list :font-size "broken")))
@@ -376,15 +376,15 @@ already compares character by character, so only vectors and conses recurse."
 (test a-throwing-listener-cannot-starve-the-ones-behind-it
   "Containment is the reviewed listener-lifecycle contract, and it is reported."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (seen 0)
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (capture-logger-warnings ctx)
-    (cordis:context-on ctx 'settings/updated
+    (host:context-on ctx 'settings/updated
                        (lambda (ns next prev source)
                          (declare (ignore ns next prev source))
                          (error "first listener boom")))
-    (cordis:context-on ctx 'settings/updated
+    (host:context-on ctx 'settings/updated
                        (lambda (ns next prev source)
                          (declare (ignore ns next prev source))
                          (incf seen)))
@@ -401,7 +401,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-watch-disposer-stops-the-observer
   "After the disposer runs the callback is never invoked again."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (seen '())
          (scope (settings-register provider ctx "ui-theme" +theme-schema+))
          (dispose (settings-scope-watch scope (lambda (next prev)
@@ -414,7 +414,7 @@ already compares character by character, so only vectors and conses recurse."
 (test a-throwing-observer-is-contained-without-blocking-the-commit
   "One broken observer cannot wedge the commit path."
   (let* ((ctx (booted))
-         (provider (cordis:context-get ctx 'settings))
+         (provider (host:context-get ctx 'settings))
          (second-seen '())
          (scope (settings-register provider ctx "ui-theme" +theme-schema+)))
     (record-updates ctx)
@@ -441,15 +441,15 @@ already compares character by character, so only vectors and conses recurse."
 
 (test install-section-drives-the-source-through-attach-commits-and-detach
   "The entry is authoritative until the provider mounts, and again once it goes."
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (entry (list :theme "entry"))
          (current (lambda () entry))
          (changes 0))
-    (cordis:context-inject
+    (host:context-inject
      ctx (list 'settings)
      (lambda (settings-ctx config)
        (declare (ignore config))
-       (settings-install-section (cordis:context-get settings-ctx 'settings)
+       (settings-install-section (host:context-get settings-ctx 'settings)
                                  settings-ctx "helper-ns" (helper-schema) entry
                                  (list :set-source (lambda (source) (setf current source))
                                        :on-change (lambda () (incf changes)))
@@ -464,31 +464,36 @@ already compares character by character, so only vectors and conses recurse."
       (declare (ignore provider))
       (is (same (list :theme "user") (funcall current)))
       (is (= 1 changes))
-      (settings-update (cordis:context-get ctx 'settings) "helper-ns" (list :theme "live"))
+      (settings-update (host:context-get ctx 'settings) "helper-ns" (list :theme "live"))
       (is (same (list :theme "live") (funcall current)))
       (is (= 2 changes))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (same (list :theme "entry") (funcall current)))
       (is (= 3 changes)))))
 
-(cordis:defplugin helper-consumer (:inject '(settings)) (ctx config)
-  "A consumer that installs its section from its own context."
-  (declare (ignore config))
-  (setf *scope* nil)
-  (settings-install-section
-   (cordis:context-get ctx 'settings) ctx "helper-ns" (helper-schema)
-   (list :theme "entry")
-   (list :set-source (lambda (source) (setf *scope* source))
-         :on-change (lambda () (push (funcall *scope*) *seen*)))))
+(defun mount-helper-consumer (ctx)
+  "Install the helper section from a scope of its own, answering its fiber.
+
+The source's function plugin declared `{ inject: [\'settings\'] }'; the native
+host has no inject declaration for a test body, so the scope installs its own
+section and owns the registration."
+  (let ((scope (host:context-scope ctx :name "helper-consumer")))
+    (setf *scope* nil)
+    (settings-install-section
+     (host:context-get ctx 'settings) scope "helper-ns" (helper-schema)
+     (list :theme "entry")
+     (list :set-source (lambda (source) (setf *scope* source))
+           :on-change (lambda () (push (funcall *scope*) *seen*))))
+    (host:context-fiber scope)))
 
 (test install-section-stays-silent-when-the-consumer-itself-unloads
   "The consumer's own teardown must not re-derive anything."
   (let ((*seen* '())
         (*scope* nil))
     (let* ((ctx (booted (list :doc (list "helper-ns" (list :theme "user")))))
-           (consumer (cordis:context-plugin ctx 'helper-consumer)))
+           (consumer (mount-helper-consumer ctx)))
       (is (same (list (list :theme "user")) *seen*))
-      (cordis:fiber-dispose consumer)
+      (host:fiber-dispose consumer)
       (is (same (list (list :theme "user")) *seen*)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -546,7 +551,7 @@ already compares character by character, so only vectors and conses recurse."
   "A wire surface passes `:redact-secrets`, and never receives the value."
   (let* ((ctx (booted (list :doc (list "adapter" (list :api-key "user-key"
                                                         :base-url "https://user")))))
-         (provider (cordis:context-get ctx 'settings)))
+         (provider (host:context-get ctx 'settings)))
     (settings-register provider ctx "adapter" (profile-schema)
                        (list :base (list :api-key "entry-key")))
     (let ((descriptor (aref (settings-describe provider (list :redact-secrets t)) 0)))

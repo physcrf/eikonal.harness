@@ -51,7 +51,7 @@
            (agent (create-agent fixture :cwd root))
            (child (make-dir (join root "moved")))
            (service (service-of fixture))
-           (registry (cordis:context-get ctx +session-projections-service-name+))
+           (registry (host:context-get ctx +session-projections-service-name+))
            (without-origin (session-create "wire-without-origin")))
       (multiple-value-bind (value present)
           (json-object-field
@@ -183,7 +183,7 @@
 
 (test refuses-a-relative-configured-directory
   "The constructor knob must be absolute."
-  (let ((ctx (cordis:make-context))
+  (let ((ctx (host:make-context))
         (root (make-scratch-dir)))
     (unwind-protect
          (progn
@@ -193,7 +193,7 @@
                                (lambda ()
                                  (mount-working-directory
                                   ctx :default-directory "relative/path")))))
-      (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx))))))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Model context
@@ -207,7 +207,7 @@
            (agent (create-agent fixture :cwd root))
            (child (make-dir (join root "child")))
            (service (service-of fixture))
-           (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+           (prompts (host:context-get ctx +system-prompt-service-name+)))
       (working-directory-service-set service agent child)
       (let ((snapshot (render-context-snapshot
                        (system-prompt-assemble prompts ctx (list :agent agent)))))
@@ -221,6 +221,6 @@
   "An agentless assembly renders no directory context."
   (with-wd-fixture (fixture)
     (let* ((ctx (getf fixture :ctx))
-           (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+           (prompts (host:context-get ctx +system-prompt-service-name+)))
       (is (not (search "Current working directory:"
                        (render-context-snapshot (system-prompt-assemble prompts ctx))))))))

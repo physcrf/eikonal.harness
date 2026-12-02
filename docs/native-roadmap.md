@@ -100,6 +100,15 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3b 第 7/8 步（2026-12-03）**：**服务层去 cordis 完成**——98 个 native src、232 个 tests、
+24 个 test-support 文件、100 个 ASD 全部切到 `native.host`；`native.compat` 与
+`native/cordis-bridge` 删除；两个 driver 与 `boot/turn` 纯 host 运行。补齐 host 缺口：
+`service-ctx`/`service-config` 泛函、`context-mount-bundle`、**延迟/响应式 `context-inject`**、
+`internal/*` 事件、effect 内省、`host` nickname、cycle-safe print、测试用 `mount-test-plugin`。
+`agent-preset-registry` 只剩 host 挂载路径。CI **CI-TESTS-OK**（169/169）、warnings 0；
+真实启动：标准树 56 行 inactive=0、eikonal 标准 profile 65 行 inactive=0、3 个 delegation
+行全 ACTIVE。**仅剩 `boot/app-boot` 与 vendor 目录**（cordis*、cosmokit、schemastery）。
+
 **P3b 第 5/6 步（2026-12-03）**：**standard driver 也切到 native.host**——`boot-tree` 走
 `make-host-context` + `mount-tree` + host 审计（不再经 app-boot/cordis-include），真实标准树
 **76 行、inactive=0、host context**；所有 hosted rule 改 `host:`；补了 5 个缺失的 `:inject`；

@@ -22,7 +22,7 @@
 ;;;;     IMAGE_OFFLOAD_REQUIRED once nothing remains to offload' are ported in
 ;;;;     full, for both listeners.
 ;;;;
-;;;; The native service is mounted through the compat bridge with `:provide nil'.
+;;;; The native service is mounted through the native host with `:provide nil'.
 ;;;; Its session store and agent registry arrive through HOST-SERVICE and its
 ;;;; listener capability through LISTENER-CAPABILITY, so no atom resolves a
 ;;;; service through `cordis:context-get'.  Disposing the mounted fiber runs the
@@ -39,11 +39,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (cordis:context-plugin ctx plugin)))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin))
 
 (defun mount-image-offload (ctx)
   "Mount the native image-offload service over CTX and answer its fiber.
@@ -57,16 +54,14 @@ its lifecycle."
            :agents (host-service ctx +agents-service-name+)
            :context ctx
            :on (listener-capability ctx))))
-    (let ((fiber (cordis:context-plugin
-                  ctx 'native-context-plugin
-                  (list :services (list service) :provide nil))))
-      (when (eq :failed (cordis:fiber-state fiber))
-        (cordis:fiber-await fiber))
+    (let ((fiber (host:context-mount-bundle ctx (list service) :provide nil)))
+      (when (eq :failed (host:fiber-state fiber))
+        (host:fiber-await fiber))
       fiber)))
 
 (defun plugin-context ()
   "A context carrying the two services the service takes as constructor arguments."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
@@ -74,7 +69,7 @@ its lifecycle."
 
 (defun store-of (ctx)
   "The session store mounted on CTX."
-  (cordis:context-get ctx +sessions-service-name+))
+  (host:context-get ctx +sessions-service-name+))
 
 (defun stub-agent (session)
   "The minimum agent the recovery listener reads: one owning a session."
@@ -100,7 +95,7 @@ its lifecycle."
     (let ((fiber (mount-image-offload ctx)))
       (is (not (null (projection-list-find (session-store-message-projections store)
                                            :image/offload))))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (null (projection-list-find (session-store-message-projections store)
                                       :image/offload))))))
 

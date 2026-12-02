@@ -36,10 +36,10 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, INDEX, CONTROL."
 (defsystem "eikonal.harness.native.subprocess/tests"
   :description "FiveAM test suite for the native subprocess seam"
   :depends-on ("eikonal.harness.native.subprocess"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.native.service"
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam"
                "sb-posix")
   :serial t

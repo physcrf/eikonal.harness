@@ -54,7 +54,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (test registers-the-skill-tool-and-removes-it-on-dispose
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
@@ -64,7 +64,7 @@
       (is (not (null (tool-runtime-get (registry-of ctx) +tool-name+))))
       ;; The service's fiber owns the registration, so disposing it runs the
       ;; service's DEACTIVATE and removes the tool and both step listeners.
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (null (tool-runtime-get (registry-of ctx) +tool-name+))))))
 
 (test loads-a-skill-for-the-calling-agent

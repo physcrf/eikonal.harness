@@ -36,13 +36,13 @@ The components load in the order PACKAGE, RUNTIME."
 (defsystem "eikonal.harness.native.schedule-runtime/tests"
   :description "FiveAM suite for host-wide schedule delivery"
   :depends-on ("eikonal.harness.test-support.session-testkit"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.schedule-runtime"
                "eikonal.harness.native.schedule"
                "eikonal.harness.native.session"
                "eikonal.harness.native.llm"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

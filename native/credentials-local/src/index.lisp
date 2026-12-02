@@ -243,9 +243,9 @@ document text this boot should parse."
               current
               (progn
                 (write-file-atomic filename migrated :mode #o600 :dir-mode #o700)
-                (let ((logger (cordis:context-logger
+                (let ((logger (host:context-logger
                                (credentials-local-service-context provider))))
-                  (cordis:logger-info
+                  (host:logger-info
                    logger
                    "credentials-local: migrated ~a to the version ~d layout; values are unchanged"
                    filename
@@ -619,6 +619,6 @@ runs with no writer lock held."
 ;;; function and dispatches to the methods above, so this is the only adaptation
 ;;; this provider needs.
 
-(defmethod cordis:service-ctx ((provider credentials-local-service))
+(defmethod host:service-ctx ((provider credentials-local-service))
   "The registration context the seam's notification fan-out dispatches through."
   (credentials-local-service-context provider))

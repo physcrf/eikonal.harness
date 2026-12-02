@@ -57,7 +57,7 @@
 ;;;;     directly.  The class deliberately does NOT inherit the seam's
 ;;;;     SANDBOX-PROVIDER, which is a `cordis:service'; the composition provides
 ;;;;     this instance under EIKONAL.HARNESS.SANDBOX.SANDBOX:+SANDBOX-SERVICE-NAME+
-;;;;     through the compat adapter's `:provide' alist, the counterpart of the base
+;;;;     through the host's `:provide' alist, the counterpart of the base
 ;;;;     class's pinned service name.  No body resolves a service through
 ;;;;     `cordis:context-get'.
 
@@ -328,7 +328,7 @@ configuration may have changed the runner selection consults."
 (defmethod deactivate ((provider local-sandbox-provider))
   "Release nothing: the provider owns no registration.
 
-The compat adapter withdraws the service key it provided, and the bubblewrap rung
+The native host withdraws the service key it provided, and the bubblewrap rung
 owns no server-lifetime state (see the file header), so this is the native
 service protocol's counterpart of the source's absent dispose effect."
   (declare (ignore provider))

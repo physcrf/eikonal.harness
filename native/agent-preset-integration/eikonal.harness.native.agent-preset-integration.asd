@@ -40,9 +40,9 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.native.agent-preset-integration"
                "eikonal.harness.native.agent-preset-registry"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.core.scope"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

@@ -324,6 +324,6 @@
   (with-sandbox (ctx bash provider)
     (declare (ignore provider))
     (let ((process (shell-start bash (shell-resolve bash (list :command "sleep 30")))))
-      (cordis:fiber-dispose (cordis:context-fiber ctx))
+      (host:fiber-dispose (host:context-fiber ctx))
       (wait-until (lambda () (not (eq :running (shell-process-status process)))))
       (is (eq :killed (shell-process-status process))))))

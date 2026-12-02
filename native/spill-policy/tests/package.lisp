@@ -1,7 +1,7 @@
 ;;;; package.lisp --- test package definition
 ;;;;
 ;;;; The cases reach the ported module through its exports.  The plugin cases
-;;;; mount the native service through the compat bridge, so they also name the
+;;;; mount the native service through the native host, so they also name the
 ;;;; registry the source injected, the spill seam's store and save generic, and
 ;;;; the session constructor the fake agent's session comes from.
 

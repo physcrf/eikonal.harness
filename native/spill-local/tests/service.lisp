@@ -4,7 +4,7 @@
 ;;;; service back through `ctx.spillStore`, then check root resolution, the save
 ;;;; result, config rejection, and the two test seams.  Everything here goes
 ;;;; through the mounted service, never around it: LOAD-STORE mounts the native
-;;;; service through the compat bridge and resolves it with HOST-SERVICE under the
+;;;; service through the native host and resolves it with HOST-SERVICE under the
 ;;;; seam's own key.
 ;;;;
 ;;;; Differences from the source suite:
@@ -35,7 +35,7 @@ caller is promised."
     (multiple-value-bind (ctx store fiber) (load-store root :cleanup-period-days 0)
       (declare (ignore ctx))
       (is (typep store 'local-spill-store))
-      (is (eq :active (cordis:fiber-state fiber)))
+      (is (eq :active (host:fiber-state fiber)))
       (let ((ref (save-text store (request))))
         (is (string= (session-dir root "sess-1")
                      (parent (spill-ref-locator ref))))
@@ -68,16 +68,16 @@ swallowed."
 
 (test the-service-rejects-a-negative-or-fractional-cleanup-period-days
   "The config schema is a natural number, so a negative and a fractional age are
-both rejected before the instance can run a sweep.  The compat adapter records the
+both rejected before the instance can run a sweep.  The native host records the
 rejection on the fiber rather than signalling out of the mount."
   (let ((root (make-scratch-dir)))
     (multiple-value-bind (ctx fiber) (load-fiber root :cleanup-period-days -1)
       (declare (ignore ctx))
-      (is (eq :failed (cordis:fiber-state fiber)))
-      (is (typep (cordis:fiber-error fiber) 'error)))
+      (is (eq :failed (host:fiber-state fiber)))
+      (is (typep (host:fiber-error fiber) 'error)))
     (multiple-value-bind (ctx fiber) (load-fiber root :cleanup-period-days 1.5)
       (declare (ignore ctx))
-      (is (eq :failed (cordis:fiber-state fiber))))))
+      (is (eq :failed (host:fiber-state fiber))))))
 
 (test the-service-defaults-cleanup-period-days-to-30
   "The schema supplies the default before ACTIVATE runs, so an omitted key reaches
@@ -88,7 +88,7 @@ cannot touch the real temporary directory."
         (load-store root :cleanup-period-days :absent :plugin 'discovering-store)
       (declare (ignore ctx))
       (is (= 30 (local-spill-store-cleanup-period-days store)))
-      (cordis:fiber-dispose fiber))))
+      (host:fiber-dispose fiber))))
 
 (test the-service-default-discovery-base-is-the-os-tmpdir
   "Every other sweep test seams the base, so pin the production default here: the
@@ -99,7 +99,7 @@ OS temporary directory, where the private roots accumulate."
       (declare (ignore ctx))
       (is (string= (strip-slashes (namestring (uiop:temporary-directory)))
                    (local-spill-store-default-roots-base store)))
-      (cordis:fiber-dispose fiber))))
+      (host:fiber-dispose fiber))))
 
 (test the-service-routes-a-sweep-failure-to-the-warning-sink
   "The sweep reports through the sink the composition supplied, so the failure is
@@ -108,14 +108,14 @@ cleanly."
   (let ((*warnings* '()))
     (let* ((root (make-scratch-dir))
            (file (write-file (join root "not-a-dir") "x"))
-           (ctx (cordis:make-context)))
+           (ctx (host:make-context)))
       (multiple-value-bind (loaded store fiber)
           (load-store file :plugin 'swept-store :cleanup-period-days 30
                            :roots (list (active file)) :ctx ctx
                            :warn #'capturing-warn)
         (declare (ignore loaded store))
         (is (warned-about-p "skipped unsafe root"))
-        (cordis:fiber-dispose fiber)))))
+        (host:fiber-dispose fiber)))))
 
 (test disposing-the-fiber-withdraws-the-provided-seam-key
   "The store is reachable under the seam's key while mounted and gone after the
@@ -123,10 +123,10 @@ mount's fiber disposes, which is the registration lifetime the legacy base class
 pinned service name had."
   (let ((root (make-scratch-dir)))
     (multiple-value-bind (ctx store fiber) (load-store root :cleanup-period-days 0)
-      (is (eq store (eikonal.harness.native.compat:host-service
+      (is (eq store (host:host-service
                      ctx 'eikonal.harness.native.spill:spill-store)))
-      (cordis:fiber-dispose fiber)
+      (host:fiber-dispose fiber)
       (is (null (handler-case
-                    (eikonal.harness.native.compat:host-service
+                    (host:host-service
                      ctx 'eikonal.harness.native.spill:spill-store)
                   (error () nil)))))))

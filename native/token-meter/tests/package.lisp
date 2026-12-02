@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The pure folds are reached through the native module's exports.  The service
 ;;;; cases mount a native composition -- the session store, the projection
-;;;; registry, and the meter -- through the compat adapter, so they also name the
+;;;; registry, and the meter -- through the native host, so they also name the
 ;;;; adapter, the projection registry's service name, and the native service
 ;;;; protocol's reader.
 
@@ -37,14 +37,13 @@
                 #:token-meter-runtime-estimate-message)
   (:import-from #:eikonal.harness.native.service
                 #:service-name)
-  (:import-from #:eikonal.harness.native.compat
+  (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:import-from #:eikonal.harness.native.compaction-basic
                 #:token-measurement-nodes
                 #:token-measurement-total-tokens)
-  (:import-from #:cordis
+  (:import-from #:host
                 #:context-get
-                #:context-plugin
                 #:fiber-await
                 #:fiber-state
                 #:make-context)

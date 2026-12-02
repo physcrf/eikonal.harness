@@ -183,3 +183,36 @@
          (service (make-plain)))
     (context-mount-services host (list service))
     (is (eq (context-fiber host) (fiber-await (context-fiber host))))))
+
+(test service-ctx-answers-the-owner-and-a-specialization-wins
+  (let* ((host (make-host-context))
+         (service (make-plain)))
+    (is (null (service-ctx service)))
+    (context-mount-services host (list service))
+    (is (eq host (service-ctx service)))
+    (is (null (service-config service)))))
+
+(test mount-bundle-publishes-into-the-parent-and-disposal-withdraws
+  (let* ((host (make-host-context))
+         (plain (make-plain))
+         (leaf (make-leaf :plain plain))
+         (fiber (context-mount-bundle host (list plain)
+                                      :provide (list (cons :plain :the-plain)))))
+    (is (eq plain (context-get host :the-plain)))
+    (is (service-active-p plain))
+    (dispose-context (fiber-ctx fiber))
+    (is (null (context-get host :the-plain :strict nil)))
+    (is (not (service-active-p plain)))))
+
+(test a-refused-bundle-leaves-nothing-published
+  (let* ((host (make-host-context))
+         (plain (make-plain))
+         (fiber (context-mount-bundle host (list plain (make-failing :plain plain))
+                                      :provide :all)))
+    ;; The failed activation is recorded on the bundle's fiber, as an entry mount
+    ;; records it; FIBER-AWAIT re-signals the cause.
+    (is (eq :failed (fiber-state fiber)))
+    (is (typep (fiber-error fiber) 'service-activation-failed))
+    (is (null (context-get host :failing-provision :strict nil)))
+    (is (null (context-get host :plain :strict nil)))
+    (is (not (service-active-p plain)))))

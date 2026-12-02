@@ -11,5 +11,5 @@
 ;;;; exported names collide with the module's.
 
 (defpackage #:eikonal.harness.native.jobs/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.jobs)
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.jobs)
   (:export #:run-tests))

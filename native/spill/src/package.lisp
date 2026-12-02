@@ -15,7 +15,7 @@
 ;;;; whose value is this package's own SPILL-STORE symbol -- the same symbol that
 ;;;; names the class.  A symbol can name a class and a value at once, and reusing
 ;;;; it keeps the source's shape in which the class itself was the key.  The
-;;;; compat adapter maps a backend's native service name onto this exact object.
+;;;; native host maps a backend's native service name onto this exact object.
 
 (defpackage #:eikonal.harness.native.spill
   (:use #:cl #:eikonal.harness.native.service)

@@ -384,7 +384,7 @@
           (list :type :finish :reason (list :kind :stop))))
 
 (defun classify-context ()
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-dependencies ctx)
     ctx))
 
@@ -399,7 +399,7 @@
          (before (length (session-events session 0 nil :decode nil))))
     (eikonal.harness.native.llm:llm-register-adapter ctx (list "mock") adapter)
     (let ((decision (classify-risk
-                     (list :llm (eikonal.harness.native.compat:host-service
+                     (list :llm (host:host-service
                                  ctx 'eikonal.harness.native.llm:llm)
                            :working-directory nil)
                      agent (assembly-exec) nil shown :cwd "/work")))
@@ -439,7 +439,7 @@
   ;; The instance is constructed from the services a composition supplies; the
   ;; case checks the three registrations and their withdrawal rather than a
   ;; plugin registry entry, which no longer exists.
-  (let* ((ctx (cordis:make-context))
+  (let* ((ctx (host:make-context))
          (presets (make-instance 'stub-presets))
          (sessions (eikonal.harness.native.session:make-session-store))
          (service (make-auto-review-service
@@ -449,7 +449,7 @@
     (is (= 1 (length (stub-presets-admits presets))))
     ;; The listener is on the pre-execute waterfall: a non-Auto preset passes the
     ;; sequence's own continuation through unchanged.
-    (let ((decision (cordis:context-waterfall
+    (let ((decision (host:context-waterfall
                      ctx 'tools/pre-execute (gate-exec)
                      (lambda (&rest arguments)
                        (declare (ignore arguments))

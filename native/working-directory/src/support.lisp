@@ -60,5 +60,5 @@ rest, which is what `JSON.stringify' emits for a path."
 
 The original calls `agent.ctx.fiber.assertActive()' before every commit; that is
 the same check, reached through the agent's own context."
-  (cordis:fiber-assert-active (cordis:context-fiber (agent-ctx agent)))
+  (host:fiber-assert-active (host:context-fiber (agent-ctx agent)))
   (values))

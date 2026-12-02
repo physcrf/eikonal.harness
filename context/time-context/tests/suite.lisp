@@ -165,14 +165,14 @@
 ;;;
 
 (test installing-the-plugin-registers-its-projection
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     ;; The registry is the service the plugin consumes; mounting it is what the
     ;; composition does before this plugin loads.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (install-time-context ctx (list :time-zone "+02:00"))
     ;; The projection's key is registered, which is what the pre-step listener
     ;; reads.
-    (is (not (null (cordis:context-get
+    (is (not (null (host:context-get
                     ctx
                     eikonal.harness.native.session-projection:+session-projections-service-name+))))))
 

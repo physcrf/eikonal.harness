@@ -74,8 +74,5 @@ instead."
                                            :document document
                                            :writable (if writable-p writable t)))))
     (values service
-            (cordis:context-plugin
-             ctx 'eikonal.harness.native.compat:native-context-plugin
-             (list :services (list service)
-                   :provide (list (cons :settings-service
-                                        'eikonal.harness.native.settings:settings)))))))
+            (host:context-mount-bundle ctx (list service) :provide (list (cons :settings-service
+                                        'eikonal.harness.native.settings:settings))))))

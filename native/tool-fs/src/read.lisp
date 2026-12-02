@@ -225,7 +225,7 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
                                 :max-line-length (read-tool-max-line-length tool)
                                 :max-bytes (read-tool-max-bytes tool))
                           (fs-target-display-path target))))
-            (cordis:context-emit ctx 'fs/observed target
+            (host:context-emit ctx 'fs/observed target
                                  (list :kind :present
                                        :version (fs-info-version info))
                                  (%actor exec))

@@ -404,7 +404,7 @@ Read through CORDIS:SERVICE-CONFIG, which the native approval service answers.
 The `:ASK' fallback covers a plainer plist stand-in (whose `:CONFIG' member holds
 the policy) and a provider whose config states none."
   (let ((approval (permission-preset-service-approval service)))
-    (or (handler-case (getf (cordis:service-config approval) :policy)
+    (or (handler-case (getf (host:service-config approval) :policy)
           (error () nil))
         (and (consp approval) (getf (getf approval :config) :policy))
         :ask)))
@@ -588,7 +588,7 @@ A second registration signals."))
 
 (defmethod permission-preset-service-register-auto
     ((service permission-preset-service) ctx admit)
-  (cordis:context-effect
+  (host:context-effect
    ctx
    (lambda ()
      (when (permission-preset-service-auto-admit
@@ -617,11 +617,11 @@ Every listener runs even when an earlier one fails, and each failure is logged a
 one warning; see the file header for why the dispatch mode is `:PARALLEL'."
   (let ((ctx (permission-preset-service-context service)))
     (handler-case
-        (cordis:context-parallel ctx +catalog-changed-event+)
-      (cordis:aggregate-error (condition)
-        (dolist (failure (cordis:aggregate-error-errors condition))
-          (cordis:logger-warn
-           (cordis:context-logger ctx)
+        (host:context-parallel ctx +catalog-changed-event+)
+      (host:aggregate-error (condition)
+        (dolist (failure (host:aggregate-error-errors condition))
+          (host:logger-warn
+           (host:context-logger ctx)
            "permission: catalog-changed listener failed: ~a"
            (princ-to-string failure)))))
     nil))
@@ -690,7 +690,7 @@ choice carrying its preset's display label when it has one."
 The provider instance is the constructor argument; the injection exists only to
 own the section's effects, so disposing the answered fiber withdraws them and
 restores the composition entry."
-  (cordis:context-inject
+  (host:context-inject
    ctx (list 'settings)
    (lambda (settings-ctx config)
      (declare (ignore config))
@@ -740,7 +740,7 @@ error carrying the same no-self-labelling text rule as the success path."
 
 The registry instance is the constructor argument; the injection owns the
 registration's effect, so disposing the answered fiber unregisters the command."
-  (cordis:context-inject
+  (host:context-inject
    ctx (list +commands-service-name+)
    (lambda (command-ctx config)
      (declare (ignore config))
@@ -841,7 +841,7 @@ source's injection; the settings provider and the command registry are optional.
               (let ((fiber (%install-settings
                             service ctx
                             (permission-preset-service-default-entry service))))
-                (keep (lambda () (cordis:fiber-dispose fiber)))))
+                (keep (lambda () (host:fiber-dispose fiber)))))
             (let ((handle
                     (session-projection-registry-register
                      projections ctx (%make-permission-projection service))))
@@ -852,14 +852,14 @@ source's injection; the settings provider and the command registry are optional.
             ;; 0.2.1-rc.3 pins the defaults when the AGENT is created: a creation
             ;; listener cannot write the session, and the defaults are an agent
             ;; fact.
-            (keep (cordis:context-on
+            (keep (host:context-on
                    ctx 'agent/created
                    (lambda (payload)
                      (%pin-initial-permission service
                                               (agent-session (getf payload :agent))))))
             (when (permission-preset-service-commands service)
               (let ((fiber (%install-command service ctx)))
-                (keep (lambda () (cordis:fiber-dispose fiber)))))
+                (keep (lambda () (host:fiber-dispose fiber)))))
             (dolist (session (session-store-list sessions))
               (%pin-initial-permission service session))
             service)
@@ -893,7 +893,7 @@ composition entry becomes the default source again once the section is gone."
 ;;; context.  A native instance is not a framework service, so the accessor
 ;;; answers the constructor argument instead of a framework slot.
 
-(defmethod cordis:service-ctx ((service permission-preset-service))
+(defmethod host:service-ctx ((service permission-preset-service))
   "The registration context the optional children and the catalog event use.
 
 This class is not a framework service, so the accessor answers the constructor

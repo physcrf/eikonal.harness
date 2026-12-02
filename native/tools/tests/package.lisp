@@ -6,10 +6,9 @@
 ;;;; what these cases read from them is a handful of named entry points.
 
 (defpackage #:eikonal.harness.native.tools/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.tools #:eikonal.harness.core.scope)
-  (:import-from #:eikonal.harness.native.compat
-                #:host-service
-                #:native-context-plugin)
+  (:use #:cl #:fiveam #:host #:eikonal.harness.native.tools #:eikonal.harness.core.scope)
+  (:import-from #:eikonal.harness.native.host
+                #:host-service)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:import-from #:eikonal.harness.util.json

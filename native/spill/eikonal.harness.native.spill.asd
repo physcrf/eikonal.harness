@@ -30,9 +30,9 @@ The components load in the order PACKAGE, ERRORS, SPILL."
 (defsystem "eikonal.harness.native.spill/tests"
   :description "FiveAM test suite for the native spill seam"
   :depends-on ("eikonal.harness.native.spill"
-               "eikonal.harness.native.compat"
+
                "eikonal.harness.util.test-support"
-               "cordis"
+               "eikonal.harness.native.host"
                "fiveam")
   :serial t
   :components ((:module "tests"

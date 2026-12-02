@@ -27,7 +27,7 @@
   ()
   (:report (lambda (condition stream)
              (declare (ignore condition))
-             (write-string "the context has already been disposed" stream))))
+             (write-string "INACTIVE-EFFECT: the context has already been disposed" stream))))
 
 (define-condition invalid-effect-error (host-error)
   ((value :initarg :value :initform nil :reader invalid-effect-error-value))

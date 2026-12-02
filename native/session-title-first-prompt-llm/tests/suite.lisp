@@ -49,18 +49,13 @@
 
 (defun mount-first-prompt (ctx config)
   "Mount the native first-prompt provider over CTX, as the tree's row does."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
-   (list :services
-         (list (make-first-prompt-service
+  (host:context-mount-bundle ctx (list (make-first-prompt-service
                 :context ctx
-                :configuration config))
-         :provide nil)))
+                :configuration config)) :provide nil))
 
 (defun plug (ctx plugin &optional config)
-  (if config
-      (context-plugin ctx plugin config)
-      (context-plugin ctx plugin)))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun store-of (ctx)
   (context-get ctx +sessions-service-name+))
@@ -88,11 +83,8 @@ keep the instance in a table because it never looks it up by key."
                           (lambda (control &rest arguments)
                             (apply #'logger-warn logger control arguments)))
                   :configuration config)))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.native.compat:native-context-plugin
-     (list :services (list service)
-           :provide (list (cons :session-title-service
-                                +session-title-service-name+))))))
+    (host:context-mount-bundle ctx (list service) :provide (list (cons :session-title-service
+                                +session-title-service-name+)))))
 
 (defun llm-config ()
   "The required deployment policy this provider is mounted with."

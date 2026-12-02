@@ -64,7 +64,7 @@ only the fields under test."
     (error (condition) condition)))
 
 (defun activation-cause (condition)
-  "CONDITION with the compat adapter's native-context activation wrapper peeled away.
+  "CONDITION with the host's native-context activation wrapper peeled away.
 
 The native service resolves its configuration in ACTIVATE and signals the
 deployment's own refusal; the adapter's native context start wraps that in
@@ -108,17 +108,16 @@ original wrote, and deep comparison ignores the order anyway."
   (apply #'format nil (message-args message)))
 
 (defun capture-logger-warnings (ctx)
-  "Route CTX's WARN-level log messages into *WARNINGS*.
+  "Route CTX's WARN-and-error log records into *WARNINGS*.
 
-The scoped dispatcher reports a broken listener through the context logger, so an
-exporter whose threshold admits WARN is the only way to observe it."
-  (logger-service-add-exporter
-   ctx
-   (make-exporter
-    :levels (let ((table (make-hash-table :test 'equal)))
-              (setf (gethash :default table) +log-warn+)
-              table)
-    :export-fn (lambda (message) (push (%message-text message) *warnings*)))))
+The host logger service owns one sink, and a child context shares it, so
+replacing the sink here observes what any service logging through CTX reports."
+  (setf *warnings* '())
+  (setf (host:logger-service-sink (host:context-logger-service ctx))
+        (lambda (message)
+          (when (member (host:message-level message)
+                        (list host:+log-error+ host:+log-warn+))
+            (push (%message-text message) *warnings*)))))
 
 (defun warned-about-p (needle)
   "Whether the current test's sink saw a warning holding NEEDLE."
@@ -129,13 +128,8 @@ exporter whose threshold admits WARN is the only way to observe it."
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  "Mount PLUGIN under CTX through the native host, answering its scope fiber."
+  (eikonal.harness.util.test-support:mount-test-plugin ctx plugin config))
 
 (defun store-of (ctx)
   "The session store mounted on CTX."

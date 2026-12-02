@@ -158,7 +158,7 @@ SOURCE is the native service or a context that provides it under
 DEEPSEEK-LLM-API-EXTENSIONS."
   (cond ((typep source 'deepseek-llm-api-extensions-service) source)
         (t (handler-case
-               (eikonal.harness.native.compat:host-service
+               (host:host-service
                 source 'deepseek-llm-api-extensions)
              (error () nil)))))
 
@@ -250,7 +250,7 @@ CTX is the registering context and owns the effect, so unloading its fiber relea
 the field.  Returns the disposer that releases it."
   (unless (%trimmed-p field)
     (error 'invalid-field-name-error))
-  (cordis:context-effect
+  (host:context-effect
    ctx
    (lambda ()
      (when (gethash field (deepseek-llm-api-extensions-service-providers registry))

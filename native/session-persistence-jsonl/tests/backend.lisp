@@ -74,22 +74,18 @@ hosted service from `:CONFIG', provides the instance under
 reads it back the way the tree's consumers do.  Answers the fixture whose BACKEND
 is the resolved seam object."
   (let* ((root (or root (make-scratch-dir)))
-         (ctx (cordis:make-context))
+         (ctx (host:make-context))
          (config (list :root root :compression compression))
-         (fiber (cordis:context-plugin
-                 ctx 'native-context-plugin
-                 (list :services (list :jsonl-session-persistence)
-                       :config config
-                       :provide (list (cons :jsonl-session-persistence
-                                            +session-persistence-service-name+))))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
+         (fiber (host:context-mount-bundle ctx (list :jsonl-session-persistence) :provide (list (cons :jsonl-session-persistence
+                                            +session-persistence-service-name+)) :config config)))
+    (when (eq :failed (host:fiber-state fiber))
+      (host:fiber-await fiber))
     (make-backend-fixture :root root :ctx ctx :fiber fiber
                           :backend (host-service ctx +session-persistence-service-name+))))
 
 (defun fixture-dispose (fixture)
   "Dispose the fixture's fiber, running its effects (open-handle teardown)."
-  (cordis:fiber-dispose (backend-fixture-fiber fixture)))
+  (host:fiber-dispose (backend-fixture-fiber fixture)))
 
 (defun backend-log ()
   "A minimal accepted log: one completed turn."
@@ -739,16 +735,12 @@ is the resolved seam object."
 The source's plugin recorded a refused load on its fiber; a native service is
 constructed by its composition, so the same refusal surfaces from the mount
 itself.  NIL means the mount succeeded."
-  (let ((ctx (cordis:make-context)))
+  (let ((ctx (host:make-context)))
     (handler-case
         (let ((fiber
-                (cordis:context-plugin
-                 ctx 'native-context-plugin
-                 (list :services (list :jsonl-session-persistence)
-                       :config config
-                       :provide nil))))
-          (when (eq :failed (cordis:fiber-state fiber))
-            (cordis:fiber-await fiber))
+                (host:context-mount-bundle ctx (list :jsonl-session-persistence) :provide nil :config config)))
+          (when (eq :failed (host:fiber-state fiber))
+            (host:fiber-await fiber))
           nil)
       (error (condition) condition))))
 
