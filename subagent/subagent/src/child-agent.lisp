@@ -49,7 +49,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defconstant +agent-presets-service-name+
-  eikonal.harness.preset.agent-preset-registry:+agent-presets-service-name+
+  eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
   "The service name the agent-preset roster registers under.
 
 The symbol comes from the registry package: a symbol spelled here would intern in

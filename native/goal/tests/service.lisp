@@ -30,7 +30,7 @@
 
 (test does-not-activate-without-the-required-projection-registry
   (let ((ctx (make-context)))
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     ;; Loaded without waiting: the service never activates for want of its
     ;; mandatory projection registry, so there is nothing to re-signal.
     (mount-native-goal ctx :projections nil :await nil)
@@ -92,7 +92,7 @@
 
 (test also-resolves-the-default-when-constructed-directly
   (let ((ctx (make-context)))
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (let* ((session (session-create (mint "goal-direct-construction")))
            (agent (live-agent ctx session))
@@ -113,7 +113,7 @@
 
 (test rejects-invalid-direct-configuration
   (let ((ctx (make-context)))
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (is (equal "GOAL_INVALID_MAX_ROUNDS"
                (error-code-of (lambda ()
@@ -136,7 +136,7 @@
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (mount-native-goal ctx)
     (let* ((parent-session (session-store-create (store-of ctx) ctx (mint "goal-fork-parent")))
            (parent-agent (live-agent ctx parent-session))
@@ -200,7 +200,7 @@
 
 (test removes-the-service-and-projection-with-the-providing-fiber
   (let ((ctx (make-context)))
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (multiple-value-bind (first fiber) (mount-native-goal ctx)
       (let* ((session (session-create (mint "goal-hmr")))
@@ -458,7 +458,7 @@
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (mount-native-goal ctx)
     (let* ((session (session-store-create (store-of ctx) ctx (mint "goal-reentrant-observer")))
            (agent (live-agent ctx session))
@@ -477,7 +477,7 @@
 
 (test does-not-delegate-goal-persistence-to-agent-injection
   (let ((ctx (make-context)))
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-native-goal ctx)
     (let* ((session (session-create (mint "goal-independent-injection")))

@@ -1,0 +1,24 @@
+;;;; package.lisp --- test package
+
+(defpackage #:eikonal.harness.native.agent/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.agent)
+  (:import-from #:eikonal.harness.core.session
+                #:+session-format-version+
+                #:event-data
+                #:event-type
+                #:session-append
+                #:session-create
+                #:session-events)
+  (:import-from #:eikonal.harness.native.llm
+                #:create-user-message
+                #:encode-message)
+  (:import-from #:eikonal.harness.native.system-prompt
+                #:+system-prompt-service-name+
+                #:system-prompt
+                #:system-prompt-assemble)
+  (:import-from #:eikonal.harness.util.values
+                #:deep-equal-json)
+  (:import-from #:eikonal.harness.util.timeout
+                #:abort-signal-abort
+                #:make-abort-signal)
+  (:export #:run-tests))

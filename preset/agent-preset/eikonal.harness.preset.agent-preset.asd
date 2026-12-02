@@ -16,7 +16,7 @@ Components load in the order PACKAGE, INDEX."
   :depends-on ("cordis"
                "schemastery"
                "cordis-loader"
-               "eikonal.harness.preset.agent-preset-registry")
+               "eikonal.harness.native.agent-preset-registry")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -28,7 +28,7 @@ Components load in the order PACKAGE, INDEX."
   :description "FiveAM test suite for the agent-preset plugin port"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.preset.agent-preset"
-               "eikonal.harness.preset.agent-preset-registry"
+               "eikonal.harness.native.agent-preset-registry"
                "cordis"
                "fiveam")
   :serial t

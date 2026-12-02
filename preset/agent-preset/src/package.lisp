@@ -6,7 +6,7 @@
                 #:context-effect
                 #:context-get
                 #:context-inject)
-  (:import-from #:eikonal.harness.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:+agent-presets-service-name+
                 #:agent-preset-registry-register)
   (:export

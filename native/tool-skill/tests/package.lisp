@@ -20,7 +20,7 @@
                 #:tool-runtime-get
                 #:tool-runtime-register
                 #:tool-runtime-schemas)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-registry
                 #:agent

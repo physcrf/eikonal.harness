@@ -84,8 +84,10 @@ beside its sources with its dependencies, version, license, and suite."
                ;; MCP
                "eikonal.harness.mcp.mcp-client"
                ;; native
+               "eikonal.harness.native.agent"
                "eikonal.harness.native.agent-default-model"
                "eikonal.harness.native.agent-instructions"
+               "eikonal.harness.native.agent-preset-registry"
                "eikonal.harness.native.attachment-local"
                "eikonal.harness.native.bash-local"
                "eikonal.harness.native.bash-sandbox"
@@ -228,6 +230,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.terminal.terminal-bash"
                ;; test support
                "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.test-support.agent-testkit"
                "eikonal.harness.test-support.commands-testkit"
                "eikonal.harness.test-support.compaction-testkit"
                "eikonal.harness.test-support.fs-testkit"

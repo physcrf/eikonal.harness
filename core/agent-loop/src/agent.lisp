@@ -270,7 +270,7 @@ composition without that service reads no boundary, which is the zero a fresh
 session starts from."
   (let* ((agents (cordis:context-get
                   loop-ctx
-                  eikonal.harness.core.agent:+agents-service-name+))
+                  eikonal.harness.native.agent:+agents-service-name+))
          ;; The registry owns the unit; a driver built outside a composition that
          ;; mounts `agents' reads no boundary, which is the zero a fresh session
          ;; starts from.
@@ -409,7 +409,7 @@ inbox insertion."
         ;; replay at convergence.  Live drivers claim queued work themselves, and
         ;; disposal never latches, so teardown waits on no model turn.
         (let ((agents (cordis:context-get (%agent-loop-ctx agent)
-                                          eikonal.harness.core.agent:+agents-service-name+)))
+                                          eikonal.harness.native.agent:+agents-service-name+)))
           (%set-phase agent (make-agent-phase :kind :running
                                   :signal (make-abort-signal)
                                   :turn (make-turn :number (phase-last-turn phase))

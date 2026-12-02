@@ -211,7 +211,7 @@ the agent registry — everything the scheduler reaches, and nothing more."
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (context-plugin ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     ctx))
 
 (defun tools-of (ctx)

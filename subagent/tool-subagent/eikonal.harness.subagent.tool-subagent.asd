@@ -30,7 +30,7 @@ convention for the `@deepseek-ai/dsh-invariants' companions."
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.settings"
                "eikonal.harness.subagent.subagent"
-               "eikonal.harness.preset.agent-preset-registry"
+               "eikonal.harness.native.agent-preset-registry"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.threads")
@@ -63,7 +63,7 @@ convention for the `@deepseek-ai/dsh-invariants' companions."
                "eikonal.harness.subagent.subagent"
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.preset.agent-preset-registry"
+               "eikonal.harness.native.agent-preset-registry"
                "fiveam")
   :serial t
   :components ((:module "tests"

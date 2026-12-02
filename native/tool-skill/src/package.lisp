@@ -52,7 +52,7 @@
                 #:tool-definition-plist
                 #:tool-argument-raw
                 #:tool-runtime-get)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session

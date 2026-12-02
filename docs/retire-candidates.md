@@ -38,6 +38,8 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
+| `core/agent` | `native/agent`（128 个用例 = 源码 103 + 桥接 25；entry/条件/initiator/投影定义共享） | **行已换、系统保留（2026-12-02）**：`agent` 行换适配器（context/projections/on 注入）；消费者（agent-loop/tool-skill/goal/user-approval/subagent）+ `agent-testkit` 切原生；legacy 暂留锚点 |
+| `preset/agent-preset-registry` | `native/agent-preset-registry`（174 个用例与源码逐项对齐；context/config 必需，projections/agents 可选） | **行已换、系统保留（2026-12-02）**：`agent-presets` 行换适配器；preset 消费者切原生；legacy 暂留锚点。driver 测试改为断言原生 service 类 |
 | `plan/plan-mode` | `native/plan-mode`（121 个用例与源码逐项对齐；tools/prompts/projections 必需，agents 可选） | **行已换、系统保留（2026-12-02）**：`planning` 组里的 plan-mode 行换适配器；eikonal 改 import 原生；legacy 暂留锚点 |
 | `core/system-prompt` | `native/system-prompt`（178 个用例 = 源码 161 + 桥接/身份 17；条件族与注册存储共享） | **行已换、系统保留（2026-12-02）**：`system-prompt` 行换适配器（emit 能力注入）；40+ 消费者 wave + `system-prompt-testkit`；legacy 暂留锚点 |
 | `interaction/user-approval` | `native/user-approval`（93 个用例与源码逐项对齐；projections 必需，prompt 可选） | **行已换、系统保留（2026-12-02）**：`approval` 行换适配器；`core.tools`、`tool-bash` 测试切原生；legacy 暂留锚点（key/outcomes/policies/条件共享） |

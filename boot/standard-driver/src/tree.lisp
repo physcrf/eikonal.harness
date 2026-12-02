@@ -175,7 +175,11 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :llm-runtime
                                      'eikonal.harness.native.llm:llm))))
      (row "deepseek-llm-api-extensions" "deepseek-llm-api-extensions")
-     (row "agent" "agent-registry")
+     (row "agent" "native-context-plugin"
+          (list :services (vector :agent-registry)
+                :provide (list (cons :agent-registry
+                                     eikonal.harness.native.agent:+agents-service-name+)))
+          :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "session" "session-store")
      (row "session-projection" "native-context-plugin"
           (list :services (vector :session-projection-registry)
@@ -449,7 +453,12 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; The declarative preset registry.  Its default names the composition the
      ;; deployment ships; the preset rows themselves arrive with the split of the
      ;; agent face, which is still mounted at the root here (log §7.36).
-     (row "agent-presets" "agent-presets-service" (list :default "standard"))
+     (row "agent-presets" "native-context-plugin"
+          (list :services (vector :agent-presets-service)
+                :provide (list (cons :agent-presets-service
+                                     eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+))
+                :config (list :default "standard"))
+          :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "tools" "tool-runtime")
      ;; Execution form as a composition decision, as upstream's bundle states it.
      (row "tool-executor-native" "native-context-plugin"
@@ -599,6 +608,20 @@ row, which is what shadows the deployment default inside the preset's scope."
                       host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                    (error () nil))
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.agent:agent-registry (host config)
+  :context host
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :on (eikonal.harness.native.compat:listener-capability host))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.agent-preset-registry:agent-presets-service (host config)
+  :context host
+  :configuration config
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.plan-mode:plan-mode-controller (host config)

@@ -84,6 +84,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第八十一/八十二个行（2026-12-02）**：`agent` → 原生并**换行**（128 个用例；entry/
+条件/initiator/投影定义共享，5 个消费者 + `agent-testkit`）。`agent-preset-registry` →
+原生并**换行**（174 个用例；preset 消费者同步）。两者 legacy 留锚点。全量 **198/198 全绿**。
+
 **P3 第七十九/八十个行（2026-12-02）**：`plan-mode` → 原生并**换行**（121 个用例；
 eikonal 的 import 同步切原生）。`system-prompt` → 原生并**换行**（178 个用例；40+ 消费者
 wave + `system-prompt-testkit`）。两者 legacy 留锚点。顺带修好 eikonal 对已删除系统

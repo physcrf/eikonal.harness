@@ -22,7 +22,7 @@
 
 (defpackage #:eikonal.harness.subagent.tool-subagent
   (:use #:cl)
-  (:import-from #:eikonal.harness.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:agent-preset-registry-document)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+

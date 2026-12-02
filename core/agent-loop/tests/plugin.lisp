@@ -72,7 +72,7 @@ means to observe the assembly's tool order."
   ;; executor the way a shipped composition does.
   (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                              (make-native-tool-executor))
-  (load-plugin ctx 'agent-registry)
+  (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
   ctx)
 
 (defun plugin-ctx (&key config provider system-prompt-config)

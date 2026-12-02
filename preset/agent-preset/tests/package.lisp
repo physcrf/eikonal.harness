@@ -5,7 +5,7 @@
   (:import-from #:eikonal.harness.preset.agent-preset
                 #:agent-preset-plugin
                 #:validate-config)
-  (:import-from #:eikonal.harness.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:+agent-presets-service-name+
                 #:make-agent-preset-policy
                 #:make-agent-preset-registry

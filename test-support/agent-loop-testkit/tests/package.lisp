@@ -22,7 +22,7 @@
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-inbox
                 #:agent-session
                 #:inbox-append

@@ -95,7 +95,7 @@ control surface's live reads resolve it."
   (let ((ctx (make-context)))
     (load-plugin ctx 'stub-subagent-runtime)
     (when live
-      (let ((registry (make-instance 'agent-registry :ctx ctx)))
+      (let ((registry (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)))
         (dolist (pair live)
           (agent-registry-enter
            registry

@@ -24,7 +24,7 @@
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.native.user-approval
         #:eikonal.harness.core.session)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-inject)
   (:import-from #:eikonal.harness.core.scope

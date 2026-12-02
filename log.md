@@ -208,6 +208,8 @@
 > 全量 194/194 绿（修 rule 常量加引号的错误）。
 > 第七十九/八十个行：`plan-mode`（121，换行）与 `system-prompt`（178，换行 + 40+ 消费者）。
 > 全量 196/196 绿；eikonal 的 plan-mode 与 asd 依赖同步。
+> 第八十一/八十二个行：`agent`（128，换行）与 `agent-preset-registry`（174，换行）。
+> 全量 198/198 绿；eikonal 编译加载成功。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

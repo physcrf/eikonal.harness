@@ -6,7 +6,7 @@
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:eikonal.harness.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:make-agent-preset-policy
                 #:make-agent-preset-registry
                 #:agent-preset-registry-register

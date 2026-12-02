@@ -230,7 +230,7 @@ Answers plists of `(:SENDER … :SUMMARY … :TEXT …)', the original's
 (defun %park-on-first-idle (agent text)
   "Park AGENT once, on its first idle transition."
   (let ((parked nil))
-    (context-on (eikonal.harness.core.agent:agent-ctx agent) 'agent/status
+    (context-on (eikonal.harness.native.agent:agent-ctx agent) 'agent/status
                 (lambda (payload)
                   (when (and (not parked) (eq :idle (getf payload :status)))
                     (setf parked t)

@@ -102,7 +102,7 @@ remain context-owned and unwind with CTX."
   ;; executor a shipped composition loads, through the native service the trees
   ;; now mount.
   (mount-native-executor ctx)
-  (%mount ctx 'agent-registry)
+  (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
   (values))
 
 ;;; ---------------------------------------------------------------------------

@@ -15,7 +15,7 @@
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.subagent.subagent
         #:eikonal.harness.core.session)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-cancel
                 #:agent-ctx

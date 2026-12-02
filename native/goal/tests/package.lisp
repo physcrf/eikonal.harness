@@ -84,7 +84,7 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:inbox

@@ -37,7 +37,7 @@ The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
                "eikonal.harness.util.crypto"
                "eikonal.harness.native.llm"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.goal.goal")
   :serial t
@@ -51,7 +51,8 @@ The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
 
 (defsystem "eikonal.harness.native.goal/tests"
   :description "FiveAM test suite for the native goal seam"
-  :depends-on ("eikonal.harness.native.goal"
+  :depends-on ("eikonal.harness.test-support.agent-testkit"
+               "eikonal.harness.native.goal"
                "eikonal.harness.test-support.goal-testkit"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
@@ -64,7 +65,7 @@ The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
                "eikonal.harness.util.values"
                "eikonal.harness.native.llm"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection"
                "fiveam")
   :serial t

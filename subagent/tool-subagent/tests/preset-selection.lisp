@@ -7,7 +7,8 @@
 (defun preset-registry (&rest definitions)
   "A registry carrying DEFINITIONS as (id . description) pairs, never mounted."
   (let ((registry (make-agent-preset-registry
-                   nil (make-agent-preset-policy :default "standard"))))
+                   :owner nil
+                   :policy (make-agent-preset-policy :default "standard"))))
     (dolist (definition definitions)
       (agent-preset-registry-register
        registry (list :id (car definition)

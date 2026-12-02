@@ -20,7 +20,8 @@
 (test loading-the-row-registers-its-definition
   (let* ((owner (cordis:make-context))
          (registry (make-agent-preset-registry
-                    owner (make-agent-preset-policy :default "standard"))))
+                    :owner owner
+                    :policy (make-agent-preset-policy :default "standard"))))
     (cordis:context-provide owner +agent-presets-service-name+ registry)
     (let ((fiber (cordis:context-plugin owner 'agent-preset-plugin (config))))
       (is (not (null fiber)))

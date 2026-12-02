@@ -68,7 +68,7 @@
                 #:projection-definition-init
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:eikonal.harness.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:make-agent-preset-policy
                 #:make-agent-preset-registry
                 #:agent-preset-registry-register)

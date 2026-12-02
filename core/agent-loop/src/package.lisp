@@ -156,7 +156,7 @@
                 #:abort-signal-reason
                 #:fuse-abort-signals
                 #:make-abort-signal)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry-turn-boundary-of

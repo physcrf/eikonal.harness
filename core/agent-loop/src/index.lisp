@@ -346,7 +346,7 @@ is the configuration rather than a live occupant."
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice agent-loop-service (cordis:service eikonal.harness.core.agent:agent-factory)
+(cordis:defservice agent-loop-service (cordis:service eikonal.harness.native.agent:agent-factory)
     ((resolved :initform nil :accessor %resolved-config)
      (cap-source :initform nil :accessor %cap-source)
      (ownership :initform nil :accessor %ownership)

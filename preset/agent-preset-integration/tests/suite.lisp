@@ -14,7 +14,8 @@
 (defun registry-with-preset (&key (owner (cordis:make-context)))
   "A registry over OWNER declaring one mounted `standard' preset."
   (let ((registry (make-agent-preset-registry
-                   owner (make-agent-preset-policy :default "standard"))))
+                   :owner owner
+                   :policy (make-agent-preset-policy :default "standard"))))
     (agent-preset-registry-register
      registry (list :id "standard" :plugins (vector (list :name "integration-probe")))
      :context owner)
@@ -40,7 +41,7 @@
     (let ((parent-ctx (scope-ctx parent-scope))
           (child-ctx (scope-ctx child-scope)))
       ;; Bind the parent through the registry's mount path.
-      (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-mount registry parent-ctx)
+      (eikonal.harness.native.agent-preset-registry:agent-preset-registry-mount registry parent-ctx)
       (is (string= "standard" (agent-presets-composed-preset registry parent-ctx)))
       (is (string= "standard" (agent-presets-compose-from registry child-ctx parent-ctx)))
       (is (string= "standard" (agent-presets-composed-preset registry child-ctx)))

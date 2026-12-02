@@ -192,7 +192,7 @@ throws is the honest default; a case that needs a recording agent subclasses it.
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (when with-goal
       (mount-native-goal ctx :config config))
     (let* ((session (session-store-create (store-of ctx) ctx
@@ -207,7 +207,7 @@ The session is detached, so it publishes no `session/event'; this is the shape a
 seeded resume has, where the fold alone reconstructs the goal."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (mount-native-goal ctx)
     (let* ((session (if seed
                         (session-create id :seed seed)
@@ -346,7 +346,7 @@ The original goes through a test inbox stub; this port writes the durable
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (let* ((legacy (make-instance 'eikonal.harness.goal.goal:goal-service
                                   :ctx ctx :config nil))
            (session (session-store-create (store-of ctx) ctx

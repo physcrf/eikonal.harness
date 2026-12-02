@@ -59,7 +59,7 @@
                 #:session-append
                 #:session-id
                 #:session-next-seq)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-dispatch-emit
                 #:agent-events

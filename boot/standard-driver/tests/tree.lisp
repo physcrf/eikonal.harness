@@ -99,10 +99,10 @@ whole face from 0.2.1.")
              (is (not (null (cordis:context-get ctx eikonal.harness.core.agent:+agents-service-name+))))
              ;; The declarative preset registry is mounted and reaches the
              ;; projection its selections are recorded through.
-             (is (typep presets 'eikonal.harness.preset.agent-preset-registry:agent-preset-registry))
+             (is (typep presets 'eikonal.harness.native.agent-preset-registry:agent-presets-service))
              (is (string= "standard"
-                          (eikonal.harness.preset.agent-preset-registry:agent-preset-default-id
-                           (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-policy presets))))
+                          (eikonal.harness.native.agent-preset-registry:agent-preset-default-id
+                           (eikonal.harness.native.agent-preset-registry:agent-preset-registry-policy presets))))
              (is (not (null (cordis:context-get
                              ctx eikonal.harness.native.session-projection:+session-projections-service-name+))))))
       (funcall (getf driver :stop)))))

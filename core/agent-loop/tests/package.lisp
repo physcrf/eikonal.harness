@@ -10,7 +10,7 @@
 (defpackage #:eikonal.harness.core.agent-loop/tests
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.core.session
-        #:eikonal.harness.core.agent
+        #:eikonal.harness.native.agent
         #:eikonal.harness.native.session-projection
         #:eikonal.harness.core.agent-loop)
   (:import-from #:eikonal.harness.native.llm

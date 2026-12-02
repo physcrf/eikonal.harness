@@ -29,7 +29,7 @@
                 #:system-prompt)
   (:import-from #:eikonal.harness.core.tools
                 #:tool-runtime)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-inbox
                 #:inbox
                 #:inbox-append

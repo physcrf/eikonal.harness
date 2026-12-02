@@ -9,7 +9,8 @@ depending on it.  This system specializes both on the ported registry.
 Components load in the order PACKAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.preset.agent-preset-registry"
+  :depends-on ("eikonal.harness.native.agent-preset-registry"
+               "eikonal.harness.preset.agent-preset-registry"
                "eikonal.harness.subagent.subagent")
   :serial t
   :components ((:module "src"
@@ -22,6 +23,7 @@ Components load in the order PACKAGE, INDEX."
   :description "FiveAM test suite for the agent-preset composition seam"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.preset.agent-preset-integration"
+               "eikonal.harness.native.agent-preset-registry"
                "eikonal.harness.preset.agent-preset-registry"
                "eikonal.harness.core.scope"
                "cordis"

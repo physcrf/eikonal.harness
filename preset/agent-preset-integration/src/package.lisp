@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.preset.agent-preset-integration
   (:use #:cl)
-  (:import-from #:eikonal.harness.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:agent-preset-registry
                 #:agent-preset-registry-composed-preset
                 #:agent-preset-registry-compose-from
