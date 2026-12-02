@@ -597,39 +597,3 @@ already compares character by character, so only vectors and conses recurse."
     (multiple-value-bind (value present) (resolved-config-field config :missing)
       (is (null value))
       (is (not present)))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy bridge
-;;; ---------------------------------------------------------------------------
-;;; The tree row still mounts the legacy provider while consumers switch their
-;;; imports, so the two directions are exercised here: the native operations over
-;;; a legacy provider, and the legacy provider protocol and operations over a
-;;; native one.
-
-(test native-operations-run-over-the-legacy-provider
-  "A native consumer holding the object the tree provides sees no difference."
-  (let* ((ctx (cordis:make-context))
-         (path (format nil "/tmp/dsh-settings-bridge-~a.json" (random 1000000)))
-         (provider (make-instance 'eikonal.harness.settings.settings:settings-file
-                                  :ctx ctx :config (list :path path))))
-    (unwind-protect
-         (progn
-           (settings-register provider ctx "bridge" (helper-schema))
-           (settings-update provider "bridge" (list :theme "light"))
-           (is (same (list :theme "light") (settings-get provider "bridge"))))
-      (ignore-errors (delete-file path)))))
-
-(test legacy-provider-hooks-and-operations-run-over-the-native-provider
-  "A legacy caller holding a native provider sees the same state."
-  (let* ((ctx (cordis:make-context))
-         (provider (eikonal.harness.test-support.settings-testkit:make-memory-settings
-                    :context ctx)))
-    (is (eikonal.harness.settings.settings:settings-provider-writable-p provider))
-    (is (null
-         (eikonal.harness.settings.settings:settings-provider-load provider)))
-    (eikonal.harness.settings.settings:settings-register provider ctx "bridge"
-                                                         (helper-schema))
-    (eikonal.harness.settings.settings:settings-update provider "bridge"
-                                                       (list :theme "light"))
-    (is (same (list :theme "light")
-              (eikonal.harness.settings.settings:settings-get provider "bridge")))))

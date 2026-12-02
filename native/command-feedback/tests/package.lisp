@@ -86,6 +86,6 @@
                 #:abort-signal-abort)
   (:import-from #:eikonal.harness.util.home-paths
                 #:+eikonal.harness.home-env+)
-  (:import-from #:eikonal.harness.identity.anonymous-user-id
+  (:import-from #:eikonal.harness.native.anonymous-user-id
                 #:get-or-create-anonymous-user-id)
   (:export #:run-tests))

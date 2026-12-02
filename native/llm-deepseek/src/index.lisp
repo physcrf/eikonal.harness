@@ -220,7 +220,7 @@ never any part of the secret."
                      "MISSING_CREDENTIAL"))))
          (resolve-user-id ()
            "The harness home's anonymous id, minted on first use and then memoized."
-           (or user-id (setf user-id (eikonal.harness.identity.anonymous-user-id:get-or-create-anonymous-user-id))))
+           (or user-id (setf user-id (eikonal.harness.native.anonymous-user-id:get-or-create-anonymous-user-id))))
          (resolve-attachments () attachments)
          (resolve-image-access (store ref)
            "The host path and model path one image attachment names, when both exist.

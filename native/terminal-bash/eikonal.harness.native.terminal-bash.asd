@@ -42,6 +42,7 @@ cursor itself, which is recorded in PROTOCOL.LISP and LOG.MD's §六."
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.settings"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.threads")

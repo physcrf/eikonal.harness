@@ -19,8 +19,9 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.agent
                 #:make-model-selection)
+  (:import-from #:eikonal.harness.native.config
+                #:defconfig-view)
   (:import-from #:eikonal.harness.native.settings
-                #:defconfig
                 #:settings
                 #:settings-install-section
                 #:settings-replace

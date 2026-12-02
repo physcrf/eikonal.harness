@@ -496,7 +496,7 @@ generation is rejected, so neither fact reaches the next resolution."
              (let* ((hooks (dependencies ctx))
                     (resolve (eikonal.harness.native.llm-deepseek:adapter-options-resolve-user-id hooks))
                     (file (format nil "~a/~a" home
-                                  eikonal.harness.identity.anonymous-user-id:+anonymous-user-id-file-name+)))
+                                  eikonal.harness.native.anonymous-user-id:+anonymous-user-id-file-name+)))
                (is (null (uiop:probe-file* file)))
                (let ((first (funcall resolve)))
                  (is (stringp first))

@@ -29,7 +29,7 @@ in-context."
                "eikonal.harness.native.commands"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
-               "eikonal.harness.identity.anonymous-user-id"
+               "eikonal.harness.native.anonymous-user-id"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

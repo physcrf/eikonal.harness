@@ -93,7 +93,7 @@ fixed-offset string a browser would never report.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defconfig subagent-config
+(defconfig-view subagent-config
     (:documentation
      "The subagent service's resolved configuration, as an object.
 

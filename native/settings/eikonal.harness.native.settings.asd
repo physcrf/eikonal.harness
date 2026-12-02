@@ -14,13 +14,11 @@ them in reverse.  The `settings/updated' and `settings/document-updated'
 notifications still dispatch through the host's Cordis event bus, because that is
 where consumers register their observers.
 
-The legacy package stays loaded: the native package imports and re-exports its
-`settings' symbol so the tree's `:provide' alist maps the native service onto the
-one key consumers already resolve.  The provider protocol keeps its names and
-shapes, and INDEX.LISP bridges all five hooks, the four internal accessors, and
-SERVICE-CTX in both directions, so a native consumer can hold the legacy provider
-the tree still provides and a legacy caller can hold a native one.  The bridge
-goes away with the legacy package.
+The service key is authored here: +SETTINGS-SERVICE-NAME+ is this package's own
+SETTINGS symbol, which the tree's `:provide' alist maps the native service onto.
+There is no legacy package dependency and no bridge: the provider protocol, the
+internal accessors, and the file-backed provider are all native.  DEFCONFIG-VIEW
+is imported from EIKONAL.HARNESS.NATIVE.CONFIG.
 
 The components load in the order PACKAGE, ERRORS, TYPES, OBJECT, REDACT, SCHEMA,
 LEGACY, FILE-LAYER, INDEX, PROVIDER."
@@ -31,8 +29,7 @@ LEGACY, FILE-LAYER, INDEX, PROVIDER."
                "cl-ppcre"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.settings.settings"
-               "eikonal.harness.settings.config"
+               "eikonal.harness.native.config"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.util.atomic-write"

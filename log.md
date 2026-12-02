@@ -242,6 +242,9 @@
 > 全量 172/172 绿。
 > 第一百二十七~一百三十三个行：subagent 家族（1087/251/66/31/23）与 schedule/auto-review/
 > tool-terminal 原生并退役。全量 171/171 绿。
+> 第一百三十四~一百四十七个行：session-query/storage-sqlite/ptc-runtime-node/sdk-protocol、
+> ssh 家族、mcp-client、tool-cordis、telemetry、小适配器全部原生；settings/spill/config
+> 锚点退役。全量 169/169 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

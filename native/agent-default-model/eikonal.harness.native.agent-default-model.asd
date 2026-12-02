@@ -20,6 +20,7 @@ The components load in the order PACKAGE, INDEX."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.settings"
                "eikonal.harness.native.agent")
   :serial t

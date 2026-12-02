@@ -1,36 +1,30 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; Port of EIKONAL.HARNESS.SETTINGS.SETTINGS.  The package is the native
-;;;; port's own, and the native service protocol is USEd because this module
-;;;; defines services whose ACTIVATE and DEACTIVATE are specializations.
+;;;; Native port of the harness user-settings seam.  The native service protocol
+;;;; is USEd because this module defines services whose ACTIVATE and DEACTIVATE
+;;;; are specializations.
 ;;;;
-;;;; The service key is imported, not redefined
+;;;; The service key is authored here
 ;;;;   The tree row maps the native service onto the symbol every consumer
-;;;;   already resolves the seam by.  Two packages spelling `settings' intern two
-;;;;   different symbols, so the legacy package's own symbol is imported and
-;;;;   re-exported: a consumer that switches its imports keeps the one key the
-;;;;   row's `:provide' alist maps to.  The class itself is
-;;;;   SETTINGS-SERVICE, a plain EIKONAL.HARNESS.NATIVE.SERVICE service; the
-;;;;   imported symbol is only the key.
+;;;;   resolves the seam by, and that symbol is now this package's own SETTINGS:
+;;;;   a defconstant below interns it, and the class is SETTINGS-SERVICE.  The
+;;;;   retired EIKONAL.HARNESS.SETTINGS.SETTINGS package is not a dependency, so
+;;;;   there is one spelling of the key, one provider protocol, and one set of
+;;;;   accessors.  No bridge remains.
 ;;;;
-;;;; The provider protocol keeps its legacy names and shapes
-;;;;   A provider implements the same five hooks a legacy provider implemented.
-;;;;   The native generic functions are defined here, and the bridge at the end
-;;;;   of INDEX.LISP dispatches each of them, in both directions, so a native
-;;;;   consumer can hold the legacy object the tree still provides and a legacy
-;;;;   caller can hold a native one.
+;;;; The provider protocol is native
+;;;;   A provider implements the methods on the generic functions defined in this
+;;;;   package; every backend subclasses SETTINGS-SERVICE directly rather than a
+;;;;   framework service.
 ;;;;
-;;;; The legacy internal accessors are bridged, not imported
-;;;;   The registration table, the order, the document cache, and the stopped
-;;;;   flag are internal to the seam.  They are native accessors here, and the
-;;;;   bridge makes them work on the legacy classes as well.
+;;;; The definition-surface macro comes from NATIVE.CONFIG
+;;;;   DEFCONFIG-VIEW is imported from EIKONAL.HARNESS.NATIVE.CONFIG, where the
+;;;;   retired EIKONAL.HARNESS.SETTINGS.CONFIG system's macro was re-homed.
 
 (defpackage #:eikonal.harness.native.settings
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.settings.config
-                #:defconfig)
-  (:import-from #:eikonal.harness.settings.settings
-                #:settings)
+  (:import-from #:eikonal.harness.native.config
+                #:defconfig-view)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-null-p
@@ -40,9 +34,10 @@
                 #:deep-equal-json
                 #:snapshot-json-value)
   (:export
-   ;; the service key, re-exported so the tree's `:provide' mapping and every
-   ;; consumer import name one symbol
+   ;; the service key: the tree's `:provide' mapping and every consumer import
+   ;; name this one symbol, which the defconstant below interns here
    #:settings
+   #:+settings-service-name+
 
    ;; the native service and its constructor arguments
    #:settings-service
@@ -199,10 +194,21 @@
    #:resolved-config-raw
    #:make-resolved-config
    #:resolved-config-field
-   #:defconfig
+   #:defconfig-view
    #:make-provider-config
    #:resolve-file-document
    #:read-file-document
    #:parse-file-document
    #:legacy-documents-present
    #:import-legacy-document))
+
+(in-package #:eikonal.harness.native.settings)
+
+(defconstant +settings-service-name+ 'settings
+  "The name the user-settings service is provided under, as a context key.
+
+The source registered the abstract service under the literal `'settings'`, and
+consumers resolve that one name whatever the implementation is called.  This is
+this package's own SETTINGS symbol, so re-homing the key and the class keeps one
+spelling; the compat adapter's `:provide' alist maps a provider's native service
+name onto this exact object.")

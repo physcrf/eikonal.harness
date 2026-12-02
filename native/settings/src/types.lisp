@@ -237,7 +237,7 @@ from an absent base, which the registration stores."))
 ;;; Section-installation hooks
 ;;; ---------------------------------------------------------------------------
 
-(defconfig settings-hooks
+(defconfig-view settings-hooks
     (:documentation
      "The callbacks SETTINGS-INSTALL-SECTION drives, as an object.
 

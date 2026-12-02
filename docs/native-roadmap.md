@@ -100,6 +100,16 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百三十四~一百四十七个行（2026-12-02）**：最后一轮组件收尾。移植 `session-query`
+（79）、`session-query-sqlite`（62）、`storage-sqlite`（28）、`ptc-runtime-node`（80）、
+`sdk-protocol`（49）、`ssh` 家族（65/30/6/15）、`mcp-client`（119）、`tool-cordis`（31）、
+`telemetry-otel`（28）、`open-in-app`（17）、`anonymous-user-id`（12）、`workspace`（43）、
+`workspace-changes`（26）、`computer-use`（7）、`deepseek-account`（36）、
+`deepseek-account-platform`（79）；并退役最后的锚点 `settings/settings`（269）、
+`spill/spill`（12）与 `settings/config`（并入 `native/config` 的 `defconfig-view`）。
+所有 legacy 组件目录清零（只剩 `util/*`、`cordis*`、`schemastery`、`cosmokit` 这类纯库/框架）。
+全量 **169/169 全绿**，warnings 0，minimal 可启动。
+
 **P3 第一百二十七~一百三十三个行（2026-12-02）**：subagent 家族与 schedule/实验工具
 原生化并删 legacy 目录：`native/subagent`（1087 checks）、`native/tool-subagent`（251）、
 `native/tool-subagent-control`（66）、fork（31）/spawn（23）后端、`native/schedule`、

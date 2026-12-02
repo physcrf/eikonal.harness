@@ -174,8 +174,9 @@
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:abort-signal-abort)
+  (:import-from #:eikonal.harness.native.config
+                #:defconfig-view)
   (:import-from #:eikonal.harness.native.settings
-                #:defconfig
                 #:settings
                 #:settings-install-section)
   (:import-from #:eikonal.harness.native.system-prompt

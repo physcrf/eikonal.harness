@@ -31,15 +31,12 @@ Like the main umbrella this file carries names only, and no `/tests' system."
   :version "0.1.0"
   :license "MIT"
   :depends-on (
-               ;; deliverables
-               "eikonal.harness.deliverables.workspace-changes"
                ;; experimental
                "eikonal.harness.experimental.tool-session-query"
-               ;; desktop host
-               "eikonal.harness.host.open-in-app"
-               ;; session search and export
-               "eikonal.harness.session-query.session-query"
-               "eikonal.harness.session-query.session-query-sqlite"
-               ;; workspace services
-               "eikonal.harness.workspace.workspace"
+               ;; native
+               "eikonal.harness.native.open-in-app"
+               "eikonal.harness.native.session-query"
+               "eikonal.harness.native.session-query-sqlite"
+               "eikonal.harness.native.workspace"
+               "eikonal.harness.native.workspace-changes"
                ))

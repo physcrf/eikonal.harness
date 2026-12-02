@@ -46,6 +46,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                ;; identity), and this port adapts it onto its cache seam.
                "eikonal.harness.native.session-projection-cache"
                "eikonal.harness.native.session-persistence"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.settings"
                "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"

@@ -58,7 +58,7 @@ straight into it.")
   :test #'equalp
   :documentation "Every resolved field the positive-safe-integer rule covers, in schema order.")
 
-(defconfig terminal-bash-config
+(defconfig-view terminal-bash-config
     (:documentation
      "The local PTY backend's resolved configuration, as an object.
 

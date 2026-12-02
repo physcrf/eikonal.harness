@@ -45,7 +45,7 @@ check is actually about.")
 `random' is the original's `<kind>-<16 hex>' shape; `sequential' is this port's
 older `<kind>-N', kept for fixtures that name ids up front and for diagnostics.")
 
-(defconfig jobs-local-config
+(defconfig-view jobs-local-config
     (:documentation "The resolved admission configuration for one local job registry."
      :schema +config-schema+
      :schema-documentation

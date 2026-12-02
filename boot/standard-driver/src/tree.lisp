@@ -288,8 +288,8 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :shell-env-service)
                 :provide (list (cons :shell-env-service
                                      eikonal.harness.native.shell-env:+shell-env-service-name+))))
-     ;; The file-backed provider now lives in `eikonal.harness.settings.settings' under its own
-     ;; plugin name; the old package registered the same service under another name.
+     ;; The file-backed provider is the native SETTINGS-FILE-SERVICE, provided under the
+     ;; seam's one key (+SETTINGS-SERVICE-NAME+, this package's own SETTINGS symbol).
      (row "settings" "native-context-plugin"
           (list :services (vector :settings-service)
                 :provide (list (cons :settings-service

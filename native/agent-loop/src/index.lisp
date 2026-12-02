@@ -140,7 +140,7 @@ internal, so this is the same constant spelled where it is read.")
 Only the label is required, because every other field a row may state is a
 patchable part of the route or of the session it names.")
 
-(defconfig agent-loop-settings
+(defconfig-view agent-loop-settings
     (:documentation
      "The agent-loop service's resolved configuration, as an object.
 

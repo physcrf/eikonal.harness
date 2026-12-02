@@ -86,7 +86,7 @@ entry: a stored section that names neither would leave nothing to resolve, and o
 naming either inherits the other.  The effort carries no default, so a section that
 drops it re-inherits none.")
 
-(defconfig selection-config
+(defconfig-view selection-config
     (:documentation
      "The default-model section, as an object.
 

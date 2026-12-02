@@ -4,18 +4,18 @@
 
 (in-suite settings-suite)
 
-(defconfig test-view
+(defconfig-view test-view
     (:documentation "A test-only resolved view."
      :schema +test-view-schema+)
   (name :type :string :required t)
   (count :type :number :min 1 :max 10 :step 1 :schema-default 3)
   (note :schema :none))
 
-(defconfig keyed-view
+(defconfig-view keyed-view
     (:documentation "A test-only view whose wire key differs from its slot.")
   (display-name :key :name))
 
-(defconfig defaulted-view
+(defconfig-view defaulted-view
     (:documentation "A test-only view with defaults on both slot kinds.")
   (flag :type :boolean :default t)
   (label :type :string :default "fallback"))

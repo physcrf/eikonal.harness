@@ -29,7 +29,7 @@
   :test #'equalp
   :documentation "The document name the provider reads when the configuration states no path.")
 
-(defconfig provider-config
+(defconfig-view provider-config
     (:documentation
      "The settings-file provider's resolved configuration, as an object.
 

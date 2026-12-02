@@ -137,8 +137,9 @@
                 #:scope-ctx
                 #:scope-dispose
                 #:scope-raw-dispose)
+  (:import-from #:eikonal.harness.native.config
+                #:defconfig-view)
   (:import-from #:eikonal.harness.native.settings
-                #:defconfig
                 #:settings
                 #:settings-install-section)
   (:import-from #:eikonal.harness.native.system-prompt
