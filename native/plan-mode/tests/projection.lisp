@@ -23,7 +23,7 @@
 Answers (VALUES CTX SESSION)."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (load-plugin ctx 'system-prompt)
+    (mount-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))

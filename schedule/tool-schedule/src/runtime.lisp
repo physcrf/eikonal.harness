@@ -64,7 +64,7 @@
   "Register the `tool:schedule' section on CTX when a system-prompt service exists.
 
 The text is the shared authorization instruction."
-  (let* ((package (find-package "EIKONAL.HARNESS.CORE.SYSTEM-PROMPT"))
+  (let* ((package (find-package "EIKONAL.HARNESS.NATIVE.SYSTEM-PROMPT"))
          (section (and package (find-symbol "SYSTEM-PROMPT-SECTION" package)))
          (order-of (and package (find-symbol "SYSTEM-PROMPT-GET-SECTION-ORDER" package)))
          (service-name (and package (find-symbol "+SYSTEM-PROMPT-SERVICE-NAME+" package)))

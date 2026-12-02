@@ -231,7 +231,7 @@
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
-    (plug ctx 'user-question-service)
+    (mount-user-questions ctx)
     (let ((fiber (mount-ask-user ctx)))
       (is (not (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))
       (cordis:fiber-dispose fiber)

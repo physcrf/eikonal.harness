@@ -224,10 +224,15 @@
 > 四个 legacy 目录删除。全量 184/184 绿。
 > 第一百零一~一百零四个行：`llm`、`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 四个 legacy 目录删除。全量 180/180 绿。
+> 第一百零五~一百零八个行：`system-prompt`、`plan-mode`、`commands`、`user-questions`
+> 四个 legacy 目录删除。全量 176/176 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。
 > 全量 181/181 绿；eikonal 受限 registry 加载干净。
+> 第一百零五/一百零六个行：`commands` 与 `user-questions` 两个 legacy 目录删除
+> （key/结构/条件/registry/waits re-home 原生，双向桥删除；tool-ask-user、boot 与
+> eikonal 消费者切原生）。全量 176/176 绿；eikonal 加载干净。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

@@ -42,7 +42,7 @@
                 #:define-tool
                 #:execution-agent
                 #:tool-runtime-register)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
   (:import-from #:eikonal.harness.native.session-projection

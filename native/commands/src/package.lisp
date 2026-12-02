@@ -1,21 +1,9 @@
 ;;;; package.lisp --- the native human-command registry
 ;;;;
-;;;; Port of EIKONAL.HARNESS.INTERACTION.COMMANDS.  The package is the native
-;;;; port's own, and the native service protocol is USEd because this module
-;;;; defines one service whose ACTIVATE and DEACTIVATE are specializations.
-;;;;
-;;;; +COMMANDS-SERVICE-NAME+ is imported, not redefined
-;;;;   It is the key a consumer resolves the service by, and two packages
-;;;;   spelling the same name intern two different symbols.  The tree row maps
-;;;;   the native service to this exact symbol through the adapter's `:provide'
-;;;;   alist, so both sides must name one symbol.
-;;;;
-;;;; The legacy accessors are specialized in INDEX.LISP
-;;;;   The legacy package's exported operations are plain functions over four
-;;;;   generic slot accessors.  Consumers still call those functions with
-;;;;   whatever the tree provides under the service name; the compatibility
-;;;;   methods in INDEX.LISP make every one of them work on this class
-;;;;   unchanged until consumers switch their imports to this package.
+;;;; The native port's own package.  The native service protocol is USEd
+;;;; because this module defines one service whose ACTIVATE and DEACTIVATE are
+;;;; specializations.  The service-name constant and every shape the module
+;;;; publishes are defined and exported here, so a consumer names this package.
 ;;;;
 ;;;; Six neighbour vocabularies are imported rather than used, the way
 ;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module consumes the
@@ -48,8 +36,6 @@
                 #:random-uuid)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:eikonal.harness.interaction.commands
-                #:+commands-service-name+)
   (:export
    ;; the service name
    #:+commands-service-name+

@@ -2,23 +2,8 @@
 ;;;;
 ;;;; The native port's own package.  One package for the module, because
 ;;;; upstream is one npm package whose `types.ts' carries no runtime content;
-;;;; everything the module publishes is exported from here.
-;;;;
-;;;; +USER-QUESTIONS-SERVICE-NAME+ is imported, not redefined
-;;;;   It is the key a consumer resolves the service by, and two packages
-;;;;   spelling the same name intern two different symbols.  The tree row maps
-;;;;   the native service to this exact symbol through the adapter's `:provide'
-;;;;   alist, so both sides must name one symbol.  Re-exporting the imported
-;;;;   symbol keeps the native package's published surface the same as the
-;;;;   legacy one's.
-;;;;
-;;;; The legacy accessors are specialized in INDEX.LISP
-;;;;   The legacy package's `user-question-service-waits' is a CLOS accessor
-;;;;   generic, and its `ask'/`ask-timed' functions read the service's context
-;;;;   through CORDIS:SERVICE-CTX.  Consumers still call those with whatever the
-;;;;   tree provides under the shared service name; the compatibility methods in
-;;;;   INDEX.LISP make both work on this class unchanged until consumers switch
-;;;;   their imports to this package.
+;;;; everything the module publishes is exported from here, including the
+;;;; service-name constant a consumer resolves the service by.
 ;;;;
 ;;;; Four neighbour vocabularies are imported rather than used, the way
 ;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module is a consumer
@@ -44,10 +29,8 @@
                 #:harness.error.code)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:eikonal.harness.interaction.user-questions
-                #:+user-questions-service-name+)
   (:export
-   ;; the service name, the shared key the row provides under
+   ;; the service name
    #:+user-questions-service-name+
 
    ;; the service and its constructor arguments

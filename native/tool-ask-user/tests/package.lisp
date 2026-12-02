@@ -40,8 +40,9 @@
                 #:agent-registry-enter)
   (:import-from #:eikonal.harness.core.session
                 #:session-create)
-  (:import-from #:eikonal.harness.interaction.user-questions
-                #:user-question-service)
+  (:import-from #:eikonal.harness.native.user-questions
+                #:+user-questions-service-name+
+                #:make-user-question-service)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.values

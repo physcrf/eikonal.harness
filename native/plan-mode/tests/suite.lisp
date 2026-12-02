@@ -94,6 +94,14 @@ falls back to EQUAL for atoms."
       (fiber-await fiber))
     fiber))
 
+(defun mount-system-prompt (ctx)
+  "Mount the native prompt registry over CTX and answer its fiber.
+
+The registry is a native service rather than a registered Cordis plugin: the
+testkit constructs it and mounts it through the compat adapter, which publishes
+it under +SYSTEM-PROMPT-SERVICE-NAME+ — the key every consumer resolves."
+  (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx))
+
 (defun mount-projection-seam (ctx)
   "Mount the projection registry and register the turnBoundary fold.
 
@@ -145,7 +153,7 @@ plugin's fiber, whose disposal stops the service and withdraws the registrations
 controller on a fresh context, as the original's `setup' does."
   (let ((ctx (make-context)))
     (mount-projection-seam ctx)
-    (load-plugin ctx 'system-prompt)
+    (mount-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))

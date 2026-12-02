@@ -249,7 +249,7 @@ and route the upstream bundle computes with an expression is read from it here."
                                      eikonal.harness.native.user-approval:+approval-service-name+))
                 :config (list :policy approval))
           :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+
-                        eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+))
      ;; log.md §4.7 lists this row's `presets' among the values the upstream bundle
      ;; states concretely.  Without them the plugin's own two-entry default applies,
      ;; and a `read-only' deployment -- which the sandbox-policy default already
@@ -369,7 +369,7 @@ and route the upstream bundle computes with an expression is read from it here."
                                      eikonal.harness.session.working-directory:+working-directory-service-name+)))
           :inject (list eikonal.harness.native.fs:+fs-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+
-                        eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+))
      (row "tool-working-directory" "native-context-plugin"
           (list :services (vector :working-directory-tool) :provide nil)
           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
@@ -569,7 +569,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                                                   (list :services (vector :persona-service)
                                                         :provide nil
                                                         :config (list :prefix (persona-prefix config)))
-                                                  :inject (list eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
+                                                  :inject (list eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
                                        (agent-rows config))
                                'vector)))))
 
@@ -620,7 +620,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :system-prompt (handler-case
                      (eikonal.harness.native.compat:host-service
-                      host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                      host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                    (error () nil))
   :configuration config)
 
@@ -739,7 +739,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :system-prompt (handler-case
                      (eikonal.harness.native.compat:host-service
-                      host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                      host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                    (error () nil))
   :configuration config)
 
@@ -899,7 +899,7 @@ provider."
         :prompts
         (handler-case
             (eikonal.harness.native.compat:host-service
-             host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
           (error () nil)))
   :configuration config)
 
@@ -1005,7 +1005,7 @@ provider."
              :tools (eikonal.harness.native.compat:host-service
                      host eikonal.harness.core.tools:+tool-runtime-service-name+)
              :prompts (eikonal.harness.native.compat:host-service
-                       host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                       host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
              ;; The provided key is the WORKFLOW-ENGINE symbol, so it must be quoted.
              :engine (eikonal.harness.native.compat:host-service
                       host 'eikonal.harness.workflow.workflow:workflow-engine))
@@ -1030,7 +1030,7 @@ provider."
   (list :tools (eikonal.harness.native.compat:host-service
                 host eikonal.harness.core.tools:+tool-runtime-service-name+)
         :prompts (eikonal.harness.native.compat:host-service
-                  host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
         :shell (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.shell:+shell-service-name+)
         :shell-env (eikonal.harness.native.compat:host-service
@@ -1068,7 +1068,7 @@ provider."
   (list :tools (eikonal.harness.native.compat:host-service
                 host eikonal.harness.core.tools:+tool-runtime-service-name+)
         :prompts (eikonal.harness.native.compat:host-service
-                  host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
         :subprocess (eikonal.harness.native.compat:host-service
                      host eikonal.harness.subprocess.subprocess:+subprocess-service-name+)
         :spill (handler-case
@@ -1084,7 +1084,7 @@ provider."
   (list :tools (eikonal.harness.native.compat:host-service
                 host eikonal.harness.core.tools:+tool-runtime-service-name+)
         :prompts (eikonal.harness.native.compat:host-service
-                  host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
         :fs (eikonal.harness.native.compat:host-service
              host eikonal.harness.native.fs:+fs-service-name+)
         :working-directory (eikonal.harness.native.compat:host-service
@@ -1185,7 +1185,7 @@ provider."
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :prompts (eikonal.harness.native.compat:host-service
-            host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+            host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :warn (let ((logger (cordis:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'cordis:logger-warn logger control arguments)))
@@ -1220,7 +1220,7 @@ provider."
                   :web (eikonal.harness.native.compat:host-service
                         host eikonal.harness.native.web:+web-service-name+)
                   :prompts (eikonal.harness.native.compat:host-service
-                            host eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+                            host eikonal.harness.native.system-prompt:+system-prompt-service-name+))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1240,7 +1240,7 @@ provider."
   :services (list :jobs (eikonal.harness.native.compat:host-service
                          host eikonal.harness.native.jobs:+jobs-service-name+)
                   :prompts (eikonal.harness.native.compat:host-service
-                            host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                            host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                   :tools (eikonal.harness.native.compat:host-service
                           host eikonal.harness.core.tools:+tool-runtime-service-name+))
   :configuration config)
@@ -1270,7 +1270,7 @@ provider."
     eikonal.harness.native.persona:persona-service (host config)
   :context host
   :prompts (eikonal.harness.native.compat:host-service
-            host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+            host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1294,7 +1294,7 @@ provider."
                   :projections (eikonal.harness.native.compat:host-service
                                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
                   :prompts (eikonal.harness.native.compat:host-service
-                            host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                            host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                   :tools (eikonal.harness.native.compat:host-service
                           host eikonal.harness.core.tools:+tool-runtime-service-name+))
   :configuration config)
@@ -1311,7 +1311,7 @@ provider."
              host eikonal.harness.core.tools:+tool-runtime-service-name+)
   :context host
   :questions (eikonal.harness.native.compat:host-service
-              host eikonal.harness.interaction.user-questions:+user-questions-service-name+))
+              host eikonal.harness.native.user-questions:+user-questions-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-working-directory:working-directory-tool (host config)
@@ -1405,7 +1405,7 @@ one; every row of the standard preset is the same for every deployment."
         (list :services (vector :tool-jobs-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                       eikonal.harness.native.jobs:+jobs-service-name+
-                      eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+                      eikonal.harness.native.system-prompt:+system-prompt-service-name+))
    (row "skill-filesystem" "native-context-plugin"
         (list :services (vector :skill-filesystem-service) :provide nil)
         :inject eikonal.harness.native.skill-filesystem:+injects+)
@@ -1421,12 +1421,12 @@ one; every row of the standard preset is the same for every deployment."
    (row "tool-goal" "native-context-plugin"
         (list :services (vector :goal-tool-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
-                      eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+                      eikonal.harness.native.system-prompt:+system-prompt-service-name+))
    (group "planning"
           (list (row "plan-mode" "native-context-plugin"
                      (list :services (vector :plan-mode-controller)
                            :provide (list (cons :plan-mode-controller
-                                                eikonal.harness.plan.plan-mode:+plan-mode-service-name+))
+                                                eikonal.harness.native.plan-mode:+plan-mode-service-name+))
                            :config (list :section +plan-mode-section+))
                      :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                                    eikonal.harness.native.system-prompt:+system-prompt-service-name+
@@ -1457,14 +1457,14 @@ one; every row of the standard preset is the same for every deployment."
    (row "tool-ask-user" "native-context-plugin"
         (list :services (vector :ask-user-tool-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
-                      eikonal.harness.interaction.user-questions:+user-questions-service-name+))
+                      eikonal.harness.native.user-questions:+user-questions-service-name+))
    (native-todo-row)
    (row "tool-web" "native-context-plugin"
         (list :services (vector :tool-web-service) :provide nil
               :config (list :fetch t :search-timeout-ms 60000))
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                       eikonal.harness.native.web:+web-service-name+
-                      eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+                      eikonal.harness.native.system-prompt:+system-prompt-service-name+))
    (row "present" "native-context-plugin"
         (list :services (vector :present-tool-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+

@@ -34,16 +34,6 @@
 ;;;;     host's Cordis event bus, because that is where consumers register their
 ;;;;     observers.
 ;;;;
-;;;;   The legacy operations keep working on this class
-;;;;
-;;;;     The legacy package's four generic slot accessors and the framework's
-;;;;     SERVICE-CTX are specialized on this class at the end of this file, so a
-;;;;     consumer that still imports the legacy functions can call them with the
-;;;;     object the tree provides under +COMMANDS-SERVICE-NAME+ and see no
-;;;;     difference.  Native consumers call the functions defined here; both
-;;;;     spellings see the same state.  The bridge goes away with the legacy
-;;;;     package.
-;;;;
 ;;;;   `brand.ts' is two identity functions
 ;;;;
 ;;;;     `CommandDefinitionId()' and `CommandId()' are each `return value as T';
@@ -113,9 +103,12 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +COMMANDS-SERVICE-NAME+ is imported from the legacy package: the row's
-;;; `:provide' alist maps this service onto that exact symbol, so both sides
-;;; must name one symbol.
+(alexandria:define-constant +commands-service-name+ 'commands
+  :test #'eq
+  :documentation "The name the command registry registers under, as a context key.
+
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a
+symbol rather than the original's string.")
 
 (alexandria:define-constant +command-name-pattern+ "^[a-z][a-z0-9_-]*$"
   :test #'equalp
@@ -716,55 +709,3 @@ resolve."
                         (%settle-thrown runtime session name command-id condition)
                         (error condition)))
                     (settle result)))))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The legacy package's `register', `find', `list', and `execute' are plain
-;;; functions over these four generic slot accessors, and its notifier reads the
-;;; framework's SERVICE-CTX.  Specializing all five on this class makes the
-;;; legacy operations work on the object the tree provides under the shared
-;;; service name, so consumers keep working unchanged while the row is swapped.
-;;; Native consumers call the functions above instead; both spellings see the
-;;; same state.
-
-(defmethod eikonal.harness.interaction.commands::command-runtime-layers
-    ((service command-runtime-service))
-  (command-runtime-service-layers service))
-
-(defmethod eikonal.harness.interaction.commands::command-runtime-command-seq
-    ((service command-runtime-service))
-  (command-runtime-service-command-seq service))
-
-(defmethod eikonal.harness.interaction.commands::command-runtime-instance-token
-    ((service command-runtime-service))
-  (command-runtime-service-instance-token service))
-
-(defmethod eikonal.harness.interaction.commands::command-runtime-file-receipt-resolver
-    ((service command-runtime-service))
-  (command-runtime-service-file-receipt-resolver service))
-
-;; The legacy operations mutate two of the four slots (they mint the next
-;; command id and install/withdraw the file-receipt resolver), and its layer
-;; builder assigns the layer store from its own INITIALIZE-INSTANCE method.  A
-;; reader method alone would leave those calls with no applicable SETF method,
-;; so the accessors are bridged in both directions.
-
-(defmethod (setf eikonal.harness.interaction.commands::command-runtime-layers)
-    (value (service command-runtime-service))
-  (setf (command-runtime-service-layers service) value))
-
-(defmethod (setf eikonal.harness.interaction.commands::command-runtime-command-seq)
-    (value (service command-runtime-service))
-  (setf (command-runtime-service-command-seq service) value))
-
-(defmethod (setf eikonal.harness.interaction.commands::command-runtime-file-receipt-resolver)
-    (value (service command-runtime-service))
-  (setf (command-runtime-service-file-receipt-resolver service) value))
-
-(defmethod cordis:service-ctx ((service command-runtime-service))
-  "The registration context, so a legacy notifier logs through it.
-
-This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot."
-  (command-runtime-service-context service))

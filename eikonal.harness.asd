@@ -45,7 +45,6 @@ beside its sources with its dependencies, version, license, and suite."
                ;; core
                "eikonal.harness.core.scope"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.system-prompt"
                "eikonal.harness.core.tools"
                ;; credentials and identity
                "eikonal.harness.credentials.credentials"
@@ -61,9 +60,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.fs.fs-patch"
                ;; credentials and identity
                "eikonal.harness.identity.anonymous-user-id"
-               ;; human interaction
-               "eikonal.harness.interaction.commands"
-               "eikonal.harness.interaction.user-questions"
                ;; model access
                "eikonal.harness.llm.llm-deepseek-api-key"
                ;; MCP
@@ -156,8 +152,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.web-search-deepseek"
                "eikonal.harness.native.wire"
                "eikonal.harness.native.working-directory"
-               ;; plan mode
-               "eikonal.harness.plan.plan-mode"
                ;; agent presets
                "eikonal.harness.preset.agent-preset"
                "eikonal.harness.preset.agent-preset-integration"

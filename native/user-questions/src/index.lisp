@@ -80,24 +80,19 @@
 ;;;;     by consumers on `user-questions/request' — so ACTIVATE stores the empty
 ;;;;     disposer list that DEACTIVATE runs in reverse, the same contract every
 ;;;;     native service keeps for the effects it does own.
-;;;;
-;;;;   The legacy protocol keeps working on this class
-;;;;     The legacy package's `user-question-service-waits' accessor and the
-;;;;     framework's `service-ctx' are specialized on this class at the end of
-;;;;     this file, so a consumer that still imports the legacy ask functions can
-;;;;     call them with the object the tree provides under
-;;;;     +USER-QUESTIONS-SERVICE-NAME+ and see no difference.  Native consumers
-;;;;     call the functions defined here; both spellings see the same state.  The
-;;;;     bridge goes away with the legacy package.
 
 (in-package #:eikonal.harness.native.user-questions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +USER-QUESTIONS-SERVICE-NAME+ is imported from the legacy package: the row's
-;;; `:provide' alist maps this service onto that exact symbol, so both sides
-;;; must name one symbol.  The native package re-exports it.
+
+(alexandria:define-constant +user-questions-service-name+ 'user-questions
+  :test #'eq
+  :documentation "The name the user-questions service registers under, as a context key.
+
+Upstream registers under the string `userQuestions'; see EIKONAL.HARNESS.CORE.AGENT's
++AGENTS-SERVICE-NAME+ for why this is a symbol rather than the original's string.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The refusal constructors
@@ -310,34 +305,3 @@ Anything else a provider refused with is re-signalled unchanged."
             (if (and signal (abort-signal-aborted-p signal))
                 (error (aborted-question condition))
                 (error condition))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The legacy package's `user-question-service-waits' accessor is generic, and
-;;; its `user-question-service-ask'/`ask-timed' functions read the registration
-;;; context through CORDIS:SERVICE-CTX.  Specializing both on this class makes
-;;; the legacy operations work on the object the tree provides under the shared
-;;; service name, so consumers keep working unchanged while the row is swapped.
-;;; Native consumers call the functions above instead; both spellings see the
-;;; same state.  The bridge goes away with the legacy package.
-;;;
-;;; The legacy spelling's `%LIVE-REGISTRY' still reads the agent registry with
-;;; CORDIS:REFLECT-GET from the bridged context, which is the tree read the
-;;; source plugin made at call time; the native spelling reads the instance the
-;;; constructor was given.  In a deployed tree both resolve the same object.
-
-(defmethod eikonal.harness.interaction.user-questions:user-question-service-waits
-    ((service user-question-service))
-  (user-question-service-waits service))
-
-(defmethod (setf eikonal.harness.interaction.user-questions:user-question-service-waits)
-    (value (service user-question-service))
-  (setf (user-question-service-waits service) value))
-
-(defmethod cordis:service-ctx ((service user-question-service))
-  "The registration context, so the legacy ask path dispatches through it.
-
-This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot."
-  (user-question-service-context service))

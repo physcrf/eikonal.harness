@@ -91,6 +91,21 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 依赖切到原生，boot 的 provide/inject 同步，双向桥与桥接测试删除。全量 **181/181 全绿**
 （系统数减少 3）。eikonal 受限 registry 加载干净。
 
+**P3 第一百零五/一百零六个行（2026-12-02）**：`interaction/commands` 与
+`interaction/user-questions` 两个 legacy 目录**删除**：`+commands-service-name+` /
+`+user-questions-service-name+`、命令与问答结构、条件族、registry/waits 状态及
+`command-runtime-*` 操作全部 re-home 原生，双向桥删除；`native/tool-ask-user` 的测试
+挂载改原生、boot 的 key 引用与 ASD 依赖切到 native、eikonal 的 harness-interaction
+改指原生包与失败类。全量 **176/176 全绿**（系统数减少 = 本批两个 legacy 套件删除；
+并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
+加载干净。
+
+**P3 第一百零五~一百零八个行（2026-12-02）**：删 `core/system-prompt`、`plan/plan-mode`、
+`interaction/commands`、`interaction/user-questions` 四个 legacy 目录。refusal 族、
+layer 结构/段落常量、command/user-question 结构、registry/waits 状态全部 re-home 原生；
+双向桥删除（`native/system-prompt` 178→163，桥接用例随桥删除属预期）。全量 **176/176
+全绿**，eikonal 加载干净。
+
 **P3 第一百零一~一百零四个行（2026-12-02）**：删 `llm/llm`、`compaction/compaction`、
 `compaction/compaction-basic`、`compaction/compaction-tool-result-pruner` 四个 legacy 目录。
 LLM 条件/词表/key、compaction 条件族、token-meter 度量、pruner key 全部 re-home 原生；

@@ -44,7 +44,7 @@
 | `eikonal.harness.core.agent-tool-presentation` | plugin | `core/agent-tool-presentation/eikonal.harness.core.agent-tool-presentation.asd` | tool-presentation | — |
 | `eikonal.harness.core.scope` | library | `core/scope/eikonal.harness.core.scope.asd` | — | — |
 | `eikonal.harness.core.session` | service | `core/session/eikonal.harness.core.session.asd` | — | session-store |
-| `eikonal.harness.core.system-prompt` | service | `core/system-prompt/eikonal.harness.core.system-prompt.asd` | — | system-prompt |
+| `eikonal.harness.native.system-prompt` | service | `native/system-prompt/eikonal.harness.native.system-prompt.asd` | — | system-prompt |
 | `eikonal.harness.core.tool-executor-native` | plugin | `core/tool-executor-native/eikonal.harness.core.tool-executor-native.asd` | native-tool-executor | — |
 | `eikonal.harness.core.tool-executor-ptc` | plugin | `core/tool-executor-ptc/eikonal.harness.core.tool-executor-ptc.asd` | ptc-tool-executor | — |
 | `eikonal.harness.core.tools` | service | `core/tools/eikonal.harness.core.tools.asd` | — | tool-runtime |
@@ -76,11 +76,9 @@
 | `eikonal.harness.host` | umbrella | `eikonal.harness.host.asd` | — | — |
 | `eikonal.harness.host.open-in-app` | library | `host/open-in-app/eikonal.harness.host.open-in-app.asd` | — | — |
 | `eikonal.harness.identity.anonymous-user-id` | library | `identity/anonymous-user-id/eikonal.harness.identity.anonymous-user-id.asd` | — | — |
-| `eikonal.harness.interaction.commands` | service | `interaction/commands/eikonal.harness.interaction.commands.asd` | — | command-runtime |
 | `eikonal.harness.interaction.permission-presets` | service | `interaction/permission-presets/eikonal.harness.interaction.permission-presets.asd` | — | permission-preset-service |
 | `eikonal.harness.interaction.tool-ask-user` | plugin | `interaction/tool-ask-user/eikonal.harness.interaction.tool-ask-user.asd` | tool-ask-user | — |
 | `eikonal.harness.interaction.user-approval` | service | `interaction/user-approval/eikonal.harness.interaction.user-approval.asd` | — | approval-service |
-| `eikonal.harness.interaction.user-questions` | service | `interaction/user-questions/eikonal.harness.interaction.user-questions.asd` | — | user-question-service |
 | `eikonal.harness.jobs.tool-jobs` | plugin | `jobs/tool-jobs/eikonal.harness.jobs.tool-jobs.asd` | tool-jobs | — |
 | `eikonal.harness.llm.deepseek-llm-api-extensions` | service | `llm/deepseek-llm-api-extensions/eikonal.harness.llm.deepseek-llm-api-extensions.asd` | — | deepseek-llm-api-extensions |
 | `eikonal.harness.llm.llm` | service | `llm/llm/eikonal.harness.llm.llm.asd` | — | llm-runtime |
@@ -90,7 +88,7 @@
 | `eikonal.harness.llm.token-meter` | service | `llm/token-meter/eikonal.harness.llm.token-meter.asd` | — | token-meter-runtime |
 | `eikonal.harness.mcp.mcp-client` | library | `mcp/mcp-client/eikonal.harness.mcp.mcp-client.asd` | — | — |
 | `eikonal.harness.mcp.mcp-resources` | service | `mcp/mcp-resources/eikonal.harness.mcp.mcp-resources.asd` | — | mcp-resource-runtime |
-| `eikonal.harness.plan.plan-mode` | service | `plan/plan-mode/eikonal.harness.plan.plan-mode.asd` | — | plan-mode-controller |
+| `eikonal.harness.native.plan-mode` | service | `native/plan-mode/eikonal.harness.native.plan-mode.asd` | — | plan-mode-controller |
 | `eikonal.harness.preset.agent-preset` | plugin | `preset/agent-preset/eikonal.harness.preset.agent-preset.asd` | agent-preset-plugin | — |
 | `eikonal.harness.preset.agent-preset-integration` | library | `preset/agent-preset-integration/eikonal.harness.preset.agent-preset-integration.asd` | — | — |
 | `eikonal.harness.preset.agent-preset-registry` | service | `preset/agent-preset-registry/eikonal.harness.preset.agent-preset-registry.asd` | — | agent-presets-service |

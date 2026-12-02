@@ -13,7 +13,7 @@
   ;; strings the YAML writes: `(context-isolate-label ctx name)' matches by
   ;; EQ on the symbol the provider used.  Importing the constants is what makes
   ;; the group's realm statement name the same symbol the plugin provides.
-  (:import-from #:eikonal.harness.plan.plan-mode
+  (:import-from #:eikonal.harness.native.plan-mode
                 #:+plan-mode-service-name+)
   (:import-from #:eikonal.harness.native.compaction
                 #:+compaction-service-name+)

@@ -73,7 +73,7 @@ name/call-id/agent/parent/token/conclude-turn，不打印整份 arguments。
 
 ```lisp
 (defparameter *ctx* (cordis:make-context))
-(cordis:context-plugin *ctx* 'eikonal.harness.core.system-prompt:system-prompt)
+(eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt *ctx*)
 (cordis:context-plugin *ctx* 'eikonal.harness.core.tools:tool-runtime)
 (defparameter *registry*
   (cordis:context-get *ctx* eikonal.harness.core.tools:+tool-runtime-service-name+))

@@ -7,7 +7,7 @@
 ;;;;     with an `id' and a `session' header to `Agent'.  Here `Agent' is a class
 ;;;;     whose registry entry validates that the agent id equals its session id,
 ;;;;     so the stub is a real AGENT over a detached session of the same id — the
-;;;;     construction EIKONAL.HARNESS.INTERACTION.USER-QUESTIONS's own tests use.  The
+;;;;     construction EIKONAL.HARNESS.NATIVE.USER-QUESTIONS's own tests use.  The
 ;;;;     `delegationDepth' header only distinguished durable lineage there; runtime
 ;;;;     ownership is what the registry reads, so a stub states identity and
 ;;;;     ownership by how it is entered.
@@ -39,6 +39,18 @@
     fiber))
 
 
+(defun mount-user-questions (ctx &key agents)
+  "Mount the native user-questions seam over CTX and answer its fiber.
+
+The service takes the registration context and the live agent registry as
+constructor arguments and is provided under the consumer-visible name, so the
+tool's lookup meets the object the production tree gives it."
+  (plug ctx 'eikonal.harness.native.compat:native-context-plugin
+        (list :services
+              (list (make-user-question-service :context ctx :agents agents))
+              :provide (list (cons :user-question-service
+                                   +user-questions-service-name+)))))
+
 (defun mount-ask-user (ctx)
   "Mount the native ask_user_question tool over the mounted seam."
   (cordis:context-plugin
@@ -47,8 +59,7 @@
          (list (eikonal.harness.native.tool-ask-user:make-ask-user-tool-service
                 :registry (cordis:context-get ctx +tool-runtime-service-name+)
                 :context ctx
-                :questions (cordis:context-get
-                            ctx eikonal.harness.interaction.user-questions:+user-questions-service-name+)))
+                :questions (cordis:context-get ctx +user-questions-service-name+)))
          :provide nil)))
 
 (defun mounted ()
@@ -62,7 +73,7 @@ tool itself (which injects the tool registry and the seam)."
     (plug ctx 'agent-registry)
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
-    (plug ctx 'user-question-service)
+    (mount-user-questions ctx :agents (cordis:context-get ctx +agents-service-name+))
     (mount-ask-user ctx)
     ctx))
 

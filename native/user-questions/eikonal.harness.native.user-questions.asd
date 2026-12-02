@@ -1,18 +1,15 @@
 (defsystem "eikonal.harness.native.user-questions"
   :description "The user-questions capability seam as a native service"
   :long-description
-  "P3 migration of interaction/user-questions.  The request validation, the live
-caller boundary, the scoped answerer waterfall, and the foreground timed wait are
-unchanged; the registration context and the live agent registry are
-constructor-injected instead of resolved from the context, and the plugin tail
-becomes a native service whose activate keeps every disposer and whose deactivate
-runs them in reverse.
+  "The request validation, the live caller boundary, the scoped answerer
+waterfall, and the foreground timed wait are unchanged; the registration context
+and the live agent registry are constructor-injected instead of resolved from the
+context, and the plugin tail is a native service whose activate keeps every
+disposer and whose deactivate runs them in reverse.
 
-The legacy package stays loaded: the native package imports and re-exports the
-shared service-name constant, and specializes the legacy `waits' accessor and the
-framework's SERVICE-CTX on the native class so a consumer still importing the
-legacy ask functions keeps working while the tree row is swapped.  HOST-SERVICE
-resolves the registry instance a row passes to the constructor.
+The service-name constant, the request and answer shapes, the failure family, and
+the waits accessors live in this system.  HOST-SERVICE resolves the registry
+instance a row passes to the constructor.
 
 The components load in the order PACKAGE, ERRORS, TIMED, INDEX."
   :version "0.1.0"
@@ -23,8 +20,7 @@ The components load in the order PACKAGE, ERRORS, TIMED, INDEX."
                "eikonal.harness.native.agent"
                "eikonal.harness.core.scope"
                "eikonal.harness.native.llm"
-               "eikonal.harness.util.timeout"
-               "eikonal.harness.interaction.user-questions")
+               "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t

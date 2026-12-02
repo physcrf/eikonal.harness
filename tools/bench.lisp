@@ -59,7 +59,7 @@ until it measures something before the real run is sized."
          (registry
            (progn
              ;; The tool registry injects the prompt registry, so it mounts first.
-             (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+             (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
              (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
              (cordis:context-get
               ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))

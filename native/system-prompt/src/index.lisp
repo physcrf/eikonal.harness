@@ -80,13 +80,10 @@
 ;;;;     configuration, and the change emitter are constructor arguments; no body
 ;;;;     resolves a service through `cordis:context-get'.  ACTIVATE registers the
 ;;;;     built-ins and keeps every disposer, and DEACTIVATE runs them in reverse.
-;;;;     The legacy protocol is bridged both ways at the end of this file.
-;;;;   The registration store is shared with the legacy package
-;;;;     A layer aggregate is internal, not published, but it is the thing the
-;;;;     legacy functions mutate and read.  The native service builds the same
-;;;;     aggregate and names its two slots with the legacy accessors, so a legacy
-;;;;     function on a native instance and a native function on a legacy instance
-;;;;     reach one store; the alternative would be two stores that disagree.
+;;;;   The registration store belongs to this package
+;;;;     The layer struct and its accessors are internal, not published, but they
+;;;;     are the aggregate a scope contributes to.  The native service builds that
+;;;;     store itself, so this package owns every definition the registry reads.
 
 (in-package #:eikonal.harness.native.system-prompt)
 
@@ -94,12 +91,33 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-;;; +SYSTEM-PROMPT-SERVICE-NAME+, +PERSONA-PREFIX-SECTION+,
-;;; +PERSONA-SUFFIX-SECTION+, and +TOOL-ORDER-REST+ are imported from the legacy
-;;; package and re-exported: the row's `:provide' alist maps this service onto the
-;;; consumer-visible key, an agent preset shadows the deployment persona by
-;;; naming the same section, and a deployment's tool order spells the same
-;;; reserved marker, so both spellings must answer one object.
+(defconstant +system-prompt-service-name+ 'system-prompt
+  "The name the registry registers under, as a context key.
+
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+than the original's string: a context resolves a service by whatever key it was
+provided under, and EQUAL keeps a symbol and a string apart, so the name is one
+exported symbol every consumer imports rather than one string each spells.")
+
+(alexandria:define-constant +persona-prefix-section+ "deployment:persona-prefix"
+  :test #'equalp
+  :documentation "The deployment persona prefix's section name.
+
+Exported because a composition can replace this slot — an agent preset shadows
+the deployment's persona with its own — and both sides naming the same section is
+what makes the replacement work rather than duplicate.
+
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
+
+(alexandria:define-constant +persona-suffix-section+ "deployment:persona-suffix"
+  :test #'equalp
+  :documentation "The deployment persona suffix's section name, shared by global and scoped
+contributions.")
+
+(alexandria:define-constant +tool-order-rest+ "<unlisted-tools>"
+  :test #'equalp
+  :documentation "The reserved tool-order marker naming where unlisted tools are inserted.")
 
 (alexandria:define-constant +section-orders+ '(:harness-identity -1000
     :deployment-persona-prefix 0
@@ -411,10 +429,14 @@ it."
 ;;; One layer of registrations
 ;;; ---------------------------------------------------------------------------
 
-;;; The layer struct itself is the legacy package's.  A registration is visible to
-;;; both protocol spellings only if a native instance's layer store holds the same
-;;; aggregate the legacy functions read; the constructor below builds that
-;;; aggregate, with this package's duplicate diagnostics.
+(defstruct (prompt-layer (:constructor %make-prompt-layer))
+  "All prompt registrations owned by one global or scoped layer."
+  (scope nil)
+  (sections nil)
+  (contexts nil)
+  (runtime-context-suppressors nil)
+  (tool-providers nil)
+  (variables nil))
 
 (defun %duplicate-message (kind name scope)
   "The diagnostic for a duplicate KIND named NAME in SCOPE's layer.
@@ -436,6 +458,15 @@ ownership."
    :runtime-context-suppressors (make-anonymous-entries)
    :tool-providers (make-anonymous-entries)
    :variables (make-named-entries (lambda (name) (%duplicate-message "variable" name scope)))))
+
+(defmethod layer-empty-p ((layer prompt-layer))
+  "Return T when LAYER owns no prompt registrations, so its scope can be
+reclaimed."
+  (and (named-entries-empty-p (prompt-layer-sections layer))
+       (named-entries-empty-p (prompt-layer-contexts layer))
+       (anonymous-entries-empty-p (prompt-layer-runtime-context-suppressors layer))
+       (anonymous-entries-empty-p (prompt-layer-tool-providers layer))
+       (named-entries-empty-p (prompt-layer-variables layer))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The registry
@@ -501,8 +532,7 @@ row's own configuration plist, resolved and validated at construction.  No body
 resolves a service through `cordis:context-get'.
 
 ACTIVATE registers the built-ins and keeps every disposer; DEACTIVATE runs them
-in reverse.  The layer store is the shared one the legacy package's functions
-read, so a legacy consumer and a native consumer meet the same registrations.")
+in reverse.")
   ((context :initarg :context
             :initarg :ctx
             :reader system-prompt-service-context)
@@ -513,10 +543,6 @@ read, so a legacy consumer and a native consumer meet the same registrations.")
                   :initarg :config
                   :initform nil
                   :accessor system-prompt-service-configuration)
-   ;; The layer store and the configured tool order use the legacy accessor
-   ;; symbols: the legacy protocol functions read these two slots directly, and
-   ;; naming the slots this way is what makes those functions work on a native
-   ;; instance.  The store's own struct is shared for the same reason.
    (layers :initform nil :accessor %layers)
    (tool-order :initform nil :accessor %tool-order)
    (disposers :initform '()
@@ -622,7 +648,7 @@ which the registration then refuses as a non-finite order."
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(defun %system-prompt-section (registry ctx section)
+(defun system-prompt-section (registry ctx section)
   "Register an ordered prompt SECTION in CTX's scope.
 
 SECTION is a plist of `:NAME', `:ORDER', `:TEXT' (a string or a function of the
@@ -642,7 +668,7 @@ composite effect."
      (named-entries-insert (prompt-layer-sections layer) (getf section :name) section))
    :label "systemPrompt.section()"))
 
-(defun %system-prompt-context (registry ctx context)
+(defun system-prompt-context (registry ctx context)
   "Register ordered dynamic CONTEXT in CTX's scope.
 
 CONTEXT is a plist of `:NAME', `:ORDER', and `:TEXT' (a string or a function of
@@ -656,7 +682,7 @@ the assemble context).  Scoped entries shadow global ones with the same name."
      (named-entries-insert (prompt-layer-contexts layer) (getf context :name) context))
    :label "systemPrompt.context()"))
 
-(defun %system-prompt-suppress-runtime-context (registry ctx)
+(defun system-prompt-suppress-runtime-context (registry ctx)
   "Suppress every dynamic runtime-context contribution in CTX's scope, without
 changing the services that own or enforce those facts.
 
@@ -668,7 +694,7 @@ disposable; any one of them suppresses the layer."
      (anonymous-entries-append (prompt-layer-runtime-context-suppressors layer) t))
    :label "systemPrompt.suppressRuntimeContext()"))
 
-(defun %system-prompt-tools (registry ctx provider)
+(defun system-prompt-tools (registry ctx provider)
   "Register a tool-schema PROVIDER in CTX's scope.
 
 PROVIDER is called for each assembly with the assemble context and answers a plist
@@ -681,7 +707,7 @@ own names).  Global and matching scoped providers both contribute."
      (anonymous-entries-append (prompt-layer-tool-providers layer) provider))
    :label "systemPrompt.tools()"))
 
-(defun %system-prompt-variable (registry ctx name provider)
+(defun system-prompt-variable (registry ctx name provider)
   "Register the prompt variable NAME in CTX's scope.
 
 PROVIDER is called for each assembly with the assemble context and answers the
@@ -769,7 +795,7 @@ share a placement keep the order they were merged in."
                result)))
     result))
 
-(defun %system-prompt-assemble (registry ctx &optional (context '()))
+(defun system-prompt-assemble (registry ctx &optional (context '()))
   "Assemble global and scoped providers, detach tool parameters, apply canonical
 ordering, then run the `system-prompt/assemble' waterfall.
 
@@ -874,119 +900,3 @@ a suppressed runtime context stays empty however a listener edited it."
                               unless (eq key :tools)
                                 append (list key value))
                         (list :tools tools))))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; Two directions, because the tree row is not swapped yet.
-;;;
-;;; Native consumer, legacy provider
-;;;   The standard driver still mounts the legacy SYSTEM-PROMPT plugin, and every
-;;;   consumer that has switched its imports resolves that instance under
-;;;   +SYSTEM-PROMPT-SERVICE-NAME+.  The protocol entry points below therefore
-;;;   dispatch a legacy instance onto the legacy function of the same role, so the
-;;;   object the tree provides answers a native consumer unchanged.
-;;;
-;;; Legacy consumer, native provider
-;;;   The legacy protocol functions read two slot accessors and the layer store's
-;;;   struct accessors.  The native class names its slots with those same accessor
-;;;   symbols and builds the shared layer aggregate, so every legacy operation
-;;;   works on the object the adapter provides under +SYSTEM-PROMPT-SERVICE-NAME+;
-;;;   the two framework accessors below are the rest of that return half.
-;;;
-;;; The bridge goes away with the legacy package.
-
-(defun %legacy-registry-p (registry)
-  "Whether REGISTRY is the legacy provider the tree still mounts."
-  (typep registry 'eikonal.harness.core.system-prompt:system-prompt))
-
-(defun system-prompt-section (registry ctx section)
-  "Register an ordered prompt SECTION in CTX's scope.
-
-SECTION is a plist of `:NAME', `:ORDER', `:TEXT' (a string or a function of the
-assemble context), and optionally `:INTERPOLATE' (a stated NIL preserves the text
-literally) and `:COMPLETE'.  A scoped section shadows a global one with the same
-name; a duplicate within one layer and a non-finite order signal.  Registration
-and disposal emit `system-prompt/change'.
-
-Answers the exact Cordis effect disposer, so an owner can nest it in an ordered
-composite effect."
-  (if (%legacy-registry-p registry)
-      (eikonal.harness.core.system-prompt:system-prompt-section registry ctx section)
-      (%system-prompt-section registry ctx section)))
-
-(defun system-prompt-context (registry ctx context)
-  "Register ordered dynamic CONTEXT in CTX's scope.
-
-CONTEXT is a plist of `:NAME', `:ORDER', and `:TEXT' (a string or a function of
-the assemble context).  Scoped entries shadow global ones with the same name."
-  (if (%legacy-registry-p registry)
-      (eikonal.harness.core.system-prompt:system-prompt-context registry ctx context)
-      (%system-prompt-context registry ctx context)))
-
-(defun system-prompt-suppress-runtime-context (registry ctx)
-  "Suppress every dynamic runtime-context contribution in CTX's scope, without
-changing the services that own or enforce those facts.
-
-Several suppressors may be registered in one layer and remain independently
-disposable; any one of them suppresses the layer."
-  (if (%legacy-registry-p registry)
-      (eikonal.harness.core.system-prompt:system-prompt-suppress-runtime-context registry ctx)
-      (%system-prompt-suppress-runtime-context registry ctx)))
-
-(defun system-prompt-tools (registry ctx provider)
-  "Register a tool-schema PROVIDER in CTX's scope.
-
-PROVIDER is called for each assembly with the assemble context and answers a plist
-of `:SCHEMAS' (a vector of tool schemas) and optionally `:KNOWN-NAMES' (the
-pre-restriction name universe for order validation, defaulting to the schemas'
-own names).  Global and matching scoped providers both contribute."
-  (if (%legacy-registry-p registry)
-      (eikonal.harness.core.system-prompt:system-prompt-tools registry ctx provider)
-      (%system-prompt-tools registry ctx provider)))
-
-(defun system-prompt-variable (registry ctx name provider)
-  "Register the prompt variable NAME in CTX's scope.
-
-PROVIDER is called for each assembly with the assemble context and answers the
-value, or NIL for \"registered but no value here\" — rendering a section that
-references it then fails.  Scoped values shadow globals; an invalid or duplicate
-name signals."
-  (if (%legacy-registry-p registry)
-      (eikonal.harness.core.system-prompt:system-prompt-variable registry ctx name provider)
-      (%system-prompt-variable registry ctx name provider)))
-
-(defun system-prompt-assemble (registry ctx &optional (context '()))
-  "Assemble global and scoped providers, detach tool parameters, apply canonical
-ordering, then run the `system-prompt/assemble' waterfall.
-
-CTX is the reading context and the dispatch point of that waterfall, so a listener
-registered in a scope hears only that scope's assemblies.  The original reads
-`this.ctx', which Cordis' traceable proxy rebinds to the caller; there is no proxy
-here, so the context is an explicit argument — the convention EIKONAL.HARNESS.LLM.LLM and
-EIKONAL.HARNESS.CORE.SESSION already follow.
-
-CONTEXT is the caller's per-assembly plist: `:SCOPE' names the scope whose
-providers and listeners participate, `:SIGNAL' is carried to listeners untouched,
-and any other key is the caller's own.  Scoped sections and variables shadow
-globals.
-
-Answers the assembly: `:SECTIONS' and `:CONTEXTS' as growable vectors of
-`(:NAME … :TEXT …)' records, `:TOOLS' in canonical order, and `:VARIABLES' as a
-keyword-keyed plist.  The waterfall's answer is authoritative except that an
-effective complete section is restored afterwards as the sole prompt section, and
-a suppressed runtime context stays empty however a listener edited it."
-  (if (%legacy-registry-p registry)
-      (eikonal.harness.core.system-prompt:system-prompt-assemble registry ctx context)
-      (%system-prompt-assemble registry ctx context)))
-
-(defmethod service-ctx ((registry system-prompt))
-  "The registration context, so the legacy protocol keeps its effect on the tree.
-
-This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot."
-  (system-prompt-service-context registry))
-
-(defmethod service-config ((registry system-prompt))
-  "The resolved configuration, so a legacy read answers what the source answered."
-  (system-prompt-service-configuration registry))

@@ -18,7 +18,7 @@
                 #:tool-runtime-register
                 #:tool-definition-plist
                 #:tool-argument-raw)
-  (:import-from #:eikonal.harness.interaction.user-questions
+  (:import-from #:eikonal.harness.native.user-questions
                 #:+user-questions-service-name+
                 #:user-question-service-ask)
   (:import-from #:eikonal.harness.util.json
