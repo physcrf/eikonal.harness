@@ -6,7 +6,7 @@
                 #:resolve-adapter-options
                 #:+default-api-key-env+
                 #:connection-api-key-env)
-  (:import-from #:eikonal.harness.credentials.credentials
+  (:import-from #:eikonal.harness.native.credentials
                 #:credential-ref)
   (:export
    #:+provider+

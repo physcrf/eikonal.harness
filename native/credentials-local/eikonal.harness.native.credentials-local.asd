@@ -18,7 +18,7 @@ and DEACTIVATE marks the provider closed.  The legacy provider was a subclass of
 the seam's `credentials' service; this class is not, so the seam's protocol
 generic functions are specialized on it directly and a consumer keeps calling the
 same operations on the object the tree provides under
-EIKONAL.HARNESS.CREDENTIALS.CREDENTIALS:CREDENTIALS.
+EIKONAL.HARNESS.NATIVE.CREDENTIALS:+CREDENTIALS-SERVICE-NAME+.
 
 The watcher and the YAML document remain the boundaries the source system
 records: an external edit is folded in when the next write reconciles from disk,
@@ -31,7 +31,7 @@ The components load in the order PACKAGE, ERRORS, DOCUMENT, INDEX."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.credentials.credentials"
+               "eikonal.harness.native.credentials"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.atomic-write"

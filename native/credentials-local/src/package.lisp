@@ -1,8 +1,9 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; The credentials seam is imported rather than used, so every name this file
-;;;; needs from it is visible in one place — except the service itself, which a
-;;;; consumer resolves by the caller's own symbol.
+;;;; needs from it is visible in one place, including the key a consumer resolves
+;;;; the provider by — the native seam package exports it, so the adapter's
+;;;; `:provide' alist and a consumer's read meet the same symbol.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The registration context,
@@ -17,7 +18,8 @@
 
 (defpackage #:eikonal.harness.native.credentials-local
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.credentials.credentials
+  (:import-from #:eikonal.harness.native.credentials
+                #:+credentials-service-name+
                 #:credential-ref
                 #:parse-credential-key
                 #:credential-record-kind

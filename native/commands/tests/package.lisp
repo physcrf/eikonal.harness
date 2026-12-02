@@ -29,7 +29,7 @@
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:eikonal.harness.attachment.attachment
+  (:import-from #:eikonal.harness.native.attachment
                 #:+attachments-service-name+
                 #:attachment-store
                 #:attachment-store-image-limits

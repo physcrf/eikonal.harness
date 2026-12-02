@@ -213,8 +213,8 @@ executor wraps a lifecycle event in; this port's executor opens no turn."
 
 The original's `provideStore' wires an object literal against
 `AttachmentStore.prototype'; this is a real subclass, so the base batch gate is
-genuinely reused and the store registers itself as the `attachments' service when
-constructed."))
+genuinely reused, and COMPOSED-STORE mounts it through the compat adapter under the
+seam's own key."))
 
 (defmethod attachment-store-image-limits ((store test-store))
   (declare (ignore store))
@@ -238,8 +238,16 @@ constructed."))
             (list :name (save-image-attachment-name input)))))
 
 (defun composed-store (ctx)
-  "Compose a fresh double as CTX's attachment store and answer it."
-  (make-instance 'test-store :ctx ctx))
+  "Compose a fresh double as CTX's attachment store and answer it.
+
+The double is mounted through the compat adapter and provided under the seam's own
+key, the two steps a deployment row performs; a native service is not a Cordis
+service, so constructing it registers nothing by itself."
+  (let ((store (make-instance 'test-store :name :test-store)))
+    (plug ctx 'eikonal.harness.native.compat:native-context-plugin
+          (list :services (list store)
+                :provide (list (cons :test-store +attachments-service-name+))))
+    store))
 
 (defun provide-store (test)
   "Wire the fake store and the same-session file-receipt resolver the executor admits through."

@@ -25,7 +25,7 @@
                 #:make-scoped-layers
                 #:scoped-layers-merge
                 #:scoped-layers-effect)
-  (:import-from #:eikonal.harness.attachment.attachment
+  (:import-from #:eikonal.harness.native.attachment
                 #:admit-encoded-images
                 #:attachment-error
                 #:attachment-error-message)

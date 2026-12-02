@@ -222,7 +222,7 @@
                 ;; row maps from its service keyword.
                 #:+session-projection-cache-service-name+
                 #:session-projection-cache-service)
-  (:import-from #:eikonal.harness.attachment.attachment
+  (:import-from #:eikonal.harness.native.attachment
                 #:+attachments-service-name+
                 #:is-attachment-error
                 #:attachment-error-code

@@ -34,7 +34,7 @@ if [ "$status" -eq 0 ]; then
 fi
 
 failed=$(grep -a '^FAILED ' "$log" | awk '{print $2}' | sort -u || true)
-if [ "$failed" = "eikonal.harness.terminal.terminal-bash/tests" ]; then
+if [ "$failed" = "eikonal.harness.native.terminal-bash/tests" ]; then
     echo "CI-TESTS-RETRY known PTY flake: $failed"
     "$checkout/run-tests.sh" terminal-bash
     exit $?

@@ -16,7 +16,7 @@ previously mounted the ported `command-runtime' plugin calls this instead."
                 :attachments (lambda ()
                                (handler-case
                                    (eikonal.harness.native.compat:host-service
-                                    ctx eikonal.harness.attachment.attachment:+attachments-service-name+)
+                                    ctx eikonal.harness.native.attachment:+attachments-service-name+)
                                  (error () nil)))
                 :warn (let ((logger (cordis:context-logger ctx)))
                         (lambda (control &rest arguments)

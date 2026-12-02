@@ -45,13 +45,15 @@
 ;;;;     ACTIVATE fills.  This provider registers nothing on a host — its object
 ;;;;     tree is the whole of its state — so ACTIVATE keeps the empty disposer
 ;;;;     list the native lifetime stores and DEACTIVATE withdraws it in reverse.
-;;;;   The legacy protocol functions keep working on this class
+;;;;   The protocol methods are specialized on this class
 ;;;;     The legacy provider was an ATTACHMENT-STORE subclass, so it inherited
-;;;;     the seam's protocol methods.  This class is not that subclass, so the
-;;;;     methods at the end of this file specialize the same generic functions on
-;;;;     it: a consumer that calls them with the object the tree provides under
-;;;;     +ATTACHMENTS-SERVICE-NAME+ sees no difference, and no consumer changes an
-;;;;     import.  The bridge goes away with the seam.
+;;;;     the seam's protocol methods.  The native class is a plain service that
+;;;;     does not inherit the seam's abstract class (the adapter's `:provide'
+;;;;     would activate it twice), so the methods at the end of this file
+;;;;     specialize the native seam's generic functions on it directly: a
+;;;;     consumer that calls them with the object the tree provides under
+;;;;     EIKONAL.HARNESS.NATIVE.ATTACHMENT:+ATTACHMENTS-SERVICE-NAME+ sees no
+;;;;     difference, and no consumer changes an import.
 
 (in-package #:eikonal.harness.native.attachment-local)
 

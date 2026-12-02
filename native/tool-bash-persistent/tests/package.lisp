@@ -85,7 +85,7 @@
                 #:terminal-read
                 #:terminal-register-backend
                 #:terminal-session-snapshot-session-id)
-  (:import-from #:eikonal.harness.terminal.terminal-bash
+  (:import-from #:eikonal.harness.native.terminal-bash
                 #:bash-terminal-backend
                 #:backend-spawn-terminal
                 #:make-bash-terminal-backend)

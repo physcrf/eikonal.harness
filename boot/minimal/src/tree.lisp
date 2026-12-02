@@ -161,6 +161,24 @@
   :agents (eikonal.harness.native.compat:host-service
            host eikonal.harness.native.agent:+agents-service-name+))
 
+;; The shell provider's dependencies are all constructor arguments now, and this
+;; profile mounts no `sandbox' row: under `danger-full-access' no spawn consults
+;; it, so the rule degrades that argument to NIL exactly as the backend's
+;; `spawn-argv' expects.
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.terminal-bash:terminal-bash-service (host config)
+  :terminals (eikonal.harness.native.compat:host-service
+              host eikonal.harness.native.terminal:+terminals-service-name+)
+  :sandbox-policy (eikonal.harness.native.compat:host-service
+                   host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+  :sandbox (handler-case
+               (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.sandbox:+sandbox-service-name+)
+             (error () nil))
+  :subprocess (eikonal.harness.native.compat:host-service
+               host eikonal.harness.native.subprocess:+subprocess-service-name+)
+  :configuration config)
+
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-bash-persistent:tool-bash-persistent-service (host config)
   :context host
@@ -281,10 +299,15 @@ agent-loop injects all precede it."
                          :provide (list (cons :terminal-session-service
                                               eikonal.harness.native.terminal:+terminals-service-name+))))
      ;; Upstream's `sdk-minimal' row states `timeoutMs: 300000' (ten times this
-     ;; plugin's own 30000 default); the backend type is also left at its default
-     ;; spelling here because the port states it explicitly.
-     (list :id "terminal-bash" :name "terminal-bash"
-           :config (list :backend-type "shell" :timeout-ms 300000))
+     ;; provider's own 30000 default); the backend type is also left at its default
+     ;; spelling here because the port states it explicitly.  The row provides no
+     ;; key of its own: the backend registers in the `terminals' service the row
+     ;; above mounts, and the injection list is the services the hosted rule reads.
+     (list :id "terminal-bash" :name "native-context-plugin"
+           :config (list :services (vector :terminal-bash-service)
+                         :provide nil
+                         :config (list :backend-type "shell" :timeout-ms 300000))
+           :inject eikonal.harness.native.terminal-bash:+terminal-bash-inject+)
      ;; Upstream's `timer' row (`@deepseek-ai/cordis-plugin-timer').  Part of the
      ;; minimal bundle and this port has the plugin, so it is carried; nothing in
      ;; this tree injects the service, so the row adds a provider no other row

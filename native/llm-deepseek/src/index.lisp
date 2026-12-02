@@ -198,12 +198,12 @@ never any part of the secret."
            (let* ((ref (connection-api-key-env connection))
                   (environment (eikonal.harness.util.launch-environment:launch-environment-of ctx)))
              (if credentials
-                 (let ((hit (eikonal.harness.credentials.credentials:credential-resolve
+                 (let ((hit (eikonal.harness.native.credentials:credential-resolve
                              credentials ref)))
                    (when hit
                      (return-from resolve-api-key
                        (eikonal.harness.native.llm:assert-usable-api-key
-                        (eikonal.harness.credentials.credentials:resolved-credential-value hit)
+                        (eikonal.harness.native.credentials:resolved-credential-value hit)
                         "llm-deepseek" ref))))
                  (let* ((entry (eikonal.harness.util.launch-environment:launch-environment-get
                                 environment ref))

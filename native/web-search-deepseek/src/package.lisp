@@ -48,7 +48,7 @@
                 #:launch-environment-of
                 #:launch-environment-get
                 #:launch-environment-entry-value)
-  (:import-from #:eikonal.harness.credentials.credentials
+  (:import-from #:eikonal.harness.native.credentials
                 #:credential-ref
                 #:credential-resolve
                 #:resolved-credential-value)

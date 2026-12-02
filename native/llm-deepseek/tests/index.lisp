@@ -28,26 +28,31 @@
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice llm-deepseek-memory-credentials
-    (eikonal.harness.credentials.credentials:credentials)
-    ((store :initform (make-hash-table :test #'equal) :accessor %credentials-store))
-  :documentation
-  "In-memory credentials provider: one always-writable source, seeded from the
-plugin config, which is a plist keyed by reference.")
+(defclass llm-deepseek-memory-credentials
+    (eikonal.harness.native.credentials:credentials)
+  ((store :initform (make-hash-table :test #'equal) :accessor %credentials-store))
+  (:documentation
+   "In-memory credentials provider: one always-writable source, seeded from a
+plist keyed by reference.
 
-(defmethod initialize-instance :after ((provider llm-deepseek-memory-credentials)
-                                       &key &allow-other-keys)
-  (loop for (ref value) on (cordis:service-config provider) by #'cddr
-        do (setf (gethash ref (%credentials-store provider)) value)))
+The native seam's abstract class is subclassed, so the provider inherits the
+registration-context slot the canonical notification fan-out reads."))
 
-(defmethod eikonal.harness.credentials.credentials:credential-resolve
+(defun make-memory-credentials (seed context)
+  "The in-memory provider SEED describes, mounted over CONTEXT's event bus."
+  (let ((provider (make-instance 'llm-deepseek-memory-credentials :context context)))
+    (loop for (ref value) on seed by #'cddr
+          do (setf (gethash ref (%credentials-store provider)) value))
+    provider))
+
+(defmethod eikonal.harness.native.credentials:credential-resolve
     ((provider llm-deepseek-memory-credentials) ref)
   "An empty stored value is absent, exactly as the seam requires."
   (let ((value (gethash ref (%credentials-store provider))))
     (when (and value (plusp (length value)))
       (list :value value :source "memory"))))
 
-(defmethod eikonal.harness.credentials.credentials:credential-set
+(defmethod eikonal.harness.native.credentials:credential-set
     ((provider llm-deepseek-memory-credentials) ref value)
   (when (zerop (length value))
     (error "an empty value cannot be stored"))
@@ -174,7 +179,11 @@ the original's `settingsFiber.dispose()` does."
     (when fs (cordis:context-provide ctx "fs" fs))
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (when credentials
-      (cordis:context-plugin ctx 'llm-deepseek-memory-credentials credentials))
+      (cordis:context-plugin
+       ctx 'eikonal.harness.native.compat:native-context-plugin
+       (list :services (list (make-memory-credentials credentials ctx))
+             :provide (list (cons :credentials
+                                  eikonal.harness.native.credentials:+credentials-service-name+)))))
     (when extensions-p
       (mount-api-extensions ctx))
     (multiple-value-bind (provider settings)
@@ -188,7 +197,8 @@ the original's `settingsFiber.dispose()` does."
                                        :base-url "http://127.0.0.1:1"))
        :fetch (getf config :fetch)
        :settings (and settings-p provider)
-       :credentials (optional-host-service ctx 'eikonal.harness.credentials.credentials:credentials)
+       :credentials (optional-host-service
+                     ctx eikonal.harness.native.credentials:+credentials-service-name+)
        :extensions (and extensions-p
                         (optional-host-service
                          ctx 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))

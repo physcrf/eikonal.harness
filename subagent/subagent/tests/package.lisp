@@ -96,7 +96,7 @@
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
-  (:import-from #:eikonal.harness.attachment.attachment
+  (:import-from #:eikonal.harness.native.attachment
                 #:+attachments-service-name+
                 #:attachment-error
                 #:attachment-store-admit-prompt-content)

@@ -32,7 +32,7 @@ The components load in the order PACKAGE, PROVIDER, INDEX."
                "eikonal.harness.util.http"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.launch-environment"
-               "eikonal.harness.credentials.credentials"
+               "eikonal.harness.native.credentials"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session")
   :serial t

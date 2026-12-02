@@ -117,7 +117,7 @@
   (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-service-name+
                 #:approval-service-request)
-  (:import-from #:eikonal.harness.attachment.attachment
+  (:import-from #:eikonal.harness.native.attachment
                 #:+attachments-service-name+
                 #:attachment-store
                 #:attachment-store-image-limits

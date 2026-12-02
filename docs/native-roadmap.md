@@ -100,6 +100,13 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百二十三~一百二十六个行（2026-12-02）**：`terminal/terminal-bash` → 原生并退役
+（984 checks 原样；minimal 的 terminal-bash 行换原生）。`attachment/attachment`（82）与
+`credentials/credentials`（79）→ 原生并退役；`native/llm` 的私有 attachment 泛函改 import
+原生 seam；boot 两行与 llm/web-search 的 credentials 查找切原生。全量 **172/172 全绿**。
+剩余 legacy 插件/服务约 2 万行：subagent 家族、schedule、auto-review/tool-terminal、
+mcp-client、session-query、ssh、storage-sqlite、settings/spill 锚点等。
+
 **P3 第一百一十九~一百二十二个行（2026-12-02）**：四条 seam 原生化并删 legacy 目录：
 `spill`（12 checks）、`workflow`（17）+ `workflow-ptc`（79，原生 engine）、`subprocess`
 （114 checks）、`terminal`（69 checks）。`spill-local/spill-policy/tool-fs-search/tool-workflow`

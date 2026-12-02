@@ -40,17 +40,19 @@
 ;;; The recording image store
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice fake-image-store (attachment-store)
-    ((saves :initform '() :accessor %saves)
-     (fail-with :initform nil :accessor %fail-with))
-  :documentation
-  "An in-memory attachment store: SAVE-IMAGE echoes a reference over the declared
+(defclass fake-image-store (attachment-store)
+  ((saves :initform '() :accessor %saves)
+   (fail-with :initform nil :accessor %fail-with)
+   (options :initarg :options :initform '() :reader %options))
+  (:documentation
+   "An in-memory attachment store: SAVE-IMAGE echoes a reference over the declared
 media type and the configured dimensions, and FAIL-WITH scripts a storage fault.
-Its policy and geometry ride the plugin config, as every ported service's do.")
+Its policy and geometry ride the constructor's OPTIONS plist, as every native
+service's configuration does."))
 
 (defun %store-option (store key default)
-  "STORE's config member KEY, or DEFAULT when it states none."
-  (let ((value (getf (cordis:service-config store) key)))
+  "STORE's OPTIONS member KEY, or DEFAULT when it states none."
+  (let ((value (getf (%options store) key)))
     (if (null value) default value)))
 
 (defmethod attachment-store-image-limits ((store fake-image-store))
@@ -133,7 +135,12 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-native-working-directory ctx)
     (when attachments
-      (plug ctx 'fake-image-store store-config))
+      (plug ctx 'eikonal.harness.native.compat:native-context-plugin
+            (list :services (list (make-instance 'fake-image-store
+                                                 :name :fake-image-store
+                                                 :options store-config))
+                  :provide (list (cons :fake-image-store
+                                       +attachments-service-name+)))))
     (when llm
       (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
       (llm-register-adapter

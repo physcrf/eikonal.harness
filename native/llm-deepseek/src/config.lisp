@@ -424,7 +424,7 @@ and a request can never pair a stale endpoint with a newer key."
             ;; `credentialRef(...)' does: the schemastery `:credential-ref' role is
             ;; only metadata, so without this a malformed name loads silently and
             ;; then reads as MISSING_CREDENTIAL at the first request.
-            :api-key-env (eikonal.harness.credentials.credentials:credential-ref
+            :api-key-env (eikonal.harness.native.credentials:credential-ref
                           (or (json-object-field config :api-key-env) +default-api-key-env+))
             :defaults (list :thinking (json-object-field config :thinking)
                             :reasoning-effort (json-object-field config :reasoning-effort))

@@ -69,7 +69,8 @@
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
-  (:import-from #:eikonal.harness.attachment.attachment
+  (:import-from #:eikonal.harness.native.attachment
+                #:+attachments-service-name+
                 #:attachment-store
                 #:attachment-store-image-limits
                 #:attachment-store-validate-image

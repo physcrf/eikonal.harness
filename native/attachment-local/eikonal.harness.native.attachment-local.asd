@@ -14,7 +14,8 @@ the normalization policy, and the compression limiter, and DEACTIVATE withdraws
 whatever ACTIVATE started in reverse.  The legacy provider packaged an
 ATTACHMENT-STORE subclass, so the seam's protocol methods are specialized here on
 the native class instead: a consumer keeps calling the seam's functions on the
-object the tree provides under +ATTACHMENTS-SERVICE-NAME+ and changes no import.
+object the tree provides under
+EIKONAL.HARNESS.NATIVE.ATTACHMENT:+ATTACHMENTS-SERVICE-NAME+ and changes no import.
 
 One part of the original is not ported, and it is recorded as a boundary: the
 native image library `sharp'.  This port introduces no external binary, so every
@@ -34,7 +35,7 @@ NORMALIZATION, REQUEST-IMAGE, STORE, FILE-STORE, INDEX."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.attachment.attachment"
+               "eikonal.harness.native.attachment"
                "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.home-paths"

@@ -23,6 +23,13 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
+  ;; The two attachment-store operations this seam consumes are the native
+  ;; attachment seam's own generics.  Importing them rather than defining a
+  ;; private copy is what makes a provider's method visible here: a plain class
+  ;; may specialize them without inheriting the seam's abstract service.
+  (:import-from #:eikonal.harness.native.attachment
+                #:attachment-store-image-host-path
+                #:attachment-store-file-host-path)
   (:export
    ;; a message and its source
    #:message-id

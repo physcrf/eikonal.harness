@@ -29,10 +29,10 @@
 ;;;;     through `cordis:context-get'; ACTIVATE resolves the configuration and
 ;;;;     reads the document, and DEACTIVATE marks the provider closed in place of
 ;;;;     the constructor's teardown effect.  The class does not inherit the seam's
-;;;;     `credentials' class, so the protocol methods below specialize the seam's
-;;;;     generic functions on it directly; the seam's own notification functions
-;;;;     reach the registration context through the SERVICE-CTX specialization at
-;;;;     the end of this file, which is the one bridge the seam still needs.
+;;;;     `credentials' class, so the protocol methods below specialize the native
+;;;;     seam's generic functions on it directly; the seam's own notification
+;;;;     functions reach the registration context through the SERVICE-CTX
+;;;;     specialization at the end of this file.
 ;;;;
 ;;;;   There is no watcher
 ;;;;     The original watches the document with `chokidar' and hot-publishes an
@@ -174,15 +174,6 @@ inspect, and this port does not target Windows."
 ;;; ---------------------------------------------------------------------------
 ;;; The provider
 ;;; ---------------------------------------------------------------------------
-
-(alexandria:define-constant +credentials-service-name+
-    'eikonal.harness.credentials.credentials:credentials
-  :test #'eq
-  :documentation "The key a consumer resolves the credentials seam by.
-
-The adapter's `:provide' alist maps this service's keyword name onto this symbol;
-the seam package exports it, so a consumer keeps importing the symbol it always
-imported.  The constant names the one symbol both sides must share.")
 
 (defun %resolve-configuration (configuration)
   "Validate CONFIGURATION and answer the resolved plist ACTIVATE installs.
@@ -625,8 +616,8 @@ runs with no writer lock held."
 ;;; registration context through CORDIS:SERVICE-CTX to reach the host's event bus.
 ;;; This class is not a framework service, so the accessor answers the constructor
 ;;; argument instead of a framework slot.  Every other seam operation is a generic
-;;; function and dispatches to the methods above, so this is the only adaptation a
-;;; legacy caller needs — and it disappears with the seam package.
+;;; function and dispatches to the methods above, so this is the only adaptation
+;;; this provider needs.
 
 (defmethod cordis:service-ctx ((provider credentials-local-service))
   "The registration context the seam's notification fan-out dispatches through."

@@ -13,7 +13,7 @@
 
 (defpackage #:eikonal.harness.native.attachment-local/tests
   (:use #:cl #:fiveam
-        #:eikonal.harness.attachment.attachment
+        #:eikonal.harness.native.attachment
         #:eikonal.harness.native.attachment-local)
   (:import-from #:eikonal.harness.native.service
                 #:activate)

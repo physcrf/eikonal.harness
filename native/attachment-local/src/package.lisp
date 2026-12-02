@@ -26,7 +26,7 @@
 
 (defpackage #:eikonal.harness.native.attachment-local
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.attachment.attachment
+  (:import-from #:eikonal.harness.native.attachment
                 ;; the service name, re-exported for a consumer that switches
                 ;; its import to this package
                 #:+attachments-service-name+

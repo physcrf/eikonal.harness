@@ -297,7 +297,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "credentials" "native-context-plugin"
           (list :services (vector :credentials-local-service)
                 :provide (list (cons :credentials-local-service
-                                     'eikonal.harness.native.credentials-local:+credentials-service-name+))))
+                                     eikonal.harness.native.credentials:+credentials-service-name+))))
      (row "session-persistence-jsonl" "native-context-plugin"
           (list :services (vector :jsonl-session-persistence)
                 :provide (list (cons :jsonl-session-persistence
@@ -306,7 +306,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "attachment-local" "native-context-plugin"
           (list :services (vector :local-attachment-store)
                 :provide (list (cons :local-attachment-store
-                                     eikonal.harness.attachment.attachment:+attachments-service-name+))))
+                                     eikonal.harness.native.attachment:+attachments-service-name+))))
      (row "session-log-deepseek" "native-context-plugin"
           (list :services (vector :session-log-deepseek-service) :provide nil)
           :inject (list 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions
@@ -652,7 +652,7 @@ row, which is what shadows the deployment default inside the preset's scope."
         host eikonal.harness.native.web:+web-service-name+)
   :credentials (handler-case
                    (eikonal.harness.native.compat:host-service
-                    host 'eikonal.harness.credentials.credentials:credentials)
+                    host eikonal.harness.native.credentials:+credentials-service-name+)
                  (error () nil))
   :agents (eikonal.harness.native.compat:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
@@ -847,7 +847,7 @@ row, which is what shadows the deployment default inside the preset's scope."
   :context host
   :attachments (handler-case
                    (eikonal.harness.native.compat:host-service
-                    host 'eikonal.harness.attachment.attachment:+attachments-service-name+)
+                    host eikonal.harness.native.attachment:+attachments-service-name+)
                  (error () nil))
   :filesystem (handler-case
                   (eikonal.harness.native.compat:host-service
@@ -870,7 +870,7 @@ row, which is what shadows the deployment default inside the preset's scope."
               (error () nil))
   :credentials (handler-case
                    (eikonal.harness.native.compat:host-service
-                    host 'eikonal.harness.credentials.credentials:credentials)
+                    host eikonal.harness.native.credentials:+credentials-service-name+)
                  (error () nil))
   :extensions (handler-case
                   (eikonal.harness.native.compat:host-service
@@ -878,7 +878,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                 (error () nil))
   :attachments (handler-case
                    (eikonal.harness.native.compat:host-service
-                    host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                    host eikonal.harness.native.attachment:+attachments-service-name+)
                  (error () nil))
   :fs (handler-case
           (eikonal.harness.native.compat:host-service
@@ -1038,7 +1038,7 @@ provider."
                (error () nil))
         :attachments (handler-case
                          (eikonal.harness.native.compat:host-service
-                          host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                          host eikonal.harness.native.attachment:+attachments-service-name+)
                        (error () nil))
         :fs (handler-case
                 (eikonal.harness.native.compat:host-service
@@ -1151,7 +1151,7 @@ provider."
   :attachments (lambda ()
                  (handler-case
                      (eikonal.harness.native.compat:host-service
-                      host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                      host eikonal.harness.native.attachment:+attachments-service-name+)
                    (error () nil)))
   :warn (let ((logger (cordis:context-logger host)))
           (lambda (control &rest arguments)
@@ -1186,7 +1186,7 @@ provider."
         :working-directory (eikonal.harness.native.compat:host-service
                             host eikonal.harness.native.working-directory:+working-directory-service-name+)
         :attachments (handler-case (eikonal.harness.native.compat:host-service
-                                    host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                                    host eikonal.harness.native.attachment:+attachments-service-name+)
                        (error () nil))
         :sandbox-policy (handler-case (eikonal.harness.native.compat:host-service
                                        host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)

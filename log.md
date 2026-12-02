@@ -238,6 +238,8 @@
 > integration，两个 preset legacy 目录删除。全量 171/171 绿。
 > 第一百一十九~一百二十二个行：`spill`、`workflow`、`workflow-ptc`、`subprocess`、`terminal`
 > 五条 seam 原生化、legacy 目录删除。全量 172/172 绿。
+> 第一百二十三~一百二十六个行：`terminal-bash`、`attachment`、`credentials` 原生并退役。
+> 全量 172/172 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

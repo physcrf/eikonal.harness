@@ -29,7 +29,6 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.native.llm #:llm)
   (:import-from #:eikonal.harness.native.settings #:settings)
-  (:import-from #:eikonal.harness.credentials.credentials #:credentials)
   (:import-from #:eikonal.harness.native.deepseek-llm-api-extensions #:deepseek-llm-api-extensions)
   (:export
    ;; the native service and its constructor arguments

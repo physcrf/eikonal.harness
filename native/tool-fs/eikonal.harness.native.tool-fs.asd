@@ -33,7 +33,7 @@ PATCH-COMMIT, APPLY-PATCH-TOOL, INDEX."
                "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.native.user-approval"
-               "eikonal.harness.attachment.attachment")
+               "eikonal.harness.native.attachment")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -78,7 +78,7 @@ PATCH-COMMIT, APPLY-PATCH-TOOL, INDEX."
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.test-support.sandbox-policy-testkit"
                "eikonal.harness.native.user-approval"
-               "eikonal.harness.attachment.attachment"
+               "eikonal.harness.native.attachment"
                "eikonal.harness.native.working-directory"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.json"

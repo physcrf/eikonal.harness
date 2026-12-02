@@ -225,36 +225,13 @@ mounts no credentials seam at all."
 ;;; The structural seams
 ;;; ---------------------------------------------------------------------------
 
-(defgeneric attachment-store-image-host-path (store ref)
-  (:documentation
-   "The host filesystem path of the normalized image REF as STORE holds it, or NIL.
-
-The attachment store upstream is a package this port does not have, and DSH-LLM
-must not depend on it, so the service consumes this operation through a generic
-function and a provider writes the method.  The default answers NIL, which is what
-an absent store answers.
-
-This is a separate operation from ATTACHMENT-STORE-FILE-HOST-PATH, as it is
-upstream: a normalized image object and a verbatim stored file object are
-different things, a store may be host-file-backed for one and not the other, and
-each takes its own reference type.  Reading one through the other's method would
-silently answer the no-path case.")
-  (:method ((store t) ref)
-    (declare (ignore store ref))
-    nil))
-
-(defgeneric attachment-store-file-host-path (store ref)
-  (:documentation
-   "The host filesystem path of the verbatim stored file REF as STORE holds it, or NIL.
-
-The attachment store upstream is a package this port does not have, and DSH-LLM
-must not depend on it, so the service consumes this one operation through a
-generic function and a provider writes the method.  The default answers NIL,
-which is what an absent store answers.  For images see
-ATTACHMENT-STORE-IMAGE-HOST-PATH.")
-  (:method ((store t) ref)
-    (declare (ignore store ref))
-    nil))
+;;; The two attachment-store operations below are imported from
+;;; EIKONAL.HARNESS.NATIVE.ATTACHMENT rather than authored here: the attachment
+;;; seam is a native system now, so there is one generic function a provider
+;;; specializes.  A provider that is not an ATTACHMENT-STORE subclass writes a
+;;; method on its own class, which is how every native provider is wired; the
+;;; service's reads are guarded, so a provider that implements neither answers the
+;;; no-path case.
 
 (defgeneric filesystem-process-path-from-host-path (filesystem host-path)
   (:documentation

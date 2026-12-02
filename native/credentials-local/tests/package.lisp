@@ -11,7 +11,7 @@
 
 (defpackage #:eikonal.harness.native.credentials-local/tests
   (:use #:cl #:fiveam
-        #:eikonal.harness.credentials.credentials
+        #:eikonal.harness.native.credentials
         #:eikonal.harness.native.credentials-local)
   (:import-from #:eikonal.harness.util.launch-environment
                 #:create-launch-environment-snapshot)

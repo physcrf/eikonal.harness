@@ -209,8 +209,12 @@ name onto +TERMINALS-SERVICE-NAME+."
   (cordis:context-get ctx +tool-runtime-service-name+))
 
 (defun subprocess-provider (ctx)
-  "The subprocess provider mounted on CTX."
-  (cordis:context-get ctx +subprocess-service-name+))
+  "The subprocess provider mounted on CTX, read through the adapter's lookup."
+  (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+))
+
+(defun policy-of (ctx)
+  "The policy service mounted on CTX, read through the adapter's lookup."
+  (eikonal.harness.native.compat:host-service ctx +sandbox-policy-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting the native service
@@ -284,7 +288,9 @@ failed plugin load."
   "The shell backend over CTX's real provider, running CONFIG and HOME."
   (make-instance 'local-backend
                  :type (getf config :backend-type)
-                 :ctx ctx
+                 :terminals (terminals ctx)
+                 :sandbox-policy (policy-of ctx)
+                 :subprocess (subprocess-provider ctx)
                  :runtime (subprocess-provider ctx)
                  :home home
                  :config (list* :rows 24 :cols 80

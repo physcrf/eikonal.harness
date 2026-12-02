@@ -8,6 +8,7 @@ command registry through the adapter instead, provided under the same consumer n
   :depends-on ("cordis"
                "eikonal.harness.native.service"
                "eikonal.harness.native.compat"
+               "eikonal.harness.native.attachment"
                "eikonal.harness.native.commands")
   :serial t
   :components ((:module "src"
