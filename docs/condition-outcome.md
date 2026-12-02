@@ -22,14 +22,15 @@
 - code 不是散落的字符串：**33 个 `defparameter` + 78 个 `:code` 字面量**（多数在
   `:default-initargs`），实测 **110 个唯一值**（`FS_*` 13 个、`GOAL_*` 16 个、`WEB_*` 13 个、
   `SESSION_*` 10 个…）。
-- `handler-case` 仍是边界投影的主力；2026-12-03 P4 起手之后生产代码有 **10 个
-  `restart-case` 形式、22 条 restart**（口径见本节末）：工具体重试三件套在
+- `handler-case` 仍是边界投影的主力；2026-12-03 P4 起手之后生产代码有 **11 个
+  `restart-case` 形式、24 条 restart**（口径见本节末）：工具体重试三件套在
   `native/tools/src/execution-pipeline.lisp`，审批三件套（`request-approval` /
   `retry-approval` / `deny-approval`）在同文件的 `service-ask`，
   `retry-compaction`/`skip-compaction` 在 `native/compaction-basic`，
   `retry-checkpoint`/`skip-checkpoint` 在 `native/checkpoint-policy`，
   服务启动三件套 `retry-service`/`skip-service`/`abort-start` 在
-  `native/service/src/context.lisp`，P4 新增的 `retry-append`/`abort-append` 在
+  `native/service/src/context.lisp`，P4 新增的 `retry-retention`/`use-inline-content` 在
+  `native/spill-policy/src/index.lisp`，`retry-append`/`abort-append` 在
   `native/session-persistence-jsonl/src/storage.lisp`、
   `retry-model-request`/`use-fallback-chunks` 在
   `native/llm/src/service.lisp`、host loader 的
@@ -86,7 +87,7 @@ wire 形状是第四种**表示**但不是第四层：它由 `tool-result-to-pli
 recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一张表钉死。
 “谁 signal”列是建立 restart 并抛出可恢复条件的调用点；“生产 handler”列是仓库里
 真的会 `invoke-restart` 的策略；没有 handler 时按 fallback 列收尾，**不自动重试**。
-覆盖口径：22 条 restart 条目 / 10 个 `restart-case` 形式（P4，2026-12-03）。
+覆盖口径：24 条 restart 条目 / 11 个 `restart-case` 形式（P4，2026-12-03 第三轮）。
 
 | restart（image 内） | recovery | 谁 signal（建立 restart） | 生产 handler | 无 handler 时 fallback |
 |---|---|---|---|---|
@@ -109,6 +110,8 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 | `use-fallback-chunks` | `:use-value` | 同上 | 无默认 policy；宿主给降级 chunk | 同上 |
 | `retry-transport-request` | `:retry` | `native/llm-deepseek/src/chat-adapter.lisp`、`messages-adapter.lisp` 的 `%chat-dispatch` / `%messages-dispatch`（`transport-failure` 一族） | 无默认 policy；adapter 级重发（不经 waterfall） | 继续上抛 typed transport failure，由 `native.llm` 投影成 terminal `:finish` |
 | `use-transport-fallback` | `:use-value` | 同上 | 无默认 policy；宿主给 chunk 向量 | 同上 |
+| `retry-retention` | `:retry` | `native/spill-policy/src/index.lisp` 的 `%bound`（`spill-retention-failed`，signal-only） | 无默认 policy；宿主可重试保留 | 记 warning 并保留 inline content（结果不失败） |
+| `use-inline-content` | `:use-value` | 同上 | 无默认 policy | 同上 |
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
 `dev/audits/check-restarts.lisp`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /

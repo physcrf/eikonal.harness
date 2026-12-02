@@ -47,6 +47,7 @@ fail-closed fallback otherwise (see docs/image-deployment.md)."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "options")
+                             (:file "debug-policy")
                              (:file "reload"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.boot.delivery/tests '#:run-tests)))

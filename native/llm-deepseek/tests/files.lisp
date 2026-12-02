@@ -354,11 +354,21 @@ an upload, a page, and a delete acknowledgement."
 
 (test upload-index-discards-a-corrupt-file
   ;; A cache that cannot be read is discarded rather than propagated, so a
-  ;; damaged file costs an upload instead of failing every request.
+  ;; damaged file costs an upload instead of failing every request.  The discard
+  ;; is a typed notification, not a silent NIL.
   (with-temporary-index (index)
     (eikonal.harness.util.atomic-write:write-file-atomic (deepseek-upload-index-path index) "not json"
                                              :mode #o600 :dir-mode #o700)
-    (is (null (deepseek-upload-index-get index +scope-a+ +variant-a+ 0 1000)))
+    (let ((discarded nil))
+      (handler-bind ((upload-index-discarded
+                       (lambda (condition) (push condition discarded))))
+        (is (null (deepseek-upload-index-get index +scope-a+ +variant-a+ 0 1000))))
+      (is (= 1 (length discarded)))
+      (let ((notice (first discarded)))
+        (is (string= (deepseek-upload-index-path index)
+                     (upload-index-discarded-path notice)))
+        (is (typep (upload-index-discarded-cause notice)
+                   'eikonal.harness.native.llm-deepseek::invalid-upload-index-error))))
     (is (upload-index-commit-accepted
          (deepseek-upload-index-commit index (upload-record) 0 1000)))))
 

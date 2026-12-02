@@ -4,7 +4,8 @@
 > `request-approval`、`retry-compaction`/`skip-compaction`、
 > `retry-checkpoint`/`skip-checkpoint` 三组恢复点，并给插件激活失败加了
 > `plugin-activation-failed` 条件。P4（2026-12-03）新增 JSONL 追加、LLM 请求、
-> host loader 三组恢复点；`skip-plugin` 随 P3 删除 cordis registry 退出生产。
+> host loader 三组恢复点；第三轮复核新增 spill 保留的
+> `retry-retention`/`use-inline-content`；`skip-plugin` 随 P3 删除 cordis registry 退出生产。
 > 本文继续记录**谁真的用了**它们；没有生产 handler 的 restart 仍然明确标成宿主可选。
 > 条件与投影见 [`condition-outcome.md`](condition-outcome.md)、
 > [`error-projection.md`](error-projection.md)、
@@ -39,6 +40,8 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
 | `use-fallback-chunks` | provider 请求失败 | 无默认 policy | 否，宿主给降级 chunk | 同上用例的 fallback 段 |
 | `retry-transport-request` | provider 传输断连/超时/截断（`transport-failure` 一族） | 无默认 policy；adapter 级重发，不经过 `llm/stream` waterfall | 否，宿主显式重发；durable 重试仍归 `llm-retry` | `native/llm-deepseek/tests/adapter.lisp` 的 `a-chat-transport-failure-can-be-retried-in-place` |
 | `use-transport-fallback` | provider 传输失败 | 无默认 policy | 否，宿主给 chunk 向量 | 同文件的 `a-messages-transport-failure-can-use-fallback-chunks` |
+| `retry-retention` | spill 存储/定价失败 | 无默认 policy；`%bound` 建立 restart，`spill-retention-failed` signal-only | 否，宿主显式重试 | `native/spill-policy/tests/index.lisp` 的 `a-failed-retention-signals-and-offers-both-restarts` |
+| `use-inline-content` | spill 存储/定价失败 | 无默认 policy | 否，宿主保留 inline content | 同上用例的 fallback 段 |
 | ~~`skip-plugin`~~ | 插件 `activate` 失败 | **P3 已删除**（`cordis/src/registry.lisp` 退役） | — | 历史行，仅存档 |
 
 ## 2. 为什么只有 `retry-tool-call` 自动

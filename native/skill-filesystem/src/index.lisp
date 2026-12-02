@@ -455,6 +455,9 @@ valid siblings nor fails the whole discovery."
     (when raw
       (let ((parsed (handler-case (parse-frontmatter (getf raw :content))
                       (frontmatter-error (condition)
+                        (signal 'skill-file-skipped
+                                :path path :reason "invalid YAML frontmatter"
+                                :cause condition)
                         (%warn provider "skill file ~a ignored: invalid YAML frontmatter: ~a"
                                path (%error-message condition))
                         nil))))
@@ -478,6 +481,9 @@ valid siblings nor fails the whole discovery."
                 (let ((invocation
                         (handler-case (%parse-invocation-policy data)
                           (frontmatter-error (condition)
+                            (signal 'skill-file-skipped
+                                    :path path :reason "invalid invocation frontmatter"
+                                    :cause condition)
                             (%warn provider "skill file ~a ignored: invalid invocation frontmatter: ~a"
                                    path (%error-message condition))
                             nil))))

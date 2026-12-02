@@ -18,7 +18,13 @@
                 #:image-block-p
                 #:retainable-block-p
                 #:format-spill-notice
-                #:has-spill-notice)
+                #:has-spill-notice
+                #:spill-retention-failed
+                #:spill-retention-failed-cause
+                #:spill-retention-failed-tool-name
+                #:spill-retention-failed-call-id
+                #:retry-retention
+                #:use-inline-content)
   (:import-from #:eikonal.harness.native.spill
                 #:+spill-store-service-name+
                 #:spill-store

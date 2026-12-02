@@ -70,8 +70,13 @@ error never stops another's delivery."
         (when (event-matches-p stream (getf entry :filter) event)
           (incf count)
           (handler-case (funcall (getf entry :listener) event)
-            (error () nil))))
-        count)))
+            (error (cause)
+              ;; One listener's failure is the stream's documented isolation,
+              ;; but it is not silent: a handler-bind around publish sees the
+              ;; typed notification, and the remaining listeners still run.
+              (signal 'job-event-listener-failed
+                      :event event :cause cause))))
+        count))))
 
 (defun job-events-dispose (stream)
   "Stop delivering events from STREAM."

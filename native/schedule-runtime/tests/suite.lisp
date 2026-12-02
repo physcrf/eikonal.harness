@@ -142,5 +142,32 @@
                         (event-data message))))
           (is (equal "run the task" (getf (aref content 0) :text))))))))
 
+(defclass failing-store () ())
+
+(defmethod eikonal.harness.native.schedule:schedule-store-list ((store failing-store))
+  (declare (ignore store))
+  (error "the task store is unavailable"))
+
+(test a-background-tick-failure-is-a-typed-notification
+  ;; A failure in the pass itself must not silently kill the loop: the typed
+  ;; notification is observable, and the next interval runs.
+  (let* ((notified nil)
+         (sleeps 0)
+         (runtime (make-host-schedule-runtime
+                   :store (make-instance 'failing-store)
+                   :sleep (lambda (ms)
+                            (declare (ignore ms))
+                            (incf sleeps)
+                            (when (> sleeps 1)
+                              (throw 'stop-loop :stopped))))))
+    (is (eq :stopped
+            (catch 'stop-loop
+              (handler-bind ((schedule-runtime-tick-failed
+                               (lambda (condition) (setf notified condition))))
+                (eikonal.harness.native.schedule-runtime::%run-thread runtime))
+              :stopped)))
+    (is (typep notified 'schedule-runtime-tick-failed))
+    (is (typep (schedule-runtime-tick-failed-cause notified) 'error))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests schedule-runtime-suite "Harness schedule runtime Common Lisp port")

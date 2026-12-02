@@ -17,6 +17,12 @@ character literals blanked) so paren matching is sound, then buckets each site:
     assertion  the handler only re-signals, or handles type/program errors
     review     everything else; a human has to look
 
+A reviewed site can be annotated in `tools/handler-case-annotations.tsv`; the
+annotation wins over the heuristic for a `review' site and moves it to the
+bucket a human assigned (`isolation', `cleanup', `codec', `resignal', `test').
+The file is the P4 triage record, not a way to silence a new site: its rules are
+file + owner (+ a body regex) and every rule states why.
+
 Only `protocol' is actionable without review; the other three are input to the
 P4 pass, not a verdict.  The script never fails the build.
 """
@@ -27,9 +33,11 @@ import re
 import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+ANNOTATIONS = ROOT / "tools" / "handler-case-annotations.tsv"
 SKIP_TOP = {"docs", "tools", ".git", ".qlot", "vendor", "_reference",
             ".scratch-home", "_harness-fasl", "__pycache__", "node_modules"}
 
@@ -108,6 +116,41 @@ P4_CONVERSIONS = [
         "none: dispose-roots reports every branch instead of swallowing non-root failures",
         "all target teardown failures are reported in one typed aggregate",
     ),
+    (
+        "job event listener containment",
+        "native/jobs/src/events.lisp, src/errors.lisp",
+        "job-event-listener-failed (signal-only, with :event/:cause)",
+        "none (delivery keeps the remaining listeners; the notification is observable)",
+        "a listener failure no longer disappears as NIL; it is signalled before the next listener runs",
+    ),
+    (
+        "spill retention",
+        "native/spill-policy/src/index.lisp",
+        "spill-retention-failed (signal-only, with :cause/:tool-name/:call-id)",
+        "retry-retention, use-inline-content (%bound)",
+        "the handler chooses retry or the documented inline fallback; without one the failure is logged and inline content stays",
+    ),
+    (
+        "skill discovery skip",
+        "native/skill-filesystem/src/index.lisp, src/errors.lisp",
+        "skill-file-skipped (signal-only, with :path/:reason/:cause)",
+        "none (discovery keeps scanning siblings; the skip is observable)",
+        "an invalid file still drops out with its warning, but now has a typed notification",
+    ),
+    (
+        "DeepSeek upload index discard",
+        "native/llm-deepseek/src/upload-index.lisp",
+        "upload-index-discarded (signal-only, with :path/:cause)",
+        "none (a corrupt cache is still discarded; the discard is observable)",
+        "the documented empty-index fallback remains, without a silent NIL",
+    ),
+    (
+        "schedule runtime tick containment",
+        "native/schedule-runtime/src/runtime.lisp",
+        "schedule-runtime-tick-failed (signal-only, with :cause)",
+        "none (the background loop retries at the next interval)",
+        "a pass-level failure stays observable instead of killing the loop silently",
+    ),
 ]
 
 BOUNDARY = re.compile(
@@ -128,6 +171,7 @@ class Site:
     conditions: list[str]
     bucket: str
     body: str
+    annotation: str = ""
 
 
 def mask(text: str) -> str:
@@ -304,6 +348,82 @@ def classify(kind: str, conditions: list[str], body: str) -> str:
     return "review"
 
 
+@dataclass
+class Annotation:
+    file: str
+    owner: str
+    match: str
+    bucket: str
+    reason: str
+
+
+ANNOTATION_BUCKETS = {"isolation", "cleanup", "codec", "resignal", "test"}
+
+
+def load_annotations() -> list[Annotation]:
+    """The reviewed allowlist, or [] when the checkout has none.
+
+    Columns: file glob, owner glob, body regex, bucket, reason.  `#` starts a
+    comment line.  A malformed row is reported and skipped, because the script
+    is an inventory, not a build gate.
+    """
+    if not ANNOTATIONS.exists():
+        return []
+    rules = []
+    for number, line in enumerate(ANNOTATIONS.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != 5:
+            print(f"classify-handler-case: {ANNOTATIONS.name}:{number}: expected 5 columns",
+                  file=sys.stderr)
+            continue
+        file, owner, match, bucket, reason = parts
+        if bucket not in ANNOTATION_BUCKETS:
+            print(f"classify-handler-case: {ANNOTATIONS.name}:{number}: unknown bucket {bucket!r}",
+                  file=sys.stderr)
+            continue
+        rules.append(Annotation(file, owner, match or ".*", bucket, reason))
+    return rules
+
+
+def annotated_bucket(site: Site, rules: list[Annotation]) -> Annotation | None:
+    """The first annotation matching SITE, or None.
+
+    Annotations only move `review' sites.  A site the heuristic already placed
+    in a bucket keeps that bucket, so the file cannot hide a false negative in
+    the protocol/codec/isolation passes.
+    """
+    for rule in rules:
+        if fnmatch(site.path, rule.file) and fnmatch(site.owner, rule.owner):
+            try:
+                if re.search(rule.match, site.body):
+                    return rule
+            except re.error as error:
+                print(f"classify-handler-case: bad annotation regex {rule.match!r}: {error}",
+                      file=sys.stderr)
+    return None
+
+
+def apply_annotations(sites: list[Site], rules: list[Annotation]) -> int:
+    matched = 0
+    used = set()
+    for site in sites:
+        if site.bucket != "review":
+            continue
+        rule = annotated_bucket(site, rules)
+        if rule is not None:
+            site.bucket = rule.bucket
+            site.annotation = rule.reason
+            matched += 1
+            used.add(id(rule))
+    for index, rule in enumerate(rules):
+        if id(rule) not in used:
+            print(f"classify-handler-case: unused annotation: {rule.file} :: {rule.owner}"
+                  f" :: {rule.match}", file=sys.stderr)
+    return matched
+
+
 def production_files() -> list[Path]:
     files = []
     for path in ROOT.rglob("*.lisp"):
@@ -360,8 +480,9 @@ def render(sites: list[Site]) -> tuple[str, str]:
         "",
         "> 由 `python3 tools/classify-handler-case.py` 生成，不要手改。",
         "> 口径：生产 `.lisp`（去掉 `tests/`、`docs/`、`tools/` 与缓存目录）。",
-        "> 分类是启发式的，只有 `restart` 桶可直接排期；其余四桶是 P4 复核队列，",
-        "> 不是结论。复核以 `handler-case-inventory.tsv` 为准。",
+        "> 分类是启发式的，只有 `restart` 桶可直接排期；其余桶是 P4 复核队列，",
+        "> 不是结论。复核以 `handler-case-inventory.tsv` 与 "
+        "`tools/handler-case-annotations.tsv` 为准。",
         "> 统计单位是 form：注释与字符串里的示例不计，同一行的两个 form 计两次，",
         "> 所以和 `grep -c` 的行数不同。",
         "",
@@ -373,11 +494,15 @@ def render(sites: list[Site]) -> tuple[str, str]:
         f"| resignal | {buckets.get('resignal', 0)} | 处理体里重抛/包装 condition：断言与重抛的候选 |",
         f"| codec | {buckets.get('codec', 0)} | 处理体构造/解析值：边界投影，保留 `handler-case` |",
         f"| isolation | {buckets.get('isolation', 0)} | 只记日志后继续：有意的隔离，保留 |",
+        f"| cleanup | {buckets.get('cleanup', 0)} | 只做清理/回滚后继续或重抛：合法形态 L2 |",
+        f"| test | {buckets.get('test', 0)} | 测试替身：不进生产代码 |",
         f"| review | {buckets.get('review', 0)} | 启发式判不出，需人工看 |",
         f"| **合计** | **{len(sites)}** | |",
         "",
         f"其中 `handler-bind` {sum(1 for s in sites if s.kind == 'handler-bind')} 处"
-        f"（全部归 restart 桶），`handler-case` {sum(1 for s in sites if s.kind == 'handler-case')} 处。",
+        f"（全部归 restart 桶），`handler-case` {sum(1 for s in sites if s.kind == 'handler-case')} 处；"
+        f"人工复核标注 {sum(1 for s in sites if s.annotation)} 处"
+        f"（`tools/handler-case-annotations.tsv`）。",
         "",
         "## 按目录",
         "",
@@ -410,15 +535,20 @@ def render(sites: list[Site]) -> tuple[str, str]:
     ]
     for row in P4_CONVERSIONS:
         lines.append("| " + " | ".join(row) + " |")
-    lines += ["", "## 完整清单", "",
+    lines += ["", "## 人工复核标注", "",
+              "`tools/handler-case-annotations.tsv` 是 P4 的复核记录：`file` + `owner` + "
+              "`match`（正文正则）+ `bucket` + `reason`。命中 `review` 的站点按标注移桶；"
+              "已由启发式归入其他桶的站点不会被标注改写。未命中的规则会在 stderr 报告，"
+              "便于删掉过期条目。", "", "## 完整清单", "",
               "`docs/handler-case-inventory.tsv` 含每个站点的文件、行号、所属 def、"
               "条件类型、桶和正文摘要；复核时以它为准。", ""]
 
-    tsv = ["file\tline\tkind\towner\tconditions\tbucket\tbody"]
+    tsv = ["file\tline\tkind\towner\tconditions\tbucket\tbody\tannotation"]
     for s in sites:
         tsv.append("\t".join([
             s.path, str(s.line), s.kind, s.owner,
             ",".join(s.conditions), s.bucket, s.body.replace("\t", " "),
+            s.annotation.replace("\t", " ") or "-",
         ]))
     return "\n".join(lines), "\n".join(tsv) + "\n"
 
@@ -432,6 +562,8 @@ def main() -> int:
     for path in production_files():
         sites.extend(scan(path))
     sites.sort(key=lambda s: (s.path, s.line))
+    rules = load_annotations()
+    annotated = apply_annotations(sites, rules)
 
     md, tsv = render(sites)
     if args.list:
@@ -441,6 +573,7 @@ def main() -> int:
     (ROOT / "docs" / "handler-case-inventory.tsv").write_text(tsv, encoding="utf-8")
     counts = Counter(s.bucket for s in sites)
     print(f"sites={len(sites)} " + " ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    print(f"annotations={len(rules)} matched={annotated}")
     print("wrote docs/handler-case-inventory.{md,tsv}")
     return 0
 

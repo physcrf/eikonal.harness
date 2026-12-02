@@ -22,6 +22,20 @@
   (:report (lambda (condition stream)
              (write-string (schedule-runtime-error-message condition) stream))))
 
+(define-condition schedule-runtime-tick-failed (condition)
+  ((cause :initarg :cause :reader schedule-runtime-tick-failed-cause))
+  (:documentation
+   "One background tick failed outside the per-task delivery guard.
+
+SCHEDULE-RUNTIME-TICK contains a failed delivery and reports it in `:failed';
+this condition is for a failure in the pass itself (the store, the clock, the
+loop's own bookkeeping).  It is a CONDITION, not an ERROR, because the
+background loop must survive to the next interval.  SIGNAL makes it observable
+to a handler-bind; without one the loop keeps running and retries next pass.")
+  (:report (lambda (condition stream)
+             (format stream "schedule runtime tick failed: ~a"
+                     (schedule-runtime-tick-failed-cause condition)))))
+
 (defstruct (host-schedule-runtime
             (:constructor %make-host-schedule-runtime
                 (&key store now sleep interval-ms
@@ -170,7 +184,8 @@ A failed delivery leaves its task untouched and due, so the next tick retries it
                     (host-schedule-runtime-interval-ms runtime))
            (unless (host-schedule-runtime-disposed-p runtime)
              (handler-case (schedule-runtime-tick runtime)
-               (error () nil)))))
+               (error (condition)
+                 (signal 'schedule-runtime-tick-failed :cause condition))))))
 
 (defun schedule-runtime-start (runtime)
   "Start the background loop, answering RUNTIME.  Idempotent."

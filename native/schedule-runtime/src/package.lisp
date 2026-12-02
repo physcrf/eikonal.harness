@@ -56,4 +56,6 @@
            #:schedule-runtime-deliver
            #:schedule-runtime-next-target
            #:schedule-runtime-error
-           #:schedule-runtime-error-message))
+           #:schedule-runtime-error-message
+           #:schedule-runtime-tick-failed
+           #:schedule-runtime-tick-failed-cause))

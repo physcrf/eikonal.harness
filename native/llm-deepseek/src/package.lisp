@@ -163,6 +163,9 @@
    #:deepseek-upload-index-commit
    #:deepseek-upload-index-remove
    #:deepseek-upload-index-clear
+   #:upload-index-discarded
+   #:upload-index-discarded-path
+   #:upload-index-discarded-cause
    #:upload-index-commit-record
    #:upload-index-commit-accepted
    #:upload-record-scope

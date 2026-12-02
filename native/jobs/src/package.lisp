@@ -123,4 +123,7 @@
    #:unimplemented-operation-error
    #:unimplemented-operation-error-object-class
    #:unimplemented-operation-error-operation
-   #:abstract-job-registry-error))
+   #:abstract-job-registry-error
+   #:job-event-listener-failed
+   #:job-event-listener-failed-event
+   #:job-event-listener-failed-cause))

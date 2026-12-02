@@ -100,6 +100,13 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P4/P6 收尾（2026-12-03）**：`review` 队列 **390 → 0**（317 条 annotation 规则覆盖
+384 个合法站点，6 个真·吞异常改造为 typed condition，review 桶清空；inventory 变为
+sites=615, restart=17, resignal=248, codec=93, isolation=188, cleanup=63, test=6）。
+P6 残项全部关门：CI 增加 **image 门禁**（构建 8.5s、启动 247ms、80.6MiB，预算 2000ms/150MiB、
+可 `CI_SKIP_IMAGE=1`），`:debug` 端到端故障注入（`--prod` fail-closed / `--debug` hook 命中，
+不依赖真实 debugger），Slynk 缺失回退测试。CI **CI-TESTS-OK**（166/166、25,635 checks）。
+
 **P5 第二轮 + P7（2026-12-03）**：`tool-call`/`message` 领域类型、`native.tools`/`native.llm`/
 `native.session`/`seq-ranges`/JSONL 的 ftype 与边界 check；`tool-runtime-get` 拆出
 `%visible-entries`（**tool-lookup −76.7%、tool-runtime-get −55.0%**），bench 扩到 9 用例
@@ -761,7 +768,12 @@ reload `:sessions`，store/session/agent 身份与事件全部保留
 （`RELOAD-SMOKE-OK ... events-before=3 events-after=4`）；另有“挂载后重定义
 `activate` 再 reload”的用例证明跑新定义且 `MIGRATE-STATE` 搬到状态。session
 store 不需要迁移（activate/deactivate 刻意不清 live table），协议与文档见
-[`image-deployment.md`](image-deployment.md)。剩余：Slynk 构建机冒烟、`:debug` 策略下的故障注入端到端、image 数字进门禁。
+[`image-deployment.md`](image-deployment.md)。**P6 收尾（2026-12-03）**：三项
+leftover 已关闭——Slynk fallback 冒烟（ASDF 可发现则加载，否则 NIL，无网络/
+Quicklisp 安装）、`:debug` 故障注入端到端（`DELIVERY:*START-FUNCTION*` 注入
+boot 失败，`--prod` fail-closed / `--debug` 到达 P4 `:invoke` 桩）、image 体积
+与启动门禁（`tools/gate-image.sh` 接入 `tools/ci-test.sh`，默认 2000 ms /
+150 MiB，`CI_SKIP_IMAGE=1` 可跳过）。
 
 **出口**：启动时间达标；live session reload 不掉会话。
 

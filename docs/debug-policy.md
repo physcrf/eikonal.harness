@@ -67,6 +67,7 @@ handler 的动态范围内，正常恢复时不会走到 debugger。dev image �
 
 ```sh
 ./run-tests.sh debug-policy
+./run-tests.sh delivery        # image 入口的 --prod / --debug 两臂
 ```
 
 套件不启动真实 debugger 会话，而是围绕纯决策函数和安装后的全局 hook 验证：
@@ -76,4 +77,11 @@ handler 的动态范围内，正常恢复时不会走到 debugger。dev image �
 - 关闭时调 previous、不调 invoke；
 - `install-debug-policy` 之后 `*debugger-hook*` 是函数，且同一 hook 随
   `*DEBUG-POLICY*` 切换两臂；
-- 没有 Slynk 的宿主上 `install-debug-policy` 仍然成功。
+- 没有 Slynk 的宿主上 `install-debug-policy` 仍然成功；
+- ASDF 能发现 Slynk 时 `maybe-start-slynk` 加载它，否则回答 NIL（不装包、不
+  联网；见 [`image-deployment.md`](image-deployment.md) §4.1）。
+
+image 入口的端到端用例在 `boot/delivery/tests/debug-policy.lisp`：注入的 boot
+失败在 `--prod` 下打印并以 1 退出、不会调用 hook；在 `--debug` 下到达本系统
+`install-debug-policy` 的 `:invoke` 桩。桩用 `throw` 离开，所以测试不进入真实
+debugger，也不依赖 `--debug` 的交互提示。

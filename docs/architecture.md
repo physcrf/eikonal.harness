@@ -142,7 +142,7 @@ agent-loop
 ## 8. 验证
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh           # 全量 /tests + wire fixtures + bench-native 门禁
+HOME=/home/crf ./tools/ci-test.sh           # 全量 /tests + wire fixtures + bench-native + image 门禁
 python3 tools/check-asd-coverage.py         # 每个 src 文件都在某个 system 里
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞，生产 WARNING=0

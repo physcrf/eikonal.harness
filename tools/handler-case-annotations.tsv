@@ -1,0 +1,321 @@
+# P4 review annotations for tools/classify-handler-case.py
+# columns: file-glob<TAB>owner-glob<TAB>body-regex<TAB>bucket<TAB>reason
+# An annotation only moves a site the heuristic put in `review`.
+# bucket: isolation | cleanup | codec | resignal | test
+boot/delivery/src/build.lisp	%slynk-present-p	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+boot/delivery/src/options.lisp	%parse-slynk-port	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+boot/minimal/src/config.lisp	dispose-tree	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+boot/minimal/src/tree.lisp	(top-level)	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+boot/standard-driver/src/deployment.lisp	dispose-tree	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+boot/standard-driver/src/tree.lisp	(top-level)	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+boot/standard-driver/src/tree.lisp	host-subagent-services	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+experimental/tool-session-query/src/input.lisp	%digits	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/agent-instructions/src/files.lisp	%exists-as-marker	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/agent-instructions/src/files.lisp	%fs-stat-file	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/agent-instructions/src/files.lisp	%read-bounded	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/agent-instructions/src/files.lisp	probe-scope-instruction	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/agent-instructions/src/index.lisp	%queue-projection	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/agent-loop/src/agent.lisp	%kick	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/agent-loop/src/agent.lisp	%prepare-request	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/agent-loop/src/agent.lisp	%turn	^(?:\(handler\-case\ \(close\-unanswered\-tool\-calls\ session\ \(turn\-number\ turn\)\ )	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/agent.lisp	%turn	^(?:\(handler\-case\ \(session\-append\ session\ :turn/start\ \(list\ :turn\ \(turn\-nu|\(handler\-case\ \(session\-append\ session\ :turn/end\ \(list\ :turn\ \(turn\-numb)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/agent-loop/src/index.lisp	%close-quietly	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/index.lisp	%initialize-agent	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/index.lisp	%prepare	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/index.lisp	%restore-or-create-configured	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/agent-loop/src/index.lisp	%resume-with	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/index.lisp	%start-configured-agents	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/agent-loop/src/index.lisp	deactivate	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/index.lisp	factory-ownership-dispose	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/index.lisp	lifecycle-dispose	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/agent-loop/src/index.lisp	lifecycle-finish	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/agent-preset-registry/src/composition.lisp	%disabled-contribution	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/agent-preset-registry/src/service.lisp	agent-preset-registry-activate	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/anonymous-user-id/src/index.lisp	%mint	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/attachment-local/src/store.lisp	%publish-staged-object	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/attachment-local/src/store.lisp	%remove-temporary	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/attachment-local/src/store.lisp	publish-immutable-alias	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/auto-review/src/assembly.lisp	parse-logged-arguments	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/auto-review/src/decision.lisp	parse-decision	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/auto-review/src/interceptor.lisp	review-exec	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/bash-local/src/process.lisp	%settle-bash-process	^(?:\(handler\-case\ \(princ\-to\-string\ condition\)\ \(error\ \(\)\ "unprintable\ provi)	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/bash-local/src/process.lisp	%settle-bash-process	^(?:\(handler\-case\ \(subprocess\-handle\-wait\-for\-exit\ handle\)\ \(error\ \(\)\ nil\)\))	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/bash-sandbox/src/process.lisp	%settle-bash-sandbox-process	^(?:\(handler\-case\ \(princ\-to\-string\ condition\)\ \(error\ \(\)\ "unprintable\ provi)	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/bash-sandbox/src/process.lisp	%settle-bash-sandbox-process	^(?:\(handler\-case\ \(subprocess\-handle\-wait\-for\-exit\ handle\)\ \(error\ \(\)\ nil\)\))	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/command-goal/src/index.lisp	execute-goal-command	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/commands/src/index.lisp	%notify-change	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/commands/src/index.lisp	%render-thrown	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/commands/src/index.lisp	%settle-thrown	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/commands/src/index.lisp	command-runtime-execute	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/compaction-basic/src/config.lisp	validate-config	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/compaction-basic/src/index.lisp	%pre-step-listener	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/compaction-basic/src/index.lisp	%request-error-listener	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/compaction-basic/src/region.lisp	compact-surface-region	^(?:\(handler\-case\ \(funcall\ \(getf\ options\ :flush\)\)\ \(error\ \(condition\)\ \(setf)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/compaction-basic/src/region.lisp	compact-surface-region	^(?:\(handler\-case\ \(progn\ \(session\-append\ session\ :compaction/end\ \(append\ l)	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/config/src/schema.lisp	%constructor-match-p	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/config/src/schema.lisp	resolve-union	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/config/src/schema.lisp	schema-property	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/config/src/schema.lisp	schema-validate	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/credentials-local/src/document.lisp	render-flat-layout-migration	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/credentials-local/src/index.lisp	%document-mode	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/credentials/src/index.lisp	%fan-out	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/deepseek-llm-api-extensions/src/api-extensions.lisp	%accept-all	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/deepseek-llm-api-extensions/src/api-extensions.lisp	%prepare-fields	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/deepseek-llm-api-extensions/src/api-extensions.lisp	%resolve-registry	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/fs-local/src/fsio.lisp	%open-exclusive	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/fs-local/src/fsio.lisp	%probe-stats	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/fs-local/src/fsio.lisp	%publish-staged-file	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/fs-local/src/fsio.lisp	read-text-for-diff	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/fs-sandbox/src/containment.lisp	%stat-if-present	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/host/src/context.lisp	%run-injection	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/host/src/context.lisp	context-parallel	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/host/src/context.lisp	fiber-dispose	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/host/src/lifecycle.lisp	context-mount-bundle	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/host/src/loader.lisp	%mount-group-entry	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/jobs-local/src/index.lisp	%append-job-record	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/jobs-local/src/index.lisp	%notify-changed	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/jobs-local/src/index.lisp	%settle	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/llm-deepseek/src/chat-adapter.lisp	%chat-dispatch	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/chat-adapter.lisp	%chat-request	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/llm-deepseek/src/file-store.lisp	deepseek-file-store-ensure-uploaded	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/llm-deepseek/src/files-api.lisp	%files-request	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/files-api.lisp	%parse-http-date-seconds	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/files-api.lisp	%parse-rfc3339-seconds	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/files-api.lisp	%response-json	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/messages-adapter.lisp	%messages-dispatch	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/messages-adapter.lisp	%messages-request	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/llm-deepseek/src/messages-replay.lisp	messages-read-replay	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/llm-deepseek/src/messages-serialize.lisp	%tool-input	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/messages-translate.lisp	messages-translator-step	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/messages-transport.lisp	%decimal-number	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-deepseek/src/upload-index.lisp	%parse-index	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm-retry/src/retry.lisp	%settle-downstream	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/llm/src/adapter-failure.lisp	%condition-message	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm/src/adapter-failure.lisp	%thrown-message	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm/src/error.lisp	error-chain	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/llm/src/service.lisp	%emit-adapters-updated	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/llm/src/service.lisp	%file-read-path	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/llm/src/service.lisp	%optional-llm	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/permission-presets/src/index.lisp	%approval-policy	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/permission-presets/src/index.lisp	%emit-catalog-changed	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/ptc-runtime-node/src/channel.lisp	frame-decoder-push	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/ptc-runtime-node/src/policy.lisp	%release	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/repeat-tool-reminder/src/index.lisp	validate-config	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/sandbox-local/src/index.lisp	probe-status	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/sandbox/src/diagnostics.lisp	%usable-workdir-p	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/sandbox/src/roots.lisp	canonical-path	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/schedule-runtime/src/runtime.lisp	schedule-runtime-next-target	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/schedule-runtime/src/runtime.lisp	schedule-runtime-tick	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/schedule/src/driver.lisp	deliver-due-tasks	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/schedule/src/file-store.lisp	%json-value	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/schedule/src/host-service.lisp	host-service-edit	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/schedule/src/update.lisp	resolve-schedule-update	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/sdk-protocol/src/transport.lisp	%dispatch-frame	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/sdk-protocol/src/transport.lisp	%handle-incoming-request	^(?:\(handler\-case\ \(%write\-message\ transport\ \(list\ :jsonrpc\ "2\.0"\ :id\ id\ :r)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/sdk-protocol/src/transport.lisp	%handle-incoming-request	^(?:\(handler\-case\ \(if\ \(null\ handler\)\ \(%write\-error\ transport\ id\ \-32601\ \(fo)	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-log-deepseek/src/index.lisp	%fold-acceptance	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/errors.lisp	jsonl-generation-target-conflict-error	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/errors.lisp	jsonl-generation-unsupported-migration-error	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/format.lisp	%consume-event-line	^(?:\(handler\-case\ \(if\ \(>=\ \(%scanner\-version\ scanner\)\ 4\)\ \(assert\-v4\-row\-adm)	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/format.lisp	%consume-event-line	^(?:\(handler\-case\ \(setf\ decoded\ \(%intern\-json\ \(json\-parse\ \(%utf8\ line\)\)\)\)\ )	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/generation.lisp	%inspect-expected-current	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/generation.lisp	%list-directory	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/generation.lisp	%publish-current-exclusive	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/generation.lisp	%read-octets	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/generation.lisp	%remove-temporary	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/session-persistence-jsonl/src/generation.lisp	%rows-consume	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/generation.lisp	%with-filesystem-errors	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/generation.lisp	%write-octets-exclusive	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/generation.lisp	jsonl-migration-publish	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/index.lisp	%append-octets	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/index.lisp	%assert-stored-identity	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/index.lisp	%backend-exists	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/index.lisp	%ensure-root-encoding	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/index.lisp	%is-directory-p	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/index.lisp	%list-artifacts	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/index.lisp	%read-first-line	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/index.lisp	%read-first-zstd-line	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/index.lisp	%read-generation-header	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/index.lisp	%same-file	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/index.lisp	session-persistence-list	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/index.lisp	session-persistence-open	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/session-persistence-jsonl/src/index.lisp	session-persistence-stat	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/lease.lisp	%lease-identity	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/lease.lisp	%lock-age-seconds	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/lease.lisp	%mkdir	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/lease.lisp	%pid-live-p	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/session-persistence-jsonl/src/lease.lisp	%read-token	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session-persistence-jsonl/src/lease.lisp	%reclaim-orphan-lock	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/session-persistence-jsonl/src/lease.lisp	%write-exclusive	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-persistence-jsonl/src/lease.lisp	session-write-lease-release	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/session-persistence-jsonl/src/storage.lisp	jsonl-backend-tracker-flush-all	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/storage.lisp	jsonl-backend-tracker-install	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/storage.lisp	session-handle-close	^(?:\(handler\-case\ \(%drain\-live\-locked\ handle\)\ \(error\ \(condition\)\ \(push\ con)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-persistence-jsonl/src/storage.lisp	session-handle-close	^(?:\(handler\-case\ \(session\-write\-lease\-release\ lease\)\ \(error\ \(condition\)\ \()	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/session-persistence-jsonl/src/zstd.lisp	%load-zstd-library	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-projection-cache/src/index.lisp	%flush-soft	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-projection-cache/src/index.lisp	session-projection-cache-cold-snapshot	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/session-projection-cache/src/index.lisp	session-projection-cache-hydrate-prepared	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-projection/src/index.lisp	session-projection-registry-view-checkpoint	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/session-query-sqlite/src/where.lisp	%availability-column-checked	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/session/src/store.lisp	session-store-flush	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/settings/src/file-layer.lisp	create-exclusive-file	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/settings/src/index.lisp	commit-value	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/settings/src/index.lisp	emit-document-updated	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/settings/src/index.lisp	emit-updated	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/settings/src/index.lisp	settings-describe	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/settings/src/index.lisp	settings-publish	^(?:\(handler\-case\ \(multiple\-value\-bind\ \(section\ present\)\ \(stored\-section\ p)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/settings/src/index.lisp	settings-publish	^(?:\(handler\-case\ \(stored\-section\ provider\ ns\)\ ;;\ A\ malformed\ stored\ secti)	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/skill-filesystem/src/index.lisp	%error-message	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/skill-filesystem/src/index.lisp	%node-entry-kind	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/skill-filesystem/src/index.lisp	%path-exists	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/skill/src/index.lisp	%error-message	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/spill-local/src/cleanup.lisp	%directory-entries	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/spill-local/src/cleanup.lisp	warn-safely	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/spill-local/src/store.lisp	%mkdir-private-root	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/spill-local/src/store.lisp	%mkdir-recursive	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/spill-local/src/store.lisp	save-text-file	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/storage-domain/src/domain.lisp	%emit-changed	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/storage-domain/src/index.lisp	%load-domain	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/storage-json/src/format.lisp	parse	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/storage-json/src/format.lisp	parse-record	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/storage-json/src/fs.lisp	%delete-file	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/storage-json/src/fs.lisp	%list-directory	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/storage-json/src/fs.lisp	%mkdir	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/storage-json/src/fs.lisp	directory-p	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/storage-json/src/per-record-unit.lisp	%read-record-value	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/storage-json/src/per-record-unit.lisp	bootstrap-legacy-unit	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subagent/src/activation.lisp	drive-published-run	^(?:\(handler\-case\ \(progn\ \(funcall\ \(getf\ handle\ :dispose\)\)\ nil\)\ \(error\ \(con)	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subagent/src/activation.lisp	drive-published-run	^(?:\(handler\-case\ \(progn\ \(unless\ cancelled\ \(agent\-followup\ child\ \(create\-u)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subagent/src/archive-admission.lisp	subagent-activity-items	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/subagent/src/continuation-activation.lisp	%finish-disposal	^(?:\(handler\-case\ \(funcall\ \(activation\-observer\-capture\ observer\)\ child\)\ \(|\(handler\-case\ \(funcall\ \(getf\ \(activation\-handle\ activation\)\ :dispose\)\))	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subagent/src/continuation-activation.lisp	%finish-disposal	^(?:\(handler\-case\ \(progn\ \(flush\-final\-state\ registry\ activation\)\ \(funcall\ )	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subagent/src/continuation-activation.lisp	dispose-roots	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subagent/src/continuation-activation.lisp	materialize-tracked	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subagent/src/continuation-activation.lisp	rollback-unpublished	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subagent/src/index.lisp	subagent-runtime-prompt	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subagent/src/index.lisp	subagent-runtime-remote-export-list	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subagent/src/lifecycle.lisp	render-thrown	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subagent/src/list-children.lisp	%resolve-candidate-rows	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subagent/src/list-children.lisp	%resolve-cold-identity	^(?:\(handler\-case\ ;;\ A\ throwing\ cache\ read\ renders\ no\ verdict:\ the\ cache\ i)	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subagent/src/list-children.lisp	%resolve-cold-identity	^(?:\(handler\-case\ \(session\-query\-observe\-session\ query\ child\-id\ signal\)\ \(e)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subagent/src/out-of-process.lisp	%enterable-directory-p	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/subagent/src/out-of-process.lisp	settle-run-result	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/subagent/src/projection.lisp	descriptor-identity	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/subagent/src/run-settlement.lisp	settle-run	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subprocess-local/src/collect.lisp	%discard-spill	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/collect.lisp	%seal-spill	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/collect.lisp	private-spill-dir	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/index.lisp	%dispose-managed-processes	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/index.lisp	%executable-file-p	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/subprocess-local/src/index.lisp	%terminate-all-for-host-exit	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/index.lisp	subprocess-spawn	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/inspector.lisp	%read-process-stat	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subprocess-local/src/inspector.lisp	%stdin-on-a-terminal-p	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subprocess-local/src/inspector.lisp	inspect-processes	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subprocess-local/src/inspector.lisp	signal-member	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/shell-activity.lisp	%shell-activity-directory	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/subprocess-local/src/shell-activity.lisp	shell-activity-read	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/subprocess-local/src/spawn.lisp	%discard-output-channel	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/spawn.lisp	%group-alive-p	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/spawn.lisp	%reader-loop	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subprocess-local/src/spawn.lisp	%stop-collect-reader	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/spawn.lisp	kill-group	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/spawn.lisp	spawn-subprocess	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/terminal.lisp	%force-stop-handle	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/terminal.lisp	%terminal-abandon	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/terminal.lisp	%terminal-close-pty-stream	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/terminal.lisp	%terminal-exit-thread	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/terminal.lisp	%terminal-program	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/subprocess-local/src/terminal.lisp	%terminal-reader-loop	^(?:\(handler\-case\ \(sb\-posix:close\ out\)\ \(sb\-posix:syscall\-error\ \(\)\ nil\)\))	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/terminal.lisp	%terminal-reader-loop	^(?:\(handler\-case\ \(sb\-sys:with\-pinned\-objects\ \(buffer\)\ \(sb\-posix:read\ pty\ )	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/subprocess-local/src/terminal.lisp	%terminal-write-octets	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/subprocess-local/src/terminal.lisp	subprocess-terminal-inspect-activity	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/terminal-bash/src/index.lisp	terminal-backend-spawn	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/terminal-bash/src/session.lisp	%session-interrupt	^(?:\(handler\-case\ \(subprocess\-terminal\-signal\-foreground\ \(pty\-session\-term)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/terminal-bash/src/session.lisp	%session-interrupt	^(?:\(handler\-case\ \(when\ \(%session\-await\-active\-write\ session\)\ \(handler\-cas)	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/terminal-bash/src/session.lisp	%session-on-decoded-data	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/terminal-bash/src/session.lisp	%session-on-output-end	^(?:\(handler\-case\ \(%session\-on\-decoded\-data\ session\ \(%decoder\-finish\ \(%ses)	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/terminal-bash/src/session.lisp	%session-on-output-end	^(?:\(handler\-case\ \(pty\-session\-append\-output\ session\ \(sanitizer\-flush\ \(pty)	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/terminal-bash/src/session.lisp	%session-poll-loop	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/terminal-bash/src/session.lisp	%session-reader-read	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/terminal-bash/src/session.lisp	%session-watcher-loop	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/terminal-bash/src/session.lisp	pty-session-on-transport-failure	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/terminal-bash/src/session.lisp	pty-session-run-send	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/terminal/src/index.lisp	%abort-and-close	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/terminal/src/index.lisp	%close-records	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/terminal/src/index.lisp	%dispose-all	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/terminal/src/index.lisp	terminal-spawn	^(?:\(handler\-case\ \(progn\ \(setf\ session\ \(terminal\-backend\-spawn\ backend\ \(%b)	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/terminal/src/index.lisp	terminal-spawn	^(?:\(handler\-case\ \(terminal\-backend\-session\-close\ session\ \+spawn\-rollback\-)	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/tool-bash-persistent/src/index.lisp	%dispose-shells	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/tool-bash/src/background.lisp	%run-job	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tool-fs-search/src/grep.lisp	parse-record	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tool-fs-search/src/search-core.lisp	resolve-rg-path	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tool-fs-search/src/search-core.lisp	try-save-formatted-result	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tool-fs/src/edit.lisp	edit	^(?:\(handler\-case\ \(attempt\)\ \(fs\-error\ \(condition\)\ \(let\ \(\(mapped\ \(fs\-sandbo)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tool-fs/src/edit.lisp	edit	^(?:\(handler\-case\ \(attempt\)\ \(fs\-error\ \(retry\)\ \(refuse\ retry\)\)\))	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tool-fs/src/patch-commit.lisp	commit-patch	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tool-fs/src/patch-plan.lisp	plan-patch	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tool-fs/src/read-image.lisp	%save-read-image	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/tool-fs/src/write.lisp	write	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tool-schedule/src/host-tools.lisp	%host-execute	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tool-subagent/src/index.lisp	%background-subagent-run	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/tool-subagent/src/index.lisp	settle-foreground-run	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tool-web/src/fetch.lisp	%render-body	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tool-web/src/search.lisp	%run-search-queries	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tools/src/batch.lisp	%parse-arguments	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/dispatch-pool.lisp	dispatch-pool-submit	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tools/src/execution-pipeline.lisp	create-execution	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/execution-pipeline.lisp	dispatch-tool-body	^(?:\(handler\-case\ \(let\ \(\(result\ \(create\-success\-result\ registry\ exec\ tool\ )	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/execution-pipeline.lisp	dispatch-tool-body	^(?:\(handler\-case\ \(let\*\ \(\(tool\ \(resolve\-tool\)\)\ \(returned\ nil\)\ \(failure\ nil|\(handler\-case\ \(funcall\ policy\ \(tool\-call\-failed\-cause\ condition\)\ \(tool)	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/tools/src/execution-pipeline.lisp	dispatch-tool-body	^(?:\(handler\-case\ \(succeed\ \(resolve\-tool\)\ value\)\ \(error\ \(condition\)\ \(%erro)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tools/src/execution-pipeline.lisp	prepare-execution	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/execution-pipeline.lisp	shape-dispatch-log	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/tools/src/index.lisp	%project	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tools/src/py-types.lisp	%render-py-entry	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/py-types.lisp	%render-py-type	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/recovery.lisp	retry-declared-tool-failure	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/tools/src/registry.lisp	tool-runtime-execution-mode	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/scheduler.lisp	apply-projected-content	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/scheduler.lisp	dispatch-scheduled-execution	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/scheduler.lisp	finalize-scheduled-execution	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/tools/src/scheduler.lisp	finish-scheduled-execution	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/tools/src/scheduler.lisp	notify-result	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/tools/src/ts-types.lisp	json-schema-to-ts	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/user-approval/src/index.lisp	%ask-answerers	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+native/user-questions/src/index.lisp	user-question-service-ask	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/user-questions/src/timed.lisp	user-question-service-ask-timed	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/web-search-deepseek/src/index.lisp	%record-request	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+native/web-search-deepseek/src/provider.lisp	%signal-http-error	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/web/src/index.lisp	%selected-provider-ready	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/workflow-ptc/src/combinators.lisp	%run-protected	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/workflow-ptc/src/engine.lisp	subagent-child-runner	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+native/workflow-ptc/src/engine.lisp	workflow-engine-start	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/workflow/src/engine.lisp	workflow-emit	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+session/session-format/src/catalog.lisp	%classify-stored-header	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+session/session-format/src/catalog.lisp	session-format-catalog-read-header	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+session/session-format/src/chain.lisp	%advance-header	^(?:\(handler\-case\ \(funcall\ \(session\-format\-migration\-migrate\-header\ migrat)	codec	reviewed: L1 boundary projection/codec, keep handler-case
+session/session-format/src/chain.lisp	%advance-header	^(?:\(handler\-case\ \(funcall\ \(session\-format\-migration\-validate\-target\-heade)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+session/session-format/src/chain.lisp	%chained-context-finish	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+session/session-format/src/chain.lisp	emit-event	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+session/session-format/src/chain.lisp	emit-run	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+session/session-format/src/chain.lisp	session-format-chain-create-stream	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+test-support/agent-loop-testkit/src/index.lisp	optional-host-service	.*	test	reviewed: L5 test double, not production code
+test-support/commands-testkit/src/index.lisp	mount-native-commands	.*	test	reviewed: L5 test double, not production code
+test-support/sandbox-policy-testkit/src/index.lisp	%mounted-service	.*	test	reviewed: L5 test double, not production code
+test-support/subagent-testkit/src/index.lisp	optional-host-service	.*	test	reviewed: L5 test double, not production code
+util/atomic-write/src/atomic-write.lisp	%create-exclusive	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+util/atomic-write/src/atomic-write.lisp	%lock-holder-alive-p	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
+util/atomic-write/src/atomic-write.lisp	%lock-pid	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+util/atomic-write/src/atomic-write.lisp	%write-temp-file	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+util/atomic-write/src/atomic-write.lisp	ensure-directories	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+util/debug-policy/src/index.lisp	maybe-start-slynk	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+util/http/src/http.lisp	%call-with-deadline	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+util/http/src/http.lisp	%capped-response	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+util/http/src/http.lisp	%stream-read	^(?:\(handler\-case\ \(drain\ stream\)\ \(sb\-sys:io\-timeout\ \(\)\ \(%mailbox\-post\ mail)	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
+util/http/src/http.lisp	%stream-read	^(?:\(handler\-case\ \(multiple\-value\-bind\ \(stream\ status\ response\-headers\)\ \(%)	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+util/http/src/http.lisp	http-request	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+util/launch-environment/src/launch-environment.lisp	launch-environment-of	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
+util/test-support/src/support.lisp	%test-mount-in	.*	test	reviewed: L5 test double, not production code
+util/test-support/src/support.lisp	condition-of	.*	test	reviewed: L5 test double, not production code
+util/workspace-path/src/file-address.lisp	parse-file-address	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case

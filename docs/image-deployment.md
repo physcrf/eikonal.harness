@@ -21,6 +21,7 @@
 | `tools/build-image.sh` | 构建 prod/dev image 的包装（`--prod` / `--dev` / `--output` / `--compression`） |
 | `tools/build-image.lisp` | SBCL 侧的构建脚本；唯一走 ASDF 的步骤 |
 | `tools/smoke-image.sh` | 构建并启动 prod image，断言 `0 inactive`、`inactive=0`、启动不访问 `.asd`/`.fasl` |
+| `tools/gate-image.sh` | CI 门禁：构建 prod image、最小配置启动、断言 `inactive=0` 且启动/体积在预算内；`CI_SKIP_IMAGE=1` 可跳过 |
 | `tools/smoke-reload.lisp` | 在真实标准树上跑一次 `CONTEXT-RELOAD`，断言 session/agent 状态不丢 |
 | `boot/delivery/tests/` | CLI/配置文件、replaced-definition reload、live session reload 的断言 |
 
@@ -199,6 +200,20 @@ prod 默认 fail closed，**不实现** P4 的条件判断。
   `--slynk-port` 是 image 的显式启动路径；P4 policy 打开时也可能自行
   `maybe-start-slynk`（`*DEBUG-SLYNK-PORT*`，默认 4005）。两条路径都允许失败，
   都不会阻断 boot。
+- **Slynk fallback 冒烟（CI-safe）**：`util/debug-policy` 套件的
+  `maybe-start-slynk-loads-it-when-asdf-can-find-it` 只用
+  `asdf:find-system`/`asdf:load-system` 判断，不装 Quicklisp 包、不联网、不连
+  客户端。没有 Slynk 时断言 `maybe-start-slynk` 回答 NIL 且 `:slynk` 包仍不
+  存在；ASDF 能发现时用 `:port 0`（让内核选端口）加载，断言包已就位；起
+  server 失败仍允许，因为 debugger hook 不依赖监听器。本机（无 Slynk）走
+  NIL 分支。
+- **故障注入端到端**：`boot/delivery/tests/debug-policy.lisp` 用
+  `DELIVERY:*START-FUNCTION*` 注入一次会先装 P4 hook、再 signal 的 boot 失败。
+  `--prod` 断言入口打印 `boot failed` 并返回 1、stub 一次也没被调用；
+  `--debug` 断言同一注入条件到达 `install-debug-policy` 的 `:invoke` 桩（桩记录
+  后 `throw` 出 debugger，不等真实交互），此时 `*DEBUG-POLICY*` 为 T、hook 已
+  安装。两个用例都在 `unwind-protect` 里恢复全局 hook、policy 与
+  `*debug-policy-previous-hook*`，所以同一进程里后续套件看到的初始状态不变。
 
 `*debug-policy*` / `(debug-policy)` 暴露 delivery 选择的 `:prod`/`:debug`；
 `IMAGE-KIND` 暴露 `:prod`/`:dev`。image 不复制 P4 的策略表。
@@ -255,22 +270,47 @@ agent、追加一个 session event，reload `:sessions`，断言：
 ## 6. 验证
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh           # suites + wire fixtures + bench-native
+HOME=/home/crf ./tools/ci-test.sh           # suites + wire fixtures + bench-native + image gate
+CI_SKIP_IMAGE=1 HOME=/home/crf ./tools/ci-test.sh
+                                            # 受限机器：跳过 image 门禁，其余照跑
 python3 tools/check-asd-coverage.py
 python3 tools/generate-umbrellas.py --check
 HOME=/home/crf ./check-warnings.sh          # project=0
 python3 tools/audit-native.py               # I6 的 save-lisp-and-die 计数
 
+tools/gate-image.sh                         # 单独重跑 image 门禁
+CI_IMAGE_REUSE=1 tools/gate-image.sh        # 已有 image 时只跳过构建
 tools/build-image.sh --prod
 tools/smoke-image.sh --no-build             # 断言 inactive=0 且不读 .asd/.fasl
 HOME=/home/crf sbcl --non-interactive --load tools/smoke-reload.lisp
 ```
 
-P6/P7 尚未进自动门禁的项（仍在 `native-roadmap.md` 的 P6/P7 清单里）：
+`tools/gate-image.sh` 在 `wire fixtures` 与 `bench-native` 之后、打印
+`CI-TESTS-OK` 之前跑，断言：进程退出 0、启动输出含 `inactive=0`、启动墙钟
+`<= CI_IMAGE_MAX_MS`（默认 2000 ms）、image 体积 `<= CI_IMAGE_MAX_MIB`（默认
+150 MiB）。它每次重新构建 prod image（构建约 9 s，是部署成本，单独计时并打印），
+`CI_IMAGE_REUSE=1` 可复用现有 image；总耗时也打印在 `CI-IMAGE-OK` 行里。
+`CI_SKIP_IMAGE=1` 时包装器打印 `CI-IMAGE-SKIPPED` 并继续。
 
-- Slynk 在 CI 构建机上的安装/冒烟（本机没有 Slynk，dev image 已按“不存在则
-  跳过”路径验证）；
-- `:debug` 策略下的故障注入端到端用例（P4 policy 本体已由
-  `util/debug-policy` + profile driver 接入）；
-- image 体积/启动数字进 CI 门禁（目前是本文与 `bench-baseline.md` 的记录项，
-  `tools/smoke-image.sh` 在本地断言行为，不设时间预算）。
+2026-12-03 同一台机实测（`HOME=/home/crf ./tools/ci-test.sh`）：
+
+```text
+CI-TESTS-OK 166/166 systems, 25,635 checks; WIRE-FIXTURES 8; BENCH-OK 9
+CI-IMAGE-OK build_ms=8557 start_ms=241 size_bytes=84521408 size_mib=80.6 cap_mib=150 total_ms=8838
+CI-WALL 144.44 s
+```
+
+即 image 门禁给全量 CI 增加约 **8.8 s**（约 6.1%：构建 8.56 s + 启动 0.24 s +
+临时配置/统计），启动 241 ms 对 2000 ms 预算、体积 80.6 MiB 对 150 MiB 预算都
+有约 8×/1.9× 余量；同次 warnings 门禁 `WARNINGS-OK project=0`。
+
+P6 leftovers 已于 2026-12-03 全部进自动门禁：
+
+- Slynk 冒烟：`util/debug-policy` 套件的
+  `maybe-start-slynk-loads-it-when-asdf-can-find-it` 只查 ASDF，无网络/Quicklisp
+  安装；本机无 Slynk，走 NIL 分支；
+- `:debug` 故障注入：`boot/delivery/tests/debug-policy.lisp` 覆盖 `--prod`
+  fail-closed（返回 1、不碰 debugger）与 `--debug` 到达 P4 `:invoke` 桩；
+- image 数字：`tools/gate-image.sh` 接进 `tools/ci-test.sh`，启动与体积都有预算。
+
+剩余 P6 范围之外的事项见 [`native-roadmap.md`](native-roadmap.md) 的 P7 清单。

@@ -75,3 +75,24 @@ value; here a condition reason is re-signalled whole before this class is
 reached, so MESSAGE is always the rendered remainder.")
   (:report (lambda (condition stream)
              (write-string (skill-filesystem-thrown-error-message condition) stream))))
+
+;;; ---------------------------------------------------------------------------
+;;; Discovery isolation
+;;; ---------------------------------------------------------------------------
+
+(define-condition skill-file-skipped (condition)
+  ((path :initarg :path :reader skill-file-skipped-path)
+   (reason :initarg :reason :reader skill-file-skipped-reason)
+   (cause :initarg :cause :initform nil :reader skill-file-skipped-cause))
+  (:documentation
+   "One skill file was skipped during discovery.
+
+A CONDITION, not an ERROR: one unreadable file must neither hide its valid
+siblings nor fail the whole discovery.  SIGNAL makes the skip observable to a
+handler-bind; without one, the provider keeps its documented fallback — warn and
+continue with the other files.  CAUSE is the frontmatter refusal when there is
+one.")
+  (:report (lambda (condition stream)
+             (format stream "skill file ~a ignored: ~a"
+                     (skill-file-skipped-path condition)
+                     (skill-file-skipped-reason condition)))))

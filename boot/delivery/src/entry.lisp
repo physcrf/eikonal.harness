@@ -33,6 +33,15 @@ saved), and `:BUILT-AT' (a readable timestamp) are what --version prints.")
 (defvar *debug-policy* :prod
   "The policy INSTALL-DEBUG-POLICY last installed: `:PROD' or `:DEBUG'.")
 
+(defvar *start-function* nil
+  "The function %RUN calls to mount the tree, or NIL for the driver's START.
+
+A fault-injection test binds this to a function that installs the same P4 hook
+the real driver installs and then signals a fault.  That exercises the image
+entry's `--prod' fail-closed path and its `--debug' debugger path without a real
+debugger or a fully mounted tree.  Production leaves this NIL, so the normal path
+resolves STANDARD-DRIVER:START at call time (and therefore sees a redefinition).")
+
 (defvar *debug-policy-installer* nil
   "A pre-P4 extension seam for the debug policy, or NIL.
 
@@ -196,7 +205,9 @@ its services and sessions are the live objects a client sees."
         (format t "~&eikonal-harness: config ~s~%" config)))
     (force-output)
     (handler-case
-        (let ((driver (eikonal.harness.boot.standard-driver:start start-options)))
+        (let ((driver (funcall (or *start-function*
+                                   #'eikonal.harness.boot.standard-driver:start)
+                               start-options)))
           (unwind-protect
                (multiple-value-bind (rows inactive)
                    (eikonal.harness.boot.standard-driver:report driver)

@@ -284,11 +284,17 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
 
 (test skips-invalid-yaml-skill-files-without-hiding-valid-siblings
   (let* ((home (make-scratch-dir))
-         (root (join-path home ".dsh/skills")))
+         (root (join-path home ".dsh/skills"))
+         (skips '()))
     (write-skill root "good-skill" "Good skill")
     (write-text-file (join-path root "bad-yaml.md")
                      (format nil "---~%name: bad-yaml~%description: [unclosed~%---~%~%~%Bad body.~%"))
-    (is (equal '("good-skill") (listed-names (setup-local home))))))
+    (handler-bind ((skill-file-skipped (lambda (condition) (push condition skips))))
+      (is (equal '("good-skill") (listed-names (setup-local home)))))
+    (is (= 1 (length skips)))
+    (let ((skip (first skips)))
+      (is (search "bad-yaml.md" (skill-file-skipped-path skip)))
+      (is (typep (skill-file-skipped-cause skip) 'frontmatter-error)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Symbolic links

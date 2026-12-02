@@ -90,5 +90,32 @@
          (is (functionp *debugger-hook*)))
     (uninstall-debug-policy)))
 
+(defun slynk-system-discoverable-p ()
+  "Whether ASDF can find the SLYNK system without installing anything.
+
+This is the fallback decision MAYBE-START-SLYNK itself makes: a CI host without
+Slynk (the usual case) must answer NIL, and a host that carries it must load it.
+Neither arm reaches Quicklisp or the network."
+  (let* ((package (find-package :asdf))
+         (find-system (and package (find-symbol "FIND-SYSTEM" package))))
+    (and find-system
+         (fboundp find-system)
+         (handler-case (and (funcall find-system :slynk nil) t)
+           (error () nil)))))
+
+(test maybe-start-slynk-loads-it-when-asdf-can-find-it
+  ;; CI-safe Slynk smoke: no network, no quicklisp install, no real client.
+  ;; Without Slynk the documented fallback is NIL and the package stays absent.
+  ;; With Slynk discoverable, the call must load the system; starting a server is
+  ;; best-effort (port 0 lets the OS choose one) because the debugger hook does
+  ;; not depend on the listener.
+  (if (slynk-system-discoverable-p)
+      (progn
+        (maybe-start-slynk :port 0)
+        (is (not (null (find-package :slynk)))))
+      (progn
+        (is (null (maybe-start-slynk :port 0)))
+        (is (null (find-package :slynk))))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests debug-policy-suite "The dev image's :debug policy")

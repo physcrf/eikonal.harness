@@ -11,7 +11,9 @@
                 #:schedule-runtime-service
                 #:make-schedule-runtime-service
                 #:schedule-runtime-service-runtime
-                #:schedule-runtime-service-store)
+                #:schedule-runtime-service-store
+                #:schedule-runtime-tick-failed
+                #:schedule-runtime-tick-failed-cause)
   (:import-from #:eikonal.harness.native.schedule
                 #:make-memory-schedule-store
                 #:make-host-task

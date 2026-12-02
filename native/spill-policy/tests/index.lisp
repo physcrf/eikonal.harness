@@ -177,3 +177,29 @@ under the seam's own key when STORE is true."
          (decision (post-execute ctx exec result)))
     (is (eq :accept (getf decision :kind)))
     (is (null (getf decision :content)))))
+
+(test a-failed-retention-signals-and-offers-both-restarts
+  ;; A storage/pricing failure is observable as a typed condition, not a silent
+  ;; NIL.  The handler can retry retention or keep the inline content; the
+  ;; latter is the documented fallback.
+  (let* ((ctx (policy-context :max-inline-tokens 20 :store nil))
+         (exec (exec-for "bash"))
+         (result (list :content (vector (text (make-string 200 :initial-element #\a)))))
+         (notified nil)
+         (retry-found nil)
+         (inline-found nil)
+         (decision
+           (handler-bind ((spill-retention-failed
+                            (lambda (condition)
+                              (setf notified condition
+                                    retry-found (find-restart 'retry-retention)
+                                    inline-found (find-restart 'use-inline-content))
+                              (invoke-restart 'use-inline-content))))
+             (post-execute ctx exec result))))
+    (is (typep notified 'spill-retention-failed))
+    (is (string= "bash" (spill-retention-failed-tool-name notified)))
+    (is (string= "call-1" (spill-retention-failed-call-id notified)))
+    (is (not (null retry-found)))
+    (is (not (null inline-found)))
+    (is (eq :accept (getf decision :kind)))
+    (is (null (getf decision :content)))))

@@ -28,6 +28,7 @@
    ;; the debug policy seam (P4)
    #:*debug-policy*
    #:*debug-policy-installer*
+   #:*start-function*
    #:debug-policy
    #:install-debug-policy
    #:start-slynk

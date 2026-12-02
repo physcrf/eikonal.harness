@@ -67,6 +67,14 @@
    #:check-config
    #:+config-schema+
 
+   ;; conditions and restarts
+   #:spill-retention-failed
+   #:spill-retention-failed-cause
+   #:spill-retention-failed-tool-name
+   #:spill-retention-failed-call-id
+   #:retry-retention
+   #:use-inline-content
+
    ;; the notice
    #:format-spill-notice
    #:has-spill-notice

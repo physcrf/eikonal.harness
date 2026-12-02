@@ -49,6 +49,28 @@
 (in-package #:eikonal.harness.native.spill-policy)
 
 ;;; ---------------------------------------------------------------------------
+;;; Conditions and restarts
+;;; ---------------------------------------------------------------------------
+
+(define-condition spill-retention-failed (condition)
+  ((cause :initarg :cause :reader spill-retention-failed-cause)
+   (tool-name :initarg :tool-name :reader spill-retention-failed-tool-name)
+   (call-id :initarg :call-id :reader spill-retention-failed-call-id))
+  (:documentation
+   "Retention could not run for one accepted tool result.
+
+It is a CONDITION rather than an ERROR: a successful tool call must not fail
+because pricing or spill storage did.  SIGNAL makes the failure observable to a
+handler-bind around the post-execute waterfall; without one, %BOUND logs the
+failure and keeps the inline content, which is the documented fallback.  A
+handler chooses between RETRY-RETENTION and USE-INLINE-CONTENT.")
+  (:report (lambda (condition stream)
+             (format stream "spill retention failed for ~a (~a): ~a"
+                     (spill-retention-failed-tool-name condition)
+                     (spill-retention-failed-call-id condition)
+                     (spill-retention-failed-cause condition)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
@@ -184,58 +206,69 @@ recovery path, so a copy that omits an image would lie about what was saved."
 (defun %bound (services exec content tool-name call-id label max-tokens)
   "CONTENT retained to MAX-TOKENS, or NIL when it already fits.
 
-Every failure — no session owner, no spill storage, no image pricing, a storage
-error — is logged and answers NIL so the caller keeps the inline content."
+Every failure signals SPILL-RETENTION-FAILED and is logged; RETRY-RETENTION
+re-runs retention, and USE-INLINE-CONTENT (the default) keeps the caller's
+inline content.  A successful tool call never becomes a failure because
+retention could not run."
   (unless (every #'retainable-block-p content)
     (return-from %bound nil))
-  (handler-case
-      (let* ((images (coerce (remove-if-not #'image-block-p content) 'vector)))
-        (let* ((price (%pricer services exec images))
-               (total (loop for block across content sum (funcall price block))))
-          (when (<= total max-tokens)
-            (return-from %bound nil))
-          (let* ((agent (execution-agent exec))
-                 (owner (and agent
-                             (session-header-id (session-header (agent-session agent))))))
-            (unless owner
-              (error "no session owner for ~a ~a" tool-name label))
-            (let ((store (getf services :spill-store)))
-              (unless store
-                (error "no spill store backend loaded"))
-              (let* ((ref (save-text
-                            store
-                            (list :owner (list :session-id owner)
-                                  :source (list :kind :tool
-                                                :tool-name tool-name
-                                                :call-id call-id
-                                                :label label)
-                                  :suggested-name (format nil "~a.txt" tool-name)
-                                  :content (%full-text services content))))
-                     (total-bytes (loop for block across content
-                                        when (text-block-p block)
-                                          sum (%utf8-bytes (%text-of block))))
-                     (worst-notice (%notice-block ref total-bytes))
-                     (reserved (+ (funcall price +gap-block+)
-                                  (funcall price worst-notice))))
-                (when (> (funcall price worst-notice) max-tokens)
-                  (error "spill notice for ~a exceeds maxInlineTokens" tool-name))
-                (let* ((retained (retain-content content
-                                                 (max 0 (- max-tokens reserved))
-                                                 price))
-                       (head (retained-content-head retained))
-                       (tail (retained-content-tail retained))
-                       (footer (%notice-block ref
-                                              (retained-content-omitted-bytes retained))))
-                  (if (and (zerop (length head)) (zerop (length tail)))
-                      (vector footer)
-                      (%merge-adjacent-text
-                       (concatenate 'vector head (vector +gap-block+) tail
-                                    (vector (list :type :text
-                                                  :text (getf footer :text))))))))))))
-    (error (condition)
-      (funcall (getf services :warn)
-               "spill-policy: ~a; keeping the inline content"
-               condition)
+  (restart-case
+      (handler-case
+          (let* ((images (coerce (remove-if-not #'image-block-p content) 'vector)))
+            (let* ((price (%pricer services exec images))
+                   (total (loop for block across content sum (funcall price block))))
+              (when (<= total max-tokens)
+                (return-from %bound nil))
+              (let* ((agent (execution-agent exec))
+                     (owner (and agent
+                                 (session-header-id (session-header (agent-session agent))))))
+                (unless owner
+                  (error "no session owner for ~a ~a" tool-name label))
+                (let ((store (getf services :spill-store)))
+                  (unless store
+                    (error "no spill store backend loaded"))
+                  (let* ((ref (save-text
+                               store
+                               (list :owner (list :session-id owner)
+                                     :source (list :kind :tool
+                                                   :tool-name tool-name
+                                                   :call-id call-id
+                                                   :label label)
+                                     :suggested-name (format nil "~a.txt" tool-name)
+                                     :content (%full-text services content))))
+                         (total-bytes (loop for block across content
+                                            when (text-block-p block)
+                                              sum (%utf8-bytes (%text-of block))))
+                         (worst-notice (%notice-block ref total-bytes))
+                         (reserved (+ (funcall price +gap-block+)
+                                      (funcall price worst-notice))))
+                    (when (> (funcall price worst-notice) max-tokens)
+                      (error "spill notice for ~a exceeds maxInlineTokens" tool-name))
+                    (let* ((retained (retain-content content
+                                                     (max 0 (- max-tokens reserved))
+                                                     price))
+                           (head (retained-content-head retained))
+                           (tail (retained-content-tail retained))
+                           (footer (%notice-block ref
+                                                  (retained-content-omitted-bytes retained))))
+                      (if (and (zerop (length head)) (zerop (length tail)))
+                          (vector footer)
+                          (%merge-adjacent-text
+                           (concatenate 'vector head (vector +gap-block+) tail
+                                        (vector (list :type :text
+                                                      :text (getf footer :text))))))))))))
+        (error (condition)
+          (signal 'spill-retention-failed
+                  :cause condition :tool-name tool-name :call-id call-id)
+          (funcall (getf services :warn)
+                   "spill-policy: ~a; keeping the inline content"
+                   condition)
+          nil))
+    (retry-retention ()
+      :report "Retry retaining this tool result."
+      (%bound services exec content tool-name call-id label max-tokens))
+    (use-inline-content ()
+      :report "Keep the inline result; retention is abandoned."
       nil)))
 
 ;;; ---------------------------------------------------------------------------

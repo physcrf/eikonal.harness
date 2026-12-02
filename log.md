@@ -262,6 +262,8 @@
 > prod/dev image（229ms 冷启动）+ 热 reload 冒烟。CI-TESTS-OK，166/166 绿。
 > P5 第二轮 + P7：tool/message 类型 + ftype（tool-lookup −76.7%、runtime-get −55%）；
 > 七不变量审计全 ✅，文档重写，scope dead path 删除。CI-TESTS-OK，166/166 绿。
+> P4/P6 收尾：review 队列清零（317 条规则、6 个真改造）；image 门禁 + debug 故障注入 +
+> Slynk 回退测试进 CI。CI-TESTS-OK，166/166 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

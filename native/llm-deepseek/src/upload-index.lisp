@@ -96,6 +96,21 @@ failure — a permission problem, a directory that is not one — still is.")
   (error 'invalid-upload-index-error
          :message (concatenate 'string "llm-deepseek: upload index " detail)))
 
+(define-condition upload-index-discarded (condition)
+  ((path :initarg :path :reader upload-index-discarded-path)
+   (cause :initarg :cause :reader upload-index-discarded-cause))
+  (:documentation
+   "A stored upload index was unusable and the reader fell back to an empty one.
+
+A CONDITION, not an ERROR: a corrupt cache costs re-uploads, but must not fail
+every request over the same home.  SIGNAL makes the discard observable to a
+handler-bind; without one, the documented fallback is the empty index.  CAUSE is
+the INVALID-UPLOAD-INDEX-ERROR that named the unusable document.")
+  (:report (lambda (condition stream)
+             (format stream "llm-deepseek: discarding upload index ~a: ~a"
+                     (upload-index-discarded-path condition)
+                     (upload-index-discarded-cause condition)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The namespace digest
 ;;; ---------------------------------------------------------------------------
@@ -235,7 +250,11 @@ reported it, which is what the original's ENOENT check does too."
     (if (null text)
         (%empty-index)
         (handler-case (%parse-index text)
-          (invalid-upload-index-error () (%empty-index))))))
+          (invalid-upload-index-error (condition)
+            (signal 'upload-index-discarded
+                    :path (deepseek-upload-index-path index)
+                    :cause condition)
+            (%empty-index))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Writing it back

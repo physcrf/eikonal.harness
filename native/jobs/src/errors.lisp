@@ -71,3 +71,22 @@ the original's `new.target === JobRegistry' check buys.")
              (format stream
                      "@deepseek-ai/dsh-jobs is the abstract job registry seam; ~
                       load an implementation such as @deepseek-ai/dsh-jobs-local instead"))))
+
+;;; ---------------------------------------------------------------------------
+;;; Event delivery
+;;; ---------------------------------------------------------------------------
+
+(define-condition job-event-listener-failed (condition)
+  ((event :initarg :event :reader job-event-listener-failed-event)
+   (cause :initarg :cause :reader job-event-listener-failed-cause))
+  (:documentation
+   "One job event listener failed while the stream was delivering EVENT.
+
+It is a CONDITION rather than an ERROR: delivery is the emitter's loop, and the
+failure must neither stop the other listeners nor unwind the publisher.  SIGNAL
+makes the failure observable to a handler-bind, while the stream's documented
+fallback continues with the remaining listeners (the original's callbacks are
+`contained by the registry, never awaited').")
+  (:report (lambda (condition stream)
+             (format stream "job event listener failed: ~a"
+                     (job-event-listener-failed-cause condition)))))

@@ -170,27 +170,55 @@ L3 是唯一允许"继续"的形态，但有两条硬约束：
 | JSONL reader | `native/session-persistence-jsonl/src/format.lisp`、`generation.lisp`、`index.lisp`、`storage.lisp` | `committed-event-error`/`session-log-corruption-error` 补 `:cause`；`zstd-torn-prefix-degraded`（signal-only，带 `offset`/`cause`）；读结果带 `:degradations`、log 带 `:torn-recovery` | 无（降级是显式记录，不是自动恢复） | 坏 committed row 记 typed issue（含 cause）；torn Zstandard 前缀无法恢复时保留已提交帧，并记录 recovered tail 为空的原因 |
 | agent-loop driver | `native/agent-loop/src/agent.lisp`、`src/errors.lisp` | `agent-failure-contained`（signal-only，带 `turn`/`step`/`boundary`/`failure`） | 无（containment 是文档化降级；通知可被观察） | 未报告的 turn 边界失败仍被包含，但先记 `agent/error`，不再变成 NIL |
 | subagent drain | `native/subagent/src/continuation-activation.lisp` | `activation-teardown-failed-error`（既有 typed 聚合） | 无；`dispose-roots` 收集每个分支 | 所有 target 的 teardown 失败进入一个 typed 聚合，不再吞非 root 失败 |
+| job 事件监听器 | `native/jobs/src/events.lisp`、`src/errors.lisp` | `job-event-listener-failed`（signal-only，带 `:event`/`:cause`） | 无；投递继续给下一个监听器 | 监听器失败不再变成 NIL，先 `signal` typed 通知再继续 |
+| spill 保留 | `native/spill-policy/src/index.lisp` | `spill-retention-failed`（signal-only，带 `:cause`/`:tool-name`/`:call-id`） | `retry-retention`、`use-inline-content`（`%bound`） | 没 handler 时记日志并保留 inline content（文档 fallback）；handler 可重试或显式放弃 |
+| skill 发现跳过 | `native/skill-filesystem/src/index.lisp`、`src/errors.lisp` | `skill-file-skipped`（signal-only，带 `:path`/`:reason`/`:cause`） | 无；发现继续扫描兄弟文件 | 无效文件仍被 warning + 跳过，但现在有 typed 通知 |
+| DeepSeek upload index 丢弃 | `native/llm-deepseek/src/upload-index.lisp` | `upload-index-discarded`（signal-only，带 `:path`/`:cause`） | 无；坏缓存仍按文档降级为空索引 | 空索引 fallback 保留，但不再是静默 NIL |
+| schedule 后台 tick | `native/schedule-runtime/src/runtime.lisp` | `schedule-runtime-tick-failed`（signal-only，带 `:cause`） | 无；循环在下一个 interval 重试 | pass 级失败可被观察，不再静默杀死循环 |
 
 新增的条件/restart 都有行为用例：provider 500、JSONL 头/已提交行损坏、磁盘满
 （ENOSPC）、PTY 断连、token 预算耗尽（`turn/end :kind :max-tokens`）；传输层的
 retry/fallback 在 `native/llm-deepseek/tests/adapter.lisp`，JSONL torn 降级在
-`native/session-persistence-jsonl/tests/zstd.lisp`。
+`native/session-persistence-jsonl/tests/zstd.lisp`。本轮新增的五个通知各有断言：
+`native/jobs/tests/events.lisp`、`native/spill-policy/tests/index.lisp`、
+`native/skill-filesystem/tests/discovery.lisp`、`native/llm-deepseek/tests/files.lisp`、
+`native/schedule-runtime/tests/suite.lisp`。
 
-## 7. P4 剩余清单（2026-12-03 第二轮后）
+## 7. P4 review 桶复核结果（2026-12-03 第三轮）
 
-1. `native/tool-executor`（本身无 `handler-case`）：确认 executor 选择失败的
-   投影走 `tool-result`，不新增第三套语义。
-2. 批量复核 `review` 桶（391 站点）——只处理"恢复语义被吞"的那部分，其余保持。
-3. `native/session-persistence-jsonl` 剩余的 `resignal` 站点继续按"能归类就归类"
-   处理；本轮已覆盖 scanner（`format.lisp`）、publication 前的 torn Zstandard
-   恢复（`generation.lisp`）、`%read-zstd-prefix`，并把 `cause` 补到
-   `committed-event-error`/`session-log-corruption-error`。
-4. `native/llm-deepseek` 的 Files API 与图像路径仍有 transport 字符串包装；
-   传输层的 chat/messages 主路径已 typed 化，下一步可把同族扩展到 Files。
-5. `native/subagent` 其余 `(error () nil)` 站点（descriptor 折叠、cwd 探测、
-   drain 前预处置）已逐条复核：descriptor 折叠到 `cl:null` 是文档化数据降级，
-   cwd 探测是 L4 不存在语义，drain 的非 root 吞错已改为 typed 聚合；没有更多
-   需要 typed 化并能提供恢复选择的站点。
+上一轮 `review` 桶的 390 个站点已全部人工复核；复核以
+`tools/handler-case-annotations.tsv` 为记录，`tools/classify-handler-case.py`
+会把命中 `review` 的站点按标注移桶。分类结果：
+
+| 类别 | 站点 | 处理 |
+|---|---:|---|
+| (a) 合法隔离/清理（L2/L3/L4） | 194 | 保留 `handler-case`；标注 `isolation`/`cleanup` |
+| (b) codec/边界投影/重抛（L1/L2） | 184 | 保留；标注 `codec`/`resignal` |
+| (c) **吞掉恢复** | 6 | 已转换（见 §6）：5 个边界、6 个站点 |
+| (d) 测试替身（L5） | 6 | 保留；标注 `test` |
+| **合计** | **390** | 剩余 `review` = 0 |
+
+要点：
+
+1. `native/tool-executor`、`native/tool-jobs`、`native/web-fetch-http` 在
+   `review` 桶中没有站点；`native/tool-fs`、`native/tool-bash` 的站点都是
+   fs-error/取消结果投影，`native/agent-loop` 的 `(error () nil)` 是 rollback
+   清理（`%close-quietly`、`%prepare`、`%initialize-agent`、`%resume-with`）。
+2. `native/subagent` 的 descriptor 折叠、cwd 探测、drain 前预处置均已逐条复核：
+   descriptor 折叠到 `cl:null` 是文档化数据降级，cwd 探测是 L4 不存在语义，
+   drain 的非 root 吞错在上一轮已改为 typed 聚合。
+3. `native/session-format*` 的站点全部是 `%throw-unsupported-refusal` / typed
+   header 分类 / codec 投影，没有裸吞；`native/session-persistence-jsonl` 的
+   header 解析失败走既有 `session-log-corruption-error` 或 `:malformed` 状态。
+4. `native/llm-deepseek` 的 JSON parse 站点是 provider body / tool input /
+   upload index 的边界 codec；坏 upload index 现在有 `upload-index-discarded`
+   signal（§6），空索引 fallback 不变。
+5. `native/spill-policy`、`native/skills`、`native/jobs`、`native/schedule-runtime`
+   是仅有的 6 个真正静默吞失败的站点；已按 §6 转换并加行为断言。
+6. `boot/` 与 `test-support/` 只做标注，不改行为：`boot` 的 `host-service`
+   查找是可选服务解析（留给 P6 的启动门禁），测试替身按 L5 保留。
+7. 新增站点仍会落入 `review`；不要先加标注再看代码——标注规则要写
+   `reason`，未命中的规则会由脚本在 stderr 报出来。
 
 ## 8. 怎么验证
 

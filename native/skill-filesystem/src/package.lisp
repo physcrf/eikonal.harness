@@ -110,4 +110,8 @@
    #:frontmatter-error
    #:frontmatter-error-message
    #:skill-filesystem-thrown-error
-   #:skill-filesystem-thrown-error-message))
+   #:skill-filesystem-thrown-error-message
+   #:skill-file-skipped
+   #:skill-file-skipped-path
+   #:skill-file-skipped-reason
+   #:skill-file-skipped-cause))

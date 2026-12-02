@@ -47,17 +47,23 @@
     (funcall dispose)
     (job-events-publish stream (event))
     (is (= 0 count)))
-  ;; A listener that throws does not stop the next one.
+  ;; A listener that throws does not stop the next one, and the failure is a
+  ;; typed notification rather than a silent NIL.
   (let* ((stream (make-job-event-stream))
-         (second-ran nil))
+         (second-ran nil)
+         (notified nil))
     (job-events-subscribe stream (list :kind :all) (lambda (item)
                                                      (declare (ignore item))
                                                      (error "listener failure")))
     (job-events-subscribe stream (list :kind :all) (lambda (item)
                                                      (declare (ignore item))
                                                      (setf second-ran t)))
-    (job-events-publish stream (event))
-    (is (not (null second-ran)))))
+    (handler-bind ((job-event-listener-failed
+                     (lambda (condition) (setf notified condition))))
+      (job-events-publish stream (event)))
+    (is (not (null second-ran)))
+    (is (typep notified 'job-event-listener-failed))
+    (is (typep (job-event-listener-failed-cause notified) 'error))))
 
 (test a-disposed-stream-delivers-nothing
   (let* ((stream (make-job-event-stream))

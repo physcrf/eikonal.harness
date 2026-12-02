@@ -36,6 +36,14 @@ if [ "$status" -eq 0 ]; then
         echo "CI-TESTS-FAILED benchmarks"
         exit 1
     fi
+    # The deployment budget: build the prod image, start it against a minimal
+    # configuration, and refuse a startup or size regression.  This is the only
+    # step that compiles the whole tree into an executable; CI_SKIP_IMAGE=1 is
+    # the documented escape hatch for a constrained machine.
+    if ! "$checkout/tools/gate-image.sh"; then
+        echo "CI-TESTS-FAILED image gate"
+        exit 1
+    fi
     echo "CI-TESTS-OK"
     exit 0
 fi
