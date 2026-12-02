@@ -9,16 +9,10 @@ registration context, the listener capability, and the emitter capability are
 constructor arguments, so no body resolves a service out of the surrounding
 context; ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse.
 
-The system names the legacy package on purpose: it is the bridged anchor for the
-transition.  +GOAL-SERVICE-NAME+, +GOAL-CHANGE-VERSION+, +GOAL-PROJECTION-KEY+,
-+DEFAULT-MAX-GOAL-ROUNDS+, +MAX-SAFE-INTEGER+, and the whole refusal family are
-imported and re-exported, so the key a consumer resolves and the condition a
-legacy provider signals are the same objects under both spellings.  The ten
-protocol members are generic functions specialized in both directions at the end
-of INDEX.LISP: a legacy service dispatches a native consumer through the legacy
-function, and a legacy caller over a native service reaches the same state through
-the three slot accessors and CORDIS:SERVICE-CTX the legacy functions read.  The
-bridge goes away with the legacy package.
+The system owns everything the module publishes: +GOAL-SERVICE-NAME+, the durable
+constants, the deployment default, and the whole refusal family.  No legacy goal
+package is named, and the ten protocol members are generic functions over this
+class alone.
 
 `@deepseek-ai/dsh-invariants' is recorded as not ported throughout this
 repository, so `invariant.ts' — the durable-goal-stream diagnostic companion — and
@@ -38,8 +32,7 @@ The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
                "eikonal.harness.native.llm"
                "eikonal.harness.core.session"
                "eikonal.harness.native.agent"
-               "eikonal.harness.native.session-projection"
-               "eikonal.harness.goal.goal")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t

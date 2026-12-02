@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第九十三~九十六个行（2026-12-02）**：再删四个 legacy 目录：`goal/goal`、
+`skill/skill`、`sandbox/sandbox-policy`、`ptc-runtime/ptc-runtime`。key、条件族、mode 词表、
+保留字表、记录结构全部 re-home 原生，双向桥删除。全量 **188/188 全绿**；另把 terminal-bash
+测试的 PTY 时间预算从 100ms 提到 1500ms（整跑负载下会假超时，单跑一直绿）。
+eikonal 加载干净。
+
 **P3 第八十九/九十/九十一/九十二个行（2026-12-02）**：四个 legacy 目录**删除**：
 `storage/storage`、`storage/storage-domain`、`shell/shell`、`jobs/jobs`。共享定义（key、
 条件、`job-completion`、domain/KV 泛函、registry 类）全部 re-home 原生，双向桥删除。

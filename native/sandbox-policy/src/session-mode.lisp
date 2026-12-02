@@ -10,18 +10,22 @@
 ;;;; precedent): the policy owner projects the fold into each model request, while
 ;;;; enforcing tools report operation-specific boundary markers.
 ;;;;
-;;;; The closed vocabulary itself is not re-authored.  +SANDBOX-MODES+ is imported
-;;;; from the legacy anchor and re-exported, so `sandbox-mode-p', the config
-;;;; schema, and every consumer compare the same list object.  The two functions
-;;;; below are this package's port of the source API; a legacy consumer keeps its
-;;;; own spelling, and both append the same event through CORE.SESSION.
-;;;;
 ;;;; A mode is a keyword.  Every closed union tag in this port is a keyword,
 ;;;; because `case' dispatches by EQL; the JSON writer spells one as the name it
 ;;;; carries, so the durable event still reads `{"mode":"workspace-write"}' on the
 ;;;; wire.
 
 (in-package #:eikonal.harness.native.sandbox-policy)
+
+(alexandria:define-constant +sandbox-modes+ '(:read-only :workspace-write :danger-full-access)
+  :test #'equalp
+  :documentation "Every sandbox mode, for option advertisement and validation of untrusted input.
+
+The single list object the config schema, `sandbox-mode-p', permission presets,
+and every consumer compare against.  A constant rather than a DEFPARAMETER
+because it is a closed vocabulary: the set of modes is part of the contract, not
+deployment state.  ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal
+value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun sandbox-mode-p (mode)
   "Whether MODE is one of +SANDBOX-MODES+."

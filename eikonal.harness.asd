@@ -64,8 +64,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.extensions.tool-cordis"
                ;; filesystem
                "eikonal.harness.fs.fs-patch"
-               ;; goals
-               "eikonal.harness.goal.goal"
                ;; credentials and identity
                "eikonal.harness.identity.anonymous-user-id"
                ;; human interaction
@@ -173,11 +171,9 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.preset.agent-preset-integration"
                "eikonal.harness.preset.agent-preset-registry"
                ;; PTC runtimes
-               "eikonal.harness.ptc-runtime.ptc-runtime"
                "eikonal.harness.ptc-runtime.ptc-runtime-node"
                ;; sandbox
                "eikonal.harness.sandbox.sandbox"
-               "eikonal.harness.sandbox.sandbox-policy"
                ;; schedule
                "eikonal.harness.schedule.schedule"
                "eikonal.harness.schedule.schedule-runtime"
@@ -200,8 +196,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.settings.settings"
                ;; shells and bash tools
                "eikonal.harness.shell.shell-env"
-               ;; skills
-               "eikonal.harness.skill.skill"
                ;; spill
                "eikonal.harness.spill.spill"
                ;; SSH

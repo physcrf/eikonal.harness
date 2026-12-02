@@ -1,12 +1,12 @@
 (defsystem "eikonal.harness.native.sandbox-policy"
   :description "The sandbox policy home as a native service"
   :long-description
-  "P3 migration of sandbox/sandbox-policy.  The module is still the single owner
-of the deployment's sandbox fallbacks plus per-session resolution: the
-file-effect mode, the `workspace-write' root, and the override kit (the
-`sandbox/mode' event, its fold, and its write path).  Before each agent request
-it also contributes the resolved policy to the cache-safe runtime-context
-snapshot.
+  "P3 migration of sandbox/sandbox-policy, completed by retiring the source
+system.  The module is the single owner of the deployment's sandbox fallbacks
+plus per-session resolution: the file-effect mode, the `workspace-write' root, and
+the override kit (the `sandbox/mode' event, its fold, and its write path).  Before
+each agent request it also contributes the resolved policy to the cache-safe
+runtime-context snapshot.
 
 The Cordis DEFSERVICE becomes a plain EIKONAL.HARNESS.NATIVE.SERVICE service.
 The projection registry, the optional prompt registry, the row's configuration,
@@ -15,14 +15,11 @@ service through `cordis:context-get'; ACTIVATE registers the mode fold and the
 request-time context and keeps every disposer, and DEACTIVATE runs them in
 reverse.
 
-The legacy module remains a dependency as the protocol anchor: this package
-imports and re-exports its service-name constant, its mode vocabulary, its three
-readers, and its refusal family, so a consumer under either spelling resolves
-one key, one value, one class.  The native class names its retained projection
-handle with the legacy internal accessor for the same reason, which lets the
-legacy SANDBOX-POLICY-RESOLVE / -OVERRIDE-OF functions run over a native instance
-and the native copies run over a legacy one.  Those anchors go away when the tree
-row is swapped and the source system retires.
+Everything the source module published is owned here: the service key
+(+SANDBOX-POLICY-SERVICE-NAME+), the closed mode vocabulary (+SANDBOX-MODES+),
+the three readers, the resolution protocol, and the refusal family.  There is no
+remaining protocol bridge or anchor system: every consumer imports these names
+from this package.
 
 The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
   :version "0.1.0"
@@ -35,7 +32,6 @@ The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
                "eikonal.harness.core.agent"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.util.json"
                "uiop")
@@ -60,7 +56,6 @@ The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
                "eikonal.harness.native.system-prompt"
-               "eikonal.harness.sandbox.sandbox-policy"
                "cordis"
                "uiop"
                "fiveam")

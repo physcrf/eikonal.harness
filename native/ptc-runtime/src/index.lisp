@@ -7,20 +7,19 @@
 ;;;; async bindings.  Runtimes know nothing about tools or sessions; consumers own
 ;;;; those concerns.
 ;;;;
-;;;; The four exclusion tables and +PTC-RUNTIME-SERVICE-NAME+ are imported from the
-;;;; legacy package and re-exported (see PACKAGE.LISP), not copied: a backend
-;;;; imports one shared table rather than re-declaring it, and a consumer resolves
-;;;; one shared key.  Everything else in this file is the seam this package owns.
+;;;; This package owns the seam and the shared data: +PTC-RUNTIME-SERVICE-NAME+
+;;;; and the four exclusion tables are defined here, so a backend imports one
+;;;; shared table rather than re-declaring it and a consumer resolves one shared
+;;;; key.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The service is a plain native service, not a `cordis:service'
-;;;;     The tree still mounts the legacy provider, so the adapter maps this class
-;;;;     onto +PTC-RUNTIME-SERVICE-NAME+; a framework service would be activated a
-;;;;     second time by that provide (see docs/migration-playbook.md section 2.8).
-;;;;     ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse, which
-;;;;     is the same contract the sibling native seams keep even when the list is
-;;;;     empty.
+;;;;     The adapter maps this class onto +PTC-RUNTIME-SERVICE-NAME+; a framework
+;;;;     service would be activated a second time by that provide (see
+;;;;     docs/migration-playbook.md section 2.8).  ACTIVATE keeps every disposer
+;;;;     and DEACTIVATE runs them in reverse, which is the same contract the
+;;;;     sibling native seams keep even when the list is empty.
 ;;;;
 ;;;;   The members are generic functions
 ;;;;     `language' and `isolation' are abstract readonly members upstream and
@@ -44,21 +43,115 @@
 ;;;;     ABORT-SIGNAL-REASON.  The type is named in the docstrings rather than
 ;;;;     imported, because nothing in this file reads a signal.
 ;;;;
-;;;; The legacy protocol is bridged both ways at the end of this file: the legacy
-;;;; generic functions are specialized on this class, and this file's generics on
-;;;; the legacy class, so a consumer that has not switched its imports (and the
-;;;; tree row that still mounts the legacy provider) and a native consumer meet
-;;;; whichever object they hold.  The bridge goes away with the legacy package.
+;;;; The tables are data and the predicates are the `.has' a backend asks.  Every
+;;;; backend imports these rather than re-declaring them: one shared set is what
+;;;; makes the portability promise real, so that a namespace list valid on one
+;;;; backend is valid on all.
 
 (in-package #:eikonal.harness.native.ptc-runtime)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +PTC-RUNTIME-SERVICE-NAME+ and the four exclusion tables are imported from the
-;;; legacy package: the row's `:provide' alist maps this service onto the exact
-;;; symbol a consumer already resolves, and one shared table is what makes the
-;;; portability promise real.  They are re-exported above.
+
+(defconstant +ptc-runtime-service-name+ 'ptc-runtime
+  "The name this service registers under.
+
+The original names it with the string \"ptcRuntime\", which is the property a
+consumer reaches.  A symbol is what this port's service names are, and a consumer
+imports this constant rather than writing the spelling a second time.")
+
+;;; ---------------------------------------------------------------------------
+;;; The four exclusion tables
+;;; ---------------------------------------------------------------------------
+;;; A table is a list of strings and a predicate is its membership test.  A
+;;; backend asks the predicate instead of re-implementing the set, and a
+;;; consumer's comparison sees one object.
+
+(alexandria:define-constant +reserved-binding-globals+ '("console"
+    "__dsh_main__" "__builtins__" "__name__" "__debug__")
+  :test #'equalp
+  :documentation "Binding globals EVERY backend refuses, because SOME backend owns the slot.
+
+`console' is Node's log capture, and `__dsh_main__' is the Python backend's
+bootstrap wrapper; `__builtins__' and `__name__' are its seeded module globals.
+One shared set rather than each backend refusing only its own slots keeps the
+portability promise real: a caller cannot pick a name that works on Node and
+collides on Python, or the reverse.
+
+`__name__' and its peers ARE valid portable identifiers, so the identifier rule
+on a binding namespace's global never rejects them, which is why this explicit
+set exists.  Error members differ: +DUNDER-MEMBER+ refuses every dunder form
+wholesale, while binding globals refuse only the names listed here.
+
+`__debug__' is listed for a different reason than a collision.  CPython compiles
+a bare `__debug__' reference to the constant True and rejects any assignment to
+the name at COMPILE time, so an injected global under that name is unreachable
+from the program: accepted by validation, unusable on the Python backend, which
+is exactly the split the shared set exists to prevent.")
+
+(defun reserved-binding-global-p (name)
+  "Whether NAME is a binding global every backend refuses."
+  (and (member name +reserved-binding-globals+ :test #'string=) t))
+
+(alexandria:define-constant +reserved-error-members+ '("name" "message" "stack"
+    "args" "with_traceback" "add_note")
+  :test #'equalp
+  :documentation "Error-class member names EVERY backend refuses, as one shared contract.
+
+The JavaScript `Error' exclusions (`name', `message', `stack') and Python's
+exception-protocol members (`args', `with_traceback', `add_note') are listed by
+name; dunder-form names are refused wholesale by +DUNDER-MEMBER+ instead —
+several are constrained CPython descriptors whose `setattr' raises while
+constructing the rejection, and the exact set is an interpreter version detail.
+Any other non-empty own property name is accepted everywhere.")
+
+(defun reserved-error-member-p (name)
+  "Whether NAME is an error-class member name every backend refuses."
+  (and (member name +reserved-error-members+ :test #'string=) t))
+
+(defparameter +dunder-member+
+  (cl-ppcre:create-scanner "^__.+__\\z")
+  "The dunder form (`__x__', non-empty middle), as a scanner over the whole name.
+
+Object-protocol slots in Python, refused as error members on every backend.  The
+empty middle is not a real CPython dunder, so `__' and `____' do not match, and a
+single character between the pairs is the shortest real dunder form.
+
+The anchor is `\\z' rather than `$' because PCRE's `$' also matches just before a
+final newline, where the original's ECMAScript `$' matches only at the very end.")
+
+(defun dunder-member-p (name)
+  "Whether NAME is a dunder-form name."
+  (and (cl-ppcre:scan +dunder-member+ name) t))
+
+(alexandria:define-constant +portable-reserved-words+ '(
+    ;; ECMAScript reserved words and reserved-in-strict-mode names.
+    "await" "break" "case" "catch" "class" "const" "continue" "debugger"
+    "default" "delete" "do" "else" "enum" "export" "extends" "false" "finally"
+    "for" "function" "if" "import" "in" "instanceof" "new" "null" "return"
+    "super" "switch" "this" "throw" "true" "try" "typeof" "var" "void" "while"
+    "with" "yield" "let" "static" "implements" "interface" "package" "private"
+    "protected" "public" "arguments" "eval"
+    ;; Python 3.x keywords and soft keywords not already above.  `type' and `_'
+    ;; are soft keywords: legal names in practice, reserved here for safety.
+    "False" "None" "True" "and" "as" "assert" "async" "def" "del" "elif"
+    "except" "from" "global" "is" "lambda" "nonlocal" "not" "or" "pass"
+    "raise" "match" "type" "_")
+  :test #'equalp
+  :documentation "Reserved words of every portable target language, as one union.
+
+ECMAScript ∪ Python, refused as a binding namespace's global and as an error-class
+name by all backends, one per language: the released TypeScript Node process and
+the experimental, private CPython subprocess.  A per-language check would let
+`lambda' pass the TypeScript backend and fail the Python one, which is what the
+portable-identifier contract forbids.  Extending the seam with a new language
+means widening this union — a breaking review of existing binding names, by
+design.")
+
+(defun portable-reserved-word-p (name)
+  "Whether NAME is a reserved word of any portable target language."
+  (and (member name +portable-reserved-words+ :test #'string=) t))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -287,96 +380,3 @@ timeout:
   (:method ((runtime ptc-runtime) spec)
     (declare (ignore spec))
     (%unimplemented runtime 'run)))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, legacy provider -> native consumer
-;;; ---------------------------------------------------------------------------
-;;; The tree row still mounts the legacy PTC-RUNTIME provider while consumers
-;;; switch their imports, so a native consumer may hold the legacy object.  Every
-;;; native generic therefore dispatches the legacy class through the legacy generic
-;;; of the same role, so both spellings see one runtime and no call shape moves.
-;;; The legacy package stays a dependency for exactly this reason: it owns
-;;; +PTC-RUNTIME-SERVICE-NAME+, the exclusion tables, the class, and the operations
-;;; being forwarded.  The bridge goes away with it.
-
-(defmethod ptc-runtime-program-format
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-program-format runtime))
-
-(defmethod ptc-runtime-retains-state
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-retains-state runtime))
-
-(defmethod ptc-runtime-language
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-language runtime))
-
-(defmethod ptc-runtime-isolation
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-isolation runtime))
-
-(defmethod ptc-runtime-execution-instructions
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-execution-instructions runtime))
-
-(defmethod ptc-runtime-sandbox-mode
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-sandbox-mode runtime))
-
-(defmethod ptc-runtime-timeout
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-timeout runtime))
-
-(defmethod ptc-runtime-resolve
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime) request)
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-resolve runtime request))
-
-(defmethod ptc-runtime-run
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime) spec)
-  (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-run runtime spec))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, native provider -> legacy consumer
-;;; ---------------------------------------------------------------------------
-;;; The other direction, so a legacy consumer that has not switched its imports
-;;; sees a native provider the way it saw a legacy one: the row is not swapped
-;;; yet, but a composition may already provide a native runtime and a legacy
-;;; caller must keep working.  Each legacy generic dispatches the native class
-;;; through the native generic above.  Both directions are one file because they
-;;; are one seam, and both go away with the legacy package.
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-program-format
-    ((runtime ptc-runtime))
-  (ptc-runtime-program-format runtime))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-retains-state
-    ((runtime ptc-runtime))
-  (ptc-runtime-retains-state runtime))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-language
-    ((runtime ptc-runtime))
-  (ptc-runtime-language runtime))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-isolation
-    ((runtime ptc-runtime))
-  (ptc-runtime-isolation runtime))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-execution-instructions
-    ((runtime ptc-runtime))
-  (ptc-runtime-execution-instructions runtime))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-sandbox-mode
-    ((runtime ptc-runtime))
-  (ptc-runtime-sandbox-mode runtime))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-timeout
-    ((runtime ptc-runtime))
-  (ptc-runtime-timeout runtime))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-resolve
-    ((runtime ptc-runtime) request)
-  (ptc-runtime-resolve runtime request))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-run
-    ((runtime ptc-runtime) spec)
-  (ptc-runtime-run runtime spec))

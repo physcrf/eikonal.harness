@@ -87,18 +87,6 @@ makes MERGE-PATHNAMES place the probe INSIDE it rather than beside it."
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 
-(defun load-plugin (ctx plugin &optional config)
-  "Load the Cordis PLUGIN under CTX, re-signalling a failed load.
-
-Only the prompt registry is still a Cordis plugin in this suite; the policy
-service itself is mounted by MOUNT-NATIVE-SANDBOX-POLICY."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
-
 (defun mount-registry (ctx)
   "Mount the projection registry the policy service requires to activate."
   (mount-native-session-projection ctx))

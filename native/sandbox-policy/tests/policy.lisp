@@ -6,10 +6,10 @@
 ;;;; vocabulary, which is the same three assemblies without three copies of the
 ;;;; setup.
 ;;;;
-;;;; Two cases are this port's addition: one calls the legacy protocol spelling on
-;;;; a native instance, and one calls the native spelling on a legacy instance.
-;;;; Together they pin the two-way bridge the consumer wave depends on while the
-;;;; tree row is still the source plugin.
+;;;; Two cases are this port's addition: one pins the refusal class and code of a
+;;;; relative deployment root, and one pins the unreachable-mode refusal.  The
+;;;; source threw untyped errors at both sites, so the condition family is new
+;;;; information this port authors and has to cover.
 
 (in-package #:eikonal.harness.native.sandbox-policy/tests)
 
@@ -295,54 +295,39 @@
     (is (not (member :extra-roots resolved)))
     (is (equal '(:mode :workspace-write :workspace-root "/ws") resolved))))
 
+
 ;;; ---------------------------------------------------------------------------
-;;; The two-way bridge with the legacy protocol spelling
+;;; The refusal family this package authors
 ;;; ---------------------------------------------------------------------------
 
-(test the-legacy-protocol-spelling-reaches-the-native-service
-  ;; The legacy SANDBOX-POLICY-RESOLVE / -OVERRIDE-OF are ordinary functions that
-  ;; read the imported accessors and the legacy internal %PROJECTION-HANDLE.  The
-  ;; native class names its slots with those exact symbols, so a consumer that has
-  ;; not switched its import yet keeps working against the native instance.
-  (let* ((ctx (mounted (list :mode :workspace-write :workspace-root "/fallback")))
-         (policy (policy-of ctx))
-         (session (new-session "sess-legacy-protocol" "/projects/legacy")))
-    ;; The two exported constants are the legacy module's own symbols, not equal
-    ;; copies: the adapter's `:provide' key and every consumer's comparison depend
-    ;; on that identity.
-    (is (eq +sandbox-policy-service-name+
-            eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))
-    (is (eq +sandbox-modes+
-            eikonal.harness.sandbox.sandbox-policy:+sandbox-modes+))
-    (is (eq :workspace-write
-            (eikonal.harness.sandbox.sandbox-policy:sandbox-policy-default-mode
-             policy)))
-    (is (equal (list :mode :workspace-write
-                     :workspace-root "/projects/legacy"
-                     :session-id "sess-legacy-protocol")
-               (eikonal.harness.sandbox.sandbox-policy:sandbox-policy-resolve
-                policy (list :session session))))
-    (is (null (eikonal.harness.sandbox.sandbox-policy:sandbox-policy-override-of
-               policy session)))
-    (set-sandbox-mode session :danger-full-access)
-    (is (eq :danger-full-access
-            (eikonal.harness.sandbox.sandbox-policy:sandbox-policy-override-of
-             policy session)))))
-
-(test the-native-protocol-spelling-reaches-a-legacy-service
-  ;; The other direction: the native functions read only the imported accessors and
-  ;; the legacy %PROJECTION-HANDLE slot, both of which a legacy instance carries.
+(test a-relative-deployment-root-signals-the-native-refusal-class
+  ;; The condition is native-owned now: a consumer catches the exact class this
+  ;; package exports, and the code is the stable tag it routes on.
   (let ((ctx (make-context)))
     (mount-registry ctx)
-    (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
-                 (list :mode :workspace-write :workspace-root "/fallback"))
-    (let ((legacy (context-get ctx +sandbox-policy-service-name+))
-          (session (new-session "sess-legacy-instance" "/projects/legacy")))
-      (is (eq :workspace-write (sandbox-policy-default-mode legacy)))
-      (is (equal (list :mode :workspace-write
-                       :workspace-root "/projects/legacy"
-                       :session-id "sess-legacy-instance")
-                 (sandbox-policy-resolve legacy (list :session session))))
-      (is (null (sandbox-policy-override-of legacy session)))
-      (set-sandbox-mode session :read-only)
-      (is (eq :read-only (sandbox-policy-override-of legacy session))))))
+    (let ((condition
+            (handler-case
+                (progn
+                  (mount-native-sandbox-policy
+                   ctx (list :workspace-root "relative/workspace"))
+                  nil)
+              (workspace-root-not-absolute-error (condition) condition))))
+      (is (typep condition 'sandbox-policy-error))
+      (is (eq :workspace-root-not-absolute (sandbox-policy-error-code condition)))
+      (is (search "sandbox-policy: workspace root must be an absolute execution-world path"
+                  (princ-to-string condition))))
+    (is (null (policy-of ctx)))
+    (fiber-dispose (context-fiber ctx))))
+
+(test the-unreachable-mode-refusal-names-the-mode-it-received
+  ;; RESOLVE's closed vocabulary is exhaustive in practice, but nothing type-level
+  ;; stops a fifth mode reaching the renderer, so the arm stays and reports.
+  (let ((condition
+          (handler-case
+              (progn (render-policy-context (list :mode :yolo)) nil)
+            (unreachable-mode-error (condition) condition))))
+    (is (typep condition 'sandbox-policy-error))
+    (is (eq :unreachable-mode (sandbox-policy-error-code condition)))
+    (is (eq :yolo (unreachable-mode-error-mode condition)))
+    (is (string= "unreachable sandbox mode: YOLO"
+                 (princ-to-string condition)))))

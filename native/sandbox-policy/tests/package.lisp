@@ -18,13 +18,11 @@
         #:eikonal.harness.native.sandbox-policy
         #:eikonal.harness.core.session)
   (:import-from #:eikonal.harness.core.agent
-                #:agent
-                #:agent-session)
+                #:agent)
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:render-context-snapshot
                 #:render-prompt
-                #:system-prompt
                 #:system-prompt-assemble)
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+

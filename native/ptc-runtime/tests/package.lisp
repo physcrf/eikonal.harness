@@ -2,9 +2,8 @@
 ;;;;
 ;;;; The native package is used, not imported from: the service, its exclusion
 ;;;; tables, and its protocol generics are resolved by the names a consumer would
-;;;; read, and the service key is the one re-exported legacy symbol so the
-;;;; fixture's `:provide' mapping and the tests' reads meet the same key
-;;;; production consumers do.
+;;;; read, and the service key is the native symbol the fixture's `:provide'
+;;;; mapping and the tests' reads meet the same way production consumers do.
 ;;;;
 ;;;; EIKONAL.HARNESS.UTIL.TIMEOUT is imported from rather than used, because only
 ;;;; its abort signal is needed — the one piece of the original's platform this

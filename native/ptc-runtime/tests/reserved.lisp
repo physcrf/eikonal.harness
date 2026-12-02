@@ -5,8 +5,6 @@
 ;;;; The service definition owns the exclusion sets so every backend enforces one
 ;;;; contract: a namespace list valid on one backend is valid on all.  These
 ;;;; assertions pin the shared membership backends import rather than re-declare.
-;;;; The tables and predicates are the legacy objects this package re-exports, so
-;;;; the suite also pins that both spellings see one contract.
 
 (in-package #:eikonal.harness.native.ptc-runtime/tests)
 
@@ -48,21 +46,3 @@
   (is (portable-reserved-word-p "class"))
   ;; Ordinary identifier is not reserved.
   (is (not (portable-reserved-word-p "tools"))))
-
-(test the-shared-constants-tables-and-conditions-are-the-legacy-objects
-  ;; Importing rather than re-authoring is what makes a backend's table, a
-  ;; consumer's key, and a handler's condition one object under both spellings.
-  (is (eq '+ptc-runtime-service-name+
-          'eikonal.harness.ptc-runtime.ptc-runtime:+ptc-runtime-service-name+))
-  (is (eq '+reserved-binding-globals+
-          'eikonal.harness.ptc-runtime.ptc-runtime:+reserved-binding-globals+))
-  (is (eq '+reserved-error-members+
-          'eikonal.harness.ptc-runtime.ptc-runtime:+reserved-error-members+))
-  (is (eq '+portable-reserved-words+
-          'eikonal.harness.ptc-runtime.ptc-runtime:+portable-reserved-words+))
-  (is (eq '+dunder-member+
-          'eikonal.harness.ptc-runtime.ptc-runtime:+dunder-member+))
-  (is (eq 'ptc-runtime-error
-          'eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-error))
-  (is (eq 'unimplemented-operation-error
-          'eikonal.harness.ptc-runtime.ptc-runtime:unimplemented-operation-error)))

@@ -333,53 +333,5 @@ The original goes through a test inbox stub; this port writes the durable
       (is (not (null base)))
       (is (eq t (harness-error-registration-abstract base))))))
 
-;;; ---------------------------------------------------------------------------
-;;; Legacy bridge
-;;; ---------------------------------------------------------------------------
-;;; The tree row still mounts the legacy GOAL-SERVICE provider while consumers
-;;; switch their imports, so the two directions are exercised here: the native
-;;; generics over an object of the legacy service class, and the legacy plain
-;;; functions over a native service.
-
-(test native-generics-run-over-the-legacy-provider
-  "A native consumer holding the object the tree still provides sees no difference."
-  (let ((ctx (make-context)))
-    (plug ctx 'session-store)
-    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
-    (let* ((legacy (make-instance 'eikonal.harness.goal.goal:goal-service
-                                  :ctx ctx :config nil))
-           (session (session-store-create (store-of ctx) ctx
-                                          (mint "goal-legacy-provider")))
-           (agent (live-agent ctx session)))
-      ;; The key a consumer resolves is one symbol under both spellings.
-      (is (eq eikonal.harness.goal.goal:+goal-service-name+ +goal-service-name+))
-      (is (eq legacy (goals-of ctx)))
-      (let ((goal (goal-service-create legacy agent
-                                       (list :objective "legacy provider"))))
-        (is (matches goal (list :objective "legacy provider"
-                                :revision 1
-                                :activation :armed)))
-        (is (matches (goal-service-get legacy agent)
-                     (list :id (getf goal :id) :activation :armed)))
-        (is (eq :paused (getf (goal-service-pause legacy agent goal) :phase)))))))
-
-(test legacy-functions-run-over-the-native-provider
-  "A legacy caller holding a native service sees the same state."
-  (multiple-value-bind (ctx agent) (harness)
-    (let ((service (goals-of ctx)))
-      (is (typep service 'goal-service))
-      (let ((created (eikonal.harness.goal.goal:goal-service-create
-                      service agent (list :objective "native provider"))))
-        (is (matches (goal-service-get service agent)
-                     (list :id (getf created :id)
-                           :objective "native provider"
-                           :activation :armed)))
-        (let ((paused (eikonal.harness.goal.goal:goal-service-pause
-                       service agent created)))
-          (is (eq :paused (getf paused :phase)))
-          (is (matches (goal-service-get service agent)
-                       (list :revision (getf paused :revision)))))))))
-
 (eikonal.harness.util.test-support:define-test-runner
     run-tests goal-suite "Harness goal Common Lisp port")

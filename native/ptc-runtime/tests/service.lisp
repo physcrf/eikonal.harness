@@ -14,10 +14,10 @@
 ;;;;     the compat adapter under the same key; both implementations then refuse a
 ;;;;     second mount at the tree's provide step.
 ;;;;
-;;;;   The native service adds explicit lifecycle and bridge cases
+;;;;   The native service adds explicit lifecycle and refusal cases
 ;;;;     ACTIVATE collects the disposers DEACTIVATE runs in reverse (the native
-;;;;     seam's own contract), and the two bridge directions are exercised against
-;;;;     the legacy class the tree row still mounts.
+;;;;     seam's own contract), and a member the provider does not implement
+;;;;     signals the native UNIMPLEMENTED-OPERATION-ERROR.
 
 (in-package #:eikonal.harness.native.ptc-runtime/tests)
 
@@ -47,6 +47,15 @@ adapter maps the stub onto the consumer-visible seam key."))
 (defmethod ptc-runtime-isolation ((runtime stub-runtime))
   (declare (ignore runtime))
   "in-process-stub")
+
+(defclass bare-runtime (ptc-runtime) ()
+  (:documentation
+   "A provider that implements nothing, so the abstract members refuse.
+
+The base class's default methods for LANGUAGE and ISOLATION signal
+UNIMPLEMENTED-OPERATION-ERROR; PROGRAM-FORMAT, RETAINS-STATE,
+EXECUTION-INSTRUCTIONS, SANDBOX-MODE, and TIMEOUT keep their real defaults and
+never reach the refusal."))
 
 (defmethod ptc-runtime-resolve ((runtime stub-runtime) request)
   "Supply the two choices the original's stub defaults, keeping the caller's own."
@@ -185,67 +194,23 @@ adapter maps the stub onto the consumer-visible seam key."))
     (is (null (ptc-runtime-disposers runtime)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Legacy bridge
+;;; The refusal family this package authors
 ;;; ---------------------------------------------------------------------------
-;;; The tree row still mounts the legacy provider while consumers switch their
-;;; imports, so the two directions are exercised here: the native generics over an
-;;; object of the legacy seam class, and the legacy generics over a native runtime.
 
-(defclass legacy-stub-runtime (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime)
-  ((spec :initform nil :accessor legacy-stub-spec))
-  (:documentation
-   "A concrete runtime of the legacy seam class, which the native generics bridge onto.
-
-The legacy base class pins the registered name to +PTC-RUNTIME-SERVICE-NAME+ and
-registers the instance on construction, so this fixture is the shape the tree
-provides while the row is not swapped."))
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-language
-    ((runtime legacy-stub-runtime))
-  (declare (ignore runtime))
-  "typescript")
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-isolation
-    ((runtime legacy-stub-runtime))
-  (declare (ignore runtime))
-  "legacy-in-process")
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-resolve
-    ((runtime legacy-stub-runtime) request)
-  (declare (ignore runtime))
-  request)
-
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-run
-    ((runtime legacy-stub-runtime) spec)
-  (setf (legacy-stub-spec runtime) spec)
-  (list :logs (vector)))
-
-(test native-generics-run-over-the-legacy-provider
-  "A native consumer holding the object the tree still provides sees no difference."
-  (let* ((ctx (cordis:make-context))
-         (runtime (make-instance 'legacy-stub-runtime :ctx ctx)))
-    (is (eq runtime (runtime-of ctx)))
-    (is (string= "typescript" (ptc-runtime-language runtime)))
-    (is (string= "legacy-in-process" (ptc-runtime-isolation runtime)))
-    (is (eq :function-body (ptc-runtime-program-format runtime)))
-    (let ((result (ptc-runtime-run
-                   runtime
-                   (ptc-runtime-resolve runtime
-                                        (list :program "return 1"
-                                              :bindings (vector))))))
-      (is (zerop (length (getf result :logs)))))))
-
-(test legacy-generics-run-over-the-native-provider
-  "A legacy caller holding a native runtime sees the same object."
-  (multiple-value-bind (ctx fiber) (boot)
-    (declare (ignore fiber))
-    (let ((runtime (runtime-of ctx)))
-      (is (string= "typescript"
-                   (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-language
-                    runtime)))
-      (is (string= "in-process-stub"
-                   (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-isolation
-                    runtime)))
-      (is (eq :function-body
-              (eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-program-format
-               runtime))))))
+(test an-unimplemented-member-signals-the-native-refusal
+  ;; The base methods for LANGUAGE and ISOLATION have no default: a provider that
+  ;; does not implement them signals, and the report names the class and the hook.
+  (let ((runtime (make-instance 'bare-runtime)))
+    (let ((condition (handler-case
+                         (progn (ptc-runtime-language runtime) nil)
+                       (unimplemented-operation-error (condition) condition))))
+      (is (typep condition 'ptc-runtime-error))
+      (is (eq :unimplemented-operation (ptc-runtime-error-code condition)))
+      (is (eq 'bare-runtime (unimplemented-operation-error-object-class condition)))
+      (is (eq 'eikonal.harness.native.ptc-runtime::language
+                (unimplemented-operation-error-operation condition))))
+    (let ((condition (handler-case
+                         (progn (ptc-runtime-isolation runtime) nil)
+                       (unimplemented-operation-error (condition) condition))))
+      (is (eq 'eikonal.harness.native.ptc-runtime::isolation
+                (unimplemented-operation-error-operation condition))))))

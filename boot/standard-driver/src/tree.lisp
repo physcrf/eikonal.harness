@@ -242,7 +242,7 @@ and route the upstream bundle computes with an expression is read from it here."
                 :config (list :timeout-ms 60000))
           :inject (list eikonal.harness.subprocess.subprocess:+subprocess-service-name+
                         eikonal.harness.sandbox.sandbox:+sandbox-service-name+
-                        eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))
+                        eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
      (row "approval" "native-context-plugin"
           (list :services (vector :approval-service)
                 :provide (list (cons :approval-service
@@ -359,7 +359,7 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :sandboxed-file-system)
                 :provide (list (cons :sandboxed-file-system
                                      eikonal.harness.native.fs:+fs-service-name+)))
-          :inject (list eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))
+          :inject (list eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
      ;; Upstream 0.2.x mounts the session working directory and its tool in the
      ;; shared base tree, ahead of the projections that fold it and the tools that
      ;; read it; both inject, so the order here is the file's, not a requirement.
@@ -397,7 +397,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "goal-round-driver" "native-context-plugin"
         (list :services (vector :goal-round-driver-service) :provide nil)
         :inject (list eikonal.harness.core.agent:+agents-service-name+
-                      eikonal.harness.goal.goal:+goal-service-name+
+                      eikonal.harness.native.goal:+goal-service-name+
                       eikonal.harness.core.session:+sessions-service-name+))
      (row "token-meter" "native-context-plugin"
           (list :services (vector :token-meter-service)
@@ -820,7 +820,7 @@ provider did."
                         :config (eikonal.harness.native.fs-local:validate-config config))
    :sandbox-policy (eikonal.harness.native.compat:host-service
                     host
-                    eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+                    eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
    :configuration config))
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -830,7 +830,7 @@ provider did."
   :sandbox (eikonal.harness.native.compat:host-service
             host eikonal.harness.sandbox.sandbox:+sandbox-service-name+)
   :sandbox-policy (eikonal.harness.native.compat:host-service
-                   host eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+                   host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -908,7 +908,7 @@ provider."
   :context host
   :services
   (list :skills (eikonal.harness.native.compat:host-service
-                 host eikonal.harness.skill.skill:+skills-service-name+)
+                 host eikonal.harness.native.skill:+skills-service-name+)
         :fs (handler-case
                 (eikonal.harness.native.compat:host-service
                  host eikonal.harness.native.fs:+fs-service-name+)
@@ -980,7 +980,7 @@ provider."
   :agents (eikonal.harness.native.compat:host-service
            host eikonal.harness.core.agent:+agents-service-name+)
   :goals (eikonal.harness.native.compat:host-service
-          host eikonal.harness.goal.goal:+goal-service-name+)
+          host eikonal.harness.native.goal:+goal-service-name+)
   :sessions (eikonal.harness.native.compat:host-service
              host eikonal.harness.core.session:+sessions-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host)
@@ -1037,7 +1037,7 @@ provider."
                     host eikonal.harness.shell.shell-env:+shell-env-service-name+)
         :sandbox-policy (handler-case
                             (eikonal.harness.native.compat:host-service
-                             host eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+                             host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
                           (error () nil))
         :jobs (handler-case
                   (eikonal.harness.native.compat:host-service
@@ -1093,7 +1093,7 @@ provider."
                                     host eikonal.harness.attachment.attachment:+attachments-service-name+)
                        (error () nil))
         :sandbox-policy (handler-case (eikonal.harness.native.compat:host-service
-                                       host eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+                                       host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
                           (error () nil))
         :approval (handler-case (eikonal.harness.native.compat:host-service
                                  host eikonal.harness.interaction.user-approval:+approval-service-name+)
@@ -1231,7 +1231,7 @@ provider."
                   :tools (eikonal.harness.native.compat:host-service
                           host eikonal.harness.core.tools:+tool-runtime-service-name+)
                   :skills (eikonal.harness.native.compat:host-service
-                           host eikonal.harness.skill.skill:+skills-service-name+))
+                           host eikonal.harness.native.skill:+skills-service-name+))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1290,7 +1290,7 @@ provider."
   :services (list :agents (eikonal.harness.native.compat:host-service
                            host eikonal.harness.core.agent:+agents-service-name+)
                   :goal (eikonal.harness.native.compat:host-service
-                         host eikonal.harness.goal.goal:+goal-service-name+)
+                         host eikonal.harness.native.goal:+goal-service-name+)
                   :projections (eikonal.harness.native.compat:host-service
                                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
                   :prompts (eikonal.harness.native.compat:host-service
@@ -1413,11 +1413,11 @@ one; every row of the standard preset is the same for every deployment."
         (list :services (vector :tool-skill-service) :provide nil)
         :inject (list eikonal.harness.core.agent:+agents-service-name+
                       eikonal.harness.core.tools:+tool-runtime-service-name+
-                      eikonal.harness.skill.skill:+skills-service-name+))
+                      eikonal.harness.native.skill:+skills-service-name+))
    (row "command-goal" "native-context-plugin"
         (list :services (vector :command-goal-service) :provide nil)
         :inject (list eikonal.harness.native.commands:+commands-service-name+
-                      eikonal.harness.goal.goal:+goal-service-name+))
+                      eikonal.harness.native.goal:+goal-service-name+))
    (row "tool-goal" "native-context-plugin"
         (list :services (vector :goal-tool-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+

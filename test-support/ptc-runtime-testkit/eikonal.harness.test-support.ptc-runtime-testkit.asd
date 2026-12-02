@@ -8,9 +8,7 @@ the native PTC tool-executor suite, and by the tool registry's suite, whose fixt
 implements the seam in memory, so the wiring of the provide mapping lives in one
 place.
 
-The legacy provider the tree row still mounts is untouched; only runtimes that are
-native services go through this helper.  The native-to-legacy method bridge in
-NATIVE.PTC-RUNTIME is what keeps the generic calls working in either direction."
+Every runtime that goes through this helper is a native service."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("cordis"

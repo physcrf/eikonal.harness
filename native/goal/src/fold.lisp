@@ -39,21 +39,24 @@
 ;;;;     the multiline flag; CL-PPCRE's `$' would also admit a trailing newline.
 ;;;;     Every refusal the fold authors is a GOAL-FOLD-ERROR carrying the upstream
 ;;;;     sentence.
-;;;;   The durable constants are imported, not re-authored
+;;;;   The durable constants are defined here
 ;;;;     +GOAL-CHANGE-VERSION+, +GOAL-PROJECTION-KEY+, and +MAX-SAFE-INTEGER+ are
-;;;;     imported from the legacy package and re-exported, so a native consumer
-;;;;     and the legacy service it still shares a tree with name one value.
+;;;;     the module's own durable vocabulary; a consumer names them through this
+;;;;     package's exports.
 
 (in-package #:eikonal.harness.native.goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The durable spellings
 ;;; ---------------------------------------------------------------------------
-;;; +GOAL-CHANGE-VERSION+, +GOAL-PROJECTION-KEY+, and +MAX-SAFE-INTEGER+ are
-;;; imported from the legacy package and re-exported: they are durable wire
-;;; vocabulary the source suite and the legacy service also name, so both
-;;; spellings must answer one value.  The private spellings below belong to this
-;;; fold alone.
+
+(alexandria:define-constant +goal-change-version+ 1
+  :test #'equalp
+  :documentation "The only durable goal-change version this fold accepts.")
+
+(alexandria:define-constant +goal-projection-key+ "goal"
+  :test #'equalp
+  :documentation "The projection key the goal unit registers under.")
 
 (alexandria:define-constant +goal-operations+
     '(:create :edit :pause :resume :complete :block :clear)
@@ -74,6 +77,10 @@
 (alexandria:define-constant +min-safe-integer+ -9007199254740991
   :test #'equalp
   :documentation "The smallest integer JavaScript represents exactly, -(2^53 - 1).")
+
+(alexandria:define-constant +max-safe-integer+ 9007199254740991
+  :test #'equalp
+  :documentation "The largest integer JavaScript represents exactly, 2^53 - 1.")
 
 (alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
   :test #'equalp

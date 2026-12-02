@@ -9,17 +9,12 @@ DEFINE-SERVICE class that is not a `cordis:service'.  The registration context
 and the configuration arrive as constructor arguments, ACTIVATE resets the
 disposer list, and DEACTIVATE runs it in reverse.
 
-The system names the legacy package on purpose: it is the bridged anchor for the
-transition.  +SKILLS-SERVICE-NAME+, +BUNDLED-SKILL-RANK+, the whole record family
-(summary, candidate, definition, provider control, observation, catalog
-snapshot), and every refusal are imported and re-exported, so the key a consumer
-resolves, the values providers exchange, and the condition a handler catches are
-the same objects under both spellings.  The provider protocol is re-homed and
-specialized in both directions at the end of INDEX.LISP: a legacy provider
-dispatches a native consumer through the legacy generic, and a native provider
-dispatches a legacy consumer through the native generic.  The registry operations
-are generic too, so a native consumer handed the legacy registry the tree still
-mounts forwards to the legacy implementation.
+The system owns everything the module publishes: +SKILLS-SERVICE-NAME+,
++BUNDLED-SKILL-RANK+, the whole record family (summary, candidate, definition,
+provider control, observation, catalog snapshot), the provider protocol, and every
+refusal.  No legacy skill package is named.  The registry operations are generic
+so a consumer can specialize its own implementation; this system specializes the
+ported one.
 
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
@@ -29,7 +24,6 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "cl-ppcre"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.skill.skill"
                "eikonal.harness.core.scope"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.json")

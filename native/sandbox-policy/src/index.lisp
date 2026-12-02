@@ -30,16 +30,12 @@
 ;;;;     resolves the workspace root, so an unusable deployment fails before any
 ;;;;     registration exists.
 ;;;;
-;;;;   The readers are the legacy module's accessors, and the protocol is bridged
-;;;;     SANDBOX-POLICY-DEFAULT-MODE, -WORKSPACE-ROOT, and -EXTRA-ROOTS are
-;;;;     imported so this class extends the same generic functions a legacy
-;;;;     consumer calls.  The retained projection handle is stored through the
-;;;;     legacy module's internal %PROJECTION-HANDLE accessor for the same reason:
-;;;;     the legacy SANDBOX-POLICY-RESOLVE and -OVERRIDE-OF are ordinary functions,
-;;;;     not generic functions, and they read that accessor.  Native
-;;;;     SANDBOX-POLICY-RESOLVE and -OVERRIDE-OF are this package's port of the same
-;;;;     two functions; both pairs work on both classes, which is the two-way
-;;;;     bridge the consumer wave needs before the tree row is swapped.
+;;;;   The readers and the protocol are this package's
+;;;;     SANDBOX-POLICY-DEFAULT-MODE, -WORKSPACE-ROOT, and -EXTRA-ROOTS are the
+;;;;     accessors this class's slots name, and SANDBOX-POLICY-RESOLVE and
+;;;;     -OVERRIDE-OF are this package's functions.  The retained projection
+;;;;     handle lives in the %PROJECTION-HANDLE slot, which only the two
+;;;;     resolution functions read.
 ;;;;
 ;;;;   A mode is still a keyword, the keys are hyphenated, and the root is preserved
 ;;;;     See the source file's header; those readings are unchanged.
@@ -49,6 +45,14 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
+
+(defconstant +sandbox-policy-service-name+ 'sandbox-policy
+  "The name the policy service registers under, as a context key.
+
+A symbol rather than the original's string, because a context resolves a service
+by whatever key it was provided under and EQUAL keeps a symbol and a string
+apart.  The compat adapter's `:provide' alist maps the native service onto this
+exact symbol, which is the key every consumer imports and resolves.")
 
 (alexandria:define-constant +policy-context-name+ "sandbox:policy"
   :test #'equalp
@@ -240,12 +244,10 @@ resolves the root first, so a relative root leaves no half-mounted service.")
                    :accessor sandbox-policy-workspace-root)
    (extra-roots :initform nil
                 :accessor sandbox-policy-extra-roots)
-   ;; The retained registration reader.  The accessor symbol belongs to the
-   ;; legacy module: its SANDBOX-POLICY-RESOLVE / -OVERRIDE-OF are ordinary
-   ;; functions and read the handle through this exact accessor.  Naming the slot
-   ;; this way is what makes both protocol spellings reach a native instance.
+   ;; The retained registration handle.  SANDBOX-POLICY-RESOLVE and
+   ;; -OVERRIDE-OF read it, and DEACTIVATE clears it when the fold is released.
    (projection-handle :initform nil
-                      :accessor eikonal.harness.sandbox.sandbox-policy::%projection-handle)
+                      :accessor %projection-handle)
    (disposers :initform '()
               :accessor sandbox-policy-disposers)))
 
@@ -289,7 +291,7 @@ source's injection."
     (unless projections
       (error "sandbox-policy requires a :PROJECTIONS registry instance"))
     (setf (sandbox-policy-disposers policy) '()
-          (eikonal.harness.sandbox.sandbox-policy::%projection-handle policy) nil)
+          (%projection-handle policy) nil)
     (let ((disposers '()))
       (labels ((keep (dispose)
                  (setf disposers (append disposers (list dispose))
@@ -298,9 +300,7 @@ source's injection."
             (progn
               (let ((handle (session-projection-registry-register
                              projections context (%make-mode-projection))))
-                (setf (eikonal.harness.sandbox.sandbox-policy::%projection-handle
-                       policy)
-                      handle)
+                (setf (%projection-handle policy) handle)
                 (keep (lambda () (projection-handle-dispose handle))))
               (let ((prompts (sandbox-policy-system-prompt policy)))
                 (when prompts
@@ -325,7 +325,7 @@ empty disposer list is a no-op and a released handle is already disposed."
   (dolist (dispose (reverse (sandbox-policy-disposers policy)))
     (funcall dispose))
   (setf (sandbox-policy-disposers policy) '()
-        (eikonal.harness.sandbox.sandbox-policy::%projection-handle policy) nil)
+        (%projection-handle policy) nil)
   (values))
 
 ;;; ---------------------------------------------------------------------------
@@ -364,5 +364,5 @@ one."
 Answers the last logged mode, or NIL without one — the source's `undefined', which
 is also how this port spells a projection state that is null."
   (projection-handle-state-of
-   (eikonal.harness.sandbox.sandbox-policy::%projection-handle policy)
+   (%projection-handle policy)
    session))

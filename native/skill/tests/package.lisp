@@ -2,8 +2,8 @@
 ;;;;
 ;;;; The native package is used, because the service, its readers, its two
 ;;;; rendering entry points, and the whole condition family are resolved by the
-;;;; names a consumer would read.  The vocabulary is imported into that package
-;;;; from the legacy one, so the names here are the shared objects.
+;;;; names a consumer would read.  The package owns the whole vocabulary, so the
+;;;; names here are the objects a provider or a consumer gets.
 ;;;;
 ;;;; EIKONAL.HARNESS.CORE.SCOPE is imported from rather than used: the scoped-layer cases
 ;;;; mint contexts whose key decides which layer a registration lands in, and

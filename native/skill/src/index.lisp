@@ -15,26 +15,17 @@
 ;;;;
 ;;;; Differences from the source port:
 ;;;;
-;;;;   The vocabulary is shared with the legacy package
+;;;;   The vocabulary lives here
 ;;;;     A summary, candidate, definition, provider control, observation, and
-;;;;     catalog snapshot are structures.  Two packages defining them would be
-;;;;     two runtime classes, so PACKAGE.LISP imports the legacy definitions and
-;;;;     re-exports them.  This is what lets a native provider register into a
-;;;;     legacy registry (still mounted by `boot/standard-driver') and a legacy
-;;;;     provider register into this one while both containers exist.
-;;;;
-;;;;   The provider protocol is copied, and bridged both ways
-;;;;     `skill-provider', SKILL-PROVIDER-NAME, SKILL-PROVIDER-LIST, and
-;;;;     SKILL-PROVIDER-GET are re-homed here.  Each legacy spelling is
-;;;;     specialized on this class and each native spelling on the legacy class,
-;;;;     so whichever object a registry holds it dispatches through the code that
-;;;;     can answer it.
+;;;;     catalog snapshot are structures defined in this package, and the
+;;;;     invocation policy and resource base are its own too.  The provider
+;;;;     protocol is a class plus three generic functions over it.
 ;;;;
 ;;;;   The registry operations are generics
 ;;;;     The source's entry points were plain functions over one concrete class.
-;;;;     They are generic here so a native consumer handed the legacy registry the
-;;;;     tree still provides dispatches to the legacy implementation, while a
-;;;;     native registry runs the ported one.  The lambda lists are unchanged.
+;;;;     They are generic here so a consumer can specialize its own registry
+;;;;     implementation; this package specializes the ported one.  The lambda
+;;;;     lists are unchanged.
 ;;;;
 ;;;;   The context is a constructor argument, not a service lookup
 ;;;;     The source read `cordis:service-ctx registry' for its logger and for the
@@ -92,16 +83,30 @@ provider registration may not claim.")
 Lower than +BUNDLED-SKILL-RANK+, so a packaged provider's skill outranks a
 runtime registration of the same name within one layer.")
 
-;;; +BUNDLED-SKILL-RANK+ and +SKILLS-SERVICE-NAME+ are imported from the legacy
-;;; package: the filesystem provider and the tree's `:provide' mapping must name
-;;; the exact symbols the legacy package exports.  They are re-exported above.
+(alexandria:define-constant +bundled-skill-rank+ 600
+  :test #'equalp
+  :documentation "Standard precedence rank for packaged skill providers and local bundled roots.")
+
+(alexandria:define-constant +skills-service-name+ 'skills
+  :test #'equalp
+  :documentation "The service name this registry provides.
+
+A symbol rather than the original's string, on the pattern the sibling service
+packages set: see EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The name grammar and the invocation policy
 ;;; ---------------------------------------------------------------------------
-;;; SKILL-INVOCATION-POLICY, its constructor, predicate, and two readers are
-;;; imported: a policy crosses between the two registries, so it must be one
-;;; structure class.  The two predicates below read it through the shared readers.
+
+(defstruct (skill-invocation-policy
+            (:constructor make-skill-invocation-policy
+                (&key (model-invocable t) (user-invocable t))))
+  "Invocation controls shared by skill discovery consumers.
+
+A provider that states no policy gets both surfaces, which is the default the
+original applies at its registration boundary."
+  (model-invocable t :read-only t)
+  (user-invocable t :read-only t))
 
 (defun skill-name-p (name)
   "Return whether NAME is a valid kebab-case skill name."
@@ -118,6 +123,74 @@ runtime registration of the same name within one layer.")
   (skill-invocation-policy-user-invocable (skill-summary-invocation skill)))
 
 ;;; ---------------------------------------------------------------------------
+;;; The resource base
+;;; ---------------------------------------------------------------------------
+
+(defstruct (skill-resource-base
+            (:constructor %make-skill-resource-base (kind path url description)))
+  "The provider-specific base a loaded skill body resolves relative resources against.
+
+A closed union in the original; a structure tagged by KIND here, with the three
+constructors below standing in for its three literals."
+  (kind nil :read-only t)
+  (path nil :read-only t)
+  (url nil :read-only t)
+  (description nil :read-only t))
+
+(defun make-skill-directory-base (path)
+  "A resource base naming a directory PATH."
+  (%make-skill-resource-base :directory path nil nil))
+
+(defun make-skill-url-base (url)
+  "A resource base naming a URL."
+  (%make-skill-resource-base :url nil url nil))
+
+(defun make-skill-opaque-base (description)
+  "A resource base the provider describes rather than locates."
+  (%make-skill-resource-base :opaque nil nil description))
+
+;;; ---------------------------------------------------------------------------
+;;; Summaries, candidates and definitions
+;;; ---------------------------------------------------------------------------
+
+(defstruct (skill-summary
+            (:constructor %make-skill-summary
+                (&key name description when-to-use invocation source provider
+                      resource-base path)))
+  "Invocation-neutral skill metadata, as `ctx.skills.list()' answers it."
+  (name nil :read-only t)
+  (description nil :read-only t)
+  (when-to-use nil :read-only t)
+  (invocation nil :read-only t)
+  (source nil :read-only t)
+  (provider nil :read-only t)
+  (resource-base nil :read-only t)
+  (path nil :read-only t))
+
+(defstruct (skill-candidate
+            (:include skill-summary)
+            (:constructor make-skill-candidate
+                (&key name description when-to-use invocation source provider
+                      resource-base path rank locator metadata)))
+  "Provider catalog entry used by the registry to merge and later load skills."
+  (rank 0 :read-only t)
+  (locator nil :read-only t)
+  (metadata nil :read-only t))
+
+(defstruct (skill-definition
+            (:include skill-summary)
+            (:constructor make-skill-definition
+                (&key name description when-to-use invocation source provider
+                      resource-base path content metadata)))
+  "Complete parsed skill definition, including the body `ctx.skills.get()' loads."
+  (content "" :read-only t)
+  (metadata nil :read-only t))
+
+(defun make-skill-summary (&rest keys)
+  "One summary built from KEYS, the arguments %MAKE-SKILL-SUMMARY takes."
+  (apply #'%make-skill-summary keys))
+
+;;; ---------------------------------------------------------------------------
 ;;; The provider protocol
 ;;; ---------------------------------------------------------------------------
 
@@ -128,11 +201,7 @@ runtime registration of the same name within one layer.")
 
 A provider plugin registers synchronously during apply; anything the original
 awaited inside `list' — remote initialization, authentication, discovery — is
-answered synchronously by this port's implementation of it.
-
-The class is re-homed here so a native provider is a native instance, while the
-bridge at the end of this file lets a legacy provider register into this
-registry and a native provider register into the legacy one."))
+answered synchronously by this port's implementation of it."))
 
 (defgeneric skill-provider-list (provider options)
   (:documentation
@@ -157,6 +226,24 @@ loadable.  OPTIONS is borrowed the same way SKILL-PROVIDER-LIST borrows it.")
     (error 'skill-provider-output-error
            :message (format nil "skill provider \"~a\" does not implement get()"
                             (skill-provider-name provider)))))
+
+(defstruct (skill-provider-control
+            (:constructor make-skill-provider-control (signal invalidate)))
+  "Registration-scoped lifecycle and invalidation capability borrowed by a provider."
+  (signal nil :read-only t)
+  (invalidate nil :read-only t))
+
+(defstruct (skill-provider-observation
+            (:constructor make-skill-provider-observation (candidates complete)))
+  "Provider candidates plus whether the current discovery is authoritative."
+  (candidates (vector) :read-only t)
+  (complete t :read-only t))
+
+(defstruct (skill-catalog-snapshot
+            (:constructor %make-skill-catalog-snapshot (skills complete)))
+  "One catalog observation plus whether discovery completed within a stable revision."
+  (skills (vector) :read-only t)
+  (complete t :read-only t))
 
 (defclass skill-runtime-provider (skill-provider)
   ()
@@ -649,16 +736,14 @@ cleared afterwards so a reload starts clean."
   "The context REGISTRY was constructed with.
 
 This class is not a framework service, so the framework accessor answers the
-constructor argument instead of a framework slot.  A legacy consumer that reads
-the context through the service instance keeps working."
+constructor argument instead of a framework slot."
   (skill-registry-context registry))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The registry protocol
 ;;; ---------------------------------------------------------------------------
-;;; Generic so a native consumer handed the legacy registry the tree still
-;;; provides dispatches to the legacy implementation, while this registry runs
-;;; the ported one.  The lambda lists are the source's.
+;;; Generic so a consumer can specialize another registry implementation; this
+;;; package specializes the ported one.  The lambda lists are the source's.
 
 (defgeneric skill-registry-register-provider (registry ctx create)
   (:documentation
@@ -1041,74 +1126,3 @@ mutation that notified it."
           (cordis:logger-warn
            (cordis:context-logger ctx)
            (format nil "skills/change listener threw: ~a" (%error-message failure))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, provider -> native consumer
-;;; ---------------------------------------------------------------------------
-;;; The tree's row still mounts the legacy registry, and a native consumer may
-;;; be handed that instance.  Each native registry operation therefore forwards
-;;; a legacy registry to the legacy implementation, so both spellings answer from
-;;; the same state.  No call shape moves.
-;;;
-;;; The data vocabulary is shared already (PACKAGE.LISP imports it), so the
-;;; legacy implementation's candidates, observations, snapshots, and conditions
-;;; are the objects this package reads and signals.
-
-(defmethod skill-registry-register-provider
-    ((registry eikonal.harness.skill.skill:skill-registry) ctx create)
-  (eikonal.harness.skill.skill:skill-registry-register-provider registry ctx create))
-
-(defmethod skill-registry-register
-    ((registry eikonal.harness.skill.skill:skill-registry) ctx skill)
-  (eikonal.harness.skill.skill:skill-registry-register registry ctx skill))
-
-(defmethod skill-registry-list
-    ((registry eikonal.harness.skill.skill:skill-registry) &optional options)
-  (eikonal.harness.skill.skill:skill-registry-list registry options))
-
-(defmethod skill-registry-snapshot
-    ((registry eikonal.harness.skill.skill:skill-registry) &optional options)
-  (eikonal.harness.skill.skill:skill-registry-snapshot registry options))
-
-(defmethod skill-registry-get
-    ((registry eikonal.harness.skill.skill:skill-registry) name &optional options)
-  (eikonal.harness.skill.skill:skill-registry-get registry name options))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, provider -> native consumer (the provider protocol)
-;;; ---------------------------------------------------------------------------
-;;; A provider is a class plus two generic functions, so this direction is a
-;;; method on each native generic specialized on the legacy class.  A legacy
-;;; provider registered into a native registry dispatches through it.
-
-(defmethod skill-provider-name
-    ((provider eikonal.harness.skill.skill:skill-provider))
-  (eikonal.harness.skill.skill:skill-provider-name provider))
-
-(defmethod skill-provider-list
-    ((provider eikonal.harness.skill.skill:skill-provider) options)
-  (eikonal.harness.skill.skill:skill-provider-list provider options))
-
-(defmethod skill-provider-get
-    ((provider eikonal.harness.skill.skill:skill-provider) candidate options)
-  (eikonal.harness.skill.skill:skill-provider-get provider candidate options))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, native provider -> legacy consumer
-;;; ---------------------------------------------------------------------------
-;;; The other direction: a native provider registered into the legacy registry
-;;; the tree still mounts dispatches through the legacy generic, which forwards
-;;; to the native method above.  The provider control, observation, and all the
-;;; record types are shared structures, so either side reads the other's values.
-
-(defmethod eikonal.harness.skill.skill:skill-provider-name
-    ((provider skill-provider))
-  (skill-provider-name provider))
-
-(defmethod eikonal.harness.skill.skill:skill-provider-list
-    ((provider skill-provider) options)
-  (skill-provider-list provider options))
-
-(defmethod eikonal.harness.skill.skill:skill-provider-get
-    ((provider skill-provider) candidate options)
-  (skill-provider-get provider candidate options))

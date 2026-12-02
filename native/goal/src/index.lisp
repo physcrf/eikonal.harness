@@ -50,20 +50,26 @@
 ;;;;     activated a second time by that provide.  The agent registry, the
 ;;;;     projection registry, the registration context, the listener capability,
 ;;;;     and the emitter capability are constructor arguments; ACTIVATE keeps every
-;;;;     disposer and DEACTIVATE runs them in reverse.  The legacy protocol is
-;;;;     bridged both ways at the end of this file, so a native consumer sees the
-;;;;     legacy service the tree still mounts and a legacy caller sees a native
-;;;;     one.
+;;;;     disposer and DEACTIVATE runs them in reverse.  CORDIS:SERVICE-CTX
+;;;;     answers the constructor's context; no body resolves a service out of the
+;;;;     surrounding context.
 
 (in-package #:eikonal.harness.native.goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +GOAL-SERVICE-NAME+ and +DEFAULT-MAX-GOAL-ROUNDS+ are imported from the legacy
-;;; package and re-exported: the row's `:provide' alist maps this service onto the
-;;; consumer-visible key, and the source suite and legacy service also name the
-;;; default cap, so both spellings must answer one symbol and one number.
+
+(defconstant +goal-service-name+ 'goals
+  "The name the goal service registers under, as a context key.
+
+Upstream spells it `goals'; a context resolves a service by whatever key it was
+provided under, and EQUAL keeps a symbol and a string apart, so the name is one
+exported symbol every consumer imports rather than one string each spells.")
+
+(alexandria:define-constant +default-max-goal-rounds+ 256
+  :test #'equalp
+  :documentation "The round cap a create request that omits its own gets.")
 
 (defparameter +goal-config-schema+
   (schemastery:schema-object
@@ -751,84 +757,12 @@ Answers the tombstone ref, whose revision is one past the cleared snapshot."))
     (list :ref (list :id (getf view :id) :revision (getf view :revision)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
+;;; The framework's context accessor
 ;;; ---------------------------------------------------------------------------
-;;; Two directions, because the tree row is not swapped yet.
-;;;
-;;; Native consumer, legacy provider
-;;;   The standard driver still mounts the legacy GOAL-SERVICE plugin, and the
-;;;   hosted rules of the native consumers resolve that instance through
-;;;   +GOAL-SERVICE-NAME+.  Every native generic above therefore dispatches the
-;;;   legacy class onto the legacy function of the same role, so the object the
-;;;   tree provides answers a native consumer unchanged.
-;;;
-;;; Legacy consumer, native provider
-;;;   The legacy protocol is a set of plain functions over three slot accessors
-;;;   and CORDIS:SERVICE-CTX.  Specializing those accessors on this class makes
-;;;   every legacy operation work on the object the adapter provides under
-;;;   +GOAL-SERVICE-NAME+, so a consumer that has not switched its imports keeps
-;;;   working while the row is swapped.
-;;;
-;;; The bridge goes away with the legacy package.
-
-(defmethod goal-service-get
-    ((service eikonal.harness.goal.goal:goal-service) agent)
-  (eikonal.harness.goal.goal:goal-service-get service agent))
-
-(defmethod goal-service-disarm
-    ((service eikonal.harness.goal.goal:goal-service) agent)
-  (eikonal.harness.goal.goal:goal-service-disarm service agent))
-
-(defmethod goal-service-create
-    ((service eikonal.harness.goal.goal:goal-service) agent request)
-  (eikonal.harness.goal.goal:goal-service-create service agent request))
-
-(defmethod goal-service-edit
-    ((service eikonal.harness.goal.goal:goal-service) agent ref request)
-  (eikonal.harness.goal.goal:goal-service-edit service agent ref request))
-
-(defmethod goal-service-pause
-    ((service eikonal.harness.goal.goal:goal-service) agent ref)
-  (eikonal.harness.goal.goal:goal-service-pause service agent ref))
-
-(defmethod goal-service-resume
-    ((service eikonal.harness.goal.goal:goal-service) agent ref)
-  (eikonal.harness.goal.goal:goal-service-resume service agent ref))
-
-(defmethod goal-service-complete
-    ((service eikonal.harness.goal.goal:goal-service) agent ref)
-  (eikonal.harness.goal.goal:goal-service-complete service agent ref))
-
-(defmethod goal-service-block
-    ((service eikonal.harness.goal.goal:goal-service) agent ref reason)
-  (eikonal.harness.goal.goal:goal-service-block service agent ref reason))
-
-(defmethod goal-service-clear
-    ((service eikonal.harness.goal.goal:goal-service) agent ref)
-  (eikonal.harness.goal.goal:goal-service-clear service agent ref))
-
-(defmethod goal-service-remote-export-create
-    ((service eikonal.harness.goal.goal:goal-service) agent request)
-  (eikonal.harness.goal.goal:goal-service-remote-export-create
-   service agent request))
-
-;;; The legacy protocol reads these three slot accessors and the registration
-;;; context.  Specializing the readers is the whole compatibility surface: the
-;;; legacy functions do everything else through the values they answer.
-
-(defmethod eikonal.harness.goal.goal::%resolved ((service goal-service))
-  (goal-service-resolved service))
-
-(defmethod eikonal.harness.goal.goal::%runtime-states ((service goal-service))
-  (goal-service-runtime-states service))
-
-(defmethod eikonal.harness.goal.goal::%projection-handle ((service goal-service))
-  (goal-service-projection-handle service))
+;;; This class is not a framework service, so CORDIS:SERVICE-CTX answers the
+;;; constructor argument instead of a framework slot.  No body resolves a
+;;; service through `cordis:context-get'.
 
 (defmethod service-ctx ((service goal-service))
-  "The registration context, so a legacy call keeps its effect on the tree.
-
-This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot; that is what lets the legacy protocol,
-which resolves its registries through SERVICE-CTX, run over a native instance."
+  "The registration context the service was constructed with."
   (goal-service-context service))

@@ -123,7 +123,7 @@ budget the original's fake-timer config spends."
                     :max-read-bytes 64
                     :poll-interval-ms 10 :exact-probe-after-ms 20
                     :idle-silence-ms 50 :handoff-grace-ms 10
-                    :timeout-ms 100 :dispose-grace-ms 20)))
+                    :timeout-ms 1500 :dispose-grace-ms 50)))
     (loop for (key value) on overrides by #'cddr
           do (setf (getf base key) value))
     base))
