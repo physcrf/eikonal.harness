@@ -11,7 +11,7 @@
 ;;;; and `yaml' are reached through named imports because their functions and
 ;;;; readers are written far more often than package-prefixed.
 ;;;;
-;;;; EIKONAL.HARNESS.FS.FS-LOCAL supplies the two host mechanics this provider's no-filesystem
+;;;; EIKONAL.HARNESS.NATIVE.FS-LOCAL supplies the two host mechanics this provider's no-filesystem
 ;;;; fallback needs — DIRECTORY-ENTRY-NAMES and the read path — in place of the
 ;;;; original's `node:fs' calls.  That package's header states why enumerating
 ;;;; SBCL's DIRECTORY cannot stand in for a `readdir' that must keep dangling
@@ -36,7 +36,7 @@
                 #:make-skill-definition
                 #:make-skill-directory-base
                 #:make-skill-invocation-policy)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:file-system-resolve
                 #:file-system-stat
                 #:file-system-read-text

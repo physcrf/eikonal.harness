@@ -62,23 +62,19 @@
 ;;;;     the caller's context — so its disposer list is empty, and DEACTIVATE
 ;;;;     runs it reversed all the same, the contract every native service keeps
 ;;;;     for the effects it does own.
-;;;;   The legacy protocol keeps working on this class
-;;;;     The legacy package's provider generics and the four internal registry
-;;;;     accessors are specialized on this class and its providers at the end of
-;;;;     this file, and the framework's SERVICE-CTX answers the constructor's
-;;;;     context.  A consumer that still imports the legacy operations can call
-;;;;     them with the object the tree provides under +WEB-SERVICE-NAME+ and see
-;;;;     no difference; native consumers call the same names from this package.
-;;;;     The bridge goes away with the legacy package.
 
 (in-package #:eikonal.harness.native.web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +WEB-SERVICE-NAME+ is imported from the legacy package: the row's `:provide'
-;;; alist maps this service onto that exact symbol, so both sides must name one
-;;; symbol.
+
+(alexandria:define-constant +web-service-name+ 'web
+  :test #'equalp
+  :documentation "The service name this seam provides.
+
+A symbol rather than the original's string, on the pattern the sibling service
+packages set: see EIKONAL.HARNESS.SKILL.SKILL's +SKILLS-SERVICE-NAME+.")
 
 (alexandria:define-constant +search-provider-env+ "DSH_WEB_SEARCH_PROVIDER"
   :test #'equalp
@@ -341,6 +337,13 @@ removes only its own entry."
   (setf (web-runtime-disposers runtime) '())
   (values))
 
+(defmethod cordis:service-ctx ((runtime web-runtime))
+  "The registration context a consumer or the framework reads from RUNTIME.
+
+This class is not a framework service, so the accessor answers the constructor
+argument instead of a framework slot."
+  (web-runtime-context runtime))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
@@ -469,155 +472,3 @@ A non-2xx response is a result, not a throw; the provider decides that."
                                     (%fetch-provider-id runtime)
                                     #'web-fetch-provider-available-p)))
     (web-fetch-provider-fetch provider request signal)))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The legacy package's provider operations are generic functions over its own
-;;; provider classes, and its four registry accessors are the storage its plain
-;;; `web-runtime-*' functions read.  Specializing all of them on the native
-;;; classes makes the legacy operations work on the object the tree provides
-;;; under the shared service name, so a consumer that has not switched its
-;;; imports keeps working while the row is swapped.  Native consumers call the
-;;; functions above instead; both spellings see the same state.
-;;;
-;;; The legacy package is intentionally still a dependency of this system: it is
-;;; the home of +WEB-SERVICE-NAME+ and of these generic functions, which is what
-;;; lets one symbol serve both spellings.  The bridge goes away with it.
-
-(defmethod eikonal.harness.web.web:web-provider-id ((provider web-provider))
-  (web-provider-id provider))
-
-(defmethod eikonal.harness.web.web:web-search-provider-available-p
-    ((provider web-search-provider))
-  (web-search-provider-available-p provider))
-
-(defmethod eikonal.harness.web.web:web-search-provider-search
-    ((provider web-search-provider) request &optional signal)
-  (web-search-provider-search provider request signal))
-
-(defmethod eikonal.harness.web.web:web-search-provider-ready-p
-    ((provider web-search-provider) &optional llm-provider)
-  (web-search-provider-ready-p provider llm-provider))
-
-(defmethod eikonal.harness.web.web:web-fetch-provider-available-p
-    ((provider web-fetch-provider))
-  (web-fetch-provider-available-p provider))
-
-(defmethod eikonal.harness.web.web:web-fetch-provider-ready-p
-    ((provider web-fetch-provider) &optional llm-provider)
-  (web-fetch-provider-ready-p provider llm-provider))
-
-(defmethod eikonal.harness.web.web:web-fetch-provider-fetch
-    ((provider web-fetch-provider) request &optional signal)
-  (web-fetch-provider-fetch provider request signal))
-
-;; The legacy plain functions read and write the registry slots through these
-;; four generic accessors, so both a reader and a SETF method are needed.
-
-(defmethod eikonal.harness.web.web::%search-providers ((runtime web-runtime))
-  (%search-providers runtime))
-
-(defmethod (setf eikonal.harness.web.web::%search-providers)
-    (value (runtime web-runtime))
-  (setf (%search-providers runtime) value))
-
-(defmethod eikonal.harness.web.web::%fetch-providers ((runtime web-runtime))
-  (%fetch-providers runtime))
-
-(defmethod (setf eikonal.harness.web.web::%fetch-providers)
-    (value (runtime web-runtime))
-  (setf (%fetch-providers runtime) value))
-
-(defmethod eikonal.harness.web.web::%search-provider-id ((runtime web-runtime))
-  (%search-provider-id runtime))
-
-(defmethod (setf eikonal.harness.web.web::%search-provider-id)
-    (value (runtime web-runtime))
-  (setf (%search-provider-id runtime) value))
-
-(defmethod eikonal.harness.web.web::%fetch-provider-id ((runtime web-runtime))
-  (%fetch-provider-id runtime))
-
-(defmethod (setf eikonal.harness.web.web::%fetch-provider-id)
-    (value (runtime web-runtime))
-  (setf (%fetch-provider-id runtime) value))
-
-;;; ---------------------------------------------------------------------------
-;;; The other direction of the bridge
-;;; ---------------------------------------------------------------------------
-;;; The tree row is not swapped yet, so a composition can still hand a native
-;;; consumer the legacy service object — the standard driver mounts `row "web"
-;;; "web-runtime"' while the search and fetch providers are already native
-;;; services.  The native protocol functions therefore dispatch their four
-;;; registry accessors onto the legacy class too, so the two spellings share one
-;;; table during the transition: the native functions above run unchanged over
-;;; whichever object the tree provides under +WEB-SERVICE-NAME+.
-;;;
-;;; The provider protocol is bridged both ways for the same reason.  A native
-;;; provider handed to the legacy seam dispatches the legacy generics through the
-;;; methods above; a legacy provider handed to the native seam dispatches the
-;;; native generics through the methods below.  Both directions go away with the
-;;; legacy package.
-
-(defmethod %search-providers ((runtime eikonal.harness.web.web:web-runtime))
-  (eikonal.harness.web.web::%search-providers runtime))
-
-(defmethod (setf %search-providers)
-    (value (runtime eikonal.harness.web.web:web-runtime))
-  (setf (eikonal.harness.web.web::%search-providers runtime) value))
-
-(defmethod %fetch-providers ((runtime eikonal.harness.web.web:web-runtime))
-  (eikonal.harness.web.web::%fetch-providers runtime))
-
-(defmethod (setf %fetch-providers)
-    (value (runtime eikonal.harness.web.web:web-runtime))
-  (setf (eikonal.harness.web.web::%fetch-providers runtime) value))
-
-(defmethod %search-provider-id ((runtime eikonal.harness.web.web:web-runtime))
-  (eikonal.harness.web.web::%search-provider-id runtime))
-
-(defmethod (setf %search-provider-id)
-    (value (runtime eikonal.harness.web.web:web-runtime))
-  (setf (eikonal.harness.web.web::%search-provider-id runtime) value))
-
-(defmethod %fetch-provider-id ((runtime eikonal.harness.web.web:web-runtime))
-  (eikonal.harness.web.web::%fetch-provider-id runtime))
-
-(defmethod (setf %fetch-provider-id)
-    (value (runtime eikonal.harness.web.web:web-runtime))
-  (setf (eikonal.harness.web.web::%fetch-provider-id runtime) value))
-
-(defmethod web-provider-id ((provider eikonal.harness.web.web:web-provider))
-  (eikonal.harness.web.web:web-provider-id provider))
-
-(defmethod web-search-provider-available-p
-    ((provider eikonal.harness.web.web:web-search-provider))
-  (eikonal.harness.web.web:web-search-provider-available-p provider))
-
-(defmethod web-search-provider-search
-    ((provider eikonal.harness.web.web:web-search-provider) request &optional signal)
-  (eikonal.harness.web.web:web-search-provider-search provider request signal))
-
-(defmethod web-search-provider-ready-p
-    ((provider eikonal.harness.web.web:web-search-provider) &optional llm-provider)
-  (eikonal.harness.web.web:web-search-provider-ready-p provider llm-provider))
-
-(defmethod web-fetch-provider-available-p
-    ((provider eikonal.harness.web.web:web-fetch-provider))
-  (eikonal.harness.web.web:web-fetch-provider-available-p provider))
-
-(defmethod web-fetch-provider-ready-p
-    ((provider eikonal.harness.web.web:web-fetch-provider) &optional llm-provider)
-  (eikonal.harness.web.web:web-fetch-provider-ready-p provider llm-provider))
-
-(defmethod web-fetch-provider-fetch
-    ((provider eikonal.harness.web.web:web-fetch-provider) request &optional signal)
-  (eikonal.harness.web.web:web-fetch-provider-fetch provider request signal))
-
-(defmethod cordis:service-ctx ((runtime web-runtime))
-  "The registration context, so a legacy caller that reads SERVICE-CTX answers it.
-
-This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot."
-  (web-runtime-context runtime))

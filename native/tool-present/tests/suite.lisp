@@ -236,7 +236,7 @@ a shadowing tool or a second plugin mount in the agent's own scope."
                 :services (list :tools (eikonal.harness.native.compat:host-service
                                         ctx +tool-runtime-service-name+)
                                 :fs (eikonal.harness.native.compat:host-service
-                                     ctx eikonal.harness.fs.fs:+fs-service-name+)
+                                     ctx eikonal.harness.native.fs:+fs-service-name+)
                                 :agents (eikonal.harness.native.compat:host-service
                                          ctx eikonal.harness.core.agent:+agents-service-name+))
                 :configuration config))

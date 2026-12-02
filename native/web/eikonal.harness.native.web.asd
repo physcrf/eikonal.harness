@@ -12,12 +12,10 @@ disposers this service owns; DEACTIVATE runs them in reverse.  A provider
 registration still belongs to the caller's context through CONTEXT-EFFECT, which
 is what makes disposing the contributing fiber unregister it.
 
-The legacy package stays loaded and is depended on, not copied around: the
-consumer-visible +WEB-SERVICE-NAME+ is imported and re-exported so the tree's
-`:provide' alist maps the native service onto the one symbol consumers already
-use, and the legacy provider protocol generics and internal registry accessors
-are specialized on the native classes at the end of INDEX.LISP, so a consumer
-that still imports the legacy operations keeps working while the row is swapped.
+The package owns the whole seam: the service name, the operational overrides,
+the request/result vocabulary, the provider protocol, the service, and the
+error.  Every consumer imports +WEB-SERVICE-NAME+ and the protocol from here, so
+the tree's `:provide' alist and a consumer's read meet the same symbol.
 
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
@@ -27,8 +25,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "schemastery"
                "eikonal.harness.native.service"
                "eikonal.harness.native.llm"
-               "eikonal.harness.util.launch-environment"
-               "eikonal.harness.web.web")
+               "eikonal.harness.util.launch-environment")
   :serial t
   :components ((:module "src"
                 :serial t

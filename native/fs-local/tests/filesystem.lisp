@@ -111,20 +111,17 @@ the schema defaults."
                           +max-diff-basis-bytes+)
                   (princ-to-string condition))))))
 
-(test a-legacy-consumer-reaches-the-native-backend-through-the-legacy-generic
-  ;; The tree row is not swapped yet, so a legacy consumer (the boot working-
-  ;; directory plugin, the observation gate) may still call the
-  ;; EIKONAL.HARNESS.FS.FS spelling on the instance the adapter provided.  The
-  ;; NATIVE.FS bridge specializes those generics on the seam class this backend
-  ;; subclasses, so the legacy call reaches the same method with no second bridge
-  ;; here.
+(test a-native-consumer-reads-through-the-seam-generics
+  ;; A consumer resolves the provided `fs' service and calls the native seam's
+  ;; generics; this backend implements them directly, so the read and the default
+  ;; sandbox mode need no adapter.
   (multiple-value-bind (dir ctx fs fiber) (backend)
     (declare (ignore ctx fiber))
     (write-file (join dir "a.txt") "legacy")
-    (let ((target (eikonal.harness.fs.fs:file-system-resolve fs "a.txt")))
+    (let ((target (eikonal.harness.native.fs:file-system-resolve fs "a.txt")))
       (is (string= "legacy"
-                   (eikonal.harness.fs.fs:file-system-read-text fs target))))
-    (is (null (eikonal.harness.fs.fs:file-system-sandbox-mode fs)))))
+                   (eikonal.harness.native.fs:file-system-read-text fs target))))
+    (is (null (eikonal.harness.native.fs:file-system-sandbox-mode fs)))))
 
 (test accepts-the-tree-rows-config-spelling
   ;; The hosted rule passes the local backend's resolved configuration as

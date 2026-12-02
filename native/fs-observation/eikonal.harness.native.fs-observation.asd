@@ -12,7 +12,7 @@ translation."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.fs.fs")
+               "eikonal.harness.native.fs")
   :serial t
   :components ((:module "src"
                 :serial t

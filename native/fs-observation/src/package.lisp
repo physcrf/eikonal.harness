@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.fs-observation
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:make-fs-error
                 #:+fs-not-observed-code+
                 #:+fs-not-found-code+

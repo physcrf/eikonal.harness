@@ -51,7 +51,7 @@
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:file-system-stat
                 #:file-system-read-bytes)

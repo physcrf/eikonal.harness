@@ -12,17 +12,14 @@ policy instance, and the row's configuration are constructor arguments, so no
 body resolves a service through `cordis:context-get'.
 
 The service implements the EIKONAL.HARNESS.NATIVE.FS protocol directly, so a
-native consumer calls the same generics it calls on any provider.  The legacy
-spelling of each generic is specialized on the native class at the end of
-INDEX.LISP as well, because the tree row is not swapped yet: a legacy consumer
-that resolves the provided `fs' service still reaches the same method.
+native consumer calls the same generics it calls on any provider; the seam owns
+the condition, the closed code set, and the key the tree provides it under.
 
 The components load in the order PACKAGE, CONTAINMENT, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
                "eikonal.harness.native.fs"
-               "eikonal.harness.fs.fs"
                "eikonal.harness.native.fs-local"
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.native.sandbox-policy")

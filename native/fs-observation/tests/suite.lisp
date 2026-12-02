@@ -26,7 +26,7 @@
 
 (defun error-code-of (thunk)
   (handler-case (progn (funcall thunk) :no-error)
-    (eikonal.harness.fs.fs:fs-error (condition)
+    (eikonal.harness.native.fs:fs-error (condition)
       (harness.error.code condition))))
 
 ;;; ---------------------------------------------------------------------------

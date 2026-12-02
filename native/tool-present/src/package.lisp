@@ -12,7 +12,7 @@
 ;;;; registry this module registers into), `fs' (the filesystem seam it inspects
 ;;;; through), and `session-projections' (the registry it reads the open turn's
 ;;;; boundary from).  The filesystem seam's `fs' name is a string rather than a
-;;;; symbol, exactly as EIKONAL.HARNESS.FS.FS registers it, so the string constant is
+;;;; symbol, exactly as EIKONAL.HARNESS.NATIVE.FS registers it, so the string constant is
 ;;;; imported rather than a second equal string spelled here.
 ;;;;
 ;;;; The harness error base is imported for the refusals; CORDIS, SCHEMASTERY,
@@ -40,7 +40,7 @@
                 #:session-append
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:+fs-not-found-code+
                 #:make-fs-error

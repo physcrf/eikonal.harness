@@ -52,7 +52,7 @@
 ;;;;
 ;;;;   A plain `Error' is a named condition, and `FsError' is the seam's own
 ;;;;     See ERRORS.LISP: the per-call refusals become a harness.error subclass,
-;;;;     while the missing-file failure is EIKONAL.HARNESS.FS.FS's FS-ERROR built by
+;;;;     while the missing-file failure is EIKONAL.HARNESS.NATIVE.FS's FS-ERROR built by
 ;;;;     MAKE-FS-ERROR with +FS-NOT-FOUND-CODE+, which is the class and code the
 ;;;;     original's `FsError' names.
 
@@ -83,7 +83,7 @@ A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on
   "The services the delivery tool requires, in the original's order.
 
 A list rather than a vector: the inject resolver reads a list as service names.
-The filesystem seam's name is a string because EIKONAL.HARNESS.FS.FS registers it as one.")
+The filesystem seam's name is a string because EIKONAL.HARNESS.NATIVE.FS registers it as one.")
 
 (defparameter +present-description+
   (concatenate 'string

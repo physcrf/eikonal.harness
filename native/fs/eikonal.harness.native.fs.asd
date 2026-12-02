@@ -9,21 +9,20 @@ dependencies of its own, so the constructor takes only the native service's own
 name and the class keeps the disposer list its ACTIVATE resets and its DEACTIVATE
 runs in reverse.
 
-The system names the legacy package on purpose: it is the bridged anchor for the
-transition.  +FS-SERVICE-NAME+, FS-ERROR, and the thirteen code constants are
-imported and re-exported, so the key a consumer resolves and the condition a
-legacy provider signals are the same objects under both spellings.  The sixteen
-protocol generics are specialized in both directions at the end of SERVICE.LISP:
-a legacy provider (FS-LOCAL, FS-SANDBOX) dispatches a native consumer through the
-legacy generic, and a native provider dispatches a legacy consumer through the
-native generic.  The bridge goes away with the legacy package.
+Every name in the seam is authored here: +FS-SERVICE-NAME+, FS-ERROR and its
+closed code set, the vocabulary readers, the observation-owner generic,
+MAKE-FS-ERROR, the refusals in ERRORS.LISP, and the sixteen protocol generics in
+SERVICE.LISP.  The retired EIKONAL.HARNESS.FS.FS package is no longer a
+dependency, so there is one spelling of the condition, the codes, and the key a
+consumer resolves.  Every backend imports these names rather than re-authoring
+them.
 
 The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "eikonal.harness.native.service"
-               "eikonal.harness.fs.fs")
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.service")
   :serial t
   :components ((:module "src"
                 :serial t

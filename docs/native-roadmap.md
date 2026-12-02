@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第八十七/八十八个行（2026-12-02）**：`fs` 与 `web` 两条 seam 的 legacy 目录**删除**
+（条件/错误码/key/协议泛函 re-home 原生，双向桥删除，消费者与 boot key 同步）。全量
+**196/196 全绿**（系统数减少 = 两个 legacy 套件删除）。terminal-bash 在整跑里偶发一次
+`PROCESS-MEMBER NIL` 的 type error，单跑与复跑均绿，记作已知 flake。
+
 **P3 第八十五/八十六个行（2026-12-02）**：`cordis-timer` → 原生并**退役**（32 个用例；
 两个 driver 都换）。`agent-loop` 的 legacy 目录**删除**（key 搬进原生，消费者 wave 与
 minimal row 完成）。全量 **198/198 全绿**。按新指令，剩余工作为逐个把锚点系统的共享

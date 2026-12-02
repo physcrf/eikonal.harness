@@ -38,6 +38,8 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
+| `fs/fs` | `native/fs` | **已退役（2026-12-02）**：条件/错误码/key/16 条协议泛函全部 re-home 原生；双向桥删除；消费者 wave；legacy 目录删除 |
+| `web/web` | `native/web` | **已退役（2026-12-02）**：`+web-service-name+` 搬到原生，双向桥删除；provider/消费者 key 同步；legacy 目录删除 |
 | `cordis-timer` | `native/timer`（32 个用例与源码逐项对齐；条件 re-home，服务持有 lifetime/注册表） | **已退役（2026-12-02）**：standard + minimal 的 row 都换；移植系统删除 |
 | `core/agent-loop` | `native/agent-loop`（2522 个用例与源码逐项对齐；无 legacy 依赖） | **已退役（2026-12-02）**：服务 key 搬进原生（`agent-loop-service`），14+ 消费者与 `agent-loop-testkit` 切原生，minimal row 同步；legacy 目录删除 |
 | `llm/deepseek-llm-api-extensions` | `native/deepseek-llm-api-extensions`（30 个用例与源码逐项对齐；**无 legacy 依赖**，条件已 re-home） | **已退役（2026-12-02）**：standard + minimal 的 row 都换，key 用原生新符号；`llm-deepseek` 与 `session-log-deepseek` 的 lookup/inject 同步；移植系统删除 |

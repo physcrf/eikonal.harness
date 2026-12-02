@@ -367,7 +367,7 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :working-directory-service)
                 :provide (list (cons :working-directory-service
                                      eikonal.harness.session.working-directory:+working-directory-service-name+)))
-          :inject (list eikonal.harness.fs.fs:+fs-service-name+
+          :inject (list eikonal.harness.native.fs:+fs-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+
                         eikonal.harness.core.system-prompt:+system-prompt-service-name+))
      (row "tool-working-directory" "native-context-plugin"
@@ -449,10 +449,10 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :web-search-deepseek-service)
                 :provide nil
                 :config (list :api-key-env api-key-env))
-          :inject (list eikonal.harness.web.web:+web-service-name+))
+          :inject (list eikonal.harness.native.web:+web-service-name+))
      (row "web-fetch-http" "native-context-plugin"
           (list :services (vector :web-fetch-http-service) :provide nil)
-          :inject (list eikonal.harness.web.web:+web-service-name+))
+          :inject (list eikonal.harness.native.web:+web-service-name+))
      (row "mcp-resources" "native-context-plugin"
           (list :services (vector :mcp-resource-runtime-service) :provide nil)
           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+))
@@ -585,7 +585,7 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.web-search-deepseek:web-search-deepseek-service (host config)
   :context host
   :web (eikonal.harness.native.compat:host-service
-        host eikonal.harness.web.web:+web-service-name+)
+        host eikonal.harness.native.web:+web-service-name+)
   :credentials (handler-case
                    (eikonal.harness.native.compat:host-service
                     host 'eikonal.harness.credentials.credentials:credentials)
@@ -598,7 +598,7 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.web-fetch-http:web-fetch-http-service (host config)
   :context host
   :web (eikonal.harness.native.compat:host-service
-        host eikonal.harness.web.web:+web-service-name+)
+        host eikonal.harness.native.web:+web-service-name+)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -774,7 +774,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                  (error () nil))
   :filesystem (handler-case
                   (eikonal.harness.native.compat:host-service
-                   host 'eikonal.harness.fs.fs:+fs-service-name+)
+                   host eikonal.harness.native.fs:+fs-service-name+)
                 (error () nil)))
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -805,7 +805,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                  (error () nil))
   :fs (handler-case
           (eikonal.harness.native.compat:host-service
-           host eikonal.harness.fs.fs:+fs-service-name+)
+           host eikonal.harness.native.fs:+fs-service-name+)
         (error () nil)))
 
 (defmethod eikonal.harness.native.compat:instantiate-hosted-service
@@ -881,7 +881,7 @@ provider."
            host eikonal.harness.core.agent:+agents-service-name+)
   :filesystem (handler-case
                   (eikonal.harness.native.compat:host-service
-                   host eikonal.harness.fs.fs:+fs-service-name+)
+                   host eikonal.harness.native.fs:+fs-service-name+)
                 (error () nil))
   :on (eikonal.harness.native.compat:listener-capability host)
   :warn (let ((logger (cordis:context-logger host)))
@@ -911,7 +911,7 @@ provider."
                  host eikonal.harness.skill.skill:+skills-service-name+)
         :fs (handler-case
                 (eikonal.harness.native.compat:host-service
-                 host eikonal.harness.fs.fs:+fs-service-name+)
+                 host eikonal.harness.native.fs:+fs-service-name+)
               (error () nil))
         :on (eikonal.harness.native.compat:listener-capability host)
         :warn (let ((logger (cordis:context-logger host)))
@@ -965,7 +965,7 @@ provider."
                        (error () nil))
         :fs (handler-case
                 (eikonal.harness.native.compat:host-service
-                 host eikonal.harness.fs.fs:+fs-service-name+)
+                 host eikonal.harness.native.fs:+fs-service-name+)
               (error () nil))
         :on (eikonal.harness.native.compat:listener-capability host)
         :on-prepend (lambda (name handler)
@@ -1086,7 +1086,7 @@ provider."
         :prompts (eikonal.harness.native.compat:host-service
                   host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
         :fs (eikonal.harness.native.compat:host-service
-             host eikonal.harness.fs.fs:+fs-service-name+)
+             host eikonal.harness.native.fs:+fs-service-name+)
         :working-directory (eikonal.harness.native.compat:host-service
                             host eikonal.harness.session.working-directory:+working-directory-service-name+)
         :attachments (handler-case (eikonal.harness.native.compat:host-service
@@ -1181,7 +1181,7 @@ provider."
     eikonal.harness.native.working-directory:working-directory-service (host config)
   :context host
   :filesystem (eikonal.harness.native.compat:host-service
-               host eikonal.harness.fs.fs:+fs-service-name+)
+               host eikonal.harness.native.fs:+fs-service-name+)
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :prompts (eikonal.harness.native.compat:host-service
@@ -1218,7 +1218,7 @@ provider."
   :services (list :tools (eikonal.harness.native.compat:host-service
                           host eikonal.harness.core.tools:+tool-runtime-service-name+)
                   :web (eikonal.harness.native.compat:host-service
-                        host eikonal.harness.web.web:+web-service-name+)
+                        host eikonal.harness.native.web:+web-service-name+)
                   :prompts (eikonal.harness.native.compat:host-service
                             host eikonal.harness.core.system-prompt:+system-prompt-service-name+))
   :configuration config)
@@ -1279,7 +1279,7 @@ provider."
   :services (list :tools (eikonal.harness.native.compat:host-service
                           host eikonal.harness.core.tools:+tool-runtime-service-name+)
                   :fs (eikonal.harness.native.compat:host-service
-                       host eikonal.harness.fs.fs:+fs-service-name+)
+                       host eikonal.harness.native.fs:+fs-service-name+)
                   :agents (eikonal.harness.native.compat:host-service
                            host eikonal.harness.core.agent:+agents-service-name+))
   :configuration config)
@@ -1463,7 +1463,7 @@ one; every row of the standard preset is the same for every deployment."
         (list :services (vector :tool-web-service) :provide nil
               :config (list :fetch t :search-timeout-ms 60000))
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
-                      eikonal.harness.web.web:+web-service-name+
+                      eikonal.harness.native.web:+web-service-name+
                       eikonal.harness.core.system-prompt:+system-prompt-service-name+))
    (row "present" "native-context-plugin"
         (list :services (vector :present-tool-service) :provide nil)

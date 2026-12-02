@@ -26,9 +26,8 @@
 ;;;;   The service is mounted as a native service
 ;;;;     The original loads the Cordis plugin `web-runtime'.  MOUNT-WEB constructs
 ;;;;     the native WEB-RUNTIME and mounts it through the compat bridge, provided
-;;;;     under the consumer-visible +WEB-SERVICE-NAME+, so the tests read it from
-;;;;     the same key production consumers use.  That the bridge maps the native
-;;;;     name onto the legacy key is itself what the fixture exercises.
+;;;;     under the native package's +WEB-SERVICE-NAME+, so the tests read it from
+;;;;     the same key production consumers use.
 
 (in-package #:eikonal.harness.native.web/tests)
 
@@ -109,7 +108,7 @@ A different condition, or one with another code, answers NIL so the case fails."
 
 The service is constructed with the registration context and the row's
 configuration, then provided to the surrounding tree under +WEB-SERVICE-NAME+,
-which is the legacy symbol a consumer resolves it by.  Answers (VALUES CTX WEB)."
+which is the native package's own service key.  Answers (VALUES CTX WEB)."
   (let* ((ctx (make-context))
          (web (make-web-runtime :context ctx :configuration config)))
     (context-plugin

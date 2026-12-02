@@ -26,7 +26,7 @@
 ;;;;     `fs/observed' path answers the same question.  The per-project bound
 ;;;;     (`watchMaxProjects') only mattered for how many native watchers stayed
 ;;;;     open, so it is gone with the watchers.
-;;;;   The host fallback reads through the mechanics EIKONAL.HARNESS.FS.FS-LOCAL owns
+;;;;   The host fallback reads through the mechanics EIKONAL.HARNESS.NATIVE.FS-LOCAL owns
 ;;;;     With no filesystem service the original calls `node:fs' directly.  This
 ;;;;     port enumerates with `directory-entry-names' and reads with
 ;;;;     `read-whole-text', so a NUL-containing sample is a typed `FS_NOT_TEXT'

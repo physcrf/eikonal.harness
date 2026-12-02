@@ -63,7 +63,6 @@ beside its sources with its dependencies, version, license, and suite."
                ;; extensions
                "eikonal.harness.extensions.tool-cordis"
                ;; filesystem
-               "eikonal.harness.fs.fs"
                "eikonal.harness.fs.fs-patch"
                ;; goals
                "eikonal.harness.goal.goal"
@@ -275,8 +274,6 @@ beside its sources with its dependencies, version, license, and suite."
                "cordis-logger-console"
                "cosmokit"
                "schemastery"
-               ;; web access
-               "eikonal.harness.web.web"
                ;; workflow
                "eikonal.harness.workflow.workflow"
                "eikonal.harness.workflow.workflow-ptc"

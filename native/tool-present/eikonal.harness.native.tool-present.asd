@@ -13,7 +13,7 @@ instance."
                "eikonal.harness.core.tools"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
-               "eikonal.harness.fs.fs"
+               "eikonal.harness.native.fs"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")
   :serial t

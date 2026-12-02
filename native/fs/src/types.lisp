@@ -213,12 +213,83 @@ AFTER, and falls back to a whole-file diff when it is NIL."
 ;;; ---------------------------------------------------------------------------
 ;;; The typed error
 ;;; ---------------------------------------------------------------------------
-;;; FS-ERROR and its thirteen code constants are the legacy package's, imported
-;;; and re-exported by PACKAGE.LISP: the still-loaded legacy providers signal
-;;; that exact condition, and a second class under this package would be an
-;;; unrelated type no shared HANDLER-CASE could catch.  What stays here is the
-;;; constructor, which is this package's own check over the shared closed set.
-;;; The order of +FS-ERROR-CODES+ is TYPES.LISP's original order.
+;;; FS-ERROR and its thirteen code constants live here, in the package every
+;;; backend and consumer imports.  The legacy EIKONAL.HARNESS.FS.FS that used to
+;;; own them is gone, so there is one condition class and one spelling of each
+;;; code.  The order of +FS-ERROR-CODES+ is TYPES.LISP's original order.
+
+(define-condition fs-error (eikonal.harness.native.llm:harness.error) ()
+  (:documentation
+   "Typed filesystem failure, carrying a stable machine-routable code.
+
+The code is one of the thirteen this package exports, and it is what a retry,
+permission, or UI layer branches on; never parse the message.  The condition
+extends HARNESS.ERROR, so HARNESS.ERROR.CODE, HARNESS.ERROR.MESSAGE, and
+HARNESS.ERROR.CAUSE read it, and EIKONAL.HARNESS.LLM.LLM:ERROR-CHAIN renders its cause chain.
+
+Build one with MAKE-FS-ERROR, which enforces the closed code set."))
+
+(alexandria:define-constant +fs-not-found-code+ "FS_NOT_FOUND"
+  :test #'equalp
+  :documentation "The target, or a parent path segment of it, does not exist.")
+
+(alexandria:define-constant +fs-not-directory-code+ "FS_NOT_DIRECTORY"
+  :test #'equalp
+  :documentation "A listing was requested of a target that is not a directory.")
+
+(alexandria:define-constant +fs-not-text-code+ "FS_NOT_TEXT"
+  :test #'equalp
+  :documentation "The content is not UTF-8 text: invalid encoding, or a NUL byte in the sample.")
+
+(alexandria:define-constant +fs-not-regular-file-code+ "FS_NOT_REGULAR_FILE"
+  :test #'equalp
+  :documentation "A file operation was requested of something that is not a regular file.")
+
+(alexandria:define-constant +fs-too-large-code+ "FS_TOO_LARGE"
+  :test #'equalp
+  :documentation "The content exceeds the byte cap the caller stated.")
+
+(alexandria:define-constant +fs-permission-denied-code+ "FS_PERMISSION_DENIED"
+  :test #'equalp
+  :documentation "The kernel refused the operation for want of permission.")
+
+(alexandria:define-constant +fs-sandbox-denied-code+ "FS_SANDBOX_DENIED"
+  :test #'equalp
+  :documentation "A confinement policy refused the operation.
+
+No backend in this batch raises it; a sandboxing backend would, and the code is
+part of the shared vocabulary so both raise the same one.")
+
+(alexandria:define-constant +fs-io-error-code+ "FS_IO_ERROR"
+  :test #'equalp
+  :documentation "The operation failed for a reason outside the codes above.")
+
+(alexandria:define-constant +fs-stale-version-code+ "FS_STALE_VERSION"
+  :test #'equalp
+  :documentation "The file moved, or vanished, since the version the caller observed.
+
+Also the code a guarded or unconditional edit reports for a missing target, so
+an edit built on an old read never reports a literal-match failure against
+content the reader never saw.")
+
+(alexandria:define-constant +fs-not-observed-code+ "FS_NOT_OBSERVED"
+  :test #'equalp
+  :documentation "A guarded create would clobber a file the caller never read.
+
+The observation policy decides this; a bare provider only reaches it through a
+:CREATE-IF-ABSENT intent against an existing target.")
+
+(alexandria:define-constant +fs-ambiguous-edit-code+ "FS_AMBIGUOUS_EDIT"
+  :test #'equalp
+  :documentation "The edit's old text matched more than once without replace-all.")
+
+(alexandria:define-constant +fs-edit-not-found-code+ "FS_EDIT_NOT_FOUND"
+  :test #'equalp
+  :documentation "The edit's old text is empty or matched nothing.")
+
+(alexandria:define-constant +fs-aborted-code+ "FS_ABORTED"
+  :test #'equalp
+  :documentation "The caller's cancellation signal was already aborted, or fired mid-operation.")
 
 (defparameter +fs-error-codes+
   (list +fs-not-found-code+ +fs-not-directory-code+ +fs-not-text-code+

@@ -1,16 +1,14 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; Port of EIKONAL.HARNESS.WEB.WEB.  The package is the native port's own, and
-;;;; the native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE and DEACTIVATE are specializations.
+;;;; The package is the web seam's only home.  The native service protocol is
+;;;; USEd because this module defines one service whose ACTIVATE and DEACTIVATE
+;;;; are specializations.
 ;;;;
-;;;; +WEB-SERVICE-NAME+ is imported, not redefined
-;;;;   It is the key a consumer resolves the service by, and two packages
-;;;;   spelling the same name intern two different symbols.  The tree row maps the
-;;;;   native service to this exact symbol through the adapter's `:provide'
-;;;;   alist, so both sides must name one symbol.  The legacy protocol generics
-;;;;   and registry accessors are specialized in INDEX.LISP for the same reason:
-;;;;   a consumer that has not switched its imports keeps working.
+;;;; +WEB-SERVICE-NAME+ is defined here, not imported
+;;;;   The key a consumer resolves the service by must be one symbol.  The tree
+;;;;   row maps the native service to this exact symbol through the adapter's
+;;;;   `:provide' alist, and every consumer imports the constant from this
+;;;;   package, so both sides name one symbol.
 ;;;;
 ;;;; The harness error base is imported rather than re-authored: `WebError'
 ;;;; extends `HarnessError' upstream, so the port's condition is a subclass of
@@ -32,8 +30,6 @@
                 #:launch-environment-of
                 #:launch-environment-get
                 #:launch-environment-entry-value)
-  (:import-from #:eikonal.harness.web.web
-                #:+web-service-name+)
   (:export
    ;; the service name and the operational overrides
    #:+web-service-name+

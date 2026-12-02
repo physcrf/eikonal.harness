@@ -19,11 +19,9 @@
 ;;;; from the seam.  It is deliberately not a `cordis:service'.
 ;;;;
 ;;;; The seam is imported, not copied: this backend implements the native
-;;;; EIKONAL.HARNESS.NATIVE.FS protocol directly, so a native consumer calls the
-;;;; same generics it calls on any provider.  The legacy spelling of each generic
-;;;; is already specialized on the native FILE-SYSTEM class by NATIVE.FS, so a
-;;;; legacy consumer that still hands this instance to the legacy generic reaches
-;;;; the same method with no extra bridge here.
+;;;; EIKONAL.HARNESS.NATIVE.FS protocol directly, so a consumer calls the same
+;;;; generics it calls on any provider.  The protocol package owns the condition,
+;;;; the closed code set, and every generic; no legacy spelling remains.
 
 (defpackage #:eikonal.harness.native.fs-local
   (:use #:cl #:eikonal.harness.native.service)

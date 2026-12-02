@@ -1,57 +1,30 @@
 ;;;; package.lisp --- package definition for the native filesystem seam
 ;;;;
-;;;; Port of EIKONAL.HARNESS.FS.FS.  The package is the native port's own, and the
-;;;; native service protocol is USEd because FILE-SYSTEM is a DEFINE-SERVICE
-;;;; class whose ACTIVATE and DEACTIVATE are specializations.
+;;;; The package is the native port's own, and the native service protocol is
+;;;; USEd because FILE-SYSTEM is a DEFINE-SERVICE class whose ACTIVATE and
+;;;; DEACTIVATE are specializations.
 ;;;;
-;;;; Two families are imported rather than re-authored, because their identity is
-;;;; what makes the transition work:
+;;;; Every name in the seam is now authored here: +FS-SERVICE-NAME+, FS-ERROR and
+;;;; its closed code set, the vocabulary readers, the observation-owner generic,
+;;;; MAKE-FS-ERROR, the refusals in ERRORS.LISP, and the protocol generics in
+;;;; SERVICE.LISP.  Nothing is imported from the retired EIKONAL.HARNESS.FS.FS.
 ;;;;
-;;;;   +FS-SERVICE-NAME+ is imported, not redefined
-;;;;     It is the key a consumer resolves the service by.  The adapter's
-;;;;     `:provide' alist maps the native service onto this exact object, so both
-;;;;     sides must name one key.  (The source spells the key as a string, not a
-;;;;     symbol: EIKONAL.HARNESS.LLM.LLM resolves the string "fs" through its
-;;;;     reflection store, which matches by EQUAL.)
+;;;; The key a consumer resolves the service by is +FS-SERVICE-NAME+.  The source
+;;;; spells it as a string, not a symbol: EIKONAL.HARNESS.LLM.LLM resolves the
+;;;; string "fs" through its reflection store, which matches by EQUAL, so the
+;;;; adapter's `:provide' alist maps a native backend's own service name onto this
+;;;; exact object.
 ;;;;
-;;;;   FS-ERROR and its closed code set are imported, not re-authored
-;;;;     The legacy providers (FS-LOCAL, FS-SANDBOX) still signal the legacy
-;;;;     condition, and native consumers catch it with the name this package
-;;;;     exports.  Two packages spelling the same condition would be two classes,
-;;;;     and no handler would catch the other one.  Sharing the class and the
-;;;;     thirteen string constants keeps every `handler-case' and every code
-;;;;     comparison working in both directions.
-;;;;
-;;;; The vocabulary readers, the observation-owner generic, MAKE-FS-ERROR and the
-;;;; refusals in ERRORS.LISP are copied and re-homed: they are plain functions,
-;;;; conditions, and generics this package owns.  The protocol generics in
-;;;; SERVICE.LISP are copied too, and the bridge at the end of that file
-;;;; specializes both the native and the legacy spelling on each other's classes,
-;;;; so either package's consumers can call through the object the tree provides.
+;;;; A backend in another package imports these names rather than writing a
+;;;; second spelling of the class or the constants: a second FS-ERROR would be an
+;;;; unrelated type no shared HANDLER-CASE could catch, and a second equal string
+;;;; is still a different object for a key comparison.
 ;;;;
 ;;;; Names follow the file that owns them: a target reader is FS-TARGET-*, a
 ;;;; metadata reader FS-INFO-*, and the service's methods are FILE-SYSTEM-*.
 
 (defpackage #:eikonal.harness.native.fs
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.fs.fs
-                ;; the key a consumer resolves the service by
-                #:+fs-service-name+
-                ;; the typed error and its closed code set
-                #:fs-error
-                #:+fs-not-found-code+
-                #:+fs-not-directory-code+
-                #:+fs-not-text-code+
-                #:+fs-not-regular-file-code+
-                #:+fs-too-large-code+
-                #:+fs-permission-denied-code+
-                #:+fs-sandbox-denied-code+
-                #:+fs-io-error-code+
-                #:+fs-stale-version-code+
-                #:+fs-not-observed-code+
-                #:+fs-ambiguous-edit-code+
-                #:+fs-edit-not-found-code+
-                #:+fs-aborted-code+)
   (:export
    ;; the service name, a string rather than a symbol
    #:+fs-service-name+

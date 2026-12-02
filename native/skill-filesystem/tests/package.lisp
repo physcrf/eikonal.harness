@@ -6,7 +6,7 @@
 ;;;;
 ;;;; EIKONAL.HARNESS.NATIVE.SKILL is imported from rather than used: the cases mount the real
 ;;;; registry, read its snapshots, and register runtime skills, and USE would
-;;;; adopt the whole registry vocabulary into this namespace.  EIKONAL.HARNESS.FS.FS is
+;;;; adopt the whole registry vocabulary into this namespace.  EIKONAL.HARNESS.NATIVE.FS is
 ;;;; imported from for the same reason — the fixture subclasses the abstract
 ;;;; service and the stubs signal its typed error.  CORDIS is used, as the
 ;;;; sibling native suites use it, because the fixtures mount the compat bridge
@@ -44,7 +44,7 @@
                 #:skill-provider-list
                 #:skill-provider-name
                 #:make-skill-provider-control)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-resolve

@@ -8,10 +8,11 @@
 CONFIGURATION is the row's own config plist, whose two provider pins ACTIVATE
 resolves.  The service is constructed with the registering context and the
 configuration, then provided under the consumer-visible
-EIKONAL.HARNESS.NATIVE.WEB:+WEB-SERVICE-NAME+ — the legacy symbol both the
-adapter's mapping and every consumer import name — so a test's `context-get' and
-protocol calls meet the same object the tree gives production code.  A test that
-previously mounted the ported `web-runtime' plugin calls this instead."
+EIKONAL.HARNESS.NATIVE.WEB:+WEB-SERVICE-NAME+ — the native package's own symbol
+that the adapter's mapping and every consumer import name — so a test's
+`context-get' and protocol calls meet the same object the tree gives production
+code.  A test that previously mounted the ported `web-runtime' plugin calls this
+instead."
   (let ((web (eikonal.harness.native.web:make-web-runtime
               :context ctx
               :configuration configuration)))

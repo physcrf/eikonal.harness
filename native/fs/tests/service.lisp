@@ -1,7 +1,7 @@
 ;;;; service.lisp --- the seam contract
 ;;;;
-;;;; The provider primitives and policy live in EIKONAL.HARNESS.FS.FS-LOCAL and
-;;;; EIKONAL.HARNESS.FS.FS-OBSERVATION-POLICY; this seam owns only the abstract service
+;;;; The provider primitives and policy live in EIKONAL.HARNESS.NATIVE.FS-LOCAL and
+;;;; EIKONAL.HARNESS.NATIVE.FS-OBSERVATION; this seam owns only the abstract service
 ;;;; contract, so a minimal in-memory fake backend exercises it.
 
 (in-package #:eikonal.harness.native.fs/tests)

@@ -277,7 +277,7 @@ a case can override either."
                  :version "test")))
        (sort (directory-entry-names path) #'string<)))
 
-(cordis:defservice test-file-system (file-system)
+(defclass test-file-system (file-system)
     ((fail-resolve-paths :initform (make-hash-table :test #'equal)
                          :reader test-fail-resolve-paths)
      (error-resolve-paths :initform (make-hash-table :test #'equal)
@@ -299,11 +299,16 @@ a case can override either."
      (read-text-override :initform nil :accessor test-read-text-override)
      (list-dir-calls :initform 0 :accessor test-list-dir-calls)
      (realpath-resolve :initform nil :accessor test-realpath-resolve))
-  :documentation
-  "The abstract filesystem with the failures the provider cases need to inject.
+  (:documentation
+   "The abstract filesystem with the failures the provider cases need to inject.
 
 Every injected failure is a member of a set, so a case turns one on, observes how
-discovery reads it, and turns it off again without remounting the plugin.")
+discovery reads it, and turns it off again without remounting the plugin.
+
+The class is a native service through its FILE-SYSTEM parent: a fixture
+constructs it with :NAME and mounts it through the compat adapter's testkit,
+which provides it under +FS-SERVICE-NAME+.  The source's `cordis:defservice' is
+what that adapter replaces."))
 
 (defmethod file-system-resolve ((filesystem test-file-system) path &key cwd signal)
   (declare (ignore cwd signal))
@@ -362,6 +367,19 @@ discovery reads it, and turns it off again without remounting the plugin.")
             (error (make-fs-error (format nil "cannot list \"~a\": not found" path)
                                   +fs-not-found-code+))
             (error condition))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Mounting the fixture
+;;; ---------------------------------------------------------------------------
+
+(defun mount-test-file-system (ctx)
+  "Mount a fresh TEST-FILE-SYSTEM under CTX's `fs' key and answer it.
+
+The instance is a native service with an explicit :NAME, which the adapter's
+`:provide' alist maps onto +FS-SERVICE-NAME+, the key the provider resolves."
+  (let ((filesystem (make-instance 'test-file-system :name :test-file-system)))
+    (eikonal.harness.test-support.fs-testkit:mount-native-fs ctx filesystem)
+    filesystem))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

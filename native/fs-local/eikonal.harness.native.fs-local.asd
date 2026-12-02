@@ -12,8 +12,8 @@ branch — are the source file headers' story, unchanged here.
 The plugin tail becomes LOCAL-FILE-SYSTEM, a plain native service class (a CLOS
 subclass of the seam's FILE-SYSTEM, hence of NATIVE.SERVICE — not a
 `cordis:service') that implements the seam's primitives.  Subclassing the seam
-rather than composing it is what keeps the base methods and the legacy-generic
-bridge that EIKONAL.HARNESS.NATIVE.FS already specializes on that class.  The row's
+rather than composing it is what keeps the base methods the seam already
+specializes on that class.  The row's
 configuration is a constructor argument (`:CONFIGURATION', with `:CONFIG' accepted
 so the tree's hosted rule needs only the class and package renamed);
 INITIALIZE-INSTANCE runs VALIDATE-CONFIG once and the entry points read the
@@ -24,9 +24,8 @@ under EIKONAL.HARNESS.NATIVE.FS:+FS-SERVICE-NAME+ through the compat adapter's
 the tree's provide step.
 
 EIKONAL.HARNESS.NATIVE.FS stays the protocol anchor: it owns the generics, the
-typed error, and the closed code set, and its legacy-generic specializations on
-the native FILE-SYSTEM class mean a legacy consumer reaches this class's methods
-without a second bridge in this system.
+typed error, and the closed code set, and a native consumer calls those generics
+on this class with no adapter in between.
 
 The components load in the order PACKAGE, ERRORS, FSIO, INDEX."
   :version "0.1.0"
@@ -53,7 +52,6 @@ The components load in the order PACKAGE, ERRORS, FSIO, INDEX."
   :description "FiveAM test suite for the native host-filesystem backend"
   :depends-on ("eikonal.harness.native.fs-local"
                "eikonal.harness.native.fs"
-               "eikonal.harness.fs.fs"
                "eikonal.harness.native.compat"
                "eikonal.harness.test-support.fs-testkit"
                "eikonal.harness.util.test-support"

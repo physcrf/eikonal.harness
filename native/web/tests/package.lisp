@@ -2,8 +2,8 @@
 ;;;;
 ;;;; The native package is used, because the service, its registries, the
 ;;;; provider protocol, the whole request/result vocabulary, and the error are
-;;;; resolved by the names a consumer would read.  The service name is the one
-;;;; re-exported legacy symbol, so the fixture's `:provide' mapping and the tests'
+;;;; resolved by the names a consumer would read.  The service name is the native
+;;;; package's own constant, so the fixture's `:provide' mapping and the tests'
 ;;;; reads meet the same key production consumers do.
 ;;;;
 ;;;; CORDIS is used, as the sibling native suites use it, because the fixtures

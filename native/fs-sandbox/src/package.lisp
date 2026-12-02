@@ -7,11 +7,7 @@
 ;;;; The seam is imported, not copied: this backend implements the native
 ;;;; EIKONAL.HARNESS.NATIVE.FS protocol (the target readers, the typed error, the
 ;;;; closed sandbox-denied code, and every primitive generic), so a consumer
-;;;; written against the native seam calls it with no adapter in between.  The
-;;;; legacy spelling of each generic is specialized at the end of INDEX.LISP for
-;;;; the same reason NATIVE.FS bridges both ways: a tree row is not swapped yet,
-;;;; so a legacy consumer may still hand this object to the legacy generic and
-;;;; must reach the same method.
+;;;; written against the native seam calls it with no adapter in between.
 ;;;;
 ;;;; The local backend is imported for exactly one name, VALIDATE-CONFIG.  The
 ;;;; source's DEFSERVICE subclass inherited LOCAL-FILE-SYSTEM's `Config'
