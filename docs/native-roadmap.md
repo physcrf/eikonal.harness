@@ -100,6 +100,13 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百一十八个行（2026-12-02）**：`preset-standard` 行切换——**最后一个 legacy 行**。
+`agent-presets-*` 三条 seam 泛函从 `subagent` 搬进 `native/agent-preset-integration`（默认
+方法一并搬，subagent 改为 import），`preset-standard` 行换成原生适配器；`flatten-rows`
+学会看适配器嵌套的 `:config :config :plugins`。`preset/agent-preset` 与
+`preset/agent-preset-integration` 两个 legacy 目录删除。全量 **171/171 全绿**，minimal
+仍可启动，eikonal 加载干净。
+
 **P3 第一百一十六/一百一十七个行（2026-12-02）**：`core/tools` **退役**（native/tools 2221
 checks 与源码逐项对齐；37 个挂载点改 `tools-testkit`，34 个消费者切包名，两个 driver 的
 row/规则齐备；`execute-tool-batch` 增加 `:registry`/`:agents` 的调用点同步）。

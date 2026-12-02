@@ -94,15 +94,20 @@ malformed row refuses to load instead of registering a half-formed definition."
 
 (defgeneric agent-presets-composed-preset (presets ctx)
   (:documentation
-   "The preset identity CTX runs under, or NIL in a preset-free composition."))
+   "The preset identity CTX runs under, or NIL in a preset-free composition.")
+  (:method (presets ctx) (declare (ignore presets ctx)) nil))
 
 (defgeneric agent-presets-compose-from (presets child-ctx parent-ctx)
   (:documentation
-   "Compose CHILD-CTX by joining the exact revision PARENT-CTX retains."))
+   "Compose CHILD-CTX by joining the exact revision PARENT-CTX retains.")
+  (:method (presets child-ctx parent-ctx)
+    (declare (ignore presets child-ctx parent-ctx)) nil))
 
 (defgeneric agent-presets-mount (presets child-ctx agent-preset)
   (:documentation
-   "Compose CHILD-CTX from the explicit preset AGENT-PRESET."))
+   "Compose CHILD-CTX from the explicit preset AGENT-PRESET.")
+  (:method (presets child-ctx agent-preset)
+    (declare (ignore presets child-ctx agent-preset)) nil))
 
 (defmethod agent-presets-composed-preset
     ((presets agent-preset-registry) ctx)

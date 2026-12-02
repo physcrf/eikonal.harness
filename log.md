@@ -234,6 +234,8 @@
 > `core/tools` 原生移植完成（2221 checks，未换行）。全量 173/173 绿。
 > 第一百一十六/一百一十七个行：`core/tools` 退役；`agent-preset-integration` 原生移植；
 > minimal 驱动 4 个旧 row 修正、可启动。全量 173/173 绿。
+> 第一百一十八个行：`preset-standard` 行切换（最后一个 legacy 行），preset 泛函并入原生
+> integration，两个 preset legacy 目录删除。全量 171/171 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

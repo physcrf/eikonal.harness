@@ -65,30 +65,6 @@ own scope never injects these, so the scoped proxy would refuse rather than
 answer the absent case."
   (cordis:context-get (cordis:context-root ctx) name :strict nil))
 
-(defgeneric agent-presets-composed-preset (presets ctx)
-  (:documentation
-   "The agent preset CTX runs under according to the live roster PRESETS.
-Answers NIL when PRESETS composes no per-session preset.")
-  (:method (presets ctx)
-    (declare (ignore presets ctx))
-    nil))
-
-(defgeneric agent-presets-compose-from (presets child-ctx parent-ctx)
-  (:documentation
-   "Compose CHILD-CTX by joining the preset PARENT-CTX runs under, in PRESETS.")
-  (:method (presets child-ctx parent-ctx)
-    (declare (ignore presets child-ctx parent-ctx))
-    nil))
-
-(defgeneric agent-presets-mount (presets child-ctx agent-preset)
-  (:documentation
-   "Compose CHILD-CTX from the explicit preset AGENT-PRESET in PRESETS.
-
-A child that names its own preset does not join its parent's revision; the roster
-mounts that preset for this child instead.")
-  (:method (presets child-ctx agent-preset)
-    (declare (ignore presets child-ctx agent-preset))
-    nil))
 
 (defgeneric permission-presets-current (presets session)
   (:documentation

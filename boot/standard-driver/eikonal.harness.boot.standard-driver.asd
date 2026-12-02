@@ -32,6 +32,7 @@ stops."
                "eikonal.harness.native.skill"
                "eikonal.harness.native.goal"
                "eikonal.harness.native.agent-preset-registry"
+               "eikonal.harness.native.agent-preset-integration"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.timer"
@@ -98,9 +99,9 @@ stops."
                "eikonal.harness.util.http"
                ;; the preset registry row
                "eikonal.harness.native.agent-preset-registry"
+               "eikonal.harness.native.agent-preset-integration"
                ;; The standard face is one agent-preset row, so the plugin that
                ;; reads it must be registered in the loader's table.
-               "eikonal.harness.preset.agent-preset"
                ;; the agent face's systems
                "eikonal.harness.native.persona"
                "eikonal.harness.native.agent-instructions"

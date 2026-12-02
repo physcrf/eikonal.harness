@@ -155,9 +155,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.web-search-deepseek"
                "eikonal.harness.native.wire"
                "eikonal.harness.native.working-directory"
-               ;; agent presets
-               "eikonal.harness.preset.agent-preset"
-               "eikonal.harness.preset.agent-preset-integration"
                ;; PTC runtimes
                "eikonal.harness.ptc-runtime.ptc-runtime-node"
                ;; schedule

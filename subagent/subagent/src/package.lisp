@@ -49,6 +49,10 @@
                 #:event-message
                 #:message-event-stream
                 #:+empty-object+)
+  (:import-from #:eikonal.harness.native.agent-preset-integration
+                #:agent-presets-composed-preset
+                #:agent-presets-compose-from
+                #:agent-presets-mount)
   (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent

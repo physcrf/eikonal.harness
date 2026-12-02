@@ -535,7 +535,13 @@ so flattening counts the container and its children alike."
         append (let ((children
                        (cond ((getf entry :group) (getf entry :config))
                              ((getf (getf entry :config) :plugins)
-                              (coerce (getf (getf entry :config) :plugins) 'list)))))
+                              (coerce (getf (getf entry :config) :plugins) 'list))
+                             ;; A native adapter row keeps the declared payload
+                             ;; one level deeper; the preset's child rows live at
+                             ;; `:config :config :plugins'.
+                             ((getf (getf (getf entry :config) :config) :plugins)
+                              (coerce (getf (getf (getf entry :config) :config) :plugins)
+                                      'list)))))
                  (if children
                      (cons entry (flatten-rows children))
                      (list entry)))))
@@ -581,16 +587,19 @@ row, which is what shadows the deployment default inside the preset's scope."
   (list
    ;; The plugin registers under its own symbol name, which is what the loader's
    ;; table lookup hyphenates.
-   (row "preset-standard" "agent-preset-plugin"
-        (list :id "standard"
-              :order 1
-              :plugins (coerce (append (list (row "persona" "native-context-plugin"
-                                                  (list :services (vector :persona-service)
-                                                        :provide nil
-                                                        :config (list :prefix (persona-prefix config)))
-                                                  :inject (list eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
-                                       (agent-rows config))
-                               'vector)))))
+   (row "preset-standard" "native-context-plugin"
+        (list :services (vector :agent-preset-integration-service)
+              :provide nil
+              :config (list :id "standard"
+                            :order 1
+                            :plugins (coerce (append (list (row "persona" "native-context-plugin"
+                                                                (list :services (vector :persona-service)
+                                                                      :provide nil
+                                                                      :config (list :prefix (persona-prefix config)))
+                                                                :inject (list eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
+                                             (agent-rows config))
+                             'vector)))
+        :inject (list eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native tool registry
@@ -722,6 +731,14 @@ row, which is what shadows the deployment default inside the preset's scope."
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.agent-preset-integration:agent-preset-integration-service
+    (host config)
+  :context host
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.agent-preset-registry:agent-presets-service (host config)
