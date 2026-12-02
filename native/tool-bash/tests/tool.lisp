@@ -218,7 +218,7 @@
 
 (test unregisters-everything-when-the-service-is-deactivated
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
@@ -243,7 +243,7 @@
 
 (test requires-the-shell-executor-as-a-constructor-dependency
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (mount-shell-env ctx)
@@ -256,7 +256,7 @@
 
 (test applies-the-built-in-background-default-when-register-bash-receives-a-bare-config
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
@@ -475,7 +475,7 @@
 CONTROLLER, when true, also attaches a global job controller; the job registry is
 mounted either way, so the preflight-refusal case can reach `jobs.start'."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)

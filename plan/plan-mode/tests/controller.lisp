@@ -74,7 +74,7 @@
 
 (test does-not-activate-without-the-required-projection-registry
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
@@ -84,7 +84,7 @@
 (test fails-when-the-required-plan-projection-key-is-absent
   (let ((ctx (make-context)))
     (mount-projection-seam ctx)
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
@@ -96,7 +96,7 @@
 (test registers-plan-state-directly-but-requires-turn-boundary-state
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
@@ -199,7 +199,7 @@
 
 (test removes-the-pre-step-flush-when-the-plugin-fiber-is-disposed
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
@@ -365,7 +365,7 @@
   ;; rather than merged, because availability belongs to registration conditions.
   (let ((ctx (make-context))
         (saw-tools 'unset))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
@@ -428,7 +428,7 @@
 
 (test unregisters-the-service-listeners-prompt-section-and-stable-exit-tool
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))

@@ -68,7 +68,7 @@
 
 (test refuses-to-mount-without-ctx-subprocess
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (is (and (signals-p (lambda () (mount-tool-fs-search ctx (merge-config)))) ; no subprocess service
              (= 0 (length (tool-runtime-schemas (registry-of ctx))))))))
@@ -128,7 +128,7 @@
                   ("timeoutMs" (:timeout-ms -100))))
     (destructuring-bind (name overrides) case
       (let ((ctx (cordis:make-context)))
-        (plug ctx 'system-prompt)
+        (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
         (plug ctx 'tool-runtime)
         (plug ctx 'fake-subprocess-runtime)
         (is (signalled-with

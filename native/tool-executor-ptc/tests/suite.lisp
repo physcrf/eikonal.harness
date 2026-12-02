@@ -39,7 +39,7 @@
 (defun mounted ()
   "A fresh context with the prompt registry, the tool registry, and the PTC runtime."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
     (eikonal.harness.test-support.ptc-runtime-testkit:mount-native-ptc-runtime
      ctx (make-instance 'stub-runtime))

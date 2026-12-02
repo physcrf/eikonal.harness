@@ -24,7 +24,7 @@ from its own text function instead of a separate assemble listener."
                "eikonal.harness.util.home-paths"
                "eikonal.harness.util.timeout"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.core.system-prompt")
+               "eikonal.harness.native.system-prompt")
   :serial t
   :components ((:module "src"
                 :serial t

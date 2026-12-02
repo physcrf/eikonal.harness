@@ -107,7 +107,7 @@
 APPROVAL, when true, mounts the approval service.  JOBS, when true, mounts the job
 registry and a controller."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
@@ -137,7 +137,7 @@ registry and a controller."
 
 (test fails-the-mount-when-a-confining-executor-has-no-shared-sandbox-policy-resolver
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-recording-sandbox-executor ctx)
     (mount-shell-env ctx)

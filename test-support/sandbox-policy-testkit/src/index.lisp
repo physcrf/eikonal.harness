@@ -33,7 +33,7 @@ context, which runs the service's DEACTIVATE and withdraws both registrations."
                           ctx eikonal.harness.native.session-projection:+session-projections-service-name+)))
         (system-prompt (or system-prompt
                            (%mounted-service
-                            ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+))))
+                            ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+))))
     (unless projections
       (error "mount-native-sandbox-policy: no session-projection registry mounted on ~a"
              ctx))

@@ -461,11 +461,14 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; *shadow* the deployment default inside the preset's own scope.  A driver
      ;; that mounts one preset at the root has no such scope, so the deployment
      ;; row carries the text — which is exactly what the mode bundle does.
-     (row "system-prompt" "system-prompt"
-          ;; 0.2.x keeps the persona prefix only: the working directory reaches
-          ;; the model as required runtime context from the service above, and the
-          ;; `cwd' prompt variable no longer exists.
-          (list :persona-prefix (persona-prefix config)))
+     (row "system-prompt" "native-context-plugin"
+          (list :services (vector :system-prompt)
+                :provide (list (cons :system-prompt
+                                     eikonal.harness.native.system-prompt:+system-prompt-service-name+))
+                ;; 0.2.x keeps the persona prefix only: the working directory
+                ;; reaches the model as required runtime context from the service
+                ;; above, and the `cwd' prompt variable no longer exists.
+                :config (list :persona-prefix (persona-prefix config))))
      (row "llm-deepseek" "native-context-plugin"
           (list :services (vector :llm-deepseek-service)
                 :provide nil
@@ -596,6 +599,27 @@ row, which is what shadows the deployment default inside the preset's scope."
                       host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                    (error () nil))
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.plan-mode:plan-mode-controller (host config)
+  :context host
+  :tools (eikonal.harness.native.compat:host-service
+          host eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :prompts (eikonal.harness.native.compat:host-service
+            host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :agents (handler-case
+              (eikonal.harness.native.compat:host-service
+               host eikonal.harness.core.agent:+agents-service-name+)
+            (error () nil))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.system-prompt:system-prompt (host config)
+  :context host
+  :configuration config
+  :emit (eikonal.harness.native.compat:emitter-capability host))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.permission-presets:permission-preset-service (host config)
@@ -1329,8 +1353,15 @@ one; every row of the standard preset is the same for every deployment."
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                       eikonal.harness.core.system-prompt:+system-prompt-service-name+))
    (group "planning"
-          (list (row "plan-mode" "plan-mode-controller"
-                     (list :section +plan-mode-section+)))
+          (list (row "plan-mode" "native-context-plugin"
+                     (list :services (vector :plan-mode-controller)
+                           :provide (list (cons :plan-mode-controller
+                                                eikonal.harness.plan.plan-mode:+plan-mode-service-name+))
+                           :config (list :section +plan-mode-section+))
+                     :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
+                                   eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                                   eikonal.harness.native.session-projection:+session-projections-service-name+
+                                   eikonal.harness.core.agent:+agents-service-name+)))
           (list (cons +plan-mode-service-name+ t)))
    ;; The preset isolates compaction's services one realm per preset.  The
    ;; standard tree mounts one preset, but it lives under the host tree's root

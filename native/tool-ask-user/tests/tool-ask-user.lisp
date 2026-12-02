@@ -229,7 +229,7 @@
 
 (test unregisters-the-tool-when-its-plugin-fiber-is-disposed
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (plug ctx 'user-question-service)
     (let ((fiber (mount-ask-user ctx)))

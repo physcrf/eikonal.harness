@@ -97,7 +97,7 @@ loop contributes upstream and this seam reproduces here."
 controller on a fresh context, as the original's `setup' does."
   (let ((ctx (make-context)))
     (mount-projection-seam ctx)
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))

@@ -204,7 +204,7 @@ out the empty list the listener is about to push onto."
 the agent registry — everything the scheduler reaches, and nothing more."
   (let ((ctx (make-context)))
     (context-plugin ctx 'session-store)
-    (context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (context-plugin ctx 'tool-runtime '())
     ;; The scheduler runs calls through the executor the composition selects; the
     ;; fixture mounts the native one, as a shipped composition does.

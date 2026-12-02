@@ -148,7 +148,7 @@ it."
                                                   eikonal.harness.native.jobs:+jobs-service-name+)
                                            :prompts (eikonal.harness.native.compat:host-service
                                                      (tool-fixture-ctx ,fixture)
-                                                     eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                                                     eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                                            :tools (eikonal.harness.native.compat:host-service
                                                    (tool-fixture-ctx ,fixture)
                                                    eikonal.harness.core.tools:+tool-runtime-service-name+))

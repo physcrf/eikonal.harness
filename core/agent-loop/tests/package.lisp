@@ -36,7 +36,7 @@
                 #:message-source-sections
                 #:llm-adapter
                 #:llm-register-adapter)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+persona-prefix-section+
                 #:+system-prompt-service-name+
                 #:+tool-order-rest+

@@ -96,7 +96,7 @@ remain context-owned and unwind with CTX."
   ;; An absent option is a stated empty configuration: `%MOUNT' resolves a
   ;; NIL config through the plugin's own schema defaults, which is the original's
   ;; `options.systemPrompt ?? {}' and `options.tools ?? {}' exactly.
-  (%mount ctx 'system-prompt (getf options :system-prompt))
+  (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration (getf options :system-prompt))
   (%mount ctx 'tool-runtime (getf options :tools))
   ;; The execution form is a composition decision; the kit supplies the native
   ;; executor a shipped composition loads, through the native service the trees

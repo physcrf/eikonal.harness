@@ -14,7 +14,7 @@
 (defun mounted ()
   "A context with the prompt registry and the tool registry, as the tree mounts them."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
     ctx))
 

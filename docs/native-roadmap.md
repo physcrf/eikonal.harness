@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第七十九/八十个行（2026-12-02）**：`plan-mode` → 原生并**换行**（121 个用例；
+eikonal 的 import 同步切原生）。`system-prompt` → 原生并**换行**（178 个用例；40+ 消费者
+wave + `system-prompt-testkit`）。两者 legacy 留锚点。顺带修好 eikonal 对已删除系统
+（`llm-deepseek`、`token-meter`）的 asd 依赖。全量 **196/196 全绿**。
+
 **P3 第七十七/七十八个行（2026-12-02）**：`user-approval` → 原生并**换行**（93 个用例；
 `approval` 行换适配器）。`permission-presets` → 原生并**换行**（147 个用例；`permission`
 行换适配器，auto-review/subagent 切原生）。两者 legacy 留锚点。**踩坑**：hosted rule 里

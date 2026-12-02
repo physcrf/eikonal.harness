@@ -100,7 +100,7 @@
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt)
   (:import-from #:eikonal.harness.core.agent

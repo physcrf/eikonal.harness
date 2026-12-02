@@ -8,7 +8,7 @@
   "A context with the session store, the tool registry, and the prompt registry."
   (let ((ctx (cordis:make-context)))
     (cordis:context-plugin ctx 'eikonal.harness.core.session:session-store)
-    (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime)
     ;; The execution form is a composition decision; the fixture mounts the
     ;; native executor a shipped composition loads.
@@ -26,10 +26,10 @@
       (dolist (name '("schedule_create" "schedule_list" "schedule_view" "schedule_edit"))
         (is (member name names :test #'equal))))
     (let* ((prompts (cordis:context-get ctx
-                                        eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+                                        eikonal.harness.native.system-prompt:+system-prompt-service-name+))
            (text (format nil "~{~a~^~%~}"
                          (map 'list (lambda (section) (getf section :text))
-                              (coerce (getf (eikonal.harness.core.system-prompt:system-prompt-assemble
+                              (coerce (getf (eikonal.harness.native.system-prompt:system-prompt-assemble
                                              prompts ctx)
                                             :sections)
                                       'list)))))

@@ -354,7 +354,7 @@ scripted by the armed HANDLER, and executable resolution answers RESOLVED.")
 
 Answers (VALUES CTX SUBPROCESS SPILL FIBER)."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (plug ctx 'fake-subprocess-runtime)

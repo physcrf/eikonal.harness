@@ -28,7 +28,7 @@ the projection handle plus the abort lifetime belong to the service instance."
                "eikonal.harness.native.llm-retry"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.native.system-prompt"
                "cordis"
                "fiveam")
   :serial t

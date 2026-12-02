@@ -33,7 +33,7 @@ the notice cases compare it by identity inside a longer batch.")
 (defun selection-context (&optional current)
   "A context with the prompt registry loaded and a selection installed."
   (let* ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (let ((selection (make-model-selection-ref :current current)))
       (list :ctx ctx
             :selection selection

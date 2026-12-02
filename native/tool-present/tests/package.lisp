@@ -29,7 +29,7 @@
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-runtime-execute)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:system-prompt)
   (:import-from #:eikonal.harness.core.agent
                 #:agent

@@ -13,7 +13,7 @@
                 #:persona-service #:make-persona-service
                 #:persona-service-context #:persona-service-prompts
                 #:persona-service-configuration #:persona-service-disposers)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:+persona-prefix-section+
                 #:+persona-suffix-section+

@@ -126,7 +126,7 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
   "Mount the deployment a `read_image' case runs inside, answering the record."
   (let* ((root (make-scratch-dir "dsh-tool-fs-img-"))
          (ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-local-backend ctx :cwd root)
     ;; Since 0.2.1 the filesystem tools require the working-directory service.

@@ -17,9 +17,10 @@ withdraws it in DEACTIVATE."
 
 (defsystem "eikonal.harness.native.tool-executor/tests"
   :description "FiveAM suite for the native executor service"
-  :depends-on ("eikonal.harness.native.tool-executor"
+  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+               "eikonal.harness.native.tool-executor"
                "eikonal.harness.native.compat"
-               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.test-support"
                "fiveam")
   :serial t

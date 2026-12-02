@@ -65,7 +65,7 @@
                 #:scoped-layers-peek
                 #:scoped-layers-chain-layers
                 #:scoped-layers-effect)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-tools

@@ -23,11 +23,11 @@ services the ported plugin injected become the row's :inject declaration."
 
 (defsystem "eikonal.harness.native.checkpoint-policy/tests"
   :description "FiveAM suite for the native checkpoint policy"
-  :depends-on (
+  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
                "eikonal.harness.test-support.llm-testkit" "eikonal.harness.native.checkpoint-policy"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.native.system-prompt"
                "eikonal.harness.session.session-persistence"
                "eikonal.harness.native.llm"
                "cordis"

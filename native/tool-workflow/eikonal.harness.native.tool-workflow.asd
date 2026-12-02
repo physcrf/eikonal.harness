@@ -25,7 +25,7 @@ The components load in the order PACKAGE, RESULT, INDEX."
                "eikonal.harness.util.json"
                "eikonal.harness.workflow.workflow"
                "eikonal.harness.core.tools"
-               "eikonal.harness.core.system-prompt")
+               "eikonal.harness.native.system-prompt")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -36,14 +36,15 @@ The components load in the order PACKAGE, RESULT, INDEX."
 
 (defsystem "eikonal.harness.native.tool-workflow/tests"
   :description "FiveAM suite for the native workflow tool"
-  :depends-on ("eikonal.harness.native.tool-workflow"
+  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+               "eikonal.harness.native.tool-workflow"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.tool-executor"
                "eikonal.harness.util.test-support"
                "eikonal.harness.workflow.workflow"
                "eikonal.harness.workflow.workflow-ptc"
                "eikonal.harness.core.tools"
-               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

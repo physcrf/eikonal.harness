@@ -14,7 +14,7 @@ answers the instance and its mounting fiber."
                "eikonal.harness.native.compat"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.core.system-prompt")
+               "eikonal.harness.native.system-prompt")
   :serial t
   :components ((:module "src"
                 :serial t

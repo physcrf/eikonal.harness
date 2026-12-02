@@ -116,7 +116,7 @@ rendering it, which is the composition every non-prompt case here uses."
 (defun prompt-mounted (&optional config)
   "Mount a system prompt, a projection registry, and the native policy service."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (mount-registry ctx)
     (mount-native-sandbox-policy ctx config)
     ctx))

@@ -57,7 +57,7 @@
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-skill-registry ctx)
     (let ((fiber (mount-tool-skill ctx)))

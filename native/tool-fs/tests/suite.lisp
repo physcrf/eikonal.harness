@@ -270,7 +270,7 @@ compat fiber."
 Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
   (let* ((root (make-scratch-dir))
          (ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (if recording

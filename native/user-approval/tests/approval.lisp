@@ -523,7 +523,7 @@ observable at all."
 
 (test contributes-the-complete-current-policy-as-cache-safe-context
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (mount-native-approval ctx)
     (let* ((ask-agent (agent-for (open-session "sess-sect-ask")))
            (never-session (open-session "sess-sect-never"))
@@ -536,7 +536,7 @@ observable at all."
 
 (test reflects-the-latest-durable-switch-and-stays-byte-stable
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (mount-native-approval ctx)
     (let* ((session (open-session "sess-context-switch"))
            (agent (agent-for session)))
@@ -550,7 +550,7 @@ observable at all."
 
 (test disposes-the-runtime-context-contribution-with-the-service
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (multiple-value-bind (service fiber) (mount-native-approval ctx)
       (declare (ignore service))
       (let ((agent (agent-for (open-session "sess-hmr-service-live"))))

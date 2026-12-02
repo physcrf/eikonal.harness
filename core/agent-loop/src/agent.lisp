@@ -490,7 +490,7 @@ condition result must not revive a registration the step already approved."
                          (inbox-claim (agent-inbox agent) target turn)))
          (assembly (system-prompt-assemble
                     (cordis:context-get (%agent-loop-ctx agent)
-                                        eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                     (%agent-loop-ctx agent)
                     (assemble-context-for agent signal turn step
                                           :tool-set tool-set

@@ -165,7 +165,7 @@ defaults to T, which selects the native executor the way a shipped composition
 does; a case about a registry with no executor passes NIL, because the execution
 form is a composition decision with no built-in fallback."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (load-plugin ctx 'tool-runtime config)
     (when executor
       (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)

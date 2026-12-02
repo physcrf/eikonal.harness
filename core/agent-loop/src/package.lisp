@@ -140,7 +140,7 @@
                 #:defconfig
                 #:settings
                 #:settings-install-section)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:join-context-sections
                 #:render-context-sections

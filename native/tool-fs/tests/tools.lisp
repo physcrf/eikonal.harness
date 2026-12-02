@@ -108,7 +108,7 @@
   ;; native service states the dependency as a constructor argument, so the
   ;; composition is refused at mount and nothing reaches the registry.
   (let* ((ctx (cordis:make-context))
-         (prompts (progn (plug ctx 'system-prompt)
+         (prompts (progn (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
                          (cordis:context-get ctx +system-prompt-service-name+)))
          (registry (progn (plug ctx 'tool-runtime)
                           (registry-of ctx)))
@@ -653,7 +653,7 @@
                         (list :read-max-bytes 2.5)
                         (list :read-stream-min-size 0)))
     (let ((ctx (cordis:make-context)))
-      (plug ctx 'system-prompt)
+      (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (plug ctx 'tool-runtime)
       (mount-local-backend ctx :cwd (make-scratch-dir))
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
@@ -681,7 +681,7 @@
 
 (test fails-load-when-a-confining-filesystem-has-no-policy-resolver
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-local-backend ctx :cwd (make-scratch-dir) :recording t)
     ;; The row requires the working-directory service, so it is mounted here too.

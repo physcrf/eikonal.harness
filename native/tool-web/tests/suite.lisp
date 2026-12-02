@@ -268,7 +268,7 @@ refused configuration leaves the fiber failed, which is what a caller inspects."
   "Mount the prompt registry, the tool registry, the web seam, the scripted
 providers, and the native web tools; answer a (:CTX :FIBER) list."
   (let* ((ctx (make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web
@@ -362,7 +362,7 @@ can find one; `getf' would compare two distinct string objects by identity."
 
 (test rejects-a-negative-summary-cap-at-load
   (let* ((ctx (make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
@@ -373,7 +373,7 @@ can find one; `getf' would compare two distinct string objects by identity."
 
 (test accepts-zero-as-the-way-to-disable-the-summary-cap
   (let* ((ctx (make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
@@ -1176,7 +1176,7 @@ answer two"
 (test rejects-an-invalid-search-max-results-at-load
   (dolist (value (list 0 -3 1.5))
     (let* ((ctx (make-context)))
-      (plug ctx 'system-prompt)
+      (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
@@ -1213,7 +1213,7 @@ answer two"
 (test rejects-an-invalid-search-max-queries-at-load
   (dolist (value (list 0 -1 1.5))
     (let ((ctx (make-context)))
-      (plug ctx 'system-prompt)
+      (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
@@ -1243,7 +1243,7 @@ answer two"
   (dolist (case (list (list :fetch-timeout-ms 0 "fetchTimeoutMs")
                       (list :search-timeout-ms -5 "searchTimeoutMs")))
     (let ((ctx (make-context)))
-      (plug ctx 'system-prompt)
+      (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
@@ -1277,7 +1277,7 @@ answer two"
 (test rejects-an-invalid-fetch-max-output-chars-at-load
   (dolist (value (list 0 -1 1.5))
     (let ((ctx (make-context)))
-      (plug ctx 'system-prompt)
+      (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
@@ -1344,7 +1344,7 @@ The providers are the real `web-fetch-http' and `web-search-deepseek' ones over
 their own transport seams, which is what this port's fixtures stand a loopback
 server up for upstream."
   (let ((ctx (make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (eikonal.harness.test-support.web-testkit:mount-native-web

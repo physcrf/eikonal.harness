@@ -76,7 +76,7 @@
                 #:define-tool
                 #:+tool-aborted+
                 #:+tool-aborted-before-dispatch+)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-section

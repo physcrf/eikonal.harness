@@ -89,7 +89,7 @@ The prompt registry is mounted first because the tool registry injects it.  The
 execution form is a composition decision: mount the native executor the way a
 shipped composition does."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (load-plugin ctx 'tool-runtime '())
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))

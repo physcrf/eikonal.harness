@@ -26,7 +26,7 @@
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of
                 #:projection-handle-state-of)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-context
                 #:system-prompt-get-context-order)

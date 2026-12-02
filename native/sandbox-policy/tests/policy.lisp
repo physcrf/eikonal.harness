@@ -136,7 +136,7 @@
   ;; HMR safety: a reloaded provider must not leave the old one registered, and
   ;; the request-time contribution is an effect on the same fiber.
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (mount-registry ctx)
     (multiple-value-bind (policy fiber)
         (mount-native-sandbox-policy ctx)

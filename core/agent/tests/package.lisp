@@ -12,7 +12,7 @@
   (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:encode-message)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble)

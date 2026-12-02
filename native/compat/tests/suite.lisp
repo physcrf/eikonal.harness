@@ -168,7 +168,7 @@ removes it."
 service states the rule; mounting the class then behaves like mounting an
 instance, and the tool it registers is live in the surrounding registry."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (let* ((fiber (cordis:context-plugin ctx 'native-context-plugin

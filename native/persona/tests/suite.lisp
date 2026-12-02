@@ -23,7 +23,7 @@ Re-signals a failed activation, so a case that expects a refusal sees one."
                  (list (make-persona-service
                         :context ctx
                         :prompts (eikonal.harness.native.compat:host-service
-                                  ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                                  ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                         :configuration config))
                  :provide nil))))
     (when (eq :failed (cordis:fiber-state fiber))
@@ -52,7 +52,7 @@ what the fiber kept."
   "Mount the prompt registry on a fresh context with CONFIG.
 Answers (VALUES CTX REGISTRY)."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'system-prompt config)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration config)
     (values ctx (context-get ctx +system-prompt-service-name+))))
 
 (defun mint-scope (ctx name)

@@ -24,7 +24,7 @@
   (:import-from #:eikonal.harness.native.fs-local
                 #:local-file-system
                 #:make-local-file-system)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:render-context-snapshot
                 #:system-prompt-assemble)

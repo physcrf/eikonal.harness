@@ -61,7 +61,7 @@ declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
            (eikonal.harness.native.compat:host-service ctx name)))
     (list :tools (service eikonal.harness.core.tools:+tool-runtime-service-name+)
-          :prompts (service eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+          :prompts (service eikonal.harness.native.system-prompt:+system-prompt-service-name+)
           :engine (service eikonal.harness.workflow.workflow:+workflow-engine-service-name+))))
 
 (defun mount-tool-workflow (ctx &optional config)
@@ -100,7 +100,7 @@ registry's schemas read."
 Answers `(VALUES CTX TOOLS FIBER)`; RUNNER, when given, replaces the engine's
 child runner."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.core.system-prompt:system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'eikonal.harness.core.tools:tool-runtime)
     (mount-native-executor ctx)
     (plug ctx 'eikonal.harness.workflow.workflow-ptc:workflow-ptc)
@@ -117,9 +117,9 @@ child runner."
 (defun prompt-section-names (ctx)
   "The section names CTX's prompt registry assembles."
   (let ((prompts (eikonal.harness.native.compat:host-service
-                  ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
+                  ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
     (map 'list (lambda (section) (getf section :name))
-         (getf (eikonal.harness.core.system-prompt:system-prompt-assemble prompts ctx)
+         (getf (eikonal.harness.native.system-prompt:system-prompt-assemble prompts ctx)
                :sections))))
 
 (defun call-workflow (tools arguments)

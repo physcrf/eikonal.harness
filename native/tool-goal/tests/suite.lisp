@@ -218,7 +218,7 @@ default is materialized by the plugin."
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
@@ -236,7 +236,7 @@ default is materialized by the plugin."
   "Mount the four services the direct-configuration cases register against."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)

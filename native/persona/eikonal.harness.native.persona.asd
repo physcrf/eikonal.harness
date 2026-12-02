@@ -10,7 +10,7 @@ disposers are withdrawn on deactivate."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.core.system-prompt")
+               "eikonal.harness.native.system-prompt")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -20,7 +20,8 @@ disposers are withdrawn on deactivate."
 
 (defsystem "eikonal.harness.native.persona/tests"
   :description "FiveAM suite for the native persona row"
-  :depends-on ("eikonal.harness.native.persona"
+  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+               "eikonal.harness.native.persona"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
                "cordis"

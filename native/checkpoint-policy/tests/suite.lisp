@@ -72,7 +72,7 @@ session store and the persistence seam carry no injected dependency.  The
 persistence seam is the bare base class: these cases only need its presence, so
 none opens a handle through it."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (load-plugin ctx 'session-store)
     (load-plugin ctx 'session-persistence)
     (load-plugin ctx 'tool-runtime)

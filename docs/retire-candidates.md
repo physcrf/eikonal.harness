@@ -38,6 +38,8 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
+| `plan/plan-mode` | `native/plan-mode`（121 个用例与源码逐项对齐；tools/prompts/projections 必需，agents 可选） | **行已换、系统保留（2026-12-02）**：`planning` 组里的 plan-mode 行换适配器；eikonal 改 import 原生；legacy 暂留锚点 |
+| `core/system-prompt` | `native/system-prompt`（178 个用例 = 源码 161 + 桥接/身份 17；条件族与注册存储共享） | **行已换、系统保留（2026-12-02）**：`system-prompt` 行换适配器（emit 能力注入）；40+ 消费者 wave + `system-prompt-testkit`；legacy 暂留锚点 |
 | `interaction/user-approval` | `native/user-approval`（93 个用例与源码逐项对齐；projections 必需，prompt 可选） | **行已换、系统保留（2026-12-02）**：`approval` 行换适配器；`core.tools`、`tool-bash` 测试切原生；legacy 暂留锚点（key/outcomes/policies/条件共享） |
 | `interaction/permission-presets` | `native/permission-presets`（147 个用例 = 源码 127 + 桥接 20；shell/approval/sessions/projections 必需，settings/commands 可选） | **行已换、系统保留（2026-12-02）**：`permission` 行换适配器；auto-review、subagent 切原生；legacy 暂留锚点（slot 访问器/条件共享） |
 | `llm/token-meter` | `native/token-meter`（70 个用例与源码逐项对齐；context/registry/llm/config 注入） | **已退役（2026-12-02）**：row 换适配器，provide 回 token-meter seam key；`spill-policy` 改 import 原生；移植系统删除 |

@@ -22,9 +22,10 @@ the listener capability arrive as constructor arguments."
 
 (defsystem "eikonal.harness.native.timeout-policy/tests"
   :description "FiveAM suite for the native timeout policy"
-  :depends-on ("eikonal.harness.native.timeout-policy"
+  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+               "eikonal.harness.native.timeout-policy"
                "eikonal.harness.native.compat"
-               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.native.system-prompt"
                "eikonal.harness.util.test-support"
                "cordis"
                "fiveam")

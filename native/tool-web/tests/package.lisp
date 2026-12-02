@@ -31,7 +31,7 @@
                 #:resolved-tool-set-dispose
                 #:tool-runtime-execution-mode
                 #:tool-runtime-restrict)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble

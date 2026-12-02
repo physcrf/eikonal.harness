@@ -324,7 +324,7 @@ subprocess provider.  JOBS, when true, mounts the process-local job registry and
 global controller.  SPILL-DIR, when supplied, is the subprocess provider's spill
 directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)

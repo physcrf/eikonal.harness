@@ -179,7 +179,7 @@ needs no backend at all."
        (cordis:context-get ctx +terminals-service-name+)
        (shell-backend-over ctx home (or config (resolved)))))
     (when tools
-      (plug ctx 'system-prompt)
+      (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (plug ctx 'tool-runtime))
     ctx))
 

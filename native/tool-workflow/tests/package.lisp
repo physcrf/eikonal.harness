@@ -13,7 +13,7 @@
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:tool-runtime-schemas)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:system-prompt)
   (:import-from #:eikonal.harness.native.compat
                 #:host-service

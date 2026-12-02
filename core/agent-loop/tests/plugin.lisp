@@ -66,7 +66,7 @@ means to observe the assembly's tool order."
   (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
   (load-plugin ctx 'session-store)
   (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-  (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt system-prompt-config)
+  (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration system-prompt-config)
   (load-plugin ctx 'tool-runtime '())
   ;; The execution form is a composition decision: the fixture mounts the native
   ;; executor the way a shipped composition does.

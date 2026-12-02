@@ -34,7 +34,7 @@
   (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-get-section-order)

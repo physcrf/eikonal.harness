@@ -20,7 +20,7 @@
 (defun integration-boot (&key config)
   "Mount the real local subprocess provider, the registries, and the native service."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (mount-tool-fs-search ctx (merge-config config))

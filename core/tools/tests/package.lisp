@@ -25,7 +25,7 @@
                 #:harness.error.message
                 #:create-user-message
                 #:encode-message)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-assemble)
   (:import-from #:eikonal.harness.core.session

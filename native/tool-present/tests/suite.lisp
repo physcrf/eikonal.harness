@@ -246,7 +246,7 @@ a shadowing tool or a second plugin mount in the agent's own scope."
   "Mount the composition, plug present, and answer a (:CTX :ROOT :FIBER :AGENT :SCOPE) list."
   (let* ((root (make-scratch-dir))
          (ctx (make-context)))
-    (plug ctx 'system-prompt)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (plug ctx 'tool-runtime)
     (mount-recording-file-system ctx root)
     (setf (recording-stat-override (fs-of ctx)) stat-override)
@@ -454,7 +454,7 @@ value model."
 (test rejects-an-invalid-max-files-at-load
   (dolist (value (list 0 -1 1.5))
     (let ((ctx (make-context)))
-      (plug ctx 'system-prompt)
+      (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (plug ctx 'tool-runtime)
       (mount-local-file-system ctx (make-scratch-dir))
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)

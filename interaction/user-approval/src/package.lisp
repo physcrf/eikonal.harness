@@ -22,7 +22,7 @@
                 #:agent-session)
   (:import-from #:eikonal.harness.core.scope
                 #:scope-target)
-  (:import-from #:eikonal.harness.core.system-prompt
+  (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-context
                 #:system-prompt-get-context-order)
