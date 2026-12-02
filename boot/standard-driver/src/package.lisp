@@ -15,7 +15,7 @@
   ;; the group's realm statement name the same symbol the plugin provides.
   (:import-from #:eikonal.harness.plan.plan-mode
                 #:+plan-mode-service-name+)
-  (:import-from #:eikonal.harness.compaction.compaction
+  (:import-from #:eikonal.harness.native.compaction
                 #:+compaction-service-name+)
   (:import-from #:eikonal.harness.native.compaction-tool-result-pruner
                 #:+tool-result-pruner-service-name+)

@@ -43,8 +43,7 @@
 ;;;;     consumer reads it as the property `ctx.compaction'.  This port resolves a
 ;;;;     service by the name it was registered under and its convention for a
 ;;;;     camelCase property is a kebab-case symbol, so the name is
-;;;;     +COMPACTION-SERVICE-NAME+, imported from the legacy package and
-;;;;     re-exported here so both spellings name one symbol.
+;;;;     +COMPACTION-SERVICE-NAME+, the symbol this package owns and exports.
 ;;;;   The abstract members are generic functions
 ;;;;     `compactIfNeeded', `compactNow', and `compactRegion' are TypeScript
 ;;;;     `abstract' methods, so a provider that omits one is a build failure;
@@ -72,18 +71,11 @@
 ;;;;     seam's one event a backend implements, so it is documented on
 ;;;;     COMPACT-IF-NEEDED's recovery path rather than declared here.
 ;;;;   The class is a plain native service, not a `cordis:service'
-;;;;     The tree still provides a legacy provider, so the adapter maps this
-;;;;     class onto +COMPACTION-SERVICE-NAME+; a framework service would be
-;;;;     activated a second time by that provide (see
-;;;;     docs/migration-playbook.md §2.8).  ACTIVATE keeps every disposer and
-;;;;     DEACTIVATE runs them in reverse, the contract every native seam keeps
-;;;;     even when the list is empty.
-;;;;   The legacy protocol is bridged both ways
-;;;;     The legacy package's three generics are specialized on this class, and
-;;;;     this file's generics on the legacy class, so a consumer that has not
-;;;;     switched its imports (and the legacy provider the tree still mounts)
-;;;;     and a native consumer meet whichever object they hold.  The bridge goes
-;;;;     away with the legacy package.
+;;;;     The adapter's `:provide' alist maps this class onto
+;;;;     +COMPACTION-SERVICE-NAME+; a framework service would be activated a
+;;;;     second time by that provide (see docs/migration-playbook.md §2.8).
+;;;;     ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse, the
+;;;;     contract every native seam keeps even when the list is empty.
 ;;;;
 ;;;; `@deepseek-ai/dsh-invariants' is recorded as not ported throughout this
 ;;;; checkout, so `invariant.ts' and its spec have no counterpart: the companion
@@ -95,9 +87,14 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;; +COMPACTION-SERVICE-NAME+ is imported from the legacy package: the row's
-;; `:provide' alist maps this service onto that exact symbol, so both sides must
-;; name one symbol.  It is re-exported above.
+
+(defconstant +compaction-service-name+ 'compaction
+  "The name the compaction engine registers under, as a context key.
+
+The adapter's `:provide' alist maps this service onto the symbol, so a consumer
+resolves whichever provider the tree mounts under one key.  See
+EIKONAL.HARNESS.NATIVE.SHELL's +SHELL-SERVICE-NAME+ for why this port's service
+names are symbols a consumer imports rather than strings it spells.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -219,55 +216,3 @@ the transaction's identity.")
   (:method ((engine compaction-engine) start end agent &optional signal)
     (declare (ignore start end agent signal))
     (%unimplemented engine 'compact-region)))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, legacy provider -> native consumer
-;;; ---------------------------------------------------------------------------
-;;; BASIC-COMPACTION-ENGINE is still a legacy system and a composition still
-;;; provides its instance under +COMPACTION-SERVICE-NAME+.  A native consumer (the
-;;; /compact command and the ported backends' own tests) calls the generics
-;;; defined above on whatever object the tree provides, so each one dispatches a
-;;; legacy provider through the legacy generic.  The forwarding is one method per
-;;; operation, with the same lambda list, so no call shape moves.
-
-(defmethod compaction-engine-compact-if-needed
-    ((engine eikonal.harness.compaction.compaction:compaction-engine)
-     agent trigger signal)
-  (eikonal.harness.compaction.compaction:compaction-engine-compact-if-needed
-   engine agent trigger signal))
-
-(defmethod compaction-engine-compact-now
-    ((engine eikonal.harness.compaction.compaction:compaction-engine)
-     agent signal &optional source-command-id)
-  (eikonal.harness.compaction.compaction:compaction-engine-compact-now
-   engine agent signal source-command-id))
-
-(defmethod compaction-engine-compact-region
-    ((engine eikonal.harness.compaction.compaction:compaction-engine)
-     start end agent &optional signal)
-  (eikonal.harness.compaction.compaction:compaction-engine-compact-region
-   engine start end agent signal))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, native provider -> legacy consumer
-;;; ---------------------------------------------------------------------------
-;;; The tree row is not swapped yet, so a legacy consumer may still call the
-;;; legacy generic on a native provider the adapter provided.  Each legacy generic
-;;; therefore dispatches a native provider through the native generic above.  A
-;;; legacy handler also keeps catching the legacy condition a native provider
-;;; signals, because the refusal family is imported, not re-authored.
-;;;
-;;; Both directions are one file because they are one seam, and both go away with
-;;; the legacy package.
-
-(defmethod eikonal.harness.compaction.compaction:compaction-engine-compact-if-needed
-    ((engine compaction-engine) agent trigger signal)
-  (compaction-engine-compact-if-needed engine agent trigger signal))
-
-(defmethod eikonal.harness.compaction.compaction:compaction-engine-compact-now
-    ((engine compaction-engine) agent signal &optional source-command-id)
-  (compaction-engine-compact-now engine agent signal source-command-id))
-
-(defmethod eikonal.harness.compaction.compaction:compaction-engine-compact-region
-    ((engine compaction-engine) start end agent &optional signal)
-  (compaction-engine-compact-region engine start end agent signal))

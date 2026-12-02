@@ -38,7 +38,7 @@
 ;;;;     through MISSING-TOKEN-METER-ERROR, the reading every seam in this port
 ;;;;     takes.
 
-(in-package #:eikonal.harness.compaction.compaction-basic)
+(in-package #:eikonal.harness.native.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

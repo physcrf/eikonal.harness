@@ -21,9 +21,8 @@
 ;;;;     the hosted rule below is what a composition row would use, so the adapter
 ;;;;     constructs it and the mount fails with the abstract-seam condition.
 ;;;;
-;;;; The last two cases are the bidirectional legacy bridge, which the source
-;;;; spec did not need: a native consumer holding a legacy provider, and a legacy
-;;;; caller holding a native provider.
+;;;; The refusal family and the service key are this package's own, so the cases
+;;;; need no second spelling of either.
 
 (in-package #:eikonal.harness.native.compaction/tests)
 
@@ -235,89 +234,3 @@ the replacement `user/message' whose source is a checkpoint, and
          (lambda () (cordis:fiber-await fiber))))
     ;; A refused load registers nothing.
     (is (null (cordis:context-get ctx +compaction-service-name+)))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy bridge
-;;; ---------------------------------------------------------------------------
-;;; The tree row still mounts the legacy BASIC-COMPACTION-ENGINE provider while
-;;; consumers switch their imports, so the two directions are exercised here: the
-;;; native generics over an object of the legacy seam class, and the legacy
-;;; generics over a native engine.
-
-(defclass legacy-stub-compaction-engine
-    (eikonal.harness.compaction.compaction:compaction-engine)
-  ((fail-p :initarg :fail :initform nil :accessor legacy-stub-fail-p))
-  (:documentation
-   "A concrete engine of the legacy seam class, which the native generics bridge onto.
-
-The legacy base class pins the registered name to +COMPACTION-SERVICE-NAME+ and
-registers the instance on construction, so this fixture is the shape the tree
-provides while the row is not swapped.  FAIL-P makes the manual path signal the
-legacy MANUAL-COMPACTION-ERROR, which proves the condition is one class under both
-spellings."))
-
-(defmethod eikonal.harness.compaction.compaction:compaction-engine-compact-if-needed
-    ((engine legacy-stub-compaction-engine) agent trigger signal)
-  (declare (ignore engine agent trigger signal))
-  :legacy-if-needed)
-
-(defmethod eikonal.harness.compaction.compaction:compaction-engine-compact-region
-    ((engine legacy-stub-compaction-engine) start end agent &optional signal)
-  (declare (ignore engine start end agent signal))
-  :legacy-region)
-
-(defmethod eikonal.harness.compaction.compaction:compaction-engine-compact-now
-    ((engine legacy-stub-compaction-engine) agent signal &optional source-command-id)
-  (declare (ignore agent signal source-command-id))
-  (if (legacy-stub-fail-p engine)
-      (error 'eikonal.harness.compaction.compaction:manual-compaction-error
-             :code :busy
-             :message "legacy engine is busy")
-      :legacy-now))
-
-(test native-generics-run-over-the-legacy-provider
-  "A native consumer holding the object the tree still provides sees no difference."
-  (let* ((ctx (cordis:make-context))
-         (engine (make-instance 'legacy-stub-compaction-engine :ctx ctx)))
-    (is (eq engine (cordis:context-get ctx +compaction-service-name+)))
-    (is (eq :legacy-if-needed
-            (compaction-engine-compact-if-needed engine (list) :pressure :signal)))
-    (is (eq :legacy-now (compaction-engine-compact-now engine (list) :signal)))
-    (is (eq :legacy-region
-            (compaction-engine-compact-region engine 1 2 (list) :signal)))))
-
-(test native-handlers-catch-the-condition-a-legacy-provider-signals
-  "The refusal family is imported, not re-authored, so one handler catches both."
-  (let* ((ctx (cordis:make-context))
-         (engine (make-instance 'legacy-stub-compaction-engine :ctx ctx :fail t))
-         (condition (handler-case
-                        (progn
-                          (compaction-engine-compact-now engine (list) :signal)
-                          nil)
-                      (manual-compaction-error (cause) cause))))
-    (is (typep condition 'manual-compaction-error))
-    (is (eq :busy (manual-compaction-error-code condition)))
-    (is (equal "legacy engine is busy" (princ-to-string condition)))))
-
-;; The native engine is the object the tree would provide once the row is swapped:
-;; a mount through the testkit is what a legacy caller would then hold.
-(test legacy-generics-run-over-the-native-provider
-  "A legacy caller holding a native engine sees the same state."
-  (let* ((ctx (cordis:make-context))
-         (engine (make-instance 'stub-compaction-engine))
-         (session (session-create "legacy-caller")))
-    (mount-engine ctx engine)
-    (let ((signal :legacy-caller-signal))
-      (is (null (eikonal.harness.compaction.compaction:compaction-engine-compact-if-needed
-                 engine (stub-agent session) :pressure signal)))
-      (is (eq signal (stub-last-signal engine))))
-    (let ((signal :legacy-caller-now-signal))
-      (is (null (eikonal.harness.compaction.compaction:compaction-engine-compact-now
-                 engine (manual-agent session) signal)))
-      (is (eq signal (stub-last-signal engine))))
-    (let* ((original (original-user session))
-           (result (eikonal.harness.compaction.compaction:compaction-engine-compact-region
-                    engine (event-seq original) (event-seq original)
-                    (stub-agent session))))
-      (is (equalp (vector (event-seq original))
-                  (compaction-result-shadowed-seqs result))))))

@@ -30,7 +30,6 @@ an editor in the same image depends on this system and on BOOT/TURN only."
                ;; before publication, so BOOT-TREE's caller needs the registry.
                "eikonal.harness.native.agent-preset-registry"
                "eikonal.harness.native.deepseek-llm-api-extensions"
-               "eikonal.harness.llm.llm"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.session-persistence-jsonl"
                "eikonal.harness.native.llm-retry"

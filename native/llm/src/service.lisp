@@ -129,16 +129,97 @@
 ;;; The typed error
 ;;; ---------------------------------------------------------------------------
 
-;;; LLM-ERROR, MAKE-LLM-ERROR, LLM-ERROR-FAILURE, its accessors, and
-;;; ASSERT-USABLE-API-KEY are imported from the legacy package: the class
-;;; identity is what lets a legacy consumer catch a failure this service signals
-;;; and lets a native consumer catch one a legacy provider signals.  The one
-;;; method below is this package's because %CARRIED-FAILURE is this module's
-;;; generic, not the legacy package's.
+(define-condition llm-error (harness.error)
+  ((status :initarg :status :initform nil :accessor llm-error-status)
+   (provider-retry-after-ms :initarg :provider-retry-after-ms :initform nil
+                            :accessor llm-error-provider-retry-after-ms)
+   (request-id :initarg :request-id :initform nil :accessor llm-error-request-id)
+   (offload-images :initarg :offload-images :initform nil :accessor llm-error-offload-images))
+  (:documentation
+   "Typed error for LLM failures, carrying a stable provider-neutral code.
+
+The code — NO_ADAPTER, DUPLICATE_ADAPTER, RATE_LIMIT, AUTH — is shared taxonomy
+with HARNESS.ERROR, which this extends, and is what a caller routes on.  The
+provider facts beside it are what LLM-ERROR-FAILURE reads, so a provider's status
+and retry hint survive into the terminal finish chunk through the
+%CARRIED-FAILURE seam."))
+
+(defun make-llm-error (message code &key cause status provider-retry-after-ms
+                                         request-id offload-images)
+  "Build one LLM-ERROR, refusing malformed facts.
+
+MESSAGE is a non-empty human-readable summary, CODE a non-empty stable
+provider-neutral machine code, and the rest the optional structured provider
+facts.  Every check is the original's constructor's, and each signals a plain
+error naming the offending argument rather than an LLM-ERROR, which is what makes
+a bad code a programming error instead of a failure a caller might route on.
+
+A member the caller does not state stays absent from the failure snapshot, so the
+snapshot never claims a fact it was not given."
+  (unless (and (stringp message) (plusp (length message)))
+    (error 'llm-error-member-not-non-empty-string-error :member "message"))
+  (unless (and (stringp code) (plusp (length code)))
+    (error 'llm-error-member-not-non-empty-string-error :member "code"))
+  (when (and status (not (and (integerp status) (<= 100 status 599))))
+    (error 'llm-error-status-not-in-range-error))
+  (when (and provider-retry-after-ms
+             (not (and (%finite-real-p provider-retry-after-ms)
+                       (plusp provider-retry-after-ms))))
+    (error 'llm-error-retry-after-not-positive-finite-error))
+  (when (and request-id (not (and (stringp request-id) (plusp (length request-id)))))
+    (error 'llm-error-member-not-non-empty-string-error :member "requestId"))
+  (make-condition 'llm-error :message message :code code :cause cause
+                             :status status
+                             :provider-retry-after-ms provider-retry-after-ms
+                             :request-id request-id
+                             :offload-images offload-images))
+
+(defun llm-error-failure (condition)
+  "The serializable facts CONDITION states, in the shape TYPES.LISP documents.
+
+Only the members the condition was given appear, so a caller reading the snapshot
+cannot mistake an absent status for a stated one."
+  (let ((failure (list :message (harness.error.message condition)
+                       :code (harness.error.code condition))))
+    (when (llm-error-status condition)
+      (setf failure (append failure (list :status (llm-error-status condition)))))
+    (when (llm-error-provider-retry-after-ms condition)
+      (setf failure (append failure (list :provider-retry-after-ms
+                                          (llm-error-provider-retry-after-ms condition)))))
+    (when (llm-error-request-id condition)
+      (setf failure (append failure (list :request-id (llm-error-request-id condition)))))
+    (when (llm-error-offload-images condition)
+      (setf failure (append failure (list :offload-images (llm-error-offload-images condition)))))
+    failure))
 
 (defmethod %carried-failure ((condition llm-error))
   "The facts CONDITION carries, which is the original's own `failure' property."
   (llm-error-failure condition))
+
+(defun assert-usable-api-key (raw pkg ref)
+  "Return the usable credential RAW holds, or refuse it as unusable.
+
+A stored key arrives from the credentials seam, a `.env` line, or a shell
+export, all of which pick up surrounding whitespace, so trimming is silent.
+Anything else fails here rather than inside the HTTP client, whose refusal would
+name a character instead of the setting to change.  The key never enters the
+message: REF names where to fix it, and echoing any part of a secret into a log
+or a UI is the failure this diagnosis exists to avoid.
+
+PKG is the refusing package's name, prefixed to the diagnostic.  The Models page
+is named as the writer it usually is, not as the only one, because the same value
+can arrive from a hand-edited `.env` or a shell export in a composition that
+mounts no credentials seam at all."
+  (let ((checked (normalize-api-key raw)))
+    (if (getf checked :ok)
+        (getf checked :value)
+        (error (make-llm-error
+                (if (eq (getf checked :reason) :empty)
+                    (format nil "~a: the API key resolved from ~a is blank; set ~a to the raw key (the web Models page writes it) or export it in the launching environment"
+                            pkg ref ref)
+                    (format nil "~a: the API key resolved from ~a contains characters no HTTP header can carry; set ~a to the raw key alone (the web Models page writes it)"
+                            pkg ref ref))
+                +invalid-credential-code+)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The structural seams
@@ -361,47 +442,32 @@ summarizer take — keeps working against the native instance."
 ;;; Resolving the seam from a context or a service instance
 ;;; ---------------------------------------------------------------------------
 ;;; Every entry point keeps the source's context-first shape, because that is
-;;; what its consumers call.  A native consumer may also hand the service
-;;; instance itself, which is how the composition-constructed object travels
-;;; without a lookup.  A context is resolved through NATIVE.COMPAT's HOST-SERVICE
-;;; — the one adapter that knows both containers — and never through a
-;;; `cordis:context-get' written here.  When the context still provides the
-;;; legacy service, the public entry points below delegate to the legacy
-;;; implementation, so a composition that has not swapped its row keeps working.
+;;; what its consumers call.  A consumer may also hand the service instance
+;;; itself, which is how the composition-constructed object travels without a
+;;; lookup.  A context is resolved through NATIVE.COMPAT's HOST-SERVICE — the
+;;; one adapter that knows the container — and never through a
+;;; `cordis:context-get' written here.
 
 (defun %context-llm (ctx)
   "The LLM seam CTX provides, or NIL when it provides none.
 
-Both keys are tried: the imported legacy LLM key is what the adapter's
-`:provide' mapping uses during the transition, and `:LLM-RUNTIME' is the native
-service's own name for a composition that mounts it natively."
+Two keys are tried: the exported LLM key the adapter's `:provide' mapping uses,
+and `:LLM-RUNTIME', the service's own name for a composition that provides it
+under that instead."
   (or (handler-case (eikonal.harness.native.compat:host-service ctx 'llm)
         (error () nil))
       (handler-case (eikonal.harness.native.compat:host-service ctx :llm-runtime)
         (error () nil))))
 
-(defun %resolve-service (source)
-  "The LLM service SOURCE names, a native instance, a legacy instance, or NIL."
-  (cond ((typep source 'llm-runtime) source)
-        ((typep source 'eikonal.harness.llm.llm:llm-runtime) source)
-        (t (%context-llm source))))
-
-(defun %native-llm (source)
-  "The native LLM runtime SOURCE names, or NIL when it names the legacy one."
-  (let ((service (%resolve-service source)))
-    (and (typep service 'llm-runtime) service)))
-
 (defun %llm-context (source)
   "The context a registration or a waterfall dispatch through SOURCE uses.
 
-A native service names its constructor context, a legacy service names the
-context the framework gave it, and a context is itself.  The caller's context is
-kept when one is given: a registration belongs to the fiber that asked for it,
-not to the service's construction context."
-  (cond ((typep source 'llm-runtime) (llm-runtime-context source))
-        ((typep source 'eikonal.harness.llm.llm:llm-runtime)
-         (cordis:service-ctx source))
-        (t source)))
+A native service names its constructor context and a context is itself.  The
+caller's context is kept when one is given: a registration belongs to the fiber
+that asked for it, not to the service's construction context."
+  (if (typep source 'llm-runtime)
+      (llm-runtime-context source)
+      source))
 
 (defun %llm (ctx)
   "The native LLM service CTX resolves."
@@ -1235,185 +1301,63 @@ remain signalled."
 ;;; ---------------------------------------------------------------------------
 ;;; The source's functions take the reading context first and resolve the
 ;;; service from it.  That shape is preserved because every consumer calls it,
-;;; and a native consumer may also hand the service instance directly.  When the
-;;; context resolves the legacy service instead of this one, the call forwards to
-;;; the legacy function unchanged so a composition whose row has not swapped yet
-;;; keeps its behaviour.  The wrappers go away with the legacy package.
+;;; and a consumer may also hand the service instance directly; see
+;;; %LLM-CONTEXT.
 
 (defun llm-register-adapter (ctx providers adapter)
   "Register ADAPTER for the provider routes PROVIDERS, owned by CTX's fiber.
 
-CTX is a context or this service; see %LLM-CONTEXT.  When it names the legacy
-service the legacy implementation performs the registration, so a staged
-composition keeps one registry."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-register-adapter (%llm-context ctx) providers adapter)
-        (eikonal.harness.llm.llm:llm-register-adapter
-         (%llm-context ctx) providers adapter))))
+CTX is a context or this service; see %LLM-CONTEXT."
+  (%llm-register-adapter (%llm-context ctx) providers adapter))
 
 (defun llm-list-providers (ctx)
   "Describe CTX's provider routes, in registration order, detached."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-list-providers (%llm-context ctx))
-        (eikonal.harness.llm.llm:llm-list-providers (%llm-context ctx)))))
+  (%llm-list-providers (%llm-context ctx)))
 
 (defun llm-provider-retry-policy (ctx provider)
   "The retry policy captured when PROVIDER was registered, with defaults resolved."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-provider-retry-policy (%llm-context ctx) provider)
-        (eikonal.harness.llm.llm:llm-provider-retry-policy
-         (%llm-context ctx) provider))))
+  (%llm-provider-retry-policy (%llm-context ctx) provider))
 
 (defun llm-image-request-pricing (ctx provider model)
   "The owning adapter's image pricing for one exact route, or NIL."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-image-request-pricing (%llm-context ctx) provider model)
-        (eikonal.harness.llm.llm:llm-image-request-pricing
-         (%llm-context ctx) provider model))))
+  (%llm-image-request-pricing (%llm-context ctx) provider model))
 
 (defun llm-register-configurable-providers (ctx entries)
   "Declare provider routes an adapter plugin can activate through configuration."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-register-configurable-providers (%llm-context ctx) entries)
-        (eikonal.harness.llm.llm:llm-register-configurable-providers
-         (%llm-context ctx) entries))))
+  (%llm-register-configurable-providers (%llm-context ctx) entries))
 
 (defun llm-list-configurable-providers (ctx)
   "List every declared configurable provider, registered or dormant, detached."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-list-configurable-providers (%llm-context ctx))
-        (eikonal.harness.llm.llm:llm-list-configurable-providers (%llm-context ctx)))))
+  (%llm-list-configurable-providers (%llm-context ctx)))
 
 (defun llm-register-model-discovery (ctx settings-ns discover)
   "Offer to interrogate provider endpoints on behalf of one settings namespace."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-register-model-discovery (%llm-context ctx) settings-ns discover)
-        (eikonal.harness.llm.llm:llm-register-model-discovery
-         (%llm-context ctx) settings-ns discover))))
+  (%llm-register-model-discovery (%llm-context ctx) settings-ns discover))
 
 (defun llm-discover-models (ctx settings-ns request &optional signal)
   "Interrogate one provider endpoint for the models it advertises."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-discover-models (%llm-context ctx) settings-ns request signal)
-        (eikonal.harness.llm.llm:llm-discover-models
-         (%llm-context ctx) settings-ns request signal))))
+  (%llm-discover-models (%llm-context ctx) settings-ns request signal))
 
 (defun llm-resolve-model-info (ctx provider model &optional signal)
   "Resolve and validate all metadata the adapter owning PROVIDER has for MODEL."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-resolve-model-info (%llm-context ctx) provider model signal)
-        (eikonal.harness.llm.llm:llm-resolve-model-info
-         (%llm-context ctx) provider model signal))))
+  (%llm-resolve-model-info (%llm-context ctx) provider model signal))
 
 (defun llm-resolve-call-config (ctx config &optional signal)
   "Validate CONFIG against its exact model capability, materializing adapter defaults."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-resolve-call-config (%llm-context ctx) config signal)
-        (eikonal.harness.llm.llm:llm-resolve-call-config
-         (%llm-context ctx) config signal))))
+  (%llm-resolve-call-config (%llm-context ctx) config signal))
 
 (defun llm-list-models (ctx provider)
   "Discover the models the adapter owning PROVIDER advertises, in its preferred order."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-list-models (%llm-context ctx) provider)
-        (eikonal.harness.llm.llm:llm-list-models (%llm-context ctx) provider))))
+  (%llm-list-models (%llm-context ctx) provider))
 
 (defun llm-prepare-call (ctx config &optional signal)
   "Resolve one call under its current adapter registration."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-prepare-call (%llm-context ctx) config signal)
-        (eikonal.harness.llm.llm:llm-prepare-call
-         (%llm-context ctx) config signal))))
+  (%llm-prepare-call (%llm-context ctx) config signal))
 
 (defun llm-file-request-text (ctx ref)
   "The exact text one durable file occurrence contributes to every provider request."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-file-request-text (%llm-context ctx) ref)
-        (eikonal.harness.llm.llm:llm-file-request-text (%llm-context ctx) ref))))
+  (%llm-file-request-text (%llm-context ctx) ref))
 
 (defun llm-stream (ctx options &key on-chunk)
   "Stream one model call as raw chunks, as a vector, or through ON-CHUNK."
-  (let ((service (%native-llm ctx)))
-    (if service
-        (%llm-stream (%llm-context ctx) options :on-chunk on-chunk)
-        (eikonal.harness.llm.llm:llm-stream
-         (%llm-context ctx) options :on-chunk on-chunk))))
-
-;;; ---------------------------------------------------------------------------
-;;; The adapter protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The provider protocol is the seam's contract: a provider subclass implements
-;;; these generic functions, and the service calls them.  A legacy provider
-;;; (EIKONAL.HARNESS.LLM.LLM:LLM-ADAPTER) still specializes the legacy generics,
-;;; while NATIVE.LLM-DEEPSEEK specializes these; both must dispatch for either
-;;; service while the tree row is staged.  The two directions are one pair of
-;;; methods per operation, with the same lambda list, so no call shape moves.
-;;;
-;;; The bridge goes away with the legacy package.
-
-(defmethod adapter-provider-info
-    ((adapter eikonal.harness.llm.llm:llm-adapter) provider)
-  (eikonal.harness.llm.llm:adapter-provider-info adapter provider))
-
-(defmethod adapter-provider-retry-policy
-    ((adapter eikonal.harness.llm.llm:llm-adapter) provider)
-  (eikonal.harness.llm.llm:adapter-provider-retry-policy adapter provider))
-
-(defmethod adapter-image-request-pricing
-    ((adapter eikonal.harness.llm.llm:llm-adapter) provider model)
-  (eikonal.harness.llm.llm:adapter-image-request-pricing adapter provider model))
-
-(defmethod adapter-list-models
-    ((adapter eikonal.harness.llm.llm:llm-adapter) provider)
-  (eikonal.harness.llm.llm:adapter-list-models adapter provider))
-
-(defmethod adapter-resolve-model
-    ((adapter eikonal.harness.llm.llm:llm-adapter) provider model &optional signal)
-  (eikonal.harness.llm.llm:adapter-resolve-model adapter provider model signal))
-
-(defmethod adapter-prepare-call
-    ((adapter eikonal.harness.llm.llm:llm-adapter) provider model &optional signal)
-  (eikonal.harness.llm.llm:adapter-prepare-call adapter provider model signal))
-
-(defmethod adapter-stream
-    ((adapter eikonal.harness.llm.llm:llm-adapter) options &key on-chunk)
-  (eikonal.harness.llm.llm:adapter-stream adapter options :on-chunk on-chunk))
-
-(defmethod eikonal.harness.llm.llm:adapter-provider-info ((adapter llm-adapter) provider)
-  (adapter-provider-info adapter provider))
-
-(defmethod eikonal.harness.llm.llm:adapter-provider-retry-policy
-    ((adapter llm-adapter) provider)
-  (adapter-provider-retry-policy adapter provider))
-
-(defmethod eikonal.harness.llm.llm:adapter-image-request-pricing
-    ((adapter llm-adapter) provider model)
-  (adapter-image-request-pricing adapter provider model))
-
-(defmethod eikonal.harness.llm.llm:adapter-list-models ((adapter llm-adapter) provider)
-  (adapter-list-models adapter provider))
-
-(defmethod eikonal.harness.llm.llm:adapter-resolve-model
-    ((adapter llm-adapter) provider model &optional signal)
-  (adapter-resolve-model adapter provider model signal))
-
-(defmethod eikonal.harness.llm.llm:adapter-prepare-call
-    ((adapter llm-adapter) provider model &optional signal)
-  (adapter-prepare-call adapter provider model signal))
-
-(defmethod eikonal.harness.llm.llm:adapter-stream
-    ((adapter llm-adapter) options &key on-chunk)
-  (adapter-stream adapter options :on-chunk on-chunk))
+  (%llm-stream (%llm-context ctx) options :on-chunk on-chunk))

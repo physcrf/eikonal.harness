@@ -10,21 +10,15 @@ keeps only the disposer list its ACTIVATE resets and its DEACTIVATE runs in
 reverse.  The native service's own name (its class keyword) is what the adapter's
 `:provide' alist maps onto the consumer-visible key.
 
-The system names the legacy package on purpose: it is the bridged anchor for the
-transition.  +COMPACTION-SERVICE-NAME+ and the whole refusal family are imported
-and re-exported, so the key a consumer resolves and the condition a legacy
-provider signals are the same objects under both spellings.  The three protocol
-generics are specialized in both directions at the end of INDEX.LISP: a legacy
-provider (BASIC-COMPACTION-ENGINE) dispatches a native consumer through the legacy
-generic, and a native provider dispatches a legacy consumer through the native
-generic.  The bridge goes away with the legacy package.
+The service key and the whole refusal family are owned here.  +COMPACTION-SERVICE-NAME+
+is the symbol a consumer resolves and the condition classes are the ones every
+provider signals, so one handler catches every refusal without a second spelling.
 
 The components load in the order PACKAGE, ERRORS, BRAND, CHECKPOINT, VOCABULARY,
 TOOL-PAIRING, INDEX.  BRAND is `brand.ts', CHECKPOINT is the cordis-free leaf the
 client and wire programs can name, and VOCABULARY is `types.ts' — a module of
 types upstream, so its closed unions and its result shape live on readers here.
-ERRORS authors nothing: the refusal family lives in the legacy package and is
-imported so one handler catches both spellings.
+ERRORS is the refusal family the seam authors, including the tool-pairing fold's.
 
 `@deepseek-ai/dsh-invariants' is recorded as not ported throughout this
 repository, so `invariant.ts' — the durable-goal-stream diagnostic companion —
@@ -34,7 +28,6 @@ ported: COMPACTION-ID is a plain string."
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
-               "eikonal.harness.compaction.compaction"
                "eikonal.harness.core.session"
                "eikonal.harness.native.llm")
   :serial t
@@ -55,7 +48,6 @@ ported: COMPACTION-ID is a plain string."
                "eikonal.harness.test-support.compaction-testkit"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.compaction.compaction"
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.native.llm"

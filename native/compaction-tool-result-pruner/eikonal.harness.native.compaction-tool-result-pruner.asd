@@ -8,18 +8,15 @@ plugin tail becomes a plain native service whose budget and estimator arrive as
 constructor arguments, whose activate resolves the budgets and keeps every
 disposer, and whose deactivate runs them in reverse.
 
-The native class deliberately does not subclass `cordis:service'.  Instead the
-compatibility methods at the end of INDEX.LISP specialize the legacy package's two
-generic accessors -- `%config' and TOOL-RESULT-PRUNER-ESTIMATE-MESSAGE -- on this
-class, so a consumer that still imports the legacy
-TOOL-RESULT-PRUNER-PRUNE-SESSION keeps working with the object the composition
-provides under the shared `tool-result-pruner' name.  Native consumers call the
-same function names from this package.
+The native class deliberately does not subclass `cordis:service'.  The service key
++TOOL-RESULT-PRUNER-SERVICE-NAME+ and the whole protocol are owned here, so every
+consumer calls the same function names.
 
-The estimator remains an explicit constructor argument, as it was in the legacy
+The estimator remains an explicit constructor argument, as it was in the original
 port: `@deepseek-ai/dsh-token-meter' is recorded as not ported in this repository,
-and the service genuinely requires its pricing.  The row's `:inject' list still
-names the meter provider, and the hosted rule supplies the estimator function.
+and the service genuinely requires its pricing.  The row's `:inject' list names
+the meter provider, spelled from EIKONAL.HARNESS.NATIVE.COMPACTION-BASIC, and the
+hosted rule supplies the estimator function.
 
 The components load in the order PACKAGE, ERRORS, CONFIG, INDEX."
   :version "0.1.0"
@@ -29,9 +26,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, INDEX."
                "schemastery"
                "eikonal.harness.native.service"
                "eikonal.harness.core.session"
-               "eikonal.harness.native.llm"
-               "eikonal.harness.compaction.compaction-tool-result-pruner"
-               "eikonal.harness.compaction.compaction-basic")
+               "eikonal.harness.native.llm")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -49,7 +44,6 @@ The components load in the order PACKAGE, ERRORS, CONFIG, INDEX."
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.native.llm"
-               "eikonal.harness.compaction.compaction-tool-result-pruner"
                "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"

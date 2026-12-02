@@ -39,10 +39,22 @@
 ;;; The base condition
 ;;; ---------------------------------------------------------------------------
 
-;;; HARNESS.ERROR is imported from the legacy package, not redefined here: every
-;;; refusal family in the checkout already extends that one class, and a second
-;;; class under this package would be an unrelated type no shared HANDLER-CASE
-;;; could catch.  The classifiers and the registry below are this package's own.
+;;; HARNESS.ERROR is this package's own now that EIKONAL.HARNESS.LLM.LLM is
+;;; retired: it is the one base every refusal family in the checkout extends,
+;;; and the classifiers and the registry below are built on it.
+
+(define-condition harness.error (error)
+  ((code :initarg :code :reader harness.error.code)
+   (cause :initarg :cause :initform nil :reader harness.error.cause)
+   (message :initarg :message :reader harness.error.message))
+  (:documentation
+   "Base condition for harness failures, carrying a stable machine-routable code.
+
+CODE is programmatic — NO_ADAPTER, INVALID_ARGS, INVARIANT — and distinct from
+the human-readable MESSAGE.  Route on CODE, never by parsing MESSAGE.  CAUSE
+holds the condition or value this one was raised over, or NIL.")
+  (:report (lambda (condition stream)
+             (write-string (harness.error.message condition) stream))))
 
 (defun is-harness-error (value)
   "Whether VALUE is a HARNESS.ERROR.

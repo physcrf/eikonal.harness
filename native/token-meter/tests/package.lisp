@@ -39,7 +39,7 @@
                 #:service-name)
   (:import-from #:eikonal.harness.native.compat
                 #:host-service)
-  (:import-from #:eikonal.harness.compaction.compaction-basic
+  (:import-from #:eikonal.harness.native.compaction-basic
                 #:token-measurement-nodes
                 #:token-measurement-total-tokens)
   (:import-from #:cordis

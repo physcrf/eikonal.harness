@@ -27,10 +27,9 @@
 ;;;;     MISSING-ESTIMATOR-ERROR.  This is the reading EIKONAL.HARNESS.LLM.LLM-RETRY
 ;;;;     takes for the capabilities its own environment supplies.
 ;;;;   `ctx.tokenMeter' is not resolved
-;;;;     The original's class carries `static inject = ['tokenMeter']'.  The
-;;;;     constant +TOOL-RESULT-PRUNER-INJECT+ records that original spelling for
-;;;;     the row and the hosted rule, which resolve the meter and hand the service
-;;;;     the estimator function it needs; the service body itself reads no service.
+;;;;     The original's class carries `static inject = ['tokenMeter']'.  The row
+;;;;     and the hosted rule resolve the meter and hand the service the estimator
+;;;;     function it needs; the service body itself reads no service.
 ;;;;   The snapshot is taken once
 ;;;;     `[...session.surface.nodes]' copies the surface before the pass, because a
 ;;;;     replacement changes the surface as the pass runs.  A Common Lisp vector is
@@ -51,15 +50,8 @@
 ;;;;     `pruned' is a vector and `pruneResult' is the plist
 ;;;;     `(:pruned … :chars-removed …)'; a content block list is walked with
 ;;;;     `across', and the marker test is `plusp' rather than a length comparison.
-;;;;
-;;;; The legacy protocol stays callable on this class
-;;;;     The legacy package's `pruneSession' path is a plain function over two
-;;;;     generic slot accessors, `%config' and
-;;;;     TOOL-RESULT-PRUNER-ESTIMATE-MESSAGE.  The compatibility methods at the end
-;;;;     specialize those accessors on this class, so a consumer that still imports
-;;;;     the legacy function can call it with the object the tree provides under
-;;;;     +TOOL-RESULT-PRUNER-SERVICE-NAME+ and see no difference.  Native consumers
-;;;;     call the functions defined here instead; both spellings see the same state.
+;;;; The service key is this package's own symbol, so the tree row and every
+;;;; consumer resolve one name without a second spelling.
 
 (in-package #:eikonal.harness.native.compaction-tool-result-pruner)
 
@@ -67,18 +59,13 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-;; +TOOL-RESULT-PRUNER-SERVICE-NAME+ is imported from the legacy package (see
-;; PACKAGE.LISP); this module never spells it itself, because a context resolves a
-;; name by identity.
+(defconstant +tool-result-pruner-service-name+ 'tool-result-pruner
+  "The name the pruner registers under, as a context key.
 
-(alexandria:define-constant +tool-result-pruner-inject+
-    (list +token-meter-service-name+)
-  :test #'equalp
-  :documentation "The service the original plugin injected, in its own order.
-
-The native service takes the estimator as a constructor argument, but the
-composition still resolves the meter's provider before this row starts: this
-constant is the row's `:inject' and hosted-rule spelling.")
+The adapter's `:provide' alist maps this service onto the symbol, so a consumer
+resolves whichever provider the tree mounts under one key.  See
+EIKONAL.HARNESS.NATIVE.SHELL's +SHELL-SERVICE-NAME+ for why this port's service
+names are symbols a consumer imports rather than strings it spells.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -295,22 +282,3 @@ contract."
                                          :chars-after chars-after))))
                 (incf chars-removed (- chars-before chars-after)))))))
       (list :pruned (coerce pruned 'vector) :chars-removed chars-removed))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The legacy package's `pruneSession' is a plain function over these two
-;;; accessors.  Specializing them here makes the legacy operation work on the
-;;; object the tree provides under the shared service name, so a consumer that
-;;; still imports the legacy function (EIKONAL.HARNESS.NATIVE.COMPACTION-BASIC's
-;;; optional pruner seam does) keeps working unchanged while the row is swapped.
-;;; Native consumers call the functions above instead; both spellings see the
-;;; same state.
-
-(defmethod eikonal.harness.compaction.compaction-tool-result-pruner:tool-result-pruner-estimate-message
-    ((pruner tool-result-pruner))
-  (tool-result-pruner-estimate-message pruner))
-
-(defmethod eikonal.harness.compaction.compaction-tool-result-pruner::%config
-    ((pruner tool-result-pruner))
-  (%config pruner))

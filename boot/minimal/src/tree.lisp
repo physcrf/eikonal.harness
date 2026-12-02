@@ -227,7 +227,7 @@ agent-loop injects all precede it."
                          :provide (list (cons :deepseek-llm-api-extensions-service
                                               'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))))
      (list :id "llm-deepseek" :name "native-context-plugin"
-           :inject (list 'eikonal.harness.llm.llm:llm)
+           :inject (list 'eikonal.harness.native.llm:llm)
            :config (list :services (vector :llm-deepseek-service)
                          :provide nil
                          :config

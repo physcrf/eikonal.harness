@@ -30,14 +30,13 @@
 ;;;;     of service names this port's composition resolves before mounting the
 ;;;;     instance.  The token-meter and pruner names are imported from their
 ;;;;     provider packages, because a context resolves a name by identity.
-;;;;   `dsh-token-meter' is substituted, and its seam is shared with the legacy port
+;;;;   `dsh-token-meter' is substituted, and this system owns its seam
 ;;;;     The original injects `tokenMeter'.  That package is not ported in this
-;;;;     checkout; the substitute seam lives in the legacy compaction-basic
-;;;;     METER.LISP, and the real provider (EIKONAL.HARNESS.LLM.TOKEN-METER)
-;;;;     subclasses that class and implements those two generic functions.  The
-;;;;     native service therefore imports and re-exports the same symbols and
-;;;;     takes a meter instance as a constructor argument, so a deployment meter
-;;;;     dispatches unchanged.
+;;;;     checkout; the substitute seam lives in this system's METER.LISP, and the
+;;;;     real provider (EIKONAL.HARNESS.NATIVE.TOKEN-METER) specializes that class
+;;;;     and implements those two generic functions.  The native service takes a
+;;;;     meter instance as a constructor argument, so a deployment meter dispatches
+;;;;     unchanged.
 ;;;;   `dsh-compaction-tool-result-pruner' is an optional constructor argument
 ;;;;     `this.ctx.get("toolResultPruner")' is supplied by the composition as
 ;;;;     `:PRUNER', whose name and `pruneSession' entry point are imported from
@@ -79,8 +78,8 @@ mount, which is the only test that resolves this row's injections.")
 
 The native service takes the three instances as constructor arguments; this
 constant is the row's `:inject' and hosted-rule spelling.  The pruner is optional, so
-it is not part of the mandatory injection list.  The token-meter constant is the
-legacy seam's own symbol because the real provider registers under it.")
+it is not part of the mandatory injection list.  The token-meter key is this
+package's own symbol because the real provider registers under it.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service

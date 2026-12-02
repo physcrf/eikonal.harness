@@ -38,10 +38,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.boot.minimal"
                "eikonal.harness.boot.standard-driver"
                "eikonal.harness.boot.turn"
-               ;; compaction
-               "eikonal.harness.compaction.compaction"
-               "eikonal.harness.compaction.compaction-basic"
-               "eikonal.harness.compaction.compaction-tool-result-pruner"
                ;; computer use
                "eikonal.harness.computer-use.computer-use"
                ;; context injection
@@ -69,7 +65,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.interaction.commands"
                "eikonal.harness.interaction.user-questions"
                ;; model access
-               "eikonal.harness.llm.llm"
                "eikonal.harness.llm.llm-deepseek-api-key"
                ;; MCP
                "eikonal.harness.mcp.mcp-client"

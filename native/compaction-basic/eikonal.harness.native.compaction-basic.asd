@@ -14,14 +14,13 @@ compaction-engine-compact-if-needed, -compact-now, and -compact-region -- so a
 consumer that imports them from EIKONAL.HARNESS.NATIVE.COMPACTION keeps working
 with the object the composition provides under the shared `compaction' name.
 
-The conversation-meter seam is shared with the legacy port rather than copied:
-`@deepseek-ai/dsh-token-meter' is not ported, the substitute seam lives in
-EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC's METER.LISP, and the real provider
-(EIKONAL.HARNESS.LLM.TOKEN-METER) subclasses that class and implements its two
-generic functions.  This system imports and re-exports those symbols, so a
-deployment meter dispatches unchanged; the meter itself is a constructor argument.
+The conversation-meter seam is owned by this system: `@deepseek-ai/dsh-token-meter'
+is not ported, the substitute seam lives in METER.LISP, and the real provider
+(EIKONAL.HARNESS.NATIVE.TOKEN-METER) specializes that class and implements its two
+generic functions.  The package exports those symbols, so a deployment meter
+dispatches unchanged; the meter itself is a constructor argument.
 
-The components load in the order PACKAGE, ERRORS, TYPES, CONFIG, SUMMARIZER,
+The components load in the order PACKAGE, ERRORS, TYPES, CONFIG, METER, SUMMARIZER,
 REGION, INDEX.  ERRORS is every refusal the package authors itself; CONFIG owns
 validation and policy resolution; SUMMARIZER is the default LLM call and framing;
 REGION prices and commits a span; INDEX is the service last and specializes the
@@ -33,7 +32,6 @@ seam's generics."
                "cordis"
                "eikonal.harness.native.service"
                "eikonal.harness.native.compaction"
-               "eikonal.harness.compaction.compaction-basic"
                "eikonal.harness.native.compaction-tool-result-pruner"
                "eikonal.harness.core.session"
                "eikonal.harness.native.agent"
@@ -48,6 +46,7 @@ seam's generics."
                              (:file "errors")
                              (:file "types")
                              (:file "config")
+                             (:file "meter")
                              (:file "summarizer")
                              (:file "region")
                              (:file "index"))))

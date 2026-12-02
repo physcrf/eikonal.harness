@@ -318,7 +318,7 @@ and route the upstream bundle computes with an expression is read from it here."
                               :max-input-bytes 4096 :max-output-tokens 64
                               :timeout-ms 60000))
           :inject (list eikonal.harness.session.session-title:+session-title-service-name+
-                        'eikonal.harness.llm.llm:llm
+                        'eikonal.harness.native.llm:llm
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "user-questions" "native-context-plugin"
           (list :services (vector :user-question-service)
@@ -411,7 +411,7 @@ and route the upstream bundle computes with an expression is read from it here."
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "session-checkpoint-policy" "native-context-plugin"
           (list :services (vector :checkpoint-policy) :provide nil)
-          :inject (list 'eikonal.harness.llm.llm:llm
+          :inject (list 'eikonal.harness.native.llm:llm
                         eikonal.harness.session.session-persistence:+session-persistence-service-name+
                         eikonal.harness.core.session:+sessions-service-name+
                         eikonal.harness.core.tools:+tool-runtime-service-name+))
@@ -494,7 +494,7 @@ and route the upstream bundle computes with an expression is read from it here."
                               ;; file.
                               :fetch 'eikonal.harness.util.http:http-request)
                         (when base-url (list :base-url base-url))))
-          :inject (list 'eikonal.harness.llm.llm:llm))
+          :inject (list 'eikonal.harness.native.llm:llm))
      (row "agent-loop" "native-context-plugin"
           (list :services (vector :agent-loop-service)
                 :provide (list (cons :agent-loop-service
@@ -957,7 +957,7 @@ provider."
                        (error () nil))
         :llm (handler-case
                  (eikonal.harness.native.compat:host-service
-                  host 'eikonal.harness.llm.llm:llm)
+                  host 'eikonal.harness.native.llm:llm)
                (error () nil))
         :attachments (handler-case
                          (eikonal.harness.native.compat:host-service
@@ -1099,7 +1099,7 @@ provider."
                                  host eikonal.harness.native.user-approval:+approval-service-name+)
                     (error () nil))
         :llm (handler-case (eikonal.harness.native.compat:host-service
-                            host 'eikonal.harness.llm.llm:llm)
+                            host 'eikonal.harness.native.llm:llm)
                (error () nil)))
   :configuration config)
 
@@ -1146,7 +1146,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.compaction-basic:basic-compaction-engine (host config)
   :llm (eikonal.harness.native.compat:host-service
-        host 'eikonal.harness.llm.llm:llm)
+        host 'eikonal.harness.native.llm:llm)
   :meter (eikonal.harness.native.compat:host-service
           host eikonal.harness.native.compaction-basic:+token-meter-service-name+)
   :sessions (eikonal.harness.native.compat:host-service
@@ -1154,7 +1154,7 @@ provider."
   :pruner (lambda ()
             (handler-case
                 (eikonal.harness.native.compat:host-service
-                 host eikonal.harness.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+)
+                 host eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)
               (error () nil)))
   :on (eikonal.harness.native.compat:listener-capability host)
   :on-prepend (lambda (name handler)
@@ -1264,7 +1264,7 @@ provider."
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.native.commands:+commands-service-name+)
   :compaction (eikonal.harness.native.compat:host-service
-               host eikonal.harness.compaction.compaction:+compaction-service-name+))
+               host eikonal.harness.native.compaction:+compaction-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.persona:persona-service (host config)
@@ -1441,17 +1441,17 @@ one; every row of the standard preset is the same for every deployment."
           (list (row "compaction-basic" "native-context-plugin"
                      (list :services (vector :basic-compaction-engine)
                            :provide (list (cons :basic-compaction-engine
-                                                eikonal.harness.compaction.compaction:+compaction-service-name+)))
+                                                eikonal.harness.native.compaction:+compaction-service-name+)))
                      :inject eikonal.harness.native.compaction-basic:+compaction-inject+)
                 (row "command-compact" "native-context-plugin"
                      (list :services (vector :command-compact-service) :provide nil)
                      :inject (list eikonal.harness.native.commands:+commands-service-name+
-                                   eikonal.harness.compaction.compaction:+compaction-service-name+))
+                                   eikonal.harness.native.compaction:+compaction-service-name+))
                 (row "tool-result-pruner" "native-context-plugin"
                      (list :services (vector :tool-result-pruner)
                            :provide (list (cons :tool-result-pruner
-                                                eikonal.harness.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
-                     :inject eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-inject+))
+                                                eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
+                     :inject (list eikonal.harness.native.compaction-basic:+token-meter-service-name+)))
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))
    (row "tool-ask-user" "native-context-plugin"

@@ -21,12 +21,10 @@ This is the P3 port: LLM-RUNTIME is a plain DEFINE-SERVICE class, not a
 `cordis:service'.  The host context and the two structural capabilities arrive
 as constructor arguments, ACTIVATE keeps every disposer and DEACTIVATE runs them
 in reverse, and the public entry points keep the source's context-first shapes.
-The service key LLM, the adapter protocol, and the typed LLM error are shared
-with the legacy package: the key is imported and re-exported, the error classes
-are imported, and the adapter generics are bridged in both directions so a
-legacy provider and a native provider dispatch for either service while the
-tree row is staged.  The original's `invariant.ts` is not ported, its mechanism
-being a diagnostics service this port does not have.
+The service key LLM, the adapter protocol, the harness error base, and the typed
+LLM error all live in this package; the legacy EIKONAL.HARNESS.LLM.LLM package
+these were staged against is retired.  The original's `invariant.ts` is not
+ported, its mechanism being a diagnostics service this port does not have.
 
 The original's interfaces have no runtime presence, so each is a plist here and
 the accessors are what a reader uses in place of a property read; see the source
@@ -36,7 +34,6 @@ file headers for the shapes and for every deliberate difference."
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
                "eikonal.harness.native.compat"
-               "eikonal.harness.llm.llm"
                "eikonal.harness.util.values"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.timeout"
@@ -97,6 +94,6 @@ file headers for the shapes and for every deliberate difference."
                              (:file "attribution")
                              (:file "service")
                              (:file "topology")
-                             (:file "bridge"))))
+                             (:file "lifecycle"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.llm/tests '#:run-tests)))

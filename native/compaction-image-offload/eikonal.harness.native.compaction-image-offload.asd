@@ -12,13 +12,12 @@ DEFINE-SERVICE class.  It takes the session store, the agent registry, the
 registration context, and the host's listener capability as constructor arguments,
 so no body resolves a service through `cordis:context-get'.  The compatibility
 question for consumers is different from the service-shaped ports: nobody calls a
-protocol function on the plugin object or specializes on its class, but two
-packages import pure values from the legacy package and would need their import
-switched to this one when the row swaps — SESSION/SESSION-FORMAT-CATALOG imports
+protocol function on the plugin object or specializes on its class.  Two packages
+import pure values instead — SESSION/SESSION-FORMAT-CATALOG imports
 `+image-offload-projection+' for its composed catalog, and
-COMPACTION/COMPACTION-TOOL-RESULT-PRUNER's tests import the same projection and
-`make-image-offload-target' for their fixtures.  The legacy package stays loaded
-until those imports move; both projection values are the same pure definition.
+NATIVE/COMPACTION-TOOL-RESULT-PRUNER's tests import the same projection and
+`make-image-offload-target' for their fixtures.  Both values are the same pure
+definition this system now owns.
 
 The legacy system's end-to-end spec cases drive a full agent-loop harness with
 `@deepseek-ai/dsh-compaction-basic' and `@deepseek-ai/dsh-token-meter', so they are

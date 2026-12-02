@@ -5,48 +5,17 @@
 ;;;; COMPACTION-ENGINE is a DEFINE-SERVICE class whose ACTIVATE and DEACTIVATE
 ;;;; are specializations.
 ;;;;
-;;;; Two families are imported rather than re-authored, because their identity is
-;;;; what makes the transition work:
-;;;;
-;;;;   +COMPACTION-SERVICE-NAME+ is imported, not redefined
-;;;;     It is the key a consumer resolves the seam by.  The adapter's `:provide'
-;;;;     alist maps the native service onto this exact symbol, so both sides must
-;;;;     name one key.
-;;;;
-;;;;   The refusal family is imported, not re-authored
-;;;;     The legacy providers (BASIC-COMPACTION-ENGINE and the tool-result
-;;;;     pruner) still signal the legacy conditions, and native consumers catch
-;;;;     them with the names this package exports.  Two packages spelling the
-;;;;     same condition would be two classes, and no handler would catch the
-;;;;     other one.
-;;;;
-;;;; The protocol generics, the brand and checkpoint helpers, the closed
-;;;; vocabularies, the result readers, and the tool-pairing fold are copied and
-;;;; re-homed: they are plain functions and generics this package owns.  The
-;;;; bridge at the end of INDEX.LISP specializes both the native and the legacy
-;;;; spelling on each other's classes, so either package's consumers can call
-;;;; through the object the tree provides.
+;;;; The service key, the refusal family, the protocol generics, the brand and
+;;;; checkpoint helpers, the closed vocabularies, the result readers, and the
+;;;; tool-pairing fold are all re-homed here: they are plain functions, generics,
+;;;; and conditions this package owns.  No other package has to be loaded to name
+;;;; the seam, which is what makes this system the one the tree provides.
 ;;;;
 ;;;; `CORDIS' is not referenced at all: the service is a plain CLOS object and
 ;;;; the seam reaches no framework symbol.
 
 (defpackage #:eikonal.harness.native.compaction
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.compaction.compaction
-                ;; the key a consumer resolves the service by
-                #:+compaction-service-name+
-                ;; the refusal family the legacy providers still signal
-                #:compaction-error
-                #:compaction-error-code
-                #:unimplemented-operation-error
-                #:unimplemented-operation-error-object-class
-                #:unimplemented-operation-error-operation
-                #:abstract-compaction-engine-error
-                #:tool-pairing-error
-                #:tool-pairing-error-message
-                #:manual-compaction-error
-                #:manual-compaction-error-code
-                #:manual-compaction-error-message)
   (:import-from #:eikonal.harness.core.session
                 #:session
                 #:session-at

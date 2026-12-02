@@ -29,7 +29,7 @@ TURN-USAGE, INDEX."
                "eikonal.harness.core.session"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.llm"
-               "eikonal.harness.compaction.compaction-basic")
+               "eikonal.harness.native.compaction-basic")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -58,7 +58,7 @@ TURN-USAGE, INDEX."
                "eikonal.harness.core.session"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.llm"
-               "eikonal.harness.compaction.compaction-basic"
+               "eikonal.harness.native.compaction-basic"
                "eikonal.harness.util.json"
                "fiveam")
   :serial t

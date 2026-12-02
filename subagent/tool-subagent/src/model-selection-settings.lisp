@@ -34,7 +34,7 @@
   "The service name this plugin's settings owner registers under.
 
 A context resolves a name by identity, so a symbol of another package's spelling
-would never reach the registration; see eikonal.harness.compaction.compaction-basic for the
+would never reach the registration; see eikonal.harness.native.compaction-basic for the
 same reasoning about the LLM service's name.")
 
 (defun make-subagent-model-selection-schema ()

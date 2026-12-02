@@ -81,7 +81,7 @@
 (test marks-a-cycle-where-it-returns
   (let* ((first (harness "a" "X"))
          (second (harness "b" "X" first)))
-    (setf (slot-value first 'eikonal.harness.llm.llm::cause) second)
+    (setf (slot-value first 'eikonal.harness.native.llm::cause) second)
     (is (same "a: b: <circular cause>" (error-chain first)))))
 
 (test renders-a-shared-cause-in-full-both-times

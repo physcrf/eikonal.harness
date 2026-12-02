@@ -11,8 +11,8 @@
 ;;;;   The service implements the compaction seam's generics
 ;;;;     Upstream `TokenMeter extends Service' and consumers reach
 ;;;;     `ctx.tokenMeter'.  This port's `token-meter' service class and its two
-;;;;     generics live in EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC.  The native class is
-;;;;     a plain NATIVE.SERVICE:SERVICE that specializes those two generics, so a
+;;;;     generics live in EIKONAL.HARNESS.NATIVE.COMPACTION-BASIC.  The native class
+;;;;     is a plain NATIVE.SERVICE:SERVICE that specializes those two generics, so a
 ;;;;     composition provides the instance under the seam's key through the
 ;;;;     adapter's `:provide' mapping; it is deliberately not a subclass of the
 ;;;;     seam's Cordis service class.

@@ -66,7 +66,7 @@
                 #:token-usage-output-tokens
                 #:token-usage-reasoning-tokens
                 #:token-usage-total-tokens)
-  (:import-from #:eikonal.harness.compaction.compaction-basic
+  (:import-from #:eikonal.harness.native.compaction-basic
                 #:+token-meter-service-name+
                 #:make-token-measurement
                 #:make-token-measurement-node

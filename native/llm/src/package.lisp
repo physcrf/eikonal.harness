@@ -13,47 +13,16 @@
 ;;;; Where one plist serves two upstream types (a `chunk` record is also a
 ;;;; TimedStreamChunk) there is one reader group rather than two.
 
-;;;; This is the P3 protocol-swap port of EIKONAL.HARNESS.LLM.LLM.  The
-;;;; vocabulary is copied and re-homed; four families are imported from the
-;;;; legacy package because their identity is what makes the transition work:
-;;;;
-;;;;   LLM is the key a consumer resolves the service by.  It is imported and
-;;;;     re-exported so the adapter's `:provide' mapping and every consumer
-;;;;     name one symbol.
-;;;;   HARNESS.ERROR and its readers are the base every refusal family in the
-;;;;     checkout already extends; a second class under this package would be
-;;;;     an unrelated type no shared HANDLER-CASE could catch.
-;;;;   LLM-ERROR, MAKE-LLM-ERROR, LLM-ERROR-FAILURE, and the accessors are
-;;;;     shared for the same reason: a legacy consumer that catches the legacy
-;;;;     class must catch what this package signals, and a native consumer must
-;;;;     catch what a legacy provider signals.
-;;;;
-;;;; The adapter protocol, the message and tool vocabulary, and the service
-;;;; implementation are copied.  Both directions of the protocol are bridged at
-;;;; the end of SERVICE.LISP, so a legacy adapter still dispatches for a native
-;;;; service and a native adapter still dispatches for the legacy service.
+;;;; This package is the one owner of the provider-neutral LLM vocabulary.
+;;;; The definitions were copied out of EIKONAL.HARNESS.LLM.LLM during the P3
+;;;; migration; that legacy package is now retired, so the service key LLM, the
+;;;; HARNESS.ERROR base and its readers, the typed LLM error, the adapter
+;;;; protocol, and the message/tool/stream vocabulary all live here.
 
 (defpackage #:eikonal.harness.native.llm
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:eikonal.harness.llm.llm
-                ;; the key a consumer resolves the service by
-                #:llm
-                ;; the shared harness error base and its readers
-                #:harness.error
-                #:harness.error.code
-                #:harness.error.message
-                #:harness.error.cause
-                ;; the shared typed LLM error and its constructor/readers
-                #:llm-error
-                #:llm-error-status
-                #:llm-error-provider-retry-after-ms
-                #:llm-error-request-id
-                #:llm-error-offload-images
-                #:make-llm-error
-                #:llm-error-failure
-                #:assert-usable-api-key)
   (:export
    ;; a message and its source
    #:message-id
@@ -312,6 +281,10 @@
    #:adapter-stream-not-implemented-error-adapter-class
    ;; the typed LLM error
    #:llm-error
+   #:llm-error-status
+   #:llm-error-provider-retry-after-ms
+   #:llm-error-request-id
+   #:llm-error-offload-images
    #:make-llm-error
    #:llm-error-failure
    #:assert-usable-api-key

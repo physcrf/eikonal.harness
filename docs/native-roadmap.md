@@ -84,6 +84,18 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第一百零一~一百零三个行（2026-12-02）**：再删三个 legacy 目录：`compaction/compaction`、
+`compaction/compaction-basic`、`compaction/compaction-tool-result-pruner`。
+`+compaction-service-name+`、条件族、七条协议泛函、`+tool-result-pruner-service-name+`、
+token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter` 的 import 与 ASD
+依赖切到原生，boot 的 provide/inject 同步，双向桥与桥接测试删除。全量 **181/181 全绿**
+（系统数减少 3）。eikonal 受限 registry 加载干净。
+
+**P3 第一百零一~一百零四个行（2026-12-02）**：删 `llm/llm`、`compaction/compaction`、
+`compaction/compaction-basic`、`compaction/compaction-tool-result-pruner` 四个 legacy 目录。
+LLM 条件/词表/key、compaction 条件族、token-meter 度量、pruner key 全部 re-home 原生；
+双向桥删除。全量 **180/180 全绿**，eikonal 加载干净。
+
 **P3 第九十七~一百个行（2026-12-02）**：再删四个 legacy 目录：`core/agent`、
 `preset/agent-preset-registry`、`interaction/user-approval`、`interaction/permission-presets`。
 entry/initiator/投影/条件/key、preset 结构、approval 词表、permission preset-spec 全部

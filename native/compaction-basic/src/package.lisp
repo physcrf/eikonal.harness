@@ -12,7 +12,7 @@
 ;;;; already take.  `CORDIS' stays qualified: what the service reaches for is the
 ;;;; owning context of the injected LLM runtime, not the framework's registry.
 ;;;;
-;;;; Two seams are imported rather than re-authored:
+;;;; One seam is imported and one is owned here:
 ;;;;
 ;;;;   +COMPACTION-SERVICE-NAME+ and the protocol generics come from the native
 ;;;;     seam, EIKONAL.HARNESS.NATIVE.COMPACTION.  The constant is imported, not
@@ -23,14 +23,14 @@
 ;;;;     methods in INDEX.LISP specialize the same functions a native consumer
 ;;;;     calls.
 ;;;;
-;;;;   the token-meter vocabulary is imported, not redefined
+;;;;   the token-meter vocabulary is defined here
 ;;;;     `@deepseek-ai/dsh-token-meter' is not ported; the substitute seam lives
-;;;;     in EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC's METER.LISP, and the real
-;;;;     provider (EIKONAL.HARNESS.LLM.TOKEN-METER) subclasses that class and
-;;;;     implements those two generic functions.  A native copy of the generic
-;;;;     would dispatch on a different symbol and never reach the provider, so
-;;;;     the native service consumes the shared symbols and re-exports them.  The
-;;;;     meter is a constructor argument, not a service the engine resolves.
+;;;;     in this system's METER.LISP, and the real provider
+;;;;     (EIKONAL.HARNESS.NATIVE.TOKEN-METER) specializes that class and its two
+;;;;     generic functions.  A second copy of the generic would dispatch on a
+;;;;     different symbol and never reach the provider, so this package owns the
+;;;;     one spelling.  The meter is a constructor argument, not a service the
+;;;;     engine resolves.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.
@@ -115,23 +115,6 @@
                 ;; registration.
                 #:+tool-result-pruner-service-name+
                 #:tool-result-pruner-prune-session)
-  (:import-from #:eikonal.harness.compaction.compaction-basic
-                ;; The shared conversation-meter seam (see the header).  The
-                ;; engine takes a meter instance as a constructor argument, so it
-                ;; reaches these generic functions directly; the class and the
-                ;; measurement readers are re-exported for a test or a composition
-                ;; that builds one.
-                #:+token-meter-service-name+
-                #:token-meter
-                #:token-meter-measure
-                #:token-meter-estimate-message
-                #:make-token-measurement
-                #:make-token-measurement-node
-                #:token-measurement-nodes
-                #:token-measurement-total-tokens
-                #:token-measurement-node-seq
-                #:token-measurement-node-tokens
-                #:token-measurement-node-heuristic-tokens)
   (:import-from #:eikonal.harness.util.values
                 #:deep-freeze
                 #:deep-equal-json

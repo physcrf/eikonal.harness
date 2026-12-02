@@ -3,10 +3,8 @@
 ;;;; FIVEAM is imported name by name rather than `:use'd, the reading
 ;;;; EIKONAL.HARNESS.GOAL.COMMAND-GOAL's suites take.
 ;;;;
-;;;; The subject is the native package.  The legacy package is named only where a
-;;;; case proves the protocol bridge: the native object still answers the legacy
-;;;; `pruneSession' entry point, resolved through the same consumer-visible key the
-;;;; tree row provides it under.
+;;;; The subject is the native package, and every name the cases resolve is the
+;;;; package's own export.
 
 (defpackage #:eikonal.harness.native.compaction-tool-result-pruner/tests
   (:use #:cl)

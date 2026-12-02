@@ -403,7 +403,7 @@ listeners themselves were registered on CTX by its ACTIVATE."
   ;; layer was the call shape -- the provider offers a function, not a CLOS
   ;; generic this package declares.
   (is (eq eikonal.harness.native.compaction-basic:+tool-result-pruner-service-name+
-          eikonal.harness.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
+          eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
   (is (fboundp 'eikonal.harness.native.compaction-basic:tool-result-pruner-prune-session)))
 
 

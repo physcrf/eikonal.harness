@@ -34,10 +34,7 @@
 | `eikonal.harness.boot.standard-driver` | library | `boot/standard-driver/eikonal.harness.boot.standard-driver.asd` | — | — |
 | `eikonal.harness.boot.turn` | library | `boot/turn/eikonal.harness.boot.turn.asd` | — | — |
 | `eikonal.harness.compaction.command-compact` | plugin | `compaction/command-compact/eikonal.harness.compaction.command-compact.asd` | command-compact | — |
-| `eikonal.harness.compaction.compaction` | service | `compaction/compaction/eikonal.harness.compaction.compaction.asd` | — | compaction-engine |
-| `eikonal.harness.compaction.compaction-basic` | service | `compaction/compaction-basic/eikonal.harness.compaction.compaction-basic.asd` | — | basic-compaction-engine, token-meter |
 | `eikonal.harness.compaction.compaction-image-offload` | plugin | `compaction/compaction-image-offload/eikonal.harness.compaction.compaction-image-offload.asd` | compaction-image-offload | — |
-| `eikonal.harness.compaction.compaction-tool-result-pruner` | service | `compaction/compaction-tool-result-pruner/eikonal.harness.compaction.compaction-tool-result-pruner.asd` | — | tool-result-pruner |
 | `eikonal.harness.computer-use.computer-use` | library | `computer-use/computer-use/eikonal.harness.computer-use.computer-use.asd` | — | — |
 | `eikonal.harness.context.agent-instructions` | plugin | `context/agent-instructions/eikonal.harness.context.agent-instructions.asd` | agent-instructions | — |
 | `eikonal.harness.context.time-context` | library | `context/time-context/eikonal.harness.context.time-context.asd` | — | — |
