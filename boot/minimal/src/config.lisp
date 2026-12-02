@@ -171,6 +171,9 @@ generated file nor a half-started host behind."
         (host nil))
     (handler-case
         (progn
+          ;; A Cordis reload replaces the plain-function diversions; the
+          ;; generic :AROUND methods survive, and this reinstalls the rest.
+          (install-cordis-bridge)
           (setf host (make-host-context :name +bin-name+))
           (mount-tree host (read-tree-file path) :patches patches)
           (audit-startup-entries host +bin-name+
