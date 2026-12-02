@@ -12,7 +12,7 @@ withdraws it."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.subagent.subagent")
+               "eikonal.harness.native.subagent")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -25,11 +25,12 @@ withdraws it."
   :depends-on ("eikonal.harness.native.subagent-spawn-in-process"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support.subagent-testkit"
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
-               "eikonal.harness.subagent.subagent"
+               "eikonal.harness.native.subagent"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.jobs"
                "eikonal.harness.util.timeout"

@@ -665,16 +665,97 @@ row, which is what shadows the deployment default inside the preset's scope."
         host eikonal.harness.native.web:+web-service-name+)
   :configuration config)
 
+(defun host-subagent-services (host)
+  "The SUBAGENT-SERVICES bundle HOST mounts, for the native delegation family.
+
+A native service takes its collaborators as constructor arguments, so the tree
+reads them here rather than leaving the seam to resolve services out of the
+context.  An absent optional service is NIL, which is the seam's documented
+degrade."
+  (flet ((lookup (name)
+           (handler-case
+               (eikonal.harness.native.compat:host-service host name)
+             (error () nil))))
+    (eikonal.harness.native.subagent:make-subagent-services
+     :settings (lookup 'eikonal.harness.native.settings:settings)
+     :agents (lookup eikonal.harness.native.agent:+agents-service-name+)
+     :sessions (lookup eikonal.harness.native.session:+sessions-service-name+)
+     :tool-runtime (lookup eikonal.harness.native.tools:+tool-runtime-service-name+)
+     :system-prompt (lookup eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+     :agent-presets (lookup eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)
+     :permission-presets (lookup eikonal.harness.native.permission-presets:+permission-presets-service-name+)
+     :sandbox-policy (lookup eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+     :approval (lookup eikonal.harness.native.user-approval:+approval-service-name+)
+     :attachments (lookup eikonal.harness.native.attachment:+attachments-service-name+)
+     :working-directory (lookup eikonal.harness.native.working-directory:+working-directory-service-name+)
+     :persistence (lookup eikonal.harness.native.session-persistence:+session-persistence-service-name+)
+     :session-query (lookup eikonal.harness.native.subagent:+session-query-service-name+)
+     :projection-cache (lookup eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+)
+     :projections (lookup eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :llm (lookup 'eikonal.harness.native.llm:llm)
+     :jobs (lookup eikonal.harness.native.jobs:+jobs-service-name+))))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.subagent:subagent-runtime (host config)
+  :context host
+  :services (host-subagent-services host)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-subagent:tool-subagent-service (host config)
+  :context host
+  :services (host-subagent-services host)
+  :tools (eikonal.harness.native.compat:host-service
+          host eikonal.harness.native.tools:+tool-runtime-service-name+)
+  :subagents (eikonal.harness.native.compat:host-service
+              host eikonal.harness.native.subagent:+subagents-service-name+)
+  :prompts (eikonal.harness.native.compat:host-service
+            host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+  :settings (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host eikonal.harness.native.tool-subagent:+subagent-model-selection-service-name+)
+              (error () nil))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-subagent:subagent-model-selection-config (host config)
+  :context host
+  :settings (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host 'eikonal.harness.native.settings:settings)
+              (error () nil))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-subagent-control:tool-subagent-control-service (host config)
+  :context host
+  :tools (eikonal.harness.native.compat:host-service
+          host eikonal.harness.native.tools:+tool-runtime-service-name+)
+  :subagents (eikonal.harness.native.compat:host-service
+              host eikonal.harness.native.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-subagent-control:tool-subagent-list-agents-service (host config)
+  :context host
+  :tools (eikonal.harness.native.compat:host-service
+          host eikonal.harness.native.tools:+tool-runtime-service-name+)
+  :subagents (eikonal.harness.native.compat:host-service
+              host eikonal.harness.native.subagent:+subagents-service-name+)
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.native.agent:+agents-service-name+)
+  :configuration config)
+
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.subagent-fork-in-process:subagent-fork-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
-            host eikonal.harness.subagent.subagent:+subagents-service-name+)
+            host eikonal.harness.native.subagent:+subagents-service-name+)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
-            host eikonal.harness.subagent.subagent:+subagents-service-name+)
+            host eikonal.harness.native.subagent:+subagents-service-name+)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1082,7 +1163,7 @@ provider."
   ;; mounts, and a deployment that supplies one gets the default child runner.
   :subagents (handler-case
                  (eikonal.harness.native.compat:host-service
-                  host eikonal.harness.subagent.subagent:+subagents-service-name+)
+                  host eikonal.harness.native.subagent:+subagents-service-name+)
                (error () nil))
   :emitter (lambda (name &rest arguments)
              ;; The engine names an event with its wire string; a Cordis listener

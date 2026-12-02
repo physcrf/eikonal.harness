@@ -74,7 +74,7 @@
          (adapter (make-instance 'scripted-adapter :script script)))
     ;; The backend's row depends on the subagent runtime; mounting it here is
     ;; what lets the native service's mount resolve the instance it registers on.
-    (cordis:context-plugin ctx 'subagent-runtime)
+    (eikonal.harness.test-support.subagent-testkit:mount-native-subagent-runtime ctx)
     (llm-register-adapter ctx (list "route") adapter)
     (make-provider-fixture
      :ctx ctx :harness harness :adapter adapter
@@ -118,17 +118,22 @@ that is about the seed writes the log it wants instead of driving a model."
   "The resolved one-shot request the seam would hand the provider."
   (list :parent (provider-fixture-parent fixture)
         :prompt (vector (list :type :text :text (or prompt "go")))
-        :descriptor (eikonal.harness.subagent.subagent:snapshot-subagent-descriptor
+        :signal (eikonal.harness.util.timeout:make-abort-signal)
+        ;; The seam hands a start its composed services; the request is what the
+        ;; one-shot driver reads them from now that no body looks them up.
+        :services (eikonal.harness.test-support.subagent-testkit:collect-subagent-services
+                   (provider-fixture-ctx fixture))
+        :descriptor (eikonal.harness.native.subagent:snapshot-subagent-descriptor
                      (list :mode :one-shot :provider "spawn"))))
 
 (defun child-of (run)
   "RUN's local child agent."
-  (eikonal.harness.subagent.subagent:subagent-run-local-agent run))
+  (eikonal.harness.native.subagent:subagent-run-local-agent run))
 
 (defun run-result (run)
   "RUN's settled result, or the error it settled with."
   (multiple-value-bind (value error)
-      (job-completion-await (eikonal.harness.subagent.subagent:subagent-run-result run))
+      (job-completion-await (eikonal.harness.native.subagent:subagent-run-result run))
     (or value error)))
 
 (eikonal.harness.util.test-support:define-test-runner

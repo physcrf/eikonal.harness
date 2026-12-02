@@ -27,7 +27,7 @@ COMBINATORS, PLAN, ENGINE."
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto"
                "eikonal.harness.native.jobs"
-               "eikonal.harness.subagent.subagent"
+               "eikonal.harness.native.subagent"
                "eikonal.harness.native.workflow")
   :serial t
   :components ((:module "src"

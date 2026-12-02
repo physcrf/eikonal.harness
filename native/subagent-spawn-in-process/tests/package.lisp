@@ -12,7 +12,7 @@
   (:import-from #:eikonal.harness.native.session
                 #:session-events
                 #:session-inherited-event-count)
-  (:import-from #:eikonal.harness.subagent.subagent
+  (:import-from #:eikonal.harness.native.subagent
                 #:+subagents-service-name+
                 #:subagent-provider-p
                 #:subagent-provider-name

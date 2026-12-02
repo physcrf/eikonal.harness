@@ -12,7 +12,7 @@
 
 (defpackage #:eikonal.harness.native.subagent-spawn-in-process
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.subagent.subagent
+  (:import-from #:eikonal.harness.native.subagent
                 #:make-subagent-provider
                 #:start-in-process-run
                 #:subagent-runtime-register-provider)

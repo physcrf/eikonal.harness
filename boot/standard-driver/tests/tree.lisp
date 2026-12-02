@@ -172,7 +172,12 @@ rule is silent until the mount, so this pins the ones no harness row exercises."
                  (sb-mop:generic-function-methods
                   #'eikonal.harness.native.compat:instantiate-hosted-service))))
     (dolist (name '(:subagent-fork-in-process-service
-                    :subagent-spawn-in-process-service))
+                    :subagent-spawn-in-process-service
+                    :subagent-runtime
+                    :subagent-model-selection-config
+                    :tool-subagent-service
+                    :tool-subagent-control-service
+                    :tool-subagent-list-agents-service))
       (is (rule-exists-p name)))))
 
 (test the-bash-sandbox-row-states-the-upstream-command-budget

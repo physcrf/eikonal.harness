@@ -114,6 +114,11 @@ stops."
                "eikonal.harness.native.tool-bash"
                "eikonal.harness.native.subagent-spawn-in-process"
                "eikonal.harness.native.subagent-fork-in-process"
+               ;; Eikonal mounts these two through EXTRA-ROWS; the hosted rules
+               ;; that construct them live in this driver, so their classes must
+               ;; be defined when the tree is configured.
+               "eikonal.harness.native.tool-subagent"
+               "eikonal.harness.native.tool-subagent-control"
                "eikonal.harness.native.tool-fs"
                "eikonal.harness.native.tool-fs-search"
                "eikonal.harness.native.tool-jobs"

@@ -18,7 +18,7 @@
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:eikonal.harness.subagent.subagent
+  (:import-from #:eikonal.harness.native.subagent
                 #:+subagents-service-name+
                 #:subagent-runtime-start
                 #:subagent-run-result

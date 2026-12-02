@@ -100,6 +100,14 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百二十七~一百三十三个行（2026-12-02）**：subagent 家族与 schedule/实验工具
+原生化并删 legacy 目录：`native/subagent`（1087 checks）、`native/tool-subagent`（251）、
+`native/tool-subagent-control`（66）、fork（31）/spawn（23）后端、`native/schedule`、
+`native/schedule-runtime`、`native/tool-schedule`、`native/auto-review`、`native/tool-terminal`。
+修掉子代理移植中的 4 个真 bug（projection 句柄 dispose 缺失、tool-subagent 重入递归、
+model-selection 投影未注册、interrupt 工具未传 :subagents）。eikonal 的 delegation 行与
+asd 全部切原生。全量 **171/171 全绿**，minimal 可启动。
+
 **P3 第一百二十三~一百二十六个行（2026-12-02）**：`terminal/terminal-bash` → 原生并退役
 （984 checks 原样；minimal 的 terminal-bash 行换原生）。`attachment/attachment`（82）与
 `credentials/credentials`（79）→ 原生并退役；`native/llm` 的私有 attachment 泛函改 import
