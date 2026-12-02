@@ -1,4 +1,4 @@
-;;;; index.lisp --- the shared route, framing, timeout, assembly, and validation policy
+;;;; llm-policy.lisp --- the shared route, framing, timeout, assembly, and validation policy
 ;;;;
 ;;;; Port of `session-title-llm/src/index.ts'.  One auxiliary model call generates
 ;;;; a title over the provider-owned subset of the eligible human messages.  The
@@ -8,6 +8,11 @@
 ;;;; only when the terminal finish is a plain stop carrying text and no tool call.
 ;;;; The exact request is recorded as a log-only `session/title-llm-request' event
 ;;;; before dispatch, so replay sees what the model was asked.
+;;;;
+;;;; This module used to be `session/session-title-llm', a system of its own that
+;;;; the first-prompt provider imported.  With that legacy system retired the
+;;;; shared policy lives here, next to its only consumer; the exported names keep
+;;;; their old spelling.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -30,7 +35,7 @@
 ;;;;     objects are keyed by the wire names `seq' and `text' so the framing text
 ;;;;     is byte-for-byte the original's.
 
-(in-package #:eikonal.harness.session.session-title-llm)
+(in-package #:eikonal.harness.native.session-title-first-prompt-llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

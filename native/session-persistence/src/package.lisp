@@ -3,16 +3,17 @@
 ;;;; One package for the module, because upstream is one npm package whose
 ;;;; `index.ts' re-exports the handle, the errors, and the storage contract.  A
 ;;;; Common Lisp package has no subpath exports, and the one consumer that would
-;;;; have reached for a subpath — the JSONL backend — is a plugin of this seam
+;;;; have reached for a subpath — the JSONL backend — is a backend of this seam
 ;;;; rather than a reader of its internals.
 ;;;;
+;;;; The native service protocol is USEd because the seam is one DEFINE-SERVICE
+;;;; class whose five operations are generic functions a backend specializes.
 ;;;; The session vocabulary is imported rather than used, the way
-;;;; EIKONAL.HARNESS.SESSION.SESSION-PROJECTION imports what it reads from its neighbours:
-;;;; three names are not a vocabulary to adopt, and `use' would also adopt the
-;;;; whole of CORDIS, which EIKONAL.HARNESS.CORE.SESSION re-exports.
+;;;; EIKONAL.HARNESS.NATIVE.SESSION-PROJECTION imports what it reads from its
+;;;; neighbours: three names are not a vocabulary to adopt.
 
-(defpackage #:eikonal.harness.session.session-persistence
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.session-persistence
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value
                 #:json-value)

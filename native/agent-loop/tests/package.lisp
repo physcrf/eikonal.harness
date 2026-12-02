@@ -55,9 +55,8 @@
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
-  (:import-from #:eikonal.harness.session.session-persistence
+  (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
-                #:session-persistence
                 #:session-persistence-open
                 #:session-handle-read
                 #:session-handle-close)

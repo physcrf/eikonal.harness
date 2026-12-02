@@ -49,7 +49,7 @@
          (list (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence
                 :context ctx :configuration (list :root root)))
          :provide (list (cons :jsonl-session-persistence
-                              eikonal.harness.session.session-persistence:+session-persistence-service-name+)))))
+                              eikonal.harness.native.session-persistence:+session-persistence-service-name+)))))
 
 (defun mount-native-approval (ctx)
   "Mount the native approval service under the consumer key.

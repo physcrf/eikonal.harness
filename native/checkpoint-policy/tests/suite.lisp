@@ -7,7 +7,7 @@
 ;;;; adapter before exercising a boundary.  Upstream's `crash-recovery.e2e.ts'
 ;;;; spawns a child process and SIGKILLs it at a failpoint to prove hard-crash
 ;;;; recovery; that belongs to the durable backend's own level
-;;;; (EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE-JSONL) and is not ported here.
+;;;; (EIKONAL.HARNESS.NATIVE.SESSION-PERSISTENCE-JSONL) and is not ported here.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -64,6 +64,17 @@
                 :on (eikonal.harness.native.compat:listener-capability ctx)))
          :provide nil)))
 
+(defun mount-persistence-seam (ctx)
+  "Mount the bare native persistence seam under its consumer key.
+
+The cases only need the seam's presence, so none opens a handle through it; the
+base class answers every unimplemented operation with its refusal."
+  (context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services (list (make-session-persistence))
+         :provide (list (cons :session-persistence
+                              +session-persistence-service-name+)))))
+
 (defun dependencies ()
   "A fresh context with the four services the policy injects, and no policy.
 
@@ -74,7 +85,7 @@ none opens a handle through it."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (load-plugin ctx 'session-store)
-    (load-plugin ctx 'session-persistence)
+    (mount-persistence-seam ctx)
     (load-plugin ctx 'tool-runtime)
     (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     ctx))

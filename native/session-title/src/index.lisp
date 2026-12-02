@@ -50,25 +50,28 @@
 ;;;;     reverse.  A provider registration is the one registration that happens
 ;;;;     after ACTIVATE, so SESSION-TITLE-REGISTER returns its disposer and also
 ;;;;     keeps it on the same stack.
-;;;;   The legacy operations keep working on this class
-;;;;     The legacy package's GET, RENAME, REFRESH, and REGISTER are plain
-;;;;     functions over ten generic slot accessors and CORDIS:SERVICE-CTX.  The
-;;;;     compatibility methods at the end of this file specialize those accessors,
-;;;;     so a consumer that still imports the legacy functions can call them with
-;;;;     the object the tree provides under +SESSION-TITLE-SERVICE-NAME+ and see no
-;;;;     difference.  Native consumers call the functions defined here, which are
-;;;;     the same operations on the native slots; the bridge goes away with the
-;;;;     legacy package.
+;;;;   The operations are this package's own
+;;;;     The legacy `session/session-title' package is retired, so the service
+;;;;     key, the projection keys, the conditions, the configuration schema,
+;;;;     and GET/RENAME/REFRESH/REGISTER all live here; there is no bridge to
+;;;;     the legacy accessors.
 
 (in-package #:eikonal.harness.native.session-title)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +SESSION-TITLE-SERVICE-NAME+ is imported from the legacy package rather than
-;;; redefined here: it is the key a consumer imports to resolve the service by,
-;;; and two packages spelling the same name intern two different symbols.  The
-;;; adapter's `:provide' alist maps this class to that exact symbol.
+;;; Every protocol name lives here, including the service key: the legacy
+;;; `session/session-title' package is gone, so nothing is imported and no
+;;; bridge is needed.  The adapter's `:provide' alist maps this class to
+;;; +SESSION-TITLE-SERVICE-NAME+.
+
+(alexandria:define-constant +session-title-service-name+ 'session-title
+  :test #'equalp
+  :documentation "The name the title service registers under, as a context key.
+
+Spelled as a symbol every consumer imports rather than a string each spells; see
+EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why.")
 
 (alexandria:define-constant +session-title-inject+
     (list +sessions-service-name+ +session-projections-service-name+)
@@ -572,8 +575,8 @@ aborted lifetime keeps its first reason."
   "The fiber of the context that owns SERVICE's registrations.
 
 The native context's active flag replaces the fiber-state read for ACTIVATE-time
-and runtime decisions; this is the legacy bridge's answer, where the legacy
-protocol asks whether the owning fiber is still `:active'."
+and runtime decisions; the fiber is still what says whether the surrounding
+plugin context has begun unloading."
   (context-fiber (session-title-service-context service)))
 
 (defun %service-active-p (service)
@@ -1070,71 +1073,3 @@ scheduling message and the request route matches the logged header."
            (make-condition 'session-title-error
                            :message "session disposed during title generation"))))
       (remhash session (session-title-service-work service)))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The legacy package's `session-title-get', `rename', `refresh', and `register'
-;;; are plain functions over ten generic slot accessors and CORDIS:SERVICE-CTX.
-;;; Specializing those accessors here makes every legacy operation work on the
-;;; object an adapter provides under +SESSION-TITLE-SERVICE-NAME+, so a consumer
-;;; that still imports the legacy package (EIKONAL.HARNESS.SESSION.SESSION-TITLE-LLM, the
-;;; only one in this checkout) keeps working unchanged while the row is swapped.
-;;; Native consumers call the functions above instead; both spellings see the
-;;; same state.  The bridge goes away with the legacy package.
-
-(defmethod eikonal.harness.session.session-title::%resolved
-    ((service session-title-service))
-  (session-title-service-resolved service))
-
-(defmethod eikonal.harness.session.session-title::%owner-fiber
-    ((service session-title-service))
-  (%owner-fiber service))
-
-(defmethod eikonal.harness.session.session-title::%store
-    ((service session-title-service))
-  (session-title-service-store service))
-
-(defmethod eikonal.harness.session.session-title::%projections
-    ((service session-title-service))
-  (session-title-service-projections service))
-
-(defmethod eikonal.harness.session.session-title::%registration
-    ((service session-title-service))
-  (session-title-service-registration service))
-
-;; The legacy REGISTER writes this slot inside its own effect body, so the writer
-;; is specialized as well as the reader; everything else the legacy functions do
-;; with an accessor is a read.
-(defmethod (setf eikonal.harness.session.session-title::%registration)
-    (registration (service session-title-service))
-  (setf (session-title-service-registration service) registration))
-
-(defmethod eikonal.harness.session.session-title::%title-handle
-    ((service session-title-service))
-  (session-title-service-title-handle service))
-
-(defmethod eikonal.harness.session.session-title::%title-input-handle
-    ((service session-title-service))
-  (session-title-service-title-input-handle service))
-
-(defmethod eikonal.harness.session.session-title::%work
-    ((service session-title-service))
-  (session-title-service-work service))
-
-(defmethod eikonal.harness.session.session-title::%lifetime
-    ((service session-title-service))
-  (session-title-service-lifetime service))
-
-(defmethod eikonal.harness.session.session-title::%logger
-    ((service session-title-service))
-  "The context's logger, which is what the legacy WARN path logs through."
-  (context-logger (session-title-service-context service)))
-
-(defmethod service-ctx ((service session-title-service))
-  "The registration context, so a legacy REGISTER keeps its effect on the tree.
-
-This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot; that is what lets the legacy
-SESSION-TITLE-REGISTER keep registering its disposer on the caller's fiber."
-  (session-title-service-context service))

@@ -226,6 +226,8 @@
 > 四个 legacy 目录删除。全量 180/180 绿。
 > 第一百零五~一百零八个行：`system-prompt`、`plan-mode`、`commands`、`user-questions`
 > 四个 legacy 目录删除。全量 176/176 绿。
+> 第一百零九~一百一十二个行：`shell-env`、`session-persistence`、`session-title`、
+> `session-title-llm` 四个 legacy 目录删除（新增 `native/session-persistence`）。全量 173/173 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

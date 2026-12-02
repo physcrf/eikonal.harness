@@ -35,7 +35,7 @@
 ;;;;     plist is here.  It is carried, not read: its only use is a diagnostic
 ;;;;     suffix, and a caller that wants it reads the two keys.
 
-(in-package #:eikonal.harness.session.session-persistence)
+(in-package #:eikonal.harness.native.session-persistence)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Lifecycle failures

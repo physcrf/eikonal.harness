@@ -17,34 +17,20 @@
 ;;;;
 ;;;; The package is the native port's own, and the native service protocol is USEd
 ;;;; because this module defines one service whose ACTIVATE and DEACTIVATE are
-;;;; specializations.  Three names are shared with the legacy package on purpose:
+;;;; specializations.  The service key, the projection keys, the conditions, the
+;;;; configuration schema, and every operation live here now; the legacy
+;;;; `session/session-title' package is gone, so nothing is imported from it.
 ;;;;
-;;;;   +SESSION-TITLE-SERVICE-NAME+ is imported, not redefined
-;;;;     It is the key a consumer imports to resolve the service by, and two
-;;;;     packages spelling the same name intern two different symbols.  The
-;;;;     adapter's `:provide' alist maps the native service to this exact symbol,
-;;;;     so both sides must name one symbol.
-;;;;
-;;;;   the legacy accessors are specialized in INDEX.LISP
-;;;;     The legacy package's exported operations are plain functions over ten
-;;;;     generic slot accessors plus CORDIS:SERVICE-CTX.  Consumers still call
-;;;;     those functions with whatever the tree provides under the service name;
-;;;;     the compatibility methods at the end of INDEX.LISP make every one of them
-;;;;     work on this class unchanged until consumers switch their imports to this
-;;;;     package.
-;;;;
-;;;;   CORDIS is imported for the three facilities the legacy bridge still needs
-;;;;     The fiber the native active flag replaces in the legacy liveness read,
-;;;;     the logger the legacy warning path logs through, and the SERVICE-CTX
-;;;;     accessor a legacy REGISTER puts its effect on.  No service is ever
-;;;;     resolved through `cordis:context-get'.
+;;;; CORDIS is imported for one facility only
+;;;;     The fiber the native active flag replaces in the liveness read.  No
+;;;;     service is ever resolved through `cordis:context-get', and the native
+;;;;     service takes its context, listeners, and warning sink as constructor
+;;;;     arguments rather than reading a logger or a framework slot.
 
 (defpackage #:eikonal.harness.native.session-title
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:cordis
-                #:context-fiber
-                #:context-logger
-                #:service-ctx)
+                #:context-fiber)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.util.values
@@ -83,8 +69,6 @@
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.native.llm
                 #:is-agent-loop-request)
-  (:import-from #:eikonal.harness.session.session-title
-                #:+session-title-service-name+)
   (:export
    ;; protocol constants
    #:+session-title-service-name+

@@ -4,22 +4,11 @@
 ;;;; own, and the native service protocol is USEd because this module defines one
 ;;;; service whose ACTIVATE and DEACTIVATE are specializations.
 ;;;;
-;;;; Two names are shared with the legacy package on purpose:
-;;;;
-;;;;   +SHELL-ENV-SERVICE-NAME+ is imported, not redefined
-;;;;     It is the key a consumer imports to resolve the registry by, and two
-;;;;     packages spelling the same name intern two different symbols.  The
-;;;;     adapter's `:provide' alist maps the native service onto this exact
-;;;;     symbol, so both sides must name one symbol.
-;;;;
-;;;;   the legacy accessors are specialized in INDEX.LISP
-;;;;     The legacy package's `shell-env-registry-register',
-;;;;     `-collect', and `-list' are plain functions over three generic slot
-;;;;     accessors plus CORDIS:SERVICE-CTX.  Consumers still call those functions
-;;;;     with whatever the tree provides under the service name; the
-;;;;     compatibility methods at the end of INDEX.LISP make every one of them
-;;;;     work on this class unchanged until consumers switch their imports to
-;;;;     this package.
+;;;; Every name the registry owns is authored here: the service key a consumer
+;;;; resolves under, the registry's slot accessors, the contributor vocabulary,
+;;;; the configuration schema, and the condition family.  The retired
+;;;; EIKONAL.HARNESS.SHELL.SHELL-ENV package is no longer a dependency, so there is
+;;;; one spelling of the key, the condition family, and the accessors.
 ;;;;
 ;;;; The shell seam lends the managed-environment prefix, the home-paths utility
 ;;;; the harness-home resolution, the agent and session vocabularies the calling
@@ -41,14 +30,11 @@
   (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-id)
-  (:import-from #:eikonal.harness.shell.shell-env
-                #:+shell-env-service-name+)
   (:export
    ;; the native service and its constructor arguments
    #:+shell-env-service-name+
    #:shell-env-service
    #:make-shell-env-service
-   #:shell-env-service-context
    #:shell-env-service-configuration
    #:shell-env-service-contributors
    #:shell-env-service-key-owners

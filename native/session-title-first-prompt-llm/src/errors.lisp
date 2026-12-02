@@ -7,7 +7,7 @@
 ;;;; `new LlmError(...)' did, so a caller routes on that code rather than this
 ;;;; class.
 
-(in-package #:eikonal.harness.session.session-title-llm)
+(in-package #:eikonal.harness.native.session-title-first-prompt-llm)
 
 (define-condition session-title-llm-error (error)
   ((message :initarg :message :initform nil :reader session-title-llm-error-message))

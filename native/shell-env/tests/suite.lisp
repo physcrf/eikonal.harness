@@ -98,7 +98,7 @@ compat bridge with `:provide nil': the tree row maps the native name onto
 keeps the instance it built rather than reading it back from a context key.  A
 refused configuration fails the bridge's activation, so the fiber carries the
 reason."
-  (let ((service (make-shell-env-service :context ctx :configuration config)))
+  (let ((service (make-shell-env-service :configuration config)))
     (let ((fiber (cordis:context-plugin
                   ctx 'native-context-plugin
                   (list :services (list service) :provide nil))))

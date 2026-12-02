@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/storage-contract.spec.ts, eighteen cases.
 
-(in-package #:eikonal.harness.session.session-persistence/tests)
+(in-package #:eikonal.harness.native.session-persistence/tests)
 
 (in-suite session-persistence-suite)
 

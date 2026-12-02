@@ -9,8 +9,8 @@ rather than a `cordis:service': the row's configuration and the host context the
 persistence listeners file into are constructor arguments, ACTIVATE installs the
 live session routing and keeps every disposer, and DEACTIVATE withdraws them in
 reverse.  The class implements the seam's five operations directly, so a consumer
-that still spells
-EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE:SESSION-PERSISTENCE reaches it through
+that spells
+EIKONAL.HARNESS.NATIVE.SESSION-PERSISTENCE:SESSION-PERSISTENCE reaches it through
 the same generic functions; the composition provides the instance under
 +SESSION-PERSISTENCE-SERVICE-NAME+ through the compat adapter's `:provide' alist,
 which is what keeps one implementation per context a property of the tree's
@@ -39,7 +39,7 @@ GENERATION, MIGRATION-VERIFIER, INDEX."
                "eikonal.harness.session.session-format-catalog"
                "eikonal.harness.session.session-format-v2-to-v3"
                "eikonal.harness.session.session-format-v3-to-v4"
-               "eikonal.harness.session.session-persistence"
+               "eikonal.harness.native.session-persistence"
                "eikonal.harness.util.threads")
   :serial t
   :components ((:module "src"

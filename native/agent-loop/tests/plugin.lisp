@@ -29,17 +29,25 @@
 ;; persistence backend is mounted, so a case that means to observe that wait
 ;; mounts this minimal backend after the plugin.
 
-(cordis:defservice memory-persistence (session-persistence)
-    ((opened :initform '() :accessor memory-persistence-opened))
-  :documentation
-  "Minimal persistence backend: it records every open and refuses it, because the
+(eikonal.harness.native.service:define-service memory-persistence
+    (:documentation
+     "Minimal persistence backend: it records every open and refuses it, because the
 case only asks whether a deferred resume reached the backend at all.")
+  ((opened :initform '() :accessor memory-persistence-opened)))
 
 (defmethod session-persistence-open ((persistence memory-persistence) id access
                                      &key signal)
   (declare (ignore signal))
   (push (list id access) (memory-persistence-opened persistence))
   (error "memory-persistence stores no session"))
+
+(defun mount-memory-persistence (ctx)
+  "Mount the minimal backend as a native service under the seam key."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services (list (make-memory-persistence))
+         :provide (list (cons :memory-persistence
+                              +session-persistence-service-name+)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting
@@ -343,7 +351,7 @@ and a case that does not, does not."
   ;; contained startup failure instead of being awaited.
   (let ((ctx (make-context)))
     (mount-deployments ctx)
-    (load-plugin ctx 'memory-persistence '())
+    (mount-memory-persistence ctx)
     (mount-native-agent-loop
      ctx :configuration (configured-agent-config
                          (list :id "deferred" :resume-session-id "stored")))

@@ -310,7 +310,7 @@ session cwd the tool reads."
    ctx 'eikonal.harness.native.compat:native-context-plugin
    (list :services
          (list (eikonal.harness.native.shell-env:make-shell-env-service
-                :context ctx :configuration config))
+                :configuration config))
          :provide (list (cons :shell-env-service
                               eikonal.harness.native.shell-env:+shell-env-service-name+)))))
 

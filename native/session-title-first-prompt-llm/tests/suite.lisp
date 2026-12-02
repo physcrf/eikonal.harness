@@ -71,6 +71,29 @@
 (defun titles-of (ctx)
   (context-get ctx +session-title-service-name+))
 
+(defun mount-title (ctx config)
+  "Mount the native title service and provide it under the consumer key.
+
+The provider resolves the title service with CORDIS:CONTEXT-GET, so this fixture
+must provide it back under +SESSION-TITLE-SERVICE-NAME+; the native title suite can
+keep the instance in a table because it never looks it up by key."
+  (let ((service (make-session-title-service
+                  :context ctx
+                  :store (store-of ctx)
+                  :projections (registry-of ctx)
+                  :on (listener-capability ctx)
+                  :on-prepend (lambda (name handler)
+                                (context-on ctx name handler :prepend t :global t))
+                  :warn (let ((logger (context-logger ctx)))
+                          (lambda (control &rest arguments)
+                            (apply #'logger-warn logger control arguments)))
+                  :configuration config)))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service)
+           :provide (list (cons :session-title-service
+                                +session-title-service-name+))))))
+
 (defun llm-config ()
   "The required deployment policy this provider is mounted with."
   (list :target-words 5
@@ -92,7 +115,7 @@
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (session-projection-registry-register
      (registry-of ctx) ctx +turn-boundary-projection-definition+)
-    (plug ctx 'session-title (title-config))
+    (mount-title ctx (title-config))
     (mount-first-prompt ctx (llm-config))
     (let ((adapter (make-instance 'recording-adapter)))
       (llm-register-adapter ctx '("title-route") adapter)
@@ -151,7 +174,7 @@
   (let ((condition (signalled-condition
                     (lambda ()
                       (session-title-first-prompt-select-messages (vector))))))
-    (is (typep condition 'eikonal.harness.session.session-title-llm:session-title-llm-error))
+    (is (typep condition 'session-title-llm-error))
     (is (search "requires one human message" (princ-to-string condition)))))
 
 ;;; ---------------------------------------------------------------------------

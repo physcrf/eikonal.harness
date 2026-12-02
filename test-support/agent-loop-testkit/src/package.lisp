@@ -34,7 +34,7 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime)
-  (:import-from #:eikonal.harness.session.session-persistence
+  (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+)
   (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+

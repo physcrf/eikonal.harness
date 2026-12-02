@@ -29,7 +29,7 @@
 ;;;;     `dsh-timeout'.  A backend that observes it depends on that package
 ;;;;     itself.
 
-(in-package #:eikonal.harness.session.session-persistence)
+(in-package #:eikonal.harness.native.session-persistence)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The handle

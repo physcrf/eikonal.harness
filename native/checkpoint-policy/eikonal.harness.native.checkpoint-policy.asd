@@ -28,7 +28,7 @@ services the ported plugin injected become the row's :inject declaration."
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.system-prompt"
-               "eikonal.harness.session.session-persistence"
+               "eikonal.harness.native.session-persistence"
                "eikonal.harness.native.llm"
                "cordis"
                "fiveam")

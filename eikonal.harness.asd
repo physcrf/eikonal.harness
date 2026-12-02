@@ -107,6 +107,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.native.service"
                "eikonal.harness.native.session-log-deepseek"
+               "eikonal.harness.native.session-persistence"
                "eikonal.harness.native.session-persistence-jsonl"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.session-projection-cache"
@@ -172,15 +173,10 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.session.session-format-v1-to-v2"
                "eikonal.harness.session.session-format-v2-to-v3"
                "eikonal.harness.session.session-format-v3-to-v4"
-               "eikonal.harness.session.session-persistence"
-               "eikonal.harness.session.session-title"
-               "eikonal.harness.session.session-title-llm"
                "eikonal.harness.session.working-directory"
                ;; settings
                "eikonal.harness.settings.config"
                "eikonal.harness.settings.settings"
-               ;; shells and bash tools
-               "eikonal.harness.shell.shell-env"
                ;; spill
                "eikonal.harness.spill.spill"
                ;; SSH

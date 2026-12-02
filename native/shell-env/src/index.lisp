@@ -46,16 +46,12 @@
 ;;;;     context and answers the effect's disposer.  A native service is the
 ;;;;     owner here: REGISTER appends the same disposer to the service's stack and
 ;;;;     answers it, so calling it early withdraws exactly this contribution and
-;;;;     DEACTIVATE withdraws every contribution still registered.  The legacy
-;;;;     package keeps its effect-scoped behaviour for its own class; the bridge
-;;;;     at the end of this file lets that legacy function operate on this class
-;;;;     while its context is still the owner.
+;;;;     DEACTIVATE withdraws every contribution still registered.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' becomes SHELL-ENV-SERVICE.  The registration context
-;;;;     is a constructor argument because the legacy bridge still asks for it;
-;;;;     no body resolves a service through `cordis:context-get'.  ACTIVATE keeps
-;;;;     the disposer stack and DEACTIVATE runs it in reverse.  The plugin's
-;;;;     service registration is the adapter's job (`:provide' in the tree row).
+;;;;     `cordis:defservice' becomes SHELL-ENV-SERVICE.  No body resolves a
+;;;;     service through `cordis:context-get'.  ACTIVATE keeps the disposer stack
+;;;;     and DEACTIVATE runs it in reverse.  The plugin's service registration is
+;;;;     the adapter's job (`:provide' in the tree row).
 
 (in-package #:eikonal.harness.native.shell-env)
 
@@ -63,9 +59,13 @@
 ;;; Names this module owns, and the reserved keys
 ;;; ---------------------------------------------------------------------------
 
-;; +SHELL-ENV-SERVICE-NAME+ is imported from the legacy package: the row's
-;; `:provide' alist maps this service onto that exact symbol, so both sides must
-;; name one symbol.
+(defconstant +shell-env-service-name+ 'shell-env
+  "The name the registry registers under, as a context key.
+
+The original names it with the string \"shellEnv\", which is the property a
+consumer reaches.  See EIKONAL.HARNESS.NATIVE.SHELL's +SHELL-SERVICE-NAME+ for why
+this port's service names are symbols a consumer imports rather than strings it
+spells.")
 
 (defparameter +dsh-shell-key+ (concatenate 'string +dsh-env-prefix+ "SHELL")
   "The managed key naming the harness shell itself.")
@@ -201,14 +201,12 @@ discarded by the executor, then this registry's current snapshot is injected.
 Built-in shell facts remain owned here while plugins can register additional,
 enumerable facts with service-scoped disposal.
 
-CONTEXT is the registration context the legacy bridge reports through.
 CONTRIBUTORS is the registered contributions by name and KEY-OWNERS the current
 owner of each declared key, so a conflict is detectable before the first command.
 CONFIGURATION is the row's own config, validated before the harness home is
 resolved.  DISPOSERS is the stack every REGISTER contributes to and DEACTIVATE
 runs in reverse.")
-  ((context :initarg :context :reader shell-env-service-context)
-   (configuration :initarg :configuration :initform nil
+  ((configuration :initarg :configuration :initform nil
                   :reader shell-env-service-configuration)
    (contributors :initform (make-hash-table :test #'equal)
                  :reader shell-env-service-contributors)
@@ -244,8 +242,7 @@ it does own."
   "Withdraw every contributor this service still owns, in reverse order.
 
 A failed ACTIVATE calls this too, so an empty stack is a no-op.  Clearing both
-tables afterwards leaves no contribution reachable through a stale reference,
-including one installed through the legacy effect-scoped path."
+tables afterwards leaves no contribution reachable through a stale reference."
   (dolist (dispose (reverse (shell-env-service-disposers service)))
     (funcall dispose))
   (clrhash (shell-env-service-contributors service))
@@ -369,37 +366,3 @@ Signals as SHELL-ENV-REGISTRY-REGISTER documents."
           (when owner
             (error 'bash-env-key-conflict-error
                    :key key :owner owner :contributor name)))))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The legacy package's `shell-env-registry-register', `-collect', and `-list'
-;;; are plain functions over these three generic slot accessors, and its REGISTER
-;;; also reads the framework's SERVICE-CTX to place its effect.  Specializing all
-;;; four here makes the legacy operations work on the object the tree provides
-;;; under +SHELL-ENV-SERVICE-NAME+, so a consumer that still imports the legacy
-;;; package (NATIVE/TOOL-BASH, and the standard driver's hosted rule) keeps
-;;; working unchanged while the row is swapped.  Native consumers call the
-;;; functions above instead; both spellings see the same state.  The bridge goes
-;;; away with the legacy package.
-
-(defmethod eikonal.harness.shell.shell-env::%contributors
-    ((service shell-env-service))
-  (shell-env-service-contributors service))
-
-(defmethod eikonal.harness.shell.shell-env::%key-owners
-    ((service shell-env-service))
-  (shell-env-service-key-owners service))
-
-(defmethod eikonal.harness.shell.shell-env::shell-env-registry-dsh-home
-    ((service shell-env-service))
-  (shell-env-service-dsh-home service))
-
-(defmethod cordis:service-ctx ((service shell-env-service))
-  "The registration context the legacy REGISTER puts its effect on.
-
-This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot.  The legacy function keeps its
-effect-scoped ownership when called through this bridge; the native registration
-above owns its disposer instead."
-  (shell-env-service-context service))

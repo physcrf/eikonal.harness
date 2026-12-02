@@ -7,7 +7,6 @@
 ;;;; alist.  The service takes no other service as a constructor argument, so
 ;;;; there is no dependency for HOST-SERVICE to resolve; the import documents the
 ;;;; read a fixture would use if one appears.
-
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 

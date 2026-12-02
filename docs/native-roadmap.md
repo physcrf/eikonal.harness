@@ -100,6 +100,12 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百零九~一百一十二个行（2026-12-02）**：删 `shell/shell-env`、`session/session-persistence`、
+`session/session-title`、`session/session-title-llm` 四个 legacy 目录。persistence seam 被拆成
+新的小系统 `native/session-persistence`（key/泛函/条件/`SESSION-HANDLE`），JSONL backend 与
+其他消费者共用；session-title 的共享策略并入 first-prompt provider。全量 **173/173 全绿**，
+eikonal 加载干净。
+
 **P3 第一百零五~一百零八个行（2026-12-02）**：删 `core/system-prompt`、`plan/plan-mode`、
 `interaction/commands`、`interaction/user-questions` 四个 legacy 目录。refusal 族、
 layer 结构/段落常量、command/user-question 结构、registry/waits 状态全部 re-home 原生；

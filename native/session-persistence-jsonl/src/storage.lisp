@@ -11,7 +11,7 @@
 ;;;; The storage primitives are a protocol: phase B's backend implements
 ;;;; `JSONL-STORAGE-*' for the file tree, and a test may implement them over
 ;;;; memory.  The default method of each signals
-;;;; JSONL-UNIMPLEMENTED-OPERATION-ERROR, the shape EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE
+;;;; JSONL-UNIMPLEMENTED-OPERATION-ERROR, the shape EIKONAL.HARNESS.NATIVE.SESSION-PERSISTENCE
 ;;;; gives its own abstract operations.
 ;;;;
 ;;;; Differences from the original:

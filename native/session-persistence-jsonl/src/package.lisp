@@ -6,10 +6,10 @@
 ;;;; instead of an `index.ts', so there is no separate entry file: `index.lisp'
 ;;;; is the backend itself, and the exports it adds are the service's.
 ;;;;
-;;;; The seam is imported rather than used, the way EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
+;;;; The seam is imported rather than used, the way EIKONAL.HARNESS.NATIVE.SESSION-PROJECTION
 ;;;; imports what it reads from its neighbours: `use' would adopt the whole of
-;;;; EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE, whose own base class the storage handle
-;;;; subclasses explicitly.
+;;;; EIKONAL.HARNESS.NATIVE.SESSION-PERSISTENCE, whose SESSION-HANDLE base class
+;;;; the storage handle subclasses explicitly.
 
 (defpackage #:eikonal.harness.native.session-persistence-jsonl
   (:use #:cl)
@@ -67,7 +67,7 @@
                 #:assert-v3-row-admission)
   (:import-from #:eikonal.harness.session.session-format-v3-to-v4
                 #:assert-v4-row-admission)
-  (:import-from #:eikonal.harness.session.session-persistence
+  (:import-from #:eikonal.harness.native.session-persistence
                 #:session-handle
                 #:session-handle-id
                 #:session-handle-header

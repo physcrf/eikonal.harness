@@ -4,16 +4,15 @@
   "P3 migration of shell/shell-env.  The built-in `DSH_HOME', `DSH_SHELL', and
 `DSH_SESSION_ID' facts, the contributor vocabulary and its registration checks,
 the name-and-key ownership tables, the collection ordering, and the enumerable
-listing are unchanged; the registration context and the row's configuration
-become constructor arguments, and the plugin tail becomes a native service whose
-activate keeps the disposer stack and whose deactivate runs it in reverse.
+listing are unchanged; the row's configuration becomes a constructor argument,
+and the plugin tail becomes a native service whose activate keeps the disposer
+stack and whose deactivate runs it in reverse.
 
-The legacy package stays loaded: the native class specializes its three generic
-slot accessors and the framework's SERVICE-CTX so a consumer still importing the
-legacy operations keeps working while the tree row is swapped, and the shared
-service-name constant is imported rather than respelled.  The legacy REGISTER
-keeps its effect-scoped ownership through that bridge, while the native REGISTER
-owns its disposer on the service.
+Every name the registry owns is authored here: the service key
++SHELL-ENV-SERVICE-NAME+, the registry's slot accessors, the configuration
+schema, the contributor vocabulary, and the condition family.  The retired
+EIKONAL.HARNESS.SHELL.SHELL-ENV package is no longer a dependency, so there is one
+spelling of the key, the accessors, and the conditions.
 
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
@@ -23,7 +22,6 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "schemastery"
                "eikonal.harness.native.service"
                "eikonal.harness.native.shell"
-               "eikonal.harness.shell.shell-env"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.native.agent"
                "eikonal.harness.core.session")

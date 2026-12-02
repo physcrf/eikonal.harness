@@ -9,7 +9,7 @@
 ;;;; read-model cache can skip work, and it plays no part in open, read, or
 ;;;; resume.
 
-(in-package #:eikonal.harness.session.session-persistence)
+(in-package #:eikonal.harness.native.session-persistence)
 
 (defun session-persistence-revision (value)
   "Brand VALUE as a backend revision for the provider-neutral persistence contract.

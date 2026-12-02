@@ -116,9 +116,6 @@
 | `eikonal.harness.session.session-persistence-jsonl` | service | `session/session-persistence-jsonl/eikonal.harness.session.session-persistence-jsonl.asd` | — | jsonl-session-persistence |
 | `eikonal.harness.session.session-projection` | service | `session/session-projection/eikonal.harness.session.session-projection.asd` | — | session-projection-registry |
 | `eikonal.harness.session.session-projection-cache` | service | `session/session-projection-cache/eikonal.harness.session.session-projection-cache.asd` | — | session-projection-cache |
-| `eikonal.harness.session.session-title` | service | `session/session-title/eikonal.harness.session.session-title.asd` | — | session-title |
-| `eikonal.harness.session.session-title-first-prompt-llm` | plugin | `session/session-title-first-prompt-llm/eikonal.harness.session.session-title-first-prompt-llm.asd` | session-title-first-prompt-llm | — |
-| `eikonal.harness.session.session-title-llm` | library | `session/session-title-llm/eikonal.harness.session.session-title-llm.asd` | — | — |
 | `eikonal.harness.session.tool-working-directory` | plugin | `session/tool-working-directory/eikonal.harness.session.tool-working-directory.asd` | tool-working-directory | — |
 | `eikonal.harness.session.working-directory` | service | `session/working-directory/eikonal.harness.session.working-directory.asd` | — | working-directory-service |
 | `eikonal.harness.settings.config` | library | `settings/config/eikonal.harness.settings.config.asd` | — | — |

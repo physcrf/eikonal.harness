@@ -104,7 +104,7 @@
                 #:harness.create
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness)
-  (:import-from #:eikonal.harness.session.session-persistence
+  (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
                 #:session-handle-append
                 #:session-handle-close

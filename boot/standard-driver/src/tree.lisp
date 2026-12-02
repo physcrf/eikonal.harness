@@ -281,7 +281,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "shell-env" "native-context-plugin"
           (list :services (vector :shell-env-service)
                 :provide (list (cons :shell-env-service
-                                     eikonal.harness.shell.shell-env:+shell-env-service-name+))))
+                                     eikonal.harness.native.shell-env:+shell-env-service-name+))))
      ;; The file-backed provider now lives in `eikonal.harness.settings.settings' under its own
      ;; plugin name; the old package registered the same service under another name.
      (row "settings" "native-context-plugin"
@@ -295,7 +295,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "session-persistence-jsonl" "native-context-plugin"
           (list :services (vector :jsonl-session-persistence)
                 :provide (list (cons :jsonl-session-persistence
-                                     eikonal.harness.session.session-persistence:+session-persistence-service-name+))
+                                     eikonal.harness.native.session-persistence:+session-persistence-service-name+))
                 :config (list :root (join-path home "sessions"))))
      (row "attachment-local" "native-context-plugin"
           (list :services (vector :local-attachment-store)
@@ -308,7 +308,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "session-title" "native-context-plugin"
           (list :services (vector :session-title-service)
                 :provide (list (cons :session-title-service
-                                     eikonal.harness.session.session-title:+session-title-service-name+))
+                                     eikonal.harness.native.session-title:+session-title-service-name+))
                 :config (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
           :inject (list eikonal.harness.core.session:+sessions-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+))
@@ -317,7 +317,7 @@ and route the upstream bundle computes with an expression is read from it here."
                 :config (list :target-words 5 :target-cjk-characters 10
                               :max-input-bytes 4096 :max-output-tokens 64
                               :timeout-ms 60000))
-          :inject (list eikonal.harness.session.session-title:+session-title-service-name+
+          :inject (list eikonal.harness.native.session-title:+session-title-service-name+
                         'eikonal.harness.native.llm:llm
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "user-questions" "native-context-plugin"
@@ -412,7 +412,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "session-checkpoint-policy" "native-context-plugin"
           (list :services (vector :checkpoint-policy) :provide nil)
           :inject (list 'eikonal.harness.native.llm:llm
-                        eikonal.harness.session.session-persistence:+session-persistence-service-name+
+                        eikonal.harness.native.session-persistence:+session-persistence-service-name+
                         eikonal.harness.core.session:+sessions-service-name+
                         eikonal.harness.core.tools:+tool-runtime-service-name+))
      ;; Upstream's `spill-local' row carries no config: the store then takes its
@@ -648,7 +648,7 @@ row, which is what shadows the deployment default inside the preset's scope."
               (error () nil))
   :persistence (handler-case
                    (eikonal.harness.native.compat:host-service
-                    host eikonal.harness.session.session-persistence:+session-persistence-service-name+)
+                    host eikonal.harness.native.session-persistence:+session-persistence-service-name+)
                  (error () nil)))
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1020,7 +1020,6 @@ provider."
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.shell-env:shell-env-service (host config)
-  :context host
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1034,7 +1033,7 @@ provider."
         :shell (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.shell:+shell-service-name+)
         :shell-env (eikonal.harness.native.compat:host-service
-                    host eikonal.harness.shell.shell-env:+shell-env-service-name+)
+                    host eikonal.harness.native.shell-env:+shell-env-service-name+)
         :sandbox-policy (handler-case
                             (eikonal.harness.native.compat:host-service
                              host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)

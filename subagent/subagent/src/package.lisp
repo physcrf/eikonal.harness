@@ -114,7 +114,7 @@
                 #:assert-object-json-schema)
   (:import-from #:eikonal.harness.core.scope
                 #:scope-target)
-  (:import-from #:eikonal.harness.session.session-persistence
+  (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
                 #:session-persistence-stat)
   (:import-from #:eikonal.harness.native.jobs

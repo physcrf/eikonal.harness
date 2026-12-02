@@ -80,7 +80,7 @@
                 #:system-message-event
                 #:surface-manager-content-generation
                 #:surface-manager-nodes)
-  (:import-from #:eikonal.harness.session.session-persistence
+  (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
                 #:session-handle-append
                 #:session-handle-close

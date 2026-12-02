@@ -33,7 +33,7 @@
 ;;;;     control carries the original's own sentence, which a plain TYPE-ERROR
 ;;;;     cannot — the same reading EIKONAL.HARNESS.CREDENTIALS.CREDENTIALS records.
 
-(in-package #:eikonal.harness.session.session-persistence)
+(in-package #:eikonal.harness.native.session-persistence)
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.

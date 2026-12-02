@@ -21,7 +21,7 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:eikonal.harness.session.session-persistence
+  (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
                 #:session-handle-read
                 #:session-handle-append

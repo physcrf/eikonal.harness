@@ -9,10 +9,9 @@ host's warning sink become constructor arguments, and the plugin tail becomes a
 native service whose activate keeps every disposer and whose deactivate runs them
 in reverse.
 
-The legacy package stays loaded: the native class specializes the ten generic slot
-accessors and SERVICE-CTX the legacy plain functions read, so a consumer still
-importing the legacy operations keeps working while the tree row is swapped, and
-the shared service-name constant is imported rather than respelled.
+The legacy package is retired.  The service key, the projection keys, the
+conditions, the configuration schema, and every operation live here, so no
+consumer imports the legacy package and no compatibility methods remain.
 
 The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
   :version "0.1.0"
@@ -29,8 +28,7 @@ The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
                "eikonal.harness.native.llm"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.timeout"
-               "eikonal.harness.session.session-title")
+               "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t

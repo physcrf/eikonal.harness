@@ -1,4 +1,8 @@
-;;;; suite.lisp --- the suite, its fixtures, and its entry point
+;;;; shared-policy.lisp --- the shared model-backed title policy's suite
+;;;;
+;;;; These cases used to be `session/session-title-llm/tests/suite.lisp'.  The
+;;;; legacy system is retired and its policy moved into this package, so the
+;;;; cases move with it and run in this provider's suite.
 ;;;;
 ;;;; The fixture mounts the LLM seam and the session store and registers one
 ;;;; scripted adapter, which is what the original's `RecordingAdapter' is: the
@@ -7,32 +11,19 @@
 ;;;; own signal — so the timeout cases use a cooperative adapter that waits for
 ;;;; the abort, or a delayed one that outlives the budget, in real time.
 
-(in-package #:eikonal.harness.session.session-title-llm/tests)
+(in-package #:eikonal.harness.native.session-title-first-prompt-llm/tests)
 
-(def-suite session-title-llm-suite
-  :description "The shared model-backed title policy: route, framing, bounds, assembly, and the deadline.")
-
-(in-suite session-title-llm-suite)
+(in-suite session-title-first-prompt-llm-suite)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Assertions
 ;;; ---------------------------------------------------------------------------
-
-(defun signals-p (thunk)
-  "Call THUNK and answer whether it signalled an error at all."
-  (handler-case (progn (funcall thunk) nil)
-    (error () t)))
 
 (defun signalled-with (fragment thunk)
   "Call THUNK and answer whether it signalled an error naming FRAGMENT."
   (handler-case (progn (funcall thunk) nil)
     (error (condition)
       (and (search fragment (princ-to-string condition)) t))))
-
-(defun signalled-condition (thunk)
-  "The condition THUNK signalled, or NIL when it signalled none."
-  (handler-case (progn (funcall thunk) nil)
-    (error (condition) condition)))
 
 (defun timeout-code-of (thunk)
   "The timeout code THUNK's refusal carries, or NIL."
@@ -88,19 +79,10 @@ makes the caller's post-stream check the one that refuses the call."))
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
-(defvar *session-counter* 0)
+(defvar *title-call-counter* 0)
 
-(defun mint (prefix)
-  (format nil "~a-~d" prefix (incf *session-counter*)))
-
-(defun plug (ctx plugin &optional config)
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    fiber))
-
-(defun store-of (ctx)
-  (context-get ctx +sessions-service-name+))
+(defun mint-title-call (prefix)
+  (format nil "~a-~d" prefix (incf *title-call-counter*)))
 
 (defun llm-context (&key chunks sleep probe (providers '("current-route")))
   "Mount the LLM seam and the session store, and register one scripted adapter."
@@ -134,7 +116,7 @@ makes the caller's post-stream check the one that refuses the call."))
 
 (defun make-request (ctx &key route (signal (make-abort-signal)))
   "Build one provider request over a fresh session holding two human messages."
-  (let* ((session (session-store-create (store-of ctx) ctx (mint "title-call")))
+  (let* ((session (session-store-create (store-of ctx) ctx (mint-title-call "title-call")))
          (first (append-user session "first prompt"))
          (second (append-user session "第二个问题")))
     (list :session session
@@ -396,10 +378,3 @@ makes the caller's post-stream check the one that refuses the call."))
       (is (eq +session-title-timeout-code+
               (timeout-code-of
                (lambda () (generate ctx request (base-config :timeout-ms 10)))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; Entry point
-;;; ---------------------------------------------------------------------------
-
-(eikonal.harness.util.test-support:define-test-runner
-    run-tests session-title-llm-suite "Harness session-title-llm Common Lisp port")

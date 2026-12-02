@@ -29,13 +29,17 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The service name is pinned by the base class
+;;;;   The service name is the exported key, not a framework name
 ;;;;     The original passes the string `'sessionPersistence'' to the Service
 ;;;;     constructor, so a backend subclass registers under that name whatever it
-;;;;     is called.  DEFSERVICE would register each class under its own name, so
-;;;;     the base class pins the name in an INITIALIZE-INSTANCE :BEFORE method —
-;;;;     the same three lines EIKONAL.HARNESS.CREDENTIALS.CREDENTIALS,
-;;;;     EIKONAL.HARNESS.SPILL.SPILL, and EIKONAL.HARNESS.FS.FS each need, and for the same reason.
+;;;;     is called.  Here the key is the exported +SESSION-PERSISTENCE-SERVICE-NAME+
+;;;;     symbol: a backend names itself and the composition's `:provide' alist
+;;;;     maps it onto that key, while a consumer resolves the same symbol.
+;;;;   The seam is a native service
+;;;;     `cordis:defservice' becomes SESSION-PERSISTENCE, a plain DEFINE-SERVICE
+;;;;     class.  No backend has to subclass it — the JSONL backend specializes the
+;;;;     five generic functions directly — and the base methods below answer a
+;;;;     backend that implements nothing with the unimplemented refusal.
 ;;;;   An abstract method is a method that signals
 ;;;;     Five operations are abstract upstream, which is a compile-time
 ;;;;     obligation; each is a generic function here whose method on the base
@@ -51,7 +55,7 @@
 ;;;;     cannot tell it from a backend that does not measure it — which is the
 ;;;;     original's own reading of an optional member.
 
-(in-package #:eikonal.harness.session.session-persistence)
+(in-package #:eikonal.harness.native.session-persistence)
 
 (defconstant +session-persistence-service-name+ 'session-persistence
   "The name the seam registers under, as a context key.
@@ -65,41 +69,19 @@ exported symbol every consumer imports rather than one string each spells.")
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice session-persistence (cordis:service) ()
-  :provide +session-persistence-service-name+
-  :documentation
-  "Durable append-only session storage addressed through per-session handles.
+(define-service session-persistence
+    (:documentation
+     "Durable append-only session storage addressed through per-session handles.
 
-Subclass it, implement the five operations, and load the subclass as a plugin.
-One backend per context: a second load fails, the framework's standard
-duplicate-service behavior.
+Implement the five operations on a native service and mount it under
++SESSION-PERSISTENCE-SERVICE-NAME+.  One backend per context: a second mount fails
+with the context's duplicate-service behavior.
 
 A backend answers CREATE with a `:write' handle, refuses a second write owner,
 and answers a read handle that never takes ownership.  What it must not do is
 weaken the shared semantics: see the file header for the storage, visibility, and
 freshness rules every backend is held to.")
-
-(defmethod initialize-instance :before ((persistence session-persistence)
-                                       &key name &allow-other-keys)
-  "Pin the name every backend registers under, whether or not it is SESSION-PERSISTENCE.
-
-The original hardcodes `'sessionPersistence'' in the base constructor, so a
-backend that calls `super' is registered under it no matter what the backend is
-called.  A DEFSERVICE class would instead register under its own name, which would
-make a backend reachable only as itself and leave every consumer unable to
-resolve the seam.
-
-The name has to be pinned here rather than in an :AFTER method.  CLOS runs :AFTER
-methods least-specific first, so SERVICE's own :AFTER — the one that registers —
-runs before any :AFTER written on a subclass, which would be too late.  A :BEFORE
-method on the base class runs ahead of every :AFTER, and a slot set there is not
-overwritten by the slot's initform later in the same INITIALIZE-INSTANCE.
-
-The caller's NAME is read from the keyword arguments rather than from the slot,
-because a :BEFORE method runs before the slot initargs are stored, so the slot is
-still unbound there.  An explicit :NAME is left alone."
-  (unless name
-    (setf (cordis:service-name persistence) +session-persistence-service-name+)))
+  ())
 
 ;;; ---------------------------------------------------------------------------
 ;;; The operations

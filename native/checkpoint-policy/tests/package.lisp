@@ -26,8 +26,9 @@
                 #:session-id
                 #:session-store
                 #:session-store-create)
-  (:import-from #:eikonal.harness.session.session-persistence
-                #:session-persistence)
+  (:import-from #:eikonal.harness.native.session-persistence
+                #:+session-persistence-service-name+
+                #:make-session-persistence)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:+tool-aborted-before-dispatch+
