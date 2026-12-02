@@ -17,12 +17,24 @@
 ;;;;   `isDefault' is a stated boolean
 ;;;;     The row always states :IS-DEFAULT, true or false, because the original's
 ;;;;     field is required and a caller reads it with `.isDefault'.
-;;;;   The declarations move to PACKAGE.LISP
-;;;;     +AGENT-PRESET-SELECTED-EVENT+ and the three remote error codes are
-;;;;     imported from the legacy module and re-exported, so the symbol a legacy
-;;;;     consumer compares and the symbol this module signals are one object.
 
 (in-package #:eikonal.harness.native.agent-preset-registry)
+
+(alexandria:define-constant +agent-preset-selected-event+ :agent-preset/selected
+  :test #'equalp
+  :documentation "The durable event a committed selection appends; log-only and replayable.")
+
+(alexandria:define-constant +agent-preset-not-found-code+ "agent-preset/not-found"
+  :test #'equalp
+  :documentation "Remote error detail code: no declaration supplies the requested identity.")
+
+(alexandria:define-constant +agent-preset-invalid-code+ "agent-preset/invalid"
+  :test #'equalp
+  :documentation "Remote error detail code: the id is unusable, taken, or cannot be installed.")
+
+(alexandria:define-constant +agent-preset-locked-code+ "agent-preset/locked"
+  :test #'equalp
+  :documentation "Remote error detail code: the conversation started, so its composition is fixed.")
 
 (defun %agent-preset-id (value)
   "VALUE admitted as a preset identity: one nonempty string."

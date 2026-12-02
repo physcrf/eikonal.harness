@@ -37,16 +37,12 @@
 ;;;;     unconfined executor, and resolves the new-session default, so an
 ;;;;     unusable deployment fails before anything is registered.
 ;;;;
-;;;;   The protocol is a set of generics bridged both ways
+;;;;   The protocol is a set of generics
 ;;;;     The source functions are plain functions.  Every native protocol member
-;;;;     is a generic function with one method on this class and a forwarding
-;;;;     method on the legacy class at the end of this file, so a native consumer
-;;;;     can hold the legacy object the tree still provides.  In the other
-;;;;     direction the native class names its four retained slots with the legacy
-;;;;     module's own internal accessors and specializes CORDIS:SERVICE-CTX, so
-;;;;     every legacy function — which reads those accessors and resolves its
-;;;;     neighbours through the registration context — runs over a native
-;;;;     instance.  The bridge goes away with the legacy package.
+;;;;     is a generic function with one method on this class, so a consumer can
+;;;;     dispatch the service it holds without a package-specific entry point.
+;;;;     The class specializes CORDIS:SERVICE-CTX, which is the registration
+;;;;     context the optional children and the catalog event are owned by.
 ;;;;
 ;;;;   The optional children install through an injection fiber
 ;;;;     SETTINGS-INSTALL-SECTION and COMMAND-RUNTIME-REGISTER register effects
@@ -66,18 +62,45 @@
 ;;;;     `:EMIT'), which is diagnostic metadata.
 ;;;;
 ;;;;   Refusals are named conditions
-;;;;     The original's eight plain `Error's are the legacy module's classes,
-;;;;     imported and re-exported, so a handler catches one class under either
-;;;;     spelling.  See ERRORS.LISP in the source module.
+;;;;     The original's eight plain `Error's are classes on the module root, so a
+;;;;     caller catches a type rather than matching a message.  See ERRORS.LISP.
 
 (in-package #:eikonal.harness.native.permission-presets)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; The exported constants and the preset vocabulary are imported from the legacy
-;;; module and re-exported; see PACKAGE.LISP.  These three are internal to the
-;;; source module and have no consumer outside it, so they are copied here.
+
+(defconstant +permission-presets-service-name+ 'permission-presets
+  "The name the service registers under, as a context key.
+
+Upstream spells the binding `permissionPresets'; a service is resolved by the key
+it was provided under, and EQUAL keeps a symbol and a string apart, so the name is
+one exported symbol rather than one string each caller spells.")
+
+(alexandria:define-constant +permission-presets-inject+
+    (list +shell-service-name+
+          +approval-service-name+
+          +sessions-service-name+
+          +session-projections-service-name+)
+  :test #'equalp
+  :documentation "The services the plugin requires, in the original's own order.
+
+A list rather than a vector: the inject resolver reads a list as service names and
+refuses anything else.  The settings provider and the command registry are NOT
+here — both are optional children the constructor waits for through
+CONTEXT-INJECT.")
+
+(alexandria:define-constant +custom-preset+ "custom"
+  :test #'equalp
+  :documentation "The derived value returned when the effective knobs match no available preset.
+
+A client may show it as the current value, but it is never a switch target and
+never an event payload.")
+
+(alexandria:define-constant +auto-preset+ "auto"
+  :test #'equalp
+  :documentation "The canonical identity of the experimental per-call review preset.")
 
 (alexandria:define-constant +auto-preset-spec+
     (list :sandbox :danger-full-access :approval :never)
@@ -88,16 +111,89 @@
   :test #'equalp
   :documentation "The persisted-cache invalidation version of the `permissions' unit.")
 
+(alexandria:define-constant +permission-settings-namespace+ "permission"
+  :test #'equalp
+  :documentation "The settings namespace carrying the default for future sessions.")
+
+(alexandria:define-constant +permissions-projection-key+ "permissions"
+  :test #'equalp
+  :documentation "The session-projection key the permission overrides fold into.
+
+A string, because it is the key this unit's served value and its checkpoint row
+carry on the wire and in the durable projection cache.")
+
 (alexandria:define-constant +whitespace+
     '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
   :test #'equalp
   :documentation "The characters the command trims off its raw input.")
 
+(defconstant +catalog-changed-event+ 'permission-presets/catalog-changed
+  "The payload-free event a client subscribes to before re-reading the catalog.
+
+A constant rather than a spelling each side writes, because a Common Lisp event
+name is one symbol: two packages spelling it intern two different symbols.")
+
+;;; ---------------------------------------------------------------------------
+;;; One preset's bundle
+;;; ---------------------------------------------------------------------------
+;;; A bundle is a plist, not a struct: it is the shape SCHEMASTERY validates, the
+;;; shape the table stores, and the shape the readers answer — the same
+;;; plist-vocabulary convention EIKONAL.HARNESS.FS.FS's FS-TARGET-* readers follow.
+
+(defclass preset-spec ()
+  ((sandbox :initarg :sandbox :reader %preset-spec-sandbox)
+   (approval :initarg :approval :reader %preset-spec-approval)
+   (name :initarg :name :initform nil :reader %preset-spec-name)
+   (description :initarg :description :initform nil :reader %preset-spec-description))
+  (:documentation
+   "One preset's sandbox/approval bundle and its optional client presentation.
+
+The settings schema still validates and stores the wire plist; this object is the
+view the service's catalog and apply paths read, so a spec's fields are named
+rather than looked up by keyword."))
+
+(defun preset-spec-p (value)
+  "Whether VALUE is a PRESET-SPEC."
+  (typep value 'preset-spec))
+
+(defun make-preset-spec (&key sandbox approval name description)
+  "Build one preset's sandbox/approval bundle with its optional client presentation."
+  (make-instance 'preset-spec :sandbox sandbox :approval approval
+                              :name name :description description))
+
+(defun ensure-preset-spec (spec)
+  "Read SPEC (object or wire plist) into a PRESET-SPEC."
+  (if (preset-spec-p spec)
+      spec
+      (make-preset-spec :sandbox (getf spec :sandbox)
+                        :approval (getf spec :approval)
+                        :name (getf spec :name)
+                        :description (getf spec :description))))
+
+(defgeneric preset-spec-sandbox (spec)
+  (:documentation "The `sandbox/mode' value SPEC writes through.")
+  (:method ((spec preset-spec)) (%preset-spec-sandbox spec))
+  (:method (spec) (getf spec :sandbox)))
+
+(defgeneric preset-spec-approval (spec)
+  (:documentation "The `approval/policy' value SPEC writes through.")
+  (:method ((spec preset-spec)) (%preset-spec-approval spec))
+  (:method (spec) (getf spec :approval)))
+
+(defgeneric preset-spec-name (spec)
+  (:documentation "The display label a client shows for SPEC, or NIL when it states none.")
+  (:method ((spec preset-spec)) (%preset-spec-name spec))
+  (:method (spec) (getf spec :name)))
+
+(defgeneric preset-spec-description (spec)
+  (:documentation "One user-facing sentence on what SPEC means, or NIL when it states none.")
+  (:method ((spec preset-spec)) (%preset-spec-description spec))
+  (:method (spec) (getf spec :description)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
-;;; The schema is copied rather than read from the legacy module: a deployment
-;;; validates against this package's own shape, and the defaults are the shipped
+;;; The schema is this package's own shape, and the defaults are the shipped
 ;;; table the source suite asserts.
 
 (defparameter +sandbox-mode-schema+
@@ -242,9 +338,8 @@ config plist.
 
 No body resolves a service through `cordis:context-get'.  ACTIVATE keeps every
 disposer and DEACTIVATE runs them in reverse.  The four retained slots
-(PRESETS, AUTO-ADMIT, DEFAULT-SETTINGS, PROJECTION-HANDLE) are named with the
-legacy module's internal accessors, which is the return half of the bridge: its
-plain functions read them on this class unchanged.")
+(PRESETS, AUTO-ADMIT, DEFAULT-SETTINGS, PROJECTION-HANDLE) are internal readers
+the protocol below uses; no consumer reads them directly.")
   ((context :initarg :context
             :reader permission-preset-service-context)
    (shell :initarg :shell
@@ -267,17 +362,18 @@ plain functions read them on this class unchanged.")
                   :accessor permission-preset-service-default-entry)
    (disposers :initform '()
               :accessor permission-preset-service-disposers)
-   ;; The four retained slots the legacy protocol reads.  The accessor symbols
-   ;; belong to the legacy module: its functions are plain functions, so naming
-   ;; the slots through them is what makes both protocol spellings share state.
+   ;; The four retained slots the protocol reads.  They are internal: consumers
+   ;; read presets through PERMISSION-PRESET-SERVICE-NAMES/RESOLVE, the Auto gate
+   ;; through REGISTER-AUTO, and the default through
+   ;; PERMISSION-PRESET-SERVICE-DEFAULT-PRESET.
    (presets :initform '()
-            :accessor eikonal.harness.interaction.permission-presets::permission-preset-service-presets)
+            :accessor permission-preset-service-presets)
    (auto-admit :initform nil
-              :accessor eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit)
+               :accessor permission-preset-service-auto-admit)
    (default-settings :initform nil
-                     :accessor eikonal.harness.interaction.permission-presets::permission-preset-service-default-settings)
+                     :accessor permission-preset-service-default-settings)
    (projection-handle :initform nil
-                      :accessor eikonal.harness.interaction.permission-presets::permission-preset-service-projection-handle)))
+                      :accessor permission-preset-service-projection-handle)))
 
 (defun %service-requirement (service)
   "Refuse a construction that omits one of the service's mandatory dependencies."
@@ -304,10 +400,9 @@ this plugin a misconfiguration rather than a control that changes nothing."
 (defun %approval-policy (service)
   "The approval service's configured default policy, or `:ASK'.
 
-Read through CORDIS:SERVICE-CONFIG, which the legacy and the native provider
-both answer, so the read survives the approval row's own migration.  The
-`:ASK' fallback covers a plainer plist stand-in (whose `:CONFIG' member holds the
-policy) and a provider whose config states none."
+Read through CORDIS:SERVICE-CONFIG, which the native approval service answers.
+The `:ASK' fallback covers a plainer plist stand-in (whose `:CONFIG' member holds
+the policy) and a provider whose config states none."
   (let ((approval (permission-preset-service-approval service)))
     (or (handler-case (getf (cordis:service-config approval) :policy)
           (error () nil))
@@ -317,17 +412,15 @@ policy) and a provider whose config states none."
 ;;; ---------------------------------------------------------------------------
 ;;; The preset table
 ;;; ---------------------------------------------------------------------------
-;;; The two retained accessors are the legacy module's internal ones; the
-;;; qualified calls are deliberate.
 
 (defun %spec-of (service name)
   "The spec NAME resolves to, or NIL when NAME is neither configured nor live Auto."
   (let ((found (or (cdr (assoc name
-                               (eikonal.harness.interaction.permission-presets::permission-preset-service-presets
+                               (permission-preset-service-presets
                                 service)
                                :test #'equal))
                    (and (equal name +auto-preset+)
-                        (eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit
+                        (permission-preset-service-auto-admit
                          service)
                         +auto-preset-spec+))))
     (and found (ensure-preset-spec found))))
@@ -350,7 +443,7 @@ state, never an error."
       (let ((spec (%spec-of service preset)))
         (when (and spec (%matches-p spec sandbox approval))
           (return-from %derive preset))))
-    (dolist (entry (eikonal.harness.interaction.permission-presets::permission-preset-service-presets
+    (dolist (entry (permission-preset-service-presets
                     service)
              +custom-preset+)
       (when (%matches-p (cdr entry) sandbox approval)
@@ -363,9 +456,9 @@ Auto while its integration is live."))
 
 (defmethod permission-preset-service-names ((service permission-preset-service))
   (append (mapcar #'car
-                  (eikonal.harness.interaction.permission-presets::permission-preset-service-presets
+                  (permission-preset-service-presets
                    service))
-          (when (eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit
+          (when (permission-preset-service-auto-admit
                  service)
             (list +auto-preset+))))
 
@@ -423,7 +516,7 @@ Signals PERMISSION-PROJECTION-MISSING-ERROR when the `permissions' key is not
 registered, which is the original's `undefined' answer turned into the failure
 its `current' makes of it."
   (let ((handle
-          (eikonal.harness.interaction.permission-presets::permission-preset-service-projection-handle
+          (permission-preset-service-projection-handle
            service)))
     (unless handle
       (error 'permission-projection-missing-error))
@@ -442,7 +535,7 @@ its `current' makes of it."
 
 (defmethod permission-preset-service-default-preset ((service permission-preset-service))
   (getf (funcall
-         (eikonal.harness.interaction.permission-presets::permission-preset-service-default-settings
+         (permission-preset-service-default-settings
           service))
         :default-preset))
 
@@ -459,7 +552,7 @@ effective preset again changes no knob and appends nothing."
   (let ((spec (permission-preset-service-resolve service name)))
     (when (equal name +auto-preset+)
       (let ((admit
-              (eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit
+              (permission-preset-service-auto-admit
                service)))
         (when admit (funcall admit))))
     (let ((current (permission-preset-service-current service session))
@@ -498,15 +591,15 @@ A second registration signals."))
   (cordis:context-effect
    ctx
    (lambda ()
-     (when (eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit
+     (when (permission-preset-service-auto-admit
             service)
        (error 'auto-preset-already-registered-error))
-     (setf (eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit
+     (setf (permission-preset-service-auto-admit
             service)
            admit)
      (%emit-catalog-changed service)
      (lambda ()
-       (setf (eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit
+       (setf (permission-preset-service-auto-admit
               service)
              nil)
        (%emit-catalog-changed service)
@@ -551,7 +644,7 @@ admission check before publication."
          (seeded (getf state :seeded)))
     (when (equal preset +auto-preset+)
       (let ((admit
-              (eikonal.harness.interaction.permission-presets::permission-preset-service-auto-admit
+              (permission-preset-service-auto-admit
                service)))
         (unless admit
           (error 'auto-preset-without-integration-error))
@@ -588,7 +681,7 @@ choice carrying its preset's display label when it has one."
                        (if label
                            (schemastery:schema-description choice label)
                            choice)))
-                   (eikonal.harness.interaction.permission-presets::permission-preset-service-presets
+                   (permission-preset-service-presets
                     service)))))))
 
 (defun %install-settings (service ctx base)
@@ -609,7 +702,7 @@ restores the composition entry."
       base
       (list :set-source
             (lambda (current)
-              (setf (eikonal.harness.interaction.permission-presets::permission-preset-service-default-settings
+              (setf (permission-preset-service-default-settings
                      service)
                     current))
             :on-change (lambda () nil))
@@ -686,7 +779,7 @@ leaving a half-mounted service."
           ;; The configuration is a plist, because that is what SCHEMASTERY
           ;; validated; the table is an ordered alist, because that is what the
           ;; readers walk.
-          (eikonal.harness.interaction.permission-presets::permission-preset-service-presets
+          (permission-preset-service-presets
            service)
           (loop for (name spec) on table by #'cddr collect (cons name spec)))
     (let* ((inferred (%derive service +empty-knobs+))
@@ -696,7 +789,7 @@ leaving a half-mounted service."
       (permission-preset-service-resolve service default)
       (let ((base (list :default-preset default)))
         (setf (permission-preset-service-default-entry service) base
-              (eikonal.harness.interaction.permission-presets::permission-preset-service-default-settings
+              (permission-preset-service-default-settings
                service)
               (lambda () base)))))
   nil)
@@ -736,7 +829,7 @@ source's injection; the settings provider and the command registry are optional.
     (unless ctx
       (error "permission-preset-service requires a :CONTEXT instance"))
     (setf (permission-preset-service-disposers service) '()
-          (eikonal.harness.interaction.permission-presets::permission-preset-service-projection-handle
+          (permission-preset-service-projection-handle
            service)
           nil)
     (labels ((keep (dispose)
@@ -752,7 +845,7 @@ source's injection; the settings provider and the command registry are optional.
             (let ((handle
                     (session-projection-registry-register
                      projections ctx (%make-permission-projection service))))
-              (setf (eikonal.harness.interaction.permission-presets::permission-preset-service-projection-handle
+              (setf (permission-preset-service-projection-handle
                      service)
                     handle)
               (keep (lambda () (projection-handle-dispose handle))))
@@ -783,87 +876,26 @@ composition entry becomes the default source again once the section is gone."
   (dolist (dispose (reverse (permission-preset-service-disposers service)))
     (funcall dispose))
   (setf (permission-preset-service-disposers service) '()
-        (eikonal.harness.interaction.permission-presets::permission-preset-service-projection-handle
+        (permission-preset-service-projection-handle
          service)
         nil)
   (let ((entry (permission-preset-service-default-entry service)))
     (when entry
-      (setf (eikonal.harness.interaction.permission-presets::permission-preset-service-default-settings
+      (setf (permission-preset-service-default-settings
              service)
             (lambda () entry))))
   (values))
 
 ;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
+;;; The framework accessor this class answers
 ;;; ---------------------------------------------------------------------------
-;;; Two directions, because the tree row is not swapped yet.
-;;;
-;;; Native consumer, legacy provider
-;;;   The standard driver still mounts the legacy `permission-preset-service'
-;;;   plugin, and a consumer that moved its import to this package resolves that
-;;;   instance through +PERMISSION-PRESETS-SERVICE-NAME+.  Every native generic
-;;;   above therefore dispatches the legacy class onto the legacy function of the
-;;;   same role, so the object the tree provides answers a native consumer
-;;;   unchanged.
-;;;
-;;; Legacy consumer, native provider
-;;;   The legacy protocol is a set of plain functions over four slot accessors
-;;;   and CORDIS:SERVICE-CTX.  The slot accessors are the legacy symbols by
-;;;   construction (see DEFINE-SERVICE above), and the SERVICE-CTX method below
-;;;   answers the registration context, so every legacy operation works on the
-;;;   object the adapter provides under the shared key.
-;;;
-;;; The bridge goes away with the legacy package.
-
-(defmethod permission-preset-service-names
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service))
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-names
-   service))
-
-(defmethod permission-preset-service-catalog
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service))
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-catalog
-   service))
-
-(defmethod permission-preset-service-current
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service)
-     session)
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-current
-   service session))
-
-(defmethod permission-preset-service-default-preset
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service))
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-default-preset
-   service))
-
-(defmethod permission-preset-service-resolve
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service)
-     name)
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-resolve
-   service name))
-
-(defmethod permission-preset-service-option-of
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service)
-     name)
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-option-of
-   service name))
-
-(defmethod permission-preset-service-set
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service)
-     session name)
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-set
-   service session name))
-
-(defmethod permission-preset-service-register-auto
-    ((service eikonal.harness.interaction.permission-presets:permission-preset-service)
-     ctx admit)
-  (eikonal.harness.interaction.permission-presets:permission-preset-service-register-auto
-   service ctx admit))
+;;; The optional children and the catalog event are owned by the registration
+;;; context.  A native instance is not a framework service, so the accessor
+;;; answers the constructor argument instead of a framework slot.
 
 (defmethod cordis:service-ctx ((service permission-preset-service))
-  "The registration context, so a legacy call keeps its effect on the tree.
+  "The registration context the optional children and the catalog event use.
 
 This class is not a framework service, so the accessor answers the constructor
-argument instead of a framework slot; that is what lets the legacy protocol,
-which resolves its neighbours through SERVICE-CTX, run over a native instance."
+argument instead of a framework slot."
   (permission-preset-service-context service))

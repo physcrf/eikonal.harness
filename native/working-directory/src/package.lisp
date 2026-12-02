@@ -25,7 +25,7 @@
                 #:session-header
                 #:session-header-cwd
                 #:working-directory-change-event-cwd)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-ctx
                 #:agent-inject
                 #:agent-session)

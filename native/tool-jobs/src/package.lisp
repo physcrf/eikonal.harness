@@ -36,7 +36,7 @@
                 #:harness.error.message
                 #:message-source
                 #:message-source-kind)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-followup
                 #:agent-inbox
                 #:agent-inject

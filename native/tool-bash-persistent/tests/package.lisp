@@ -103,7 +103,7 @@
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id

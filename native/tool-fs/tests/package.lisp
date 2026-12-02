@@ -82,7 +82,7 @@
                 #:system-prompt-assemble
                 #:system-prompt-get-section-order
                 #:render-prompt)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -120,9 +120,9 @@
   (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
-  (:import-from #:eikonal.harness.interaction.user-approval
+  (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-service-name+
-                #:approval-service)
+                #:make-approval-service)
   (:import-from #:eikonal.harness.attachment.attachment
                 #:+attachments-service-name+
                 #:attachment-store

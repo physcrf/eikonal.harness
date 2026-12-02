@@ -90,7 +90,7 @@
                 #:event-type
                 #:event-data
                 #:sandbox-mode-event-mode)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-id
                 #:agent-ctx

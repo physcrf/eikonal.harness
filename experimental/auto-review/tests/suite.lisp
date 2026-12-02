@@ -413,7 +413,7 @@
 (test the-plugin-is-registered-with-the-services-it-injects
   (let ((spec (cordis:find-plugin-by-name "experimental-auto-review")))
     (is (cordis:plugin-spec-p spec))
-    (is (equal (list eikonal.harness.interaction.user-approval:+approval-service-name+
+    (is (equal (list eikonal.harness.native.user-approval:+approval-service-name+
                      'eikonal.harness.native.llm:llm
                      eikonal.harness.native.permission-presets:+permission-presets-service-name+
                      eikonal.harness.core.session:+sessions-service-name+

@@ -15,7 +15,7 @@
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.interaction.user-questions
         #:eikonal.harness.core.session)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:+agents-service-name+
                 #:agent-registry

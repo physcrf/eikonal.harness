@@ -28,7 +28,7 @@
                 #:goal-error)
   (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-followup)
   (:import-from #:eikonal.harness.util.values
                 #:assert-never)

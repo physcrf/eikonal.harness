@@ -78,7 +78,7 @@
                 #:session-header
                 #:session-header-cwd
                 #:tool-result-event)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-ctx
                 #:agent-registry-require-initiator

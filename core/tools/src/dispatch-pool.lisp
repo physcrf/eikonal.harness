@@ -60,7 +60,7 @@
 The agent loop's configuration states it (`maxParallelToolCalls'), and the pool
 reads it through a thunk so a committed settings change caps the next group.")
 
-(alexandria:define-constant +dispatch-carriers+ (list 'eikonal.harness.core.agent::*initiator-scope*)
+(alexandria:define-constant +dispatch-carriers+ (list 'eikonal.harness.native.agent::*initiator-scope*)
   :test #'equalp
   :documentation "The dynamic bindings a dispatched tool call must see, as special variables.
 

@@ -14,14 +14,11 @@ native service whose ACTIVATE registers the `approvalState' fold and the
 request-time context while keeping every disposer, and whose DEACTIVATE runs them
 in reverse.
 
-The legacy module remains a dependency as the protocol anchor: this package
-imports and re-exports its service-name constant, its two closed vocabularies,
-and its refusal family, so a consumer under either spelling resolves one key, one
-value, one class.  The native class names its retained state handle with the
-legacy internal %STATE-HANDLE accessor and specializes CORDIS:SERVICE-CTX and
-CORDIS:SERVICE-CONFIG on itself, which lets either spelling of the protocol run
-over either class while the tree row is still the source plugin.  Those anchors
-go away when the row is swapped and the source system retires.
+This system owns the whole vocabulary the module publishes: the service key, the
+two closed vocabularies with their schemas, the refusal family, the policy write
+path, the projection definition, and the service protocol.  No legacy module
+remains as an anchor; the native class answers the framework accessors the
+protocol reads and keeps its own retained state handle.
 
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
@@ -37,8 +34,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.native.session-projection"
-               "eikonal.harness.interaction.user-approval")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t

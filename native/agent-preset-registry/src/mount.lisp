@@ -63,10 +63,18 @@ registers, and a builtin belongs to the host that shipped it."
       condition
       (format nil "~a" condition)))
 
-;;;; ROW-AUDIT and PRESET-MOUNT are the legacy module's structures, imported by
-;;;; PACKAGE.LISP: a value that crosses the bridge must stay readable under both
-;;;; spellings, and a defstruct accessor is a plain function rather than a generic
-;;;; a native method could extend.
+;;;; ROW-AUDIT and PRESET-MOUNT are the mount's own value shapes: a defstruct
+;;;; accessor is a plain function, so a value crossing a scope boundary stays
+;;;; readable through this package's readers.
+
+(defstruct (row-audit (:constructor %make-row-audit (failed pending)))
+  "Rows that did not reach a usable state, each rendered as one diagnostic line.
+
+FAILED rows never started or their import or activation rejected; PENDING rows
+are waiting for a service the composition does not supply, which a Host provider
+still activating completes later."
+  (failed '() :read-only t)
+  (pending '() :read-only t))
 
 (defun audit-rows (tree)
   "Audit the rows of a mounted subtree.
@@ -106,6 +114,16 @@ usable."
                                  id name missing)
                          pending)))))))))
     (%make-row-audit (nreverse failed) (nreverse pending))))
+
+(defstruct (preset-mount (:constructor %make-preset-mount (preset-id tree key)))
+  "One live revision shared by Agents and scoped readers.
+
+PRESET-ID is the preset the subtree was composed from, TREE the loader whose
+active rows form the standing composition, and KEY the standing scope key agents
+are parented to."
+  (preset-id nil :read-only t)
+  (tree nil :read-only t)
+  (key nil :read-only t))
 
 (defun %within-fiber-p (fiber root)
   "Whether FIBER is ROOT itself or is mounted anywhere inside its subtree.

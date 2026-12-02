@@ -328,7 +328,7 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (plug ctx 'session-store)
     (when jobs
       (mount-local-jobs ctx)

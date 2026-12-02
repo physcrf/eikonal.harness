@@ -220,6 +220,8 @@
 > 全量 192/192 绿；eikonal 加载干净。
 > 第九十三~九十六个行：`goal`、`skill`、`sandbox-policy`、`ptc-runtime` 四个 legacy 目录删除。
 > 全量 188/188 绿；terminal-bash 测试时间预算上调以消除整跑假超时。
+> 第九十七~一百个行：`core/agent`、`agent-preset-registry`、`user-approval`、`permission-presets`
+> 四个 legacy 目录删除。全量 184/184 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

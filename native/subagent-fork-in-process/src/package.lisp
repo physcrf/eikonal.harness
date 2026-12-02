@@ -6,7 +6,7 @@
                 #:make-subagent-provider
                 #:start-in-process-run
                 #:subagent-runtime-register-provider)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session
                 #:session-events

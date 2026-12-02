@@ -10,15 +10,26 @@
 ;;;; with `removedCount', and a cancellation is marked `outcome: canceled', which
 ;;;; separates a turn claiming its input from work being dropped unrun.
 ;;;;
-;;;; CONSUMED-WORK is the legacy structure, imported and re-exported: a legacy
-;;;; caller that reported one and a native caller that reports one answer the same
-;;;; type, which is what lets a mixed consumer read it.
+;;;; CONSUMED-WORK is this module's own structure; the fold below answers it.
 ;;;;
 ;;;; Differences from the original: reading an event is a call; the two seen-turn
 ;;;; sets are EQL hash tables; the answer is a structure, so an absent accounting
 ;;;; turn cannot be mistaken for turn number zero.
 
 (in-package #:eikonal.harness.native.agent)
+
+(defstruct (consumed-work (:constructor %make-consumed-work (end dropped-unrun)))
+  "How one agent log accounts for the work it consumed.
+
+END is the latest closed turn that accounts for consumed work — one that entered
+a model step, or one that claimed inbox input and then failed, was stopped, or
+was rejected — or NIL when no turn closed over any work.
+
+DROPPED-UNRUN is whether accepted work was cancelled out of the inbox, unrun,
+after that turn.  It is the only account of input a cancellation took before any
+turn could open over it: no `turn/end' describes it."
+  (end nil)
+  (dropped-unrun nil))
 
 (defun %stated-key-p (plist key)
   "Whether PLIST states KEY, whether or not the entry's value is NIL.

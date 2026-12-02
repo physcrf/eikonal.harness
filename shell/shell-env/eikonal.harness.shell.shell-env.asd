@@ -15,7 +15,7 @@ registry service, and the plugin.
 `eikonal.harness.native.shell' is a dependency because the managed-environment prefix and
 vocabulary belong to that seam and are re-exported here.  `eikonal.harness.util.home-paths'
 supplies the harness-home resolution the built-in `DSH_HOME' fact is built from,
-`eikonal.harness.core.agent' and `eikonal.harness.core.session' the calling session whose id becomes
+`eikonal.harness.native.agent' and `eikonal.harness.core.session' the calling session whose id becomes
 `DSH_SESSION_ID', and `schemastery' the configuration schema."
   :version "0.1.0"
   :license "MIT"
@@ -24,7 +24,7 @@ supplies the harness-home resolution the built-in `DSH_HOME' fact is built from,
                "schemastery"
                "eikonal.harness.native.shell"
                "eikonal.harness.util.home-paths"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.session")
   :serial t
   :components ((:module "src"
@@ -40,7 +40,7 @@ supplies the harness-home resolution the built-in `DSH_HOME' fact is built from,
                "eikonal.harness.shell.shell-env"
                "eikonal.harness.native.shell"
                "eikonal.harness.util.home-paths"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.session"
                "cordis"
                "fiveam")

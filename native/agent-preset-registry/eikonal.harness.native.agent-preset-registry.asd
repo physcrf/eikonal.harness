@@ -14,15 +14,10 @@ arguments, so no body resolves the registry's own neighbours through
 `session/event' announcement, keeping every disposer; DEACTIVATE runs them in
 reverse.
 
-The legacy package is the bridged anchor for the transition.  The service key,
-the shared wire vocabulary, the refusal family, the registry state accessors, and
-the revision/definition/mount/audit structures are imported and re-exported, so
-the key a consumer resolves, the event a subscriber names, the condition a handler
-catches, and every value crossing the boundary are the same objects under both
-spellings.  Every registry operation is a generic function with a forwarding
-method for the legacy class the tree still mounts, and the native class's slots
-are named with the legacy accessors, so both directions operate on one state.
-The bridge goes away with the legacy package.
+Everything the retired legacy package published is authored here: the service
+key, the shared wire vocabulary, the refusal family, the registry state
+accessors, and the revision/definition/mount/audit structures.  Every registry
+operation is a generic function over this class.
 
 No `cordis:service' is inherited: the adapter provides the instance under the
 consumer-visible key, and a framework service would be activated a second time by
@@ -41,10 +36,9 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                "eikonal.harness.native.service"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.scope"
-               "eikonal.harness.util.json"
-               "eikonal.harness.preset.agent-preset-registry")
+               "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -70,7 +64,7 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.core.session"
                "eikonal.harness.native.agent-loop"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.scope"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.util.json"

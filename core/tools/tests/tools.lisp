@@ -590,7 +590,17 @@ OUTCOME is a keyword the service normalizes, or a function of the request.  The
 service owns the `approvalState' projection unit and therefore requires the
 registry it sits on, so the seam mounts that first."
   (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-  (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service '())
+  (let* ((projections
+           (eikonal.harness.native.compat:host-service
+            ctx
+            eikonal.harness.native.session-projection:+session-projections-service-name+))
+         (service
+           (eikonal.harness.native.user-approval:make-approval-service
+            :context ctx :projections projections :configuration nil)))
+    (load-plugin ctx 'eikonal.harness.native.compat:native-context-plugin
+                 (list :services (list service)
+                       :provide (list (cons :approval-service
+                                            eikonal.harness.native.user-approval:+approval-service-name+)))))
   (context-on ctx 'approval/request
               (lambda (request next)
                 (declare (ignore next))

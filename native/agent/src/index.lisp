@@ -23,13 +23,10 @@
 ;;;;   ACTIVATE registers the turn-boundary unit and the initiator lifecycle,
 ;;;;   keeping every disposer, and DEACTIVATE runs them in reverse.
 ;;;;
-;;;; The registry's aggregate is shared with the legacy class
-;;;;   The native class names its slots with the legacy accessors (%STORE,
-;;;;   %ORDER, %FACTORY, %TURN-BOUNDARY-HANDLE, %INITIATOR-STATE) and uses the
-;;;;   legacy entry structure and the initiator's dynamic variable, so a legacy
-;;;;   plain function operates on a native instance and a native plain function
-;;;;   operates on the legacy provider the tree still mounts.  The bridge goes
-;;;;   away with the legacy package.
+;;;; The registry's aggregate
+;;;;   The class's slots (%STORE, %ORDER, %FACTORY, %TURN-BOUNDARY-HANDLE,
+;;;;   %INITIATOR-STATE) are the state the plain functions read, with the entry
+;;;;   structure and the initiator's dynamic variable beside them.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -57,9 +54,83 @@
 
 (in-package #:eikonal.harness.native.agent)
 
-;;; +AGENTS-SERVICE-NAME+ is imported from the legacy package and re-exported:
-;;; the row's `:provide' alist maps this service onto that exact symbol, so both
-;;; sides must name one symbol.
+;;; ---------------------------------------------------------------------------
+;;; The service name
+;;; ---------------------------------------------------------------------------
+
+(defconstant +agents-service-name+ 'agents
+  "The name the registry registers under, as a context key.
+
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+than the original's string: a context resolves a service by whatever key it was
+provided under, and EQUAL keeps a symbol and a string apart, so the name is one
+exported symbol every consumer imports rather than one string each spells.")
+
+;;; ---------------------------------------------------------------------------
+;;; The creation factory
+;;; ---------------------------------------------------------------------------
+
+(defclass agent-factory ()
+  ()
+  (:documentation
+   "The agent-creation seam a driver implements and registers with SET-FACTORY.
+
+Kept on this package's interface so a consumer can program against `ctx.agents'
+without depending on the concrete loop package.  The registry passes the CALLER's
+context as OWNER-CTX, and an implementation attaches the unpublished transaction
+and the resulting lifecycle to that owner: it must not infer ownership from the
+factory object's own registration context.
+
+OPTIONS is a plist.  CREATE takes `:session-id', `:parent-agent', `:meta',
+`:inherited-event-count', `:seed', `:agent-options', `:signal', and `:setup';
+RESUME takes `:resume-session-id', `:parent-agent', `:agent-options', `:signal',
+and `:setup'.  The answer is an agent handle: `(:agent AGENT :dispose THUNK)'."))
+
+(defgeneric agent-factory-create-agent (factory owner-ctx options)
+  (:documentation
+   "Create a new agent on the caller-supplied session id in OPTIONS.
+
+The implementation builds the session and the agent, runs the unpublished setup,
+inserts and announces both, and answers the owned handle.")
+  (:method ((factory agent-factory) owner-ctx options)
+    (declare (ignore owner-ctx options))
+    (%unimplemented factory 'agent-factory-create-agent)))
+
+(defgeneric agent-factory-resume (factory owner-ctx options)
+  (:documentation
+   "Load a persisted session and resume an agent on it.
+
+The implementation opens the persisted session for write, reads and repairs the
+log, publishes it, and answers the owned handle.")
+  (:method ((factory agent-factory) owner-ctx options)
+    (declare (ignore owner-ctx options))
+    (%unimplemented factory 'agent-factory-resume)))
+
+;;; ---------------------------------------------------------------------------
+;;; The registry's aggregate state
+;;; ---------------------------------------------------------------------------
+
+(defstruct (agent-entry (:constructor %make-agent-entry (id agent owner carrier)))
+  "All mutable lifecycle state for one exact registry entry.
+
+OWNER is the runtime creator agent, which is independent of durable session
+lineage.  ANNOUNCED and ANNOUNCING track the creation edge; DETACH-REQUESTED
+defers a detach asked for by a creation listener until that dispatch unwinds."
+  (id nil)
+  (agent nil)
+  (owner nil)
+  (carrier nil)
+  (announced nil)
+  (announcing nil)
+  (detach-requested nil))
+
+(defvar *initiator-scope* '()
+  "The initiator each live boundary established, as a (REGISTRY . AGENT) alist.
+
+Dynamically bound, so a boundary's extent is its call's extent — see the file
+header for why the original's asynchronous store has no counterpart.  An entry
+whose agent is NIL is an explicit clearing boundary, which reads the same as no
+entry at all: the answer is the inherited agent, and clearing means there is none.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The live registry
@@ -88,9 +159,7 @@ through.
 The initiator scope is process-local and single-threaded.  It answers causal
 attribution for the driver chain a call runs in, and it is neither a liveness
 proof nor an authorization: a subject or owner is always stated explicitly.")
-  ;; The legacy accessor symbols are named on purpose: the legacy plain functions
-  ;; read these slots directly, so naming them here is what makes those functions
-  ;; work on a native instance (the return half of the bridge).
+  ;; The percent-marked accessors are the aggregate the plain functions read.
   ((store :initform (make-hash-table :test #'equal) :accessor %store)
    (order :initform '() :accessor %order)
    (factory :initform nil :accessor %factory)
@@ -487,16 +556,16 @@ root."
           collect (agent-entry-agent entry)))
 
 ;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, native provider -> legacy consumer
+;;; Framework accessors and the loadable plugin
 ;;; ---------------------------------------------------------------------------
-;;; The registry's plain functions in the legacy package read the slots and the
-;;; shared structures above, so they already operate on a native instance.  The
-;;; two framework accessors below are the rest of that return half: a legacy
-;;; function that asks CORDIS for the registry's context or configuration gets the
-;;; constructor argument instead of a framework slot.
+;;; The registry is a plain DEFINE-SERVICE class rather than a `cordis:service',
+;;; so the composition constructs it with explicit constructor arguments.  A
+;;; composition that loads the row by plugin name (`agent-registry', as the
+;;; minimal tree and the test harnesses do) reaches the `agent-registry' plugin
+;;; below, which builds the same instance from the surrounding context.
 
 (defmethod service-ctx ((registry agent-registry))
-  "The registration context, so the legacy protocol keeps its effect on the tree.
+  "The registration context, so a framework-shaped read keeps its effect on the tree.
 
 This class is not a framework service, so the accessor answers the constructor
 argument instead of a framework slot."
@@ -505,6 +574,39 @@ argument instead of a framework slot."
 (defmethod service-config ((registry agent-registry))
   "The service's configuration, which the registry does not take.
 
-The source service had none; answering NIL keeps a legacy read's answer."
+The source service had none; answering NIL keeps a framework-shaped read's answer."
   (declare (ignore registry))
   nil)
+
+(defun %mount-agent-registry (ctx config)
+  "Build, activate, and provide the native registry over CTX.
+
+CONFIG is the row's configuration, which the registry does not take.  The
+session-projection registry is optional, exactly as it is for the constructor: a
+composition that mounts none keeps a registry without the turn-boundary unit.
+Answers the mounted registry."
+  (declare (ignore config))
+  (let* ((projections
+           (ignore-errors
+             (context-get ctx +session-projections-service-name+ :strict nil)))
+         (registry (make-agent-registry
+                    :context ctx
+                    :projections projections
+                    :on (lambda (name handler)
+                          (context-on ctx name handler)))))
+    (activate registry)
+    (context-effect ctx (lambda () (list (lambda () (deactivate registry))))
+                    "agents.registry()")
+    (context-provide ctx +agents-service-name+ registry)
+    registry))
+
+(cordis:defplugin agent-registry
+    (:inject (list +session-projections-service-name+))
+  (ctx config)
+  "The `agent-registry' row: mount the native registry over the loading context.
+
+The session-projection registry is injected, as the source service declared it:
+the row needs the registry to register the turn-boundary unit.  A composition that
+mounts the registry directly (the standard driver's hosted rule) supplies the
+instance and may pass NIL."
+  (%mount-agent-registry ctx config))

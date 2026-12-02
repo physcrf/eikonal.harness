@@ -75,7 +75,7 @@
                 #:make-replace-surface-op
                 #:+sessions-service-name+
                 #:session-store-flush)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session
                 #:agent-options

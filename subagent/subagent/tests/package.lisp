@@ -125,9 +125,9 @@
                 #:sandbox-policy
                 #:sandbox-policy-override-of
                 #:set-sandbox-mode)
-  (:import-from #:eikonal.harness.interaction.user-approval
+  (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-service-name+
-                #:approval-service
+                #:make-approval-service
                 #:approval-service-override-of)
   (:import-from #:eikonal.harness.native.agent-loop
                 #:+agent-loop-service-name+

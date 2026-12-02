@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第九十七~一百个行（2026-12-02）**：再删四个 legacy 目录：`core/agent`、
+`preset/agent-preset-registry`、`interaction/user-approval`、`interaction/permission-presets`。
+entry/initiator/投影/条件/key、preset 结构、approval 词表、permission preset-spec 全部
+re-home 原生；`core/agent` 的 138 个 harness 文件 + 11 个 eikonal 文件完成包名切换。
+全量 **184/184 全绿**（系统数减少 4）。eikonal 加载干净。
+
 **P3 第九十三~九十六个行（2026-12-02）**：再删四个 legacy 目录：`goal/goal`、
 `skill/skill`、`sandbox/sandbox-policy`、`ptc-runtime/ptc-runtime`。key、条件族、mode 词表、
 保留字表、记录结构全部 re-home 原生，双向桥删除。全量 **188/188 全绿**；另把 terminal-bash

@@ -17,12 +17,15 @@
 ;;;;   The header read goes through the Session package
 ;;;;     `header.agentPreset' is SESSION-HEADER-AGENT-PRESET, so a header whose
 ;;;;     preset is absent answers NIL, the collapse the original's `?? null' makes.
-;;;;   The projection key moves to PACKAGE.LISP
-;;;;     +AGENT-PRESET-PROJECTION-KEY+ is imported from the legacy module and
-;;;;     re-exported, so a projection cache written by either spelling names one
-;;;;     key.
 
 (in-package #:eikonal.harness.native.agent-preset-registry)
+
+(alexandria:define-constant +agent-preset-projection-key+ "agentPreset"
+  :test #'equalp
+  :documentation "The projection key the session's preset is served under.
+
+A string, because it is an object key on the wire and a column in the durable
+projection cache; the port keeps the original's spelling.")
 
 (defun agent-preset-or-null-p (value)
   "Answer VALUE when it is a nonempty string or NIL, else signal.

@@ -28,7 +28,7 @@
                 #:define-tool
                 #:tool-definition-plist
                 #:tool-runtime-register)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session
@@ -91,7 +91,7 @@
   (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
-  (:import-from #:eikonal.harness.interaction.user-approval
+  (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-service-name+
                 #:approval-service-request)
   (:import-from #:eikonal.harness.native.jobs

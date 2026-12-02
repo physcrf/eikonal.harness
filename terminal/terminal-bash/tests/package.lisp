@@ -222,7 +222,7 @@
                 #:session-append
                 #:event-type
                 #:event-data)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id

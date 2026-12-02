@@ -8,7 +8,7 @@
 
 (defpackage #:eikonal.harness.terminal.terminal/tests
   (:use #:cl #:fiveam #:eikonal.harness.terminal.terminal)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-ctx

@@ -47,7 +47,6 @@ beside its sources with its dependencies, version, license, and suite."
                ;; context injection
                "eikonal.harness.context.time-context"
                ;; core
-               "eikonal.harness.core.agent"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.session"
                "eikonal.harness.core.system-prompt"
@@ -68,8 +67,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.identity.anonymous-user-id"
                ;; human interaction
                "eikonal.harness.interaction.commands"
-               "eikonal.harness.interaction.permission-presets"
-               "eikonal.harness.interaction.user-approval"
                "eikonal.harness.interaction.user-questions"
                ;; model access
                "eikonal.harness.llm.llm"
@@ -169,7 +166,6 @@ beside its sources with its dependencies, version, license, and suite."
                ;; agent presets
                "eikonal.harness.preset.agent-preset"
                "eikonal.harness.preset.agent-preset-integration"
-               "eikonal.harness.preset.agent-preset-registry"
                ;; PTC runtimes
                "eikonal.harness.ptc-runtime.ptc-runtime-node"
                ;; sandbox

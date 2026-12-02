@@ -34,7 +34,7 @@
                 #:event-data
                 #:event-type
                 #:session-append)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-inject
                 #:agent-registry-turn-boundary-of
                 #:agent-session)

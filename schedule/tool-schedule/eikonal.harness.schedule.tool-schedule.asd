@@ -10,7 +10,7 @@ RUNTIME.LISP owns the refusal shape, the delegated-caller refusal, and the secti
 HOST-TOOLS.LISP defines the four tools and their registration."
   :version "0.2.0"
   :license "MIT"
-  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.tools" "eikonal.harness.schedule.schedule" "eikonal.harness.schedule.schedule-runtime" "cosmokit")
+  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.native.agent" "eikonal.harness.core.tools" "eikonal.harness.schedule.schedule" "eikonal.harness.schedule.schedule-runtime" "cosmokit")
   :serial t
   :components ((:module "src"
                 :serial t

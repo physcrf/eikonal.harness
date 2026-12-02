@@ -16,7 +16,7 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.core.session
                 #:session-append)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.scope

@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.subagent.tool-subagent-control/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry-enter

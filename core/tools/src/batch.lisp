@@ -370,9 +370,9 @@ exclusive call is a barrier of one.  Ordinary completion commits every started
 call's result in order.  Abort drains them, records synthetic results for the calls
 it never started, and returns with the signal still aborted.  An internal failure
 signals, leaving the started calls' rows and no fabricated results."
-  (let* ((agents (cordis:context-get ctx eikonal.harness.core.agent:+agents-service-name+))
-         (agent (eikonal.harness.core.agent:agent-registry-require-initiator agents))
-         (session (eikonal.harness.core.agent:agent-session agent))
+  (let* ((agents (cordis:context-get ctx eikonal.harness.native.agent:+agents-service-name+))
+         (agent (eikonal.harness.native.agent:agent-registry-require-initiator agents))
+         (session (eikonal.harness.native.agent:agent-session agent))
          (registry (cordis:context-get ctx +tool-runtime-service-name+))
          (planned (map 'list
                        (lambda (block)

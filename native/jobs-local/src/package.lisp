@@ -69,7 +69,7 @@
                 #:scoped-layers-effect)
   (:import-from #:eikonal.harness.settings.config
                 #:defconfig)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session
                 #:agent-id
                 #:agent-ctx

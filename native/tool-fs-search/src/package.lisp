@@ -64,7 +64,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-get-section-order)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session
                 #:session-header

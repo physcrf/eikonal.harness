@@ -15,12 +15,15 @@
 ;;;;   The policy is a plist
 ;;;;     `{ default, selectedDefault }' is `(:default "standard" :selected-default
 ;;;;     nil)'; a NIL selection is the original's absent volatile value.
-;;;;   The service key moves to PACKAGE.LISP
-;;;;     +AGENT-PRESETS-SERVICE-NAME+ is imported from the legacy module and
-;;;;     re-exported, so the key a consumer resolves is one symbol under both
-;;;;     spellings and the adapter's `:provide' mapping names the same object.
 
 (in-package #:eikonal.harness.native.agent-preset-registry)
+
+(alexandria:define-constant +agent-presets-service-name+ 'agent-presets
+  :test #'equalp
+  :documentation "The service name the preset registry registers under.
+
+A symbol like the port's other service names; the child-composition glue in
+EIKONAL.HARNESS.SUBAGENT.SUBAGENT and the tree rows look it up by this spelling.")
 
 (defun make-agent-preset-policy (&key default selected-default)
   "One registry selection policy.

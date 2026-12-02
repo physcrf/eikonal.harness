@@ -35,7 +35,7 @@
                 #:define-content-tool-fixture
                 #:tool-runtime-register
                 #:tool-runtime-execute)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-events
                 #:agent-dispatch-waterfall)

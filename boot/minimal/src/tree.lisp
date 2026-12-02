@@ -166,7 +166,7 @@ agent-loop injects all precede it."
      ;; does not carry; see the file header.
      (list :id "llm-retry" :name "native-context-plugin"
            :config (list :services (vector :llm-retry-service) :provide nil)
-           :inject (list eikonal.harness.core.agent:+agents-service-name+
+           :inject (list eikonal.harness.native.agent:+agents-service-name+
                          eikonal.harness.native.session-projection:+session-projections-service-name+))
      (list :id "sandbox-policy" :name "native-context-plugin"
            :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+)

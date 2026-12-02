@@ -21,7 +21,7 @@ The components load in the order PACKAGE, INDEX."
                "schemastery"
                "eikonal.harness.native.service"
                "eikonal.harness.native.settings"
-               "eikonal.harness.core.agent")
+               "eikonal.harness.native.agent")
   :serial t
   :components ((:module "src"
                 :serial t

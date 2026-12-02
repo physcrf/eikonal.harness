@@ -12,7 +12,7 @@
            (make-host-schedule-tools store)))
 
 (defun host-agent (&optional (id "session-1"))
-  (make-instance 'eikonal.harness.core.agent:agent
+  (make-instance 'eikonal.harness.native.agent:agent
                  :id id
                  :session (eikonal.harness.core.session:session-create id)
                  :inbox nil))

@@ -196,7 +196,7 @@ probe; READ-BYTES-COUNT proves a declared file's contents were never read."))
 
 (defun agents-of (ctx)
   "The agent registry CTX provides, read by the name a consumer would use."
-  (context-get ctx eikonal.harness.core.agent:+agents-service-name+))
+  (context-get ctx eikonal.harness.native.agent:+agents-service-name+))
 
 (defun fs-of (ctx)
   "The filesystem backend mounted on CTX."
@@ -238,7 +238,7 @@ a shadowing tool or a second plugin mount in the agent's own scope."
                                 :fs (eikonal.harness.native.compat:host-service
                                      ctx eikonal.harness.native.fs:+fs-service-name+)
                                 :agents (eikonal.harness.native.compat:host-service
-                                         ctx eikonal.harness.core.agent:+agents-service-name+))
+                                         ctx eikonal.harness.native.agent:+agents-service-name+))
                 :configuration config))
          :provide nil)))
 

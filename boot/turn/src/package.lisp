@@ -27,7 +27,7 @@
                 #:message-role)
   (:import-from #:eikonal.harness.core.session
                 #:session-derive-messages)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-followup
                 #:agent-session)
   (:import-from #:eikonal.harness.native.agent-loop

@@ -11,10 +11,11 @@
 ;;;; arguments are resolved with HOST-SERVICE from the tree the fixture already
 ;;;; mounted.
 ;;;
-;;;; EIKONAL.HARNESS.CORE.SESSION, CORE.AGENT, and CORE.SCOPE build the sessions
-;;;; and agents the cases drive; the three native seams are the registries and
-;;;; the executor the fixture mounts; EIKONAL.HARNESS.NATIVE.SETTINGS carries the
-;;;; provider key and the update entry point the default-setting cases use.
+;;;; EIKONAL.HARNESS.CORE.SESSION, NATIVE.AGENT, and CORE.SCOPE build the
+;;;; sessions and agents the cases drive; the native seams are the registries,
+;;;; the executor, and the approval service the fixture mounts;
+;;;; EIKONAL.HARNESS.NATIVE.SETTINGS carries the provider key and the update
+;;;; entry point the default-setting cases use.
 
 (defpackage #:eikonal.harness.native.permission-presets/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.permission-presets)
@@ -54,7 +55,7 @@
                 #:session-store-get
                 #:event-type
                 #:event-data)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session
                 #:agent-inject)
@@ -68,9 +69,9 @@
                 #:session-projection-registry-state-of
                 #:session-projection-registry-snapshot
                 #:session-projection-registry-on-changed)
-  (:import-from #:eikonal.harness.interaction.user-approval
+  (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-service-name+
-                #:approval-service)
+                #:make-approval-service)
   (:import-from #:eikonal.harness.native.shell
                 #:+shell-service-name+
                 #:shell-executor

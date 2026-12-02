@@ -51,6 +51,20 @@
          :provide (list (cons :jsonl-session-persistence
                               eikonal.harness.session.session-persistence:+session-persistence-service-name+)))))
 
+(defun mount-native-approval (ctx)
+  "Mount the native approval service under the consumer key.
+
+The service owns the `approvalState' projection unit and requires the registry
+the agent-loop fixture already mounted; its configuration is schemaless, which
+the service admits and defaults to `:ASK'."
+  (let* ((projections (context-get ctx +session-projections-service-name+))
+         (service (make-approval-service
+                   :context ctx :projections projections :configuration nil)))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service)
+           :provide (list (cons :approval-service +approval-service-name+))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Scratch directories
 ;;; ---------------------------------------------------------------------------
@@ -635,7 +649,7 @@ function of the session)."
         (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
          ctx sandbox-options))
       (when approval-p
-        (load-plugin ctx 'approval-service))
+        (mount-native-approval ctx))
       (when permission-presets
         (context-provide ctx eikonal.harness.subagent.subagent::+permission-presets-service-name+
                          (make-instance 'stub-permission-presets

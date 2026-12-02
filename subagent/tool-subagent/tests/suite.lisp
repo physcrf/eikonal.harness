@@ -136,7 +136,7 @@ it."
                     :configuration (list :id-mode "sequential")
                     :agents (eikonal.harness.native.compat:host-service
                              (tool-fixture-ctx ,fixture)
-                             eikonal.harness.core.agent:+agents-service-name+)))
+                             eikonal.harness.native.agent:+agents-service-name+)))
                   (cordis:context-plugin
                    (tool-fixture-ctx ,fixture) 'eikonal.harness.native.compat:native-context-plugin
                    (list :services

@@ -19,7 +19,7 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:cordis
                 #:logger-warn)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-cancel
                 #:agent-followup

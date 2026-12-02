@@ -12,15 +12,12 @@ constructor arguments, so no body resolves a service through
 the `agent/created' listener, and the command, keeping every disposer;
 DEACTIVATE runs them in reverse.
 
-The legacy package is the protocol anchor for the transition.  The service key,
-the module vocabulary, the PRESET-SPEC class and readers, and the whole refusal
-family are imported and re-exported, so the key a consumer resolves and the
-condition a legacy provider signals are the same objects under both spellings.
-The eight protocol members are generic functions bridged in both directions at the
-end of INDEX.LISP: a legacy provider dispatches a native consumer through the
-legacy function, and a legacy caller over a native service reaches the same state
-through the four slot accessors and CORDIS:SERVICE-CTX the legacy functions read.
-The bridge goes away with the legacy package.
+This system owns the whole vocabulary the module publishes: the service key and
+the module constants, the PRESET-SPEC class and its readers, the eight protocol
+generics, the configuration schema, and the refusal family.  The two knob
+vocabularies and their write paths are imported from the native seams that own
+them (NATIVE.SANDBOX-POLICY and NATIVE.USER-APPROVAL).  No legacy package remains
+as an anchor.
 
 `invariant.ts' installs a `dsh-invariants' check this repository does not carry,
 and `client.ts' is type-only, so neither is ported.
@@ -33,14 +30,13 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "schemastery"
                "eikonal.harness.native.service"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.native.sandbox-policy"
-               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.native.user-approval"
                "eikonal.harness.native.shell"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.settings"
-               "eikonal.harness.native.commands"
-               "eikonal.harness.interaction.permission-presets")
+               "eikonal.harness.native.commands")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -61,12 +57,11 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.compat"
                "cordis"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.scope"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.sandbox-policy"
-               "eikonal.harness.interaction.user-approval"
-               "eikonal.harness.interaction.permission-presets"
+               "eikonal.harness.native.user-approval"
                "eikonal.harness.native.shell"
                "eikonal.harness.native.settings"
                "eikonal.harness.native.commands"

@@ -48,7 +48,7 @@
                 #:session-title-source-kind
                 #:session-title-source-model
                 #:session-title-source-provider)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.native.llm
                 #:adapter-resolve-model

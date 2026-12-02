@@ -177,7 +177,7 @@ conversion itself: a JSON object becomes a state, anything else the empty one."
     (if (or (not (eq (getf decision :kind) :enter))
             (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal)))
         decision
-        (let* ((session (and agent (eikonal.harness.core.agent:agent-session agent)))
+        (let* ((session (and agent (eikonal.harness.native.agent:agent-session agent)))
                (state (if session
                           (json->state
                            (eikonal.harness.native.session-projection:projection-handle-state-of

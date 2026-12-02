@@ -40,7 +40,7 @@
                 #:session-events
                 #:event-type
                 #:session-store-create)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry

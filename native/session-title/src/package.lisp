@@ -45,7 +45,7 @@
                 #:context-fiber
                 #:context-logger
                 #:service-ctx)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.util.values
                 #:assert-never

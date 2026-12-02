@@ -13,7 +13,7 @@ place."
                "eikonal.harness.native.service"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.goal"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"

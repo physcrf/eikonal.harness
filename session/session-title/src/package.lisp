@@ -16,7 +16,7 @@
 
 (defpackage #:eikonal.harness.session.session-title
   (:use #:cl)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.util.values

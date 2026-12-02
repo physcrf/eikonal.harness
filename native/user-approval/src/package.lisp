@@ -5,36 +5,10 @@
 ;;;; whose `invariant.ts' companion belongs to `dsh-invariants', which this port
 ;;;; does not provide.
 ;;;;
-;;;; Five names are imported from the legacy module rather than re-authored,
-;;;; because their identity is what makes the migration work:
-;;;;
-;;;;   +APPROVAL-SERVICE-NAME+
-;;;;     The key a consumer resolves the service by.  The adapter's `:provide'
-;;;;     alist maps the native service onto this exact symbol, so both sides must
-;;;;     name one key.  Re-exporting the imported symbol keeps the native
-;;;;     package's published surface the same as the legacy one's.
-;;;;
-;;;;   +APPROVAL-OUTCOMES+ and +APPROVAL-POLICIES+
-;;;;     The two closed vocabularies.  A second package spelling the same lists
-;;;;     would produce different objects under EQ, and consumers compare them with
-;;;;     MEMBER/EQL; re-exporting the legacy values keeps one vocabulary.
-;;;;
-;;;;   The refusal family
-;;;;     USER-APPROVAL-ERROR, USER-APPROVAL-ERROR-CODE, and
-;;;;     INVALID-APPROVAL-POLICY-ERROR are imported from the legacy module.  The
-;;;;     legacy SET-APPROVAL-POLICY still signals that class and a consumer may
-;;;;     catch it under either package; two packages spelling the same condition
-;;;;     would be two CLOS classes, and a handler written against one would not
-;;;;     catch the other.  The native package re-exports the one family.
-;;;;
-;;;; The legacy internal accessor %STATE-HANDLE is the fourth bridge anchor.
-;;;; APPROVAL-SERVICE-REQUEST, -OVERRIDE-OF, and -SET-POLICY are ordinary
-;;;; functions in both modules, so they cannot be specialized; they read the
-;;;; retained projection handle through that accessor.  The native class names
-;;;; its handle slot with the legacy accessor (see INDEX.LISP), which lets either
-;;;; spelling of the protocol run over either class while the tree row is still
-;;;; the source plugin.  The legacy system remains a dependency for exactly these
-;;;; anchors until the row is swapped and the source system can retire.
+;;;; This module owns the whole vocabulary a consumer reads: the service key,
+;;;; the two closed unions, the policy write path, the service protocol, and the
+;;;; refusal family.  The legacy module those names were once imported from has
+;;;; retired, so an import bridge is no longer part of the surface.
 ;;;;
 ;;;; Four neighbour vocabularies are imported rather than used, the way
 ;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module is a consumer of
@@ -74,16 +48,6 @@
                 #:projection-handle-dispose
                 #:projection-handle-state-of
                 #:session-projection-registry-register)
-  (:import-from #:eikonal.harness.interaction.user-approval
-                ;; the key a consumer resolves the service by
-                #:+approval-service-name+
-                ;; the closed vocabularies, re-exported so the values are one object
-                #:+approval-outcomes+
-                #:+approval-policies+
-                ;; the refusal family the legacy module still signals
-                #:user-approval-error
-                #:user-approval-error-code
-                #:invalid-approval-policy-error)
   (:export
    ;; the service name, the shared key the row provides under
    #:+approval-service-name+

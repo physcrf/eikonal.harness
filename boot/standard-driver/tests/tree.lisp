@@ -93,10 +93,10 @@ whole face from 0.2.1.")
            ;; The tree mounted the host registries and the agent-face tools.
            (let* ((ctx (getf driver :ctx))
                   (presets (cordis:context-get
-                            ctx eikonal.harness.preset.agent-preset-registry:+agent-presets-service-name+)))
+                            ctx eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)))
              (is (not (null (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+))))
              (is (not (null (cordis:context-get ctx eikonal.harness.core.session:+sessions-service-name+))))
-             (is (not (null (cordis:context-get ctx eikonal.harness.core.agent:+agents-service-name+))))
+             (is (not (null (cordis:context-get ctx eikonal.harness.native.agent:+agents-service-name+))))
              ;; The declarative preset registry is mounted and reaches the
              ;; projection its selections are recorded through.
              (is (typep presets 'eikonal.harness.native.agent-preset-registry:agent-presets-service))

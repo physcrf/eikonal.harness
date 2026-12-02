@@ -431,9 +431,8 @@ child's own model call opens; a scripted function entry runs there."
   ;; not swapped.
   (is (eq eikonal.harness.subagent.subagent::+permission-presets-service-name+
           eikonal.harness.native.permission-presets:+permission-presets-service-name+))
-  (dolist (class-name
-           (list 'eikonal.harness.native.permission-presets:permission-preset-service
-                 'eikonal.harness.interaction.permission-presets:permission-preset-service))
-    (is (not (null (find-method #'eikonal.harness.subagent.subagent::permission-presets-current
-                                nil
-                                (list (find-class class-name) (find-class 't))))))))
+  (is (not (null (find-method #'eikonal.harness.subagent.subagent::permission-presets-current
+                              nil
+                              (list (find-class
+                                     'eikonal.harness.native.permission-presets:permission-preset-service)
+                                    (find-class 't)))))))

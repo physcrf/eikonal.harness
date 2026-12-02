@@ -31,7 +31,7 @@
                 #:event-type
                 #:session-events
                 #:event-message)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-registry-turn-boundary-of
                 #:agent-id

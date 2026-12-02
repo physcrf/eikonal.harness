@@ -111,7 +111,7 @@ registry and a controller."
     (plug ctx 'tool-runtime)
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'agent-registry)
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
     (when jobs
       (mount-local-jobs ctx)
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))

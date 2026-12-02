@@ -10,7 +10,7 @@
 ;;;; SESSION-PROJECTIONS-REGISTRY-REGISTER, and the constant's name is the one
 ;;;; the tests already import.
 
-(in-package #:eikonal.harness.core.agent)
+(in-package #:eikonal.harness.native.agent)
 
 (defun %nullable-natural-schema ()
   "Schema accepting a non-negative integer or NIL.

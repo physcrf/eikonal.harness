@@ -31,7 +31,7 @@
                 #:session-append
                 #:session-id
                 #:session-store-get)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.identity.anonymous-user-id
                 #:get-or-create-anonymous-user-id)

@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.tool-working-directory/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.tool-working-directory)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
 
   (:import-from #:eikonal.harness.core.tools

@@ -25,7 +25,7 @@ STATE, INDEX."
                "eikonal.harness.util.timeout"
                "eikonal.harness.native.llm"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.tools"
                "eikonal.harness.native.fs")
   :serial t

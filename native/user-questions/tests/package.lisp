@@ -22,7 +22,7 @@
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.native.user-questions
         #:eikonal.harness.core.session)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:+agents-service-name+
                 #:agent-registry

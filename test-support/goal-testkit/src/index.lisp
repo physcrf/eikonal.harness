@@ -31,7 +31,7 @@ drives the instance directly."
   (let* ((agents (if agents-p
                      agents
                      (cordis:context-get
-                      ctx eikonal.harness.core.agent:+agents-service-name+)))
+                      ctx eikonal.harness.native.agent:+agents-service-name+)))
          (projections (if projections-p
                           projections
                           (cordis:context-get

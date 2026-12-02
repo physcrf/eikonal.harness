@@ -53,7 +53,7 @@
                 #:session-surface
                 #:surface-manager-nodes
                 #:session-events)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-session
@@ -67,7 +67,7 @@
                 #:agent-events
                 #:agent-registry
                 #:agent-dispatch-waterfall)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.native.agent-loop
                 #:+agent-loop-service-name+)

@@ -52,7 +52,7 @@
                 #:credential-ref
                 #:credential-resolve
                 #:resolved-credential-value)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-registry-current-initiator
                 #:agent-session
                 #:initiator-scope-disposed-error)

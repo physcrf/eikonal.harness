@@ -24,7 +24,7 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:agent-preset-registry-document)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-ctx
                 #:agent-id

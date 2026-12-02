@@ -82,7 +82,7 @@
                 #:system-prompt-section
                 #:system-prompt-assemble
                 #:system-prompt-get-section-order)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id

@@ -12,7 +12,7 @@
         #:eikonal.harness.native.compaction-image-offload #:eikonal.harness.util.values)
   (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-registry)
   (:import-from #:eikonal.harness.native.compat

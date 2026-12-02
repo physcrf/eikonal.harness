@@ -17,7 +17,7 @@
 
 (defpackage #:eikonal.harness.native.agent-default-model
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:make-model-selection)
   (:import-from #:eikonal.harness.native.settings
                 #:defconfig

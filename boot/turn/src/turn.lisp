@@ -88,10 +88,10 @@ without the registry (the minimal tree) keeps the preset's route-and-identity me
          (meta (append (getf normalized :meta)
                        (when cwd (list :cwd cwd))))
          (presets (cordis:context-get
-                   ctx eikonal.harness.preset.agent-preset-registry:+agent-presets-service-name+
+                   ctx eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                    :strict nil))
          (handle
-           (eikonal.harness.core.agent:agent-factory-create-agent
+           (eikonal.harness.native.agent:agent-factory-create-agent
             service ctx
             (list :session-id id
                   :agent-options (getf normalized :options)
@@ -99,7 +99,7 @@ without the registry (the minimal tree) keeps the preset's route-and-identity me
                   :setup (when presets
                            (lambda (agent-ctx agent)
                              (declare (ignore agent))
-                             (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-mount
+                             (eikonal.harness.native.agent-preset-registry:agent-preset-registry-mount
                               presets agent-ctx (getf preset :id))
                              ;; The publish path calls a non-NIL setup return value as the
                              ;; commit thunk; MOUNT answers the preset id string.
@@ -125,17 +125,17 @@ does; the persisted session's own event history is restored independently."
   (let* ((service (cordis:context-get ctx +agent-loop-service-name+))
          (normalized (normalize-agent-preset preset config))
          (presets (cordis:context-get
-                   ctx eikonal.harness.preset.agent-preset-registry:+agent-presets-service-name+
+                   ctx eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                    :strict nil))
          (handle
-           (eikonal.harness.core.agent:agent-factory-resume
+           (eikonal.harness.native.agent:agent-factory-resume
             service ctx
             (list :resume-session-id id
                   :agent-options (getf normalized :options)
                   :setup (when presets
                            (lambda (agent-ctx agent)
                              (declare (ignore agent))
-                             (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-mount
+                             (eikonal.harness.native.agent-preset-registry:agent-preset-registry-mount
                               presets agent-ctx (getf preset :id))
                              ;; %SETUP-AND-PUBLISH calls a non-NIL setup return value as the
                              ;; commit thunk; MOUNT answers the preset id string, so swallow it.

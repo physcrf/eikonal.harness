@@ -11,7 +11,7 @@
 
 (defpackage #:eikonal.harness.interaction.user-questions
   (:use #:cl)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id

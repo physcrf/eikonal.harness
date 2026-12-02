@@ -324,7 +324,7 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :user-question-service)
                 :provide (list (cons :user-question-service
                                      eikonal.harness.native.user-questions:+user-questions-service-name+)))
-          :inject (list eikonal.harness.core.agent:+agents-service-name+))
+          :inject (list eikonal.harness.native.agent:+agents-service-name+))
      (row "agent-default-model" "native-context-plugin"
           (list :services (vector :agent-default-model-service)
                 :provide (list (cons :agent-default-model-service
@@ -335,14 +335,14 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :local-job-registry)
                 :provide (list (cons :local-job-registry
                                      eikonal.harness.native.jobs:+jobs-service-name+)))
-          :inject (list eikonal.harness.core.agent:+agents-service-name+))
+          :inject (list eikonal.harness.native.agent:+agents-service-name+))
      ;; Upstream's base tree places this row after `jobs' and before `settings';
      ;; the driver's dependency order puts `settings' earlier, so the row keeps the
      ;; one neighbour it can.  It injects the agent registry and the projection
      ;; registry, both of which precede it here.
      (row "llm-retry" "native-context-plugin"
           (list :services (vector :llm-retry-service) :provide nil)
-          :inject (list eikonal.harness.core.agent:+agents-service-name+
+          :inject (list eikonal.harness.native.agent:+agents-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "session-projection-cache" "native-context-plugin"
           (list :services (vector :session-projection-cache-service)
@@ -392,11 +392,11 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :goal-service)
                 :provide (list (cons :goal-service
                                      eikonal.harness.native.goal:+goal-service-name+)))
-          :inject (list eikonal.harness.core.agent:+agents-service-name+
+          :inject (list eikonal.harness.native.agent:+agents-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "goal-round-driver" "native-context-plugin"
         (list :services (vector :goal-round-driver-service) :provide nil)
-        :inject (list eikonal.harness.core.agent:+agents-service-name+
+        :inject (list eikonal.harness.native.agent:+agents-service-name+
                       eikonal.harness.native.goal:+goal-service-name+
                       eikonal.harness.core.session:+sessions-service-name+))
      (row "token-meter" "native-context-plugin"
@@ -407,7 +407,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "image-offload" "native-context-plugin"
           (list :services (vector :compaction-image-offload-service)
                 :provide nil)
-          :inject (list eikonal.harness.core.agent:+agents-service-name+
+          :inject (list eikonal.harness.native.agent:+agents-service-name+
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "session-checkpoint-policy" "native-context-plugin"
           (list :services (vector :checkpoint-policy) :provide nil)
@@ -591,7 +591,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                     host 'eikonal.harness.credentials.credentials:credentials)
                  (error () nil))
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+)
+           host eikonal.harness.native.agent:+agents-service-name+)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -681,7 +681,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :agents (handler-case
               (eikonal.harness.native.compat:host-service
-               host eikonal.harness.core.agent:+agents-service-name+)
+               host eikonal.harness.native.agent:+agents-service-name+)
             (error () nil))
   :configuration config)
 
@@ -753,7 +753,7 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.goal:goal-service (host config)
   :context host
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+)
+           host eikonal.harness.native.agent:+agents-service-name+)
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host)
@@ -837,7 +837,7 @@ provider did."
     eikonal.harness.native.jobs-local:local-job-registry (host config)
   :configuration config
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+)
+           host eikonal.harness.native.agent:+agents-service-name+)
   :warn (let ((logger (cordis:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'cordis:logger-warn logger control arguments))))
@@ -878,7 +878,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.agent-instructions:agent-instructions-service (host config)
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+)
+           host eikonal.harness.native.agent:+agents-service-name+)
   :filesystem (handler-case
                   (eikonal.harness.native.compat:host-service
                    host eikonal.harness.native.fs:+fs-service-name+)
@@ -944,7 +944,7 @@ provider."
     eikonal.harness.native.user-questions:user-question-service (host config)
   :context host
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+))
+           host eikonal.harness.native.agent:+agents-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.spill-policy:spill-policy-service (host config)
@@ -978,7 +978,7 @@ provider."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.goal-round-driver:goal-round-driver-service (host config)
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+)
+           host eikonal.harness.native.agent:+agents-service-name+)
   :goals (eikonal.harness.native.compat:host-service
           host eikonal.harness.native.goal:+goal-service-name+)
   :sessions (eikonal.harness.native.compat:host-service
@@ -1045,7 +1045,7 @@ provider."
                 (error () nil))
         :approval (handler-case
                       (eikonal.harness.native.compat:host-service
-                       host eikonal.harness.interaction.user-approval:+approval-service-name+)
+                       host eikonal.harness.native.user-approval:+approval-service-name+)
                     (error () nil)))
   :configuration config)
 
@@ -1096,7 +1096,7 @@ provider."
                                        host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
                           (error () nil))
         :approval (handler-case (eikonal.harness.native.compat:host-service
-                                 host eikonal.harness.interaction.user-approval:+approval-service-name+)
+                                 host eikonal.harness.native.user-approval:+approval-service-name+)
                     (error () nil))
         :llm (handler-case (eikonal.harness.native.compat:host-service
                             host 'eikonal.harness.llm.llm:llm)
@@ -1111,7 +1111,7 @@ provider."
   :projections (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+)
+           host eikonal.harness.native.agent:+agents-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host)
   :on-prepend (lambda (name handler)
                 (cordis:context-on host name handler :prepend t :global t))
@@ -1125,7 +1125,7 @@ provider."
   :sessions (eikonal.harness.native.compat:host-service
              host eikonal.harness.core.session:+sessions-service-name+)
   :agents (eikonal.harness.native.compat:host-service
-           host eikonal.harness.core.agent:+agents-service-name+)
+           host eikonal.harness.native.agent:+agents-service-name+)
   :context host
   :on (eikonal.harness.native.compat:listener-capability host))
 
@@ -1227,7 +1227,7 @@ provider."
     eikonal.harness.native.tool-skill:tool-skill-service (host config)
   :context host
   :services (list :agents (eikonal.harness.native.compat:host-service
-                           host eikonal.harness.core.agent:+agents-service-name+)
+                           host eikonal.harness.native.agent:+agents-service-name+)
                   :tools (eikonal.harness.native.compat:host-service
                           host eikonal.harness.core.tools:+tool-runtime-service-name+)
                   :skills (eikonal.harness.native.compat:host-service
@@ -1281,14 +1281,14 @@ provider."
                   :fs (eikonal.harness.native.compat:host-service
                        host eikonal.harness.native.fs:+fs-service-name+)
                   :agents (eikonal.harness.native.compat:host-service
-                           host eikonal.harness.core.agent:+agents-service-name+))
+                           host eikonal.harness.native.agent:+agents-service-name+))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-goal:goal-tool-service (host config)
   :context host
   :services (list :agents (eikonal.harness.native.compat:host-service
-                           host eikonal.harness.core.agent:+agents-service-name+)
+                           host eikonal.harness.native.agent:+agents-service-name+)
                   :goal (eikonal.harness.native.compat:host-service
                          host eikonal.harness.native.goal:+goal-service-name+)
                   :projections (eikonal.harness.native.compat:host-service
@@ -1411,7 +1411,7 @@ one; every row of the standard preset is the same for every deployment."
         :inject eikonal.harness.native.skill-filesystem:+injects+)
    (row "tool-skill" "native-context-plugin"
         (list :services (vector :tool-skill-service) :provide nil)
-        :inject (list eikonal.harness.core.agent:+agents-service-name+
+        :inject (list eikonal.harness.native.agent:+agents-service-name+
                       eikonal.harness.core.tools:+tool-runtime-service-name+
                       eikonal.harness.native.skill:+skills-service-name+))
    (row "command-goal" "native-context-plugin"
@@ -1431,7 +1431,7 @@ one; every row of the standard preset is the same for every deployment."
                      :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                                    eikonal.harness.native.system-prompt:+system-prompt-service-name+
                                    eikonal.harness.native.session-projection:+session-projections-service-name+
-                                   eikonal.harness.core.agent:+agents-service-name+)))
+                                   eikonal.harness.native.agent:+agents-service-name+)))
           (list (cons +plan-mode-service-name+ t)))
    ;; The preset isolates compaction's services one realm per preset.  The
    ;; standard tree mounts one preset, but it lives under the host tree's root
@@ -1468,4 +1468,4 @@ one; every row of the standard preset is the same for every deployment."
    (row "present" "native-context-plugin"
         (list :services (vector :present-tool-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
-                      eikonal.harness.core.agent:+agents-service-name+))))
+                      eikonal.harness.native.agent:+agents-service-name+))))

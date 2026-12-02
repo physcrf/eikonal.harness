@@ -40,7 +40,7 @@
                 #:session-events
                 #:session-header
                 #:event-seq)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent)
   (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter

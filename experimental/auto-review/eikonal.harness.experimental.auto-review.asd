@@ -18,10 +18,10 @@ Components load in the order PACKAGE, POLICY, DECISION."
                "eikonal.harness.util.timeout"
                "cl-ppcre"
                "eikonal.harness.core.session"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.tools"
                "eikonal.harness.native.llm"
-               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.native.user-approval"
                "eikonal.harness.native.permission-presets"
                "eikonal.harness.session.working-directory")
   :serial t

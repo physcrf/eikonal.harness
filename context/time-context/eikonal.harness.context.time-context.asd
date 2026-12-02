@@ -14,7 +14,7 @@ IANA name is refused rather than silently treated as the process zone.  See log.
 Components load in the order PACKAGE, TIMESTAMP, RENDER, FOLD."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "uiop" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent"
+  :depends-on ("alexandria" "uiop" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection" "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"

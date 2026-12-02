@@ -108,17 +108,6 @@ service name it is looked up under comes from that package: a symbol spelled her
 would never match the registration."
   (permission-preset-service-current presets session))
 
-(defmethod permission-presets-current
-    ((presets eikonal.harness.interaction.permission-presets:permission-preset-service)
-     session)
-  "Read the legacy roster until the tree row mounts the native service.
-
-A CLOS method specializes a class, so the native method above cannot see the
-object the legacy row still provides.  This transitional method delegates through
-the native protocol generic, whose legacy-class method is the native package's
-bridge; it goes away with the legacy package."
-  (permission-preset-service-current presets session))
-
 ;;; ---------------------------------------------------------------------------
 ;;; The recursion budget
 ;;; ---------------------------------------------------------------------------

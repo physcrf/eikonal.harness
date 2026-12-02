@@ -35,7 +35,7 @@
   (:import-from #:eikonal.harness.util.home-paths
                 #:+eikonal.harness.home-env+
                 #:resolve-dsh-home)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session

@@ -7,7 +7,7 @@
                 #:llm-register-adapter
                 #:adapter-stream
                 #:adapter-resolve-model)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session
                 #:session-events

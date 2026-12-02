@@ -59,7 +59,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session
                 #:agent-inject
@@ -74,7 +74,7 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+turn-boundary-projection-definition+
                 #:agent-registry)
   (:import-from #:eikonal.harness.native.session-projection

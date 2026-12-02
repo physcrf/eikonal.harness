@@ -41,7 +41,7 @@
                 #:surface-manager-nodes
                 #:+sessions-service-name+
                 #:session-store-register-message-projection)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-session)
   (:import-from #:eikonal.harness.native.llm

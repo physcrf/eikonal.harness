@@ -8,11 +8,11 @@
 ;;;; through NATIVE-CONTEXT-PLUGIN with a `:provide' mapping: the projection
 ;;;; registry and the optional prompt registry the service takes as constructor
 ;;;; arguments are resolved with HOST-SERVICE, and the instance is read back under
-;;;; the same service key the legacy module exports.
+;;;; the same service key this module exports.
 ;;;;
-;;;; Five packages are imported from rather than used.  EIKONAL.HARNESS.CORE.AGENT is
-;;;; needed for the live agent the service asks about and for the injection the
-;;;; policy switch queues, so importing its class and generic keeps the assembly
+;;;; Five packages are imported from rather than used.  EIKONAL.HARNESS.NATIVE.AGENT
+;;;; supplies the live agent the service asks about and the injection the policy
+;;;; switch queues, so importing its class and generic keeps the assembly
 ;;;; fixture's own vocabulary out of scope.  EIKONAL.HARNESS.CORE.SCOPE
 ;;;; mints the agent-scoped contexts the dispatch cases route through,
 ;;;; EIKONAL.HARNESS.CORE.SYSTEM-PROMPT is the registry the request-time contribution

@@ -73,7 +73,7 @@
                 #:make-job-completion
                 #:job-completion-settle
                 #:job-completion-fail)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id

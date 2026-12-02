@@ -1,47 +1,36 @@
 ;;;; package.lisp --- package definition for the native agent-preset registry
 ;;;;
-;;;; Port of EIKONAL.HARNESS.PRESET.AGENT-PRESET-REGISTRY.  The native service
-;;;; protocol is USEd because AGENT-PRESET-REGISTRY is a DEFINE-SERVICE class and
-;;;; AGENT-PRESETS-SERVICE is the service the row mounts.
+;;;; Port of the retired EIKONAL.HARNESS.PRESET.AGENT-PRESET-REGISTRY system.  The
+;;;; native service protocol is USEd because AGENT-PRESET-REGISTRY is a
+;;;; DEFINE-SERVICE class and AGENT-PRESETS-SERVICE is the service the row mounts.
 ;;;;
-;;;; The legacy package is named on purpose: it is the bridged anchor for the
-;;;; transition.  Four families are imported rather than re-authored, because
-;;;; their identity is what makes the bridge work:
+;;;; Everything the module published is authored here now:
 ;;;;
 ;;;;   The declarations consumers compare
 ;;;;     +AGENT-PRESETS-SERVICE-NAME+ is the key a consumer resolves the service
 ;;;;     by, and +AGENT-PRESET-SELECTED-EVENT+ is the durable event name every
 ;;;;     subscriber shares.  The three remote error codes and the projection key
-;;;;     complete the wire vocabulary.  A second package spelling any of them
-;;;;     would be a second object, so they are imported and re-exported.
+;;;;     complete the wire vocabulary.
 ;;;;
 ;;;;   The refusal family
-;;;;     The legacy service still signals AGENT-PRESET-ERROR and a consumer may
-;;;;     catch it under either package.  Two packages spelling the condition
-;;;;     would be two classes, and no handler would catch the other one.
+;;;;     AGENT-PRESET-ERROR and its readers.
 ;;;;
 ;;;;   The registry state accessors
 ;;;;     OWNER, POLICY, DEFINITIONS, BINDINGS, GENERATIONS, and the projection
-;;;;     handle are CLOS generics the legacy module defines.  The native slots are
-;;;;     named with these exact accessor symbols, which is the return half of the
-;;;;     bridge: the legacy plain functions read a native instance's state.
+;;;;     handle are the CLOS accessors on the registry class.
 ;;;;
 ;;;;   The revision, definition, mount, and audit structures
-;;;;     The legacy module's public readers are ordinary defstruct accessors, not
-;;;;     generics, so sharing the *structures* is the only way a value crossing
-;;;;     the bridge stays readable under both spellings.  Their constructors and
-;;;;     accessors are imported and re-exported; both packages operate on one set
-;;;;     of objects.  The bridge goes away with the legacy package.
+;;;;     GENERATION, AGENT-PRESET-DEFINITION, ROW-AUDIT, and PRESET-MOUNT, with
+;;;;     their constructors and readers.
 ;;;;
-;;;; CORDIS supplies the hosting event bus and the framework accessors the
-;;;; legacy protocol reads; CORDIS-LOADER supplies the entry tree the mount
-;;;; machinery drives.  No body resolves the registry's own neighbours through
-;;;; `cordis:context-get': the session-projection registry and the agent registry
-;;;; used by SELECT are constructor arguments.
+;;;; CORDIS supplies the hosting event bus and the framework accessors;
+;;;; CORDIS-LOADER supplies the entry tree the mount machinery drives.  The
+;;;; registry service's neighbours (the session-projection registry and the
+;;;; optional agent registry) are constructor arguments.
 
 (defpackage #:eikonal.harness.native.agent-preset-registry
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.core.session
                 #:agent-preset-selected-event-agent-preset
@@ -85,56 +74,6 @@
                 #:entry-group-tree
                 #:entry-disabled-of
                 #:loader-config)
-  (:import-from #:eikonal.harness.preset.agent-preset-registry
-                ;; the service key and the shared wire vocabulary; re-exported so
-                ;; both packages name one object
-                #:+agent-presets-service-name+
-                #:+agent-preset-selected-event+
-                #:+agent-preset-not-found-code+
-                #:+agent-preset-invalid-code+
-                #:+agent-preset-locked-code+
-                #:+agent-preset-projection-key+
-                ;; the one refusal class a handler catches under either spelling
-                #:agent-preset-error
-                #:agent-preset-error-code
-                #:agent-preset-error-message
-                #:agent-preset-error-agent-preset
-                #:agent-preset-error-available
-                ;; the registry state the legacy plain functions read; naming the
-                ;; native slots through these accessors is the return half
-                #:agent-preset-registry-owner
-                #:agent-preset-registry-policy
-                #:agent-preset-registry-definitions
-                #:agent-preset-registry-bindings
-                #:agent-preset-registry-generations
-                #:agent-preset-registry-projection-handle
-                ;; the revision the registry retains
-                #:generation
-                #:%make-generation
-                #:generation-scope
-                #:generation-key
-                #:generation-mount
-                #:generation-users
-                #:generation-retired
-                ;; one registered declaration and its activated revision
-                #:agent-preset-definition
-                #:%make-agent-preset-definition
-                #:agent-preset-definition-config
-                #:agent-preset-definition-context
-                #:agent-preset-definition-scope
-                #:agent-preset-definition-generation
-                #:agent-preset-definition-broken
-                ;; one mounted subtree's diagnostics
-                #:row-audit
-                #:%make-row-audit
-                #:row-audit-failed
-                #:row-audit-pending
-                ;; one live revision
-                #:preset-mount
-                #:%make-preset-mount
-                #:preset-mount-preset-id
-                #:preset-mount-tree
-                #:preset-mount-key)
   (:export
    ;; the client payloads
    #:make-agent-preset-row
@@ -155,7 +94,7 @@
    #:agent-preset-order
    #:agent-preset-broken
 
-   ;; declarations, shared with the legacy package
+   ;; declarations
    #:+agent-presets-service-name+
    #:+agent-preset-selected-event+
    #:+agent-preset-not-found-code+

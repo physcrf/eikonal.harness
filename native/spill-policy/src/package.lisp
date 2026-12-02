@@ -36,7 +36,7 @@
                 #:resolve-image-attachment-access)
   (:import-from #:eikonal.harness.native.token-meter
                 #:estimate-content)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+

@@ -10,7 +10,7 @@ the projection handle plus the abort lifetime belong to the service instance."
                "cordis"
                "eikonal.harness.native.service"
                "eikonal.harness.native.llm"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.util.timeout")

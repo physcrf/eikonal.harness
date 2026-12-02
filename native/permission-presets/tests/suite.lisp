@@ -10,7 +10,7 @@
 ;;;; read it back with `context-get'.  The native service is constructed from the
 ;;;; shell, approval, session-store, projection-registry, settings, and command
 ;;;; instances and mounted through EIKONAL.HARNESS.NATIVE.COMPAT's
-;;;; NATIVE-CONTEXT-PLUGIN; its `:provide' mapping publishes it under the legacy
+;;;; NATIVE-CONTEXT-PLUGIN; its `:provide' mapping publishes it under the
 ;;;; consumer-visible key.  A case that used to load the plugin now calls
 ;;;; MOUNT-NATIVE-PERMISSION-PRESETS; the rest of the assertions are the source
 ;;;; suite's, unchanged.
@@ -41,11 +41,11 @@
 ;;;;     the rendered warnings.  The `agent.inject' spy becomes the recording
 ;;;;     agent EIKONAL.HARNESS.INTERACTION.USER-APPROVAL's suite already uses.
 ;;;;
-;;;;   Three bridge cases are added
-;;;;     The source has one provider.  The wave keeps both alive while the tree
-;;;;     row is not swapped, so the suite asserts the shared key/vocabulary
-;;;;     identity, a native consumer over the legacy provider, and the legacy
-;;;;     protocol over the native instance.
+;;;;   The bridge cases are gone
+;;;;     The source has one provider, and so does this port now: the shared
+;;;;     key/vocabulary identity, the native-consumer-over-legacy-provider case,
+;;;;     and the legacy-protocol-over-native-instance case all tested a
+;;;;     transition that has finished.
 
 (in-package #:eikonal.harness.native.permission-presets/tests)
 
@@ -79,6 +79,27 @@ The adapter provides it under +SHELL-SERVICE-NAME+, the key the service resolves
 which is what the source got from the fixture's own `shell' registration."
   (eikonal.harness.test-support.shell-testkit:mount-native-shell
    ctx (make-instance 'scripted-shell :mode mode)))
+
+(defun mount-native-approval (ctx &optional policy)
+  "Mount the native approval service over CTX, answering POLICY's service.
+
+The permission service reads its neighbour's configured default through
+CORDIS:SERVICE-CONFIG, so the approval service is constructed with the row's
+`:POLICY' and published under +APPROVAL-SERVICE-NAME+ through the compat
+adapter.  PROJECTIONS is its mandatory constructor argument; the fixture mounts
+the registry before this call."
+  (let ((projections (handler-case
+                         (host-service ctx +session-projections-service-name+)
+                       (error () nil))))
+    (when projections
+      (let ((service (make-approval-service
+                      :context ctx
+                      :projections projections
+                      :configuration (when policy (list :policy policy)))))
+        (load-plugin ctx 'native-context-plugin
+                     (list :services (list service)
+                           :provide (list (cons :approval-service
+                                                +approval-service-name+))))))))
 
 (defclass recording-agent (agent)
   ((injected :initform '() :accessor recording-agent-injected))
@@ -179,8 +200,7 @@ arguments."
     (when commands
       (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx))
     (mount-scripted-shell ctx shell-mode)
-    (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service
-                 (if approval-policy (list :policy approval-policy) '()))
+    (mount-native-approval ctx approval-policy)
     (when settings
       (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx))
     (when projection
@@ -633,7 +653,7 @@ directly because these cases need no live registry entry."
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-scripted-shell ctx :workspace-write)
-    (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
+    (mount-native-approval ctx :ask)
     (let ((existing (create-and-announce ctx "existing-before-permission")))
       (is (null (events-of existing)))
       (ctx-with-service ctx)
@@ -648,7 +668,7 @@ directly because these cases need no live registry entry."
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (mount-scripted-shell ctx :workspace-write)
-    (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
+    (mount-native-approval ctx :ask)
     (let ((existing (create-and-announce ctx "existing-knobs")))
       (session-append existing :sandbox/mode (list :mode :read-only))
       (session-append existing :approval/policy (list :policy :never))
@@ -868,87 +888,19 @@ directly because these cases need no live registry entry."
     (is (equal before (event-pairs session (list :permission/preset))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The legacy bridge
+;;; The service protocol
 ;;; ---------------------------------------------------------------------------
-;;; The tree row is not swapped yet, so both providers answer the same key for
-;;; one wave.  These three cases pin the identity of the shared names and both
-;;; dispatch directions.
 
-(test shares-the-key-vocabulary-and-failure-family-with-the-legacy-anchor
-  (is (eq +permission-presets-service-name+
-          eikonal.harness.interaction.permission-presets:+permission-presets-service-name+))
-  (is (eq +permission-presets-inject+
-          eikonal.harness.interaction.permission-presets:+permission-presets-inject+))
-  (is (eq +custom-preset+
-          eikonal.harness.interaction.permission-presets:+custom-preset+))
-  (is (eq +auto-preset+
-          eikonal.harness.interaction.permission-presets:+auto-preset+))
-  (is (eq +permission-settings-namespace+
-          eikonal.harness.interaction.permission-presets:+permission-settings-namespace+))
-  (is (eq +permissions-projection-key+
-          eikonal.harness.interaction.permission-presets:+permissions-projection-key+))
-  (is (eq +catalog-changed-event+
-          eikonal.harness.interaction.permission-presets:+catalog-changed-event+))
-  (is (eq (find-class 'preset-spec)
-          (find-class 'eikonal.harness.interaction.permission-presets:preset-spec)))
-  (is (eq (find-class 'permission-presets-error)
-          (find-class 'eikonal.harness.interaction.permission-presets:permission-presets-error))))
-
-(test keeps-a-native-consumer-running-over-the-legacy-service
-  (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.core.session:session-store)
-    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (mount-scripted-shell ctx :workspace-write)
-    (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service
-                 (list :policy :ask))
-    (load-plugin ctx
-                 'eikonal.harness.interaction.permission-presets:permission-preset-service
-                 '())
-    (let ((legacy (context-get ctx +permission-presets-service-name+))
-          (session (fresh-session "sess-native-over-legacy")))
-      (is (typep legacy
-                 'eikonal.harness.interaction.permission-presets:permission-preset-service))
-      (is (equal '("workspace-write" "danger-full-access")
-                 (permission-preset-service-names legacy)))
-      (is (equal "workspace-write"
-                 (permission-preset-service-current legacy session)))
-      (permission-preset-service-set legacy session "danger-full-access")
-      (is (equal "danger-full-access"
-                 (permission-preset-service-current legacy session)))
-      ;; The Auto integration the auto-review consumer registers is the other
-      ;; forwarding path: a native generic over the legacy provider.
-      (let ((fiber
-              (cordis:context-inject
-               ctx (list +permission-presets-service-name+)
-               (lambda (inner config)
-                 (declare (ignore config))
-                 (permission-preset-service-register-auto legacy inner
-                                                          (lambda () nil))))))
-        (is (member +auto-preset+ (permission-preset-service-names legacy)
-                    :test #'equal))
-        (fiber-dispose fiber)
-        (is (not (member +auto-preset+ (permission-preset-service-names legacy)
-                         :test #'equal)))))))
-
-(test keeps-the-legacy-protocol-running-over-a-native-instance
+(test keeps-the-protocol-on-the-native-instance
   (let* ((ctx (mounted))
          (service (service-of ctx))
-         (session (fresh-session "sess-legacy-over-native")))
-    ;; The legacy functions resolve their neighbours through SERVICE-CTX; the
-    ;; native class answers the registration context, and its four retained
-    ;; slots are named with the legacy accessors.
+         (session (fresh-session "sess-protocol-native")))
     (is (eq ctx (cordis:service-ctx service)))
     (is (equal '("workspace-write" "danger-full-access")
-               (eikonal.harness.interaction.permission-presets:permission-preset-service-names
-                service)))
+               (permission-preset-service-names service)))
     (is (equal "workspace-write"
-               (eikonal.harness.interaction.permission-presets:permission-preset-service-current
-                service session)))
-    (eikonal.harness.interaction.permission-presets:permission-preset-service-set
-     service session "danger-full-access")
-    (is (equal "danger-full-access"
-               (eikonal.harness.interaction.permission-presets:permission-preset-service-current
-                service session)))
+               (permission-preset-service-current service session)))
+    (permission-preset-service-set service session "danger-full-access")
     (is (equal "danger-full-access"
                (permission-preset-service-current service session)))))
 

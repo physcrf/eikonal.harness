@@ -4,65 +4,44 @@
 ;;;; is one npm package whose root `index.ts' carries the whole runtime and whose
 ;;;; `types.ts' and `client.ts' are type-only outlets with no runtime content.
 ;;;;
-;;;; Seven names are imported and re-exported from the legacy module, because
-;;;; their identity is what makes the transition work:
+;;;; This module owns the whole vocabulary a consumer reads: the service key and
+;;;; the module constants, the PRESET-SPEC class and its readers, the shared
+;;;; approval vocabulary it folds presets from, the service protocol, and the
+;;;; refusal family.  The legacy module those names were once imported from has
+;;;; retired, so an import bridge is no longer part of the surface.
 ;;;;
-;;;;   +PERMISSION-PRESETS-SERVICE-NAME+
-;;;;     The key a consumer resolves the service by.  The adapter's `:provide'
-;;;;     alist maps this class's keyword onto this exact symbol, so both sides
-;;;;     must name one key.
-;;;;
-;;;;   The shared module vocabulary
-;;;;     +PERMISSION-PRESETS-INJECT+, +CUSTOM-PRESET+, +AUTO-PRESET+,
-;;;;     +PERMISSION-SETTINGS-NAMESPACE+, +PERMISSIONS-PROJECTION-KEY+, and
-;;;;     +CATALOG-CHANGED-EVENT+ are the names the source suite and the legacy
-;;;;     service also read.  A second package spelling them would be a second
-;;;;     object under EQ for the symbol constants, and the event name is one
-;;;;     symbol every subscriber must share.
-;;;;
-;;;;   The PRESET-SPEC vocabulary
-;;;;     The class and its readers are CLOS generics the legacy module defines.
-;;;;     Importing them keeps `(typep value 'preset-spec)' true across both
-;;;;     spellings, which is what the settings schema and the legacy functions
-;;;;     rely on.
-;;;;
-;;;;   The refusal family
-;;;;     The legacy service still signals these conditions and a consumer may
-;;;;     catch them under either package.  Two packages spelling the same
-;;;;     condition would be two classes, and no handler would catch the other
-;;;;     one.
-;;;;
-;;;; The four internal accessors the legacy protocol reads are named with the
-;;;; legacy package's own symbols at the slot definitions in INDEX.LISP.  They
-;;;; are internal to the source module, so they are not imported here; naming the
-;;;; slots through them is what lets every legacy function run over a native
-;;;; instance.  The reverse direction — a native consumer over the legacy class —
-;;;; is the forwarding method per protocol generic at the end of INDEX.LISP.
-;;;;
-;;;; The native service protocol is USEd because PERMISSION-PRESET-SERVICE is a
-;;;; DEFINE-SERVICE class whose ACTIVATE and DEACTIVATE are specializations.
-;;;; CORDIS stays qualified at the event and effect sites, as the sibling native
-;;;; packages keep it.
+;;;; The two knob vocabularies and their canonical write paths are imported from
+;;;; the seams that own them, not reached through a package prefix: the sandbox
+;;;; modes and SET-SANDBOX-MODE from EIKONAL.HARNESS.NATIVE.SANDBOX-POLICY, and
+;;;; the approval policies and their write paths from
+;;;; EIKONAL.HARNESS.NATIVE.USER-APPROVAL.  The native service protocol is USEd
+;;;; because PERMISSION-PRESET-SERVICE is a DEFINE-SERVICE class whose ACTIVATE
+;;;; and DEACTIVATE are specializations.  CORDIS stays qualified at the event and
+;;;; effect sites, as the sibling native packages keep it.
 
 (defpackage #:eikonal.harness.native.permission-presets
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.session
+                #:+sessions-service-name+
                 #:event-data
                 #:event-type
                 #:session-append
                 #:session-store-list)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-modes+
                 #:set-sandbox-mode)
-  (:import-from #:eikonal.harness.interaction.user-approval
+  (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-policies+
+                #:+approval-service-name+
                 #:approval-service-set-policy
                 #:set-approval-policy)
   (:import-from #:eikonal.harness.native.shell
+                #:+shell-service-name+
                 #:shell-sandbox-mode)
   (:import-from #:eikonal.harness.native.session-projection
+                #:+session-projections-service-name+
                 #:make-projection-definition
                 #:projection-handle-dispose
                 #:projection-handle-state-of
@@ -76,37 +55,6 @@
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
-  (:import-from #:eikonal.harness.interaction.permission-presets
-                ;; the shared service key and module vocabulary
-                #:+permission-presets-service-name+
-                #:+permission-presets-inject+
-                #:+custom-preset+
-                #:+auto-preset+
-                #:+permission-settings-namespace+
-                #:+permissions-projection-key+
-                #:+catalog-changed-event+
-                ;; the preset vocabulary, shared so TYPEP agrees across spellings
-                #:preset-spec
-                #:preset-spec-p
-                #:make-preset-spec
-                #:ensure-preset-spec
-                #:preset-spec-sandbox
-                #:preset-spec-approval
-                #:preset-spec-name
-                #:preset-spec-description
-                ;; the refusal family the legacy service still signals
-                #:permission-presets-error
-                #:permission-presets-error-code
-                #:custom-preset-name-reserved-error
-                #:auto-preset-name-reserved-error
-                #:unconfined-executor-error
-                #:default-preset-unmatched-error
-                #:permission-projection-missing-error
-                #:unknown-preset-error
-                #:unknown-preset-error-name
-                #:unknown-preset-error-known
-                #:auto-preset-already-registered-error
-                #:auto-preset-without-integration-error)
   (:export
    ;; the service key and the module's shared vocabulary
    #:+permission-presets-service-name+
@@ -154,7 +102,7 @@
    ;; the configuration
    #:validate-config
 
-   ;; the refusals this module shares with its legacy anchor
+   ;; the refusals this module authors itself
    #:permission-presets-error
    #:permission-presets-error-code
    #:custom-preset-name-reserved-error

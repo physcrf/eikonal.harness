@@ -31,7 +31,7 @@
                 #:tool-runtime-execute)
   (:import-from #:eikonal.harness.native.system-prompt
                 #:system-prompt)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session
@@ -45,7 +45,7 @@
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-registry
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.core.scope

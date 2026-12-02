@@ -54,7 +54,7 @@
   (:import-from #:eikonal.harness.native.llm
                 #:encode-message
                 #:create-user-message)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry

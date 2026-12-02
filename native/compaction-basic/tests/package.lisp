@@ -99,7 +99,7 @@
                 #:event-type
                 #:event-data
                 #:make-replace-surface-op)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session
                 #:agent-options)

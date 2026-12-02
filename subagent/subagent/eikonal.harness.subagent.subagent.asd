@@ -47,14 +47,11 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "eikonal.harness.native.settings"
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.native.sandbox-policy"
-               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.native.user-approval"
                ;; The permission roster is ported, and a context resolves a
                ;; service name by identity: the name and the class this port
                ;; adapts onto its roster seam have to come from that package.
-               ;; The legacy package stays named for the transitional method on
-               ;; its class in CHILD-AGENT.LISP until the tree row is swapped.
                "eikonal.harness.native.permission-presets"
-               "eikonal.harness.interaction.permission-presets"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.util.chunked-list"
@@ -113,7 +110,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.test-support.sandbox-policy-testkit"
-               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.native.user-approval"
                "eikonal.harness.native.jobs"
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.util.json"

@@ -10,7 +10,6 @@ Components load in the order PACKAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.agent-preset-registry"
-               "eikonal.harness.preset.agent-preset-registry"
                "eikonal.harness.subagent.subagent")
   :serial t
   :components ((:module "src"
@@ -24,7 +23,6 @@ Components load in the order PACKAGE, INDEX."
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.preset.agent-preset-integration"
                "eikonal.harness.native.agent-preset-registry"
-               "eikonal.harness.preset.agent-preset-registry"
                "eikonal.harness.core.scope"
                "cordis"
                "fiveam")

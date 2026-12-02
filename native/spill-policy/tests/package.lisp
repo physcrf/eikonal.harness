@@ -24,7 +24,7 @@
                 #:save-text)
   (:import-from #:eikonal.harness.core.session
                 #:session-create)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+)

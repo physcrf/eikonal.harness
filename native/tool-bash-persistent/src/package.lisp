@@ -53,7 +53,7 @@
                 #:terminal-read-result-truncated
                 #:terminal-session-snapshot-session-id
                 #:terminal-session-snapshot-status)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-ctx
                 #:agent-id

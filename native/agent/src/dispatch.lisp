@@ -8,9 +8,8 @@
 ;;;; reuses it, which is what keeps the hot path free of per-call carrier
 ;;;; construction.
 ;;;;
-;;;; AGENT-EVENT-DISPATCH is the legacy structure, imported and re-exported: a
-;;;; legacy caller that built one and a native caller that built one hold the same
-;;;; type, and the two spellings' dispatch functions read it the same way.
+;;;; AGENT-EVENT-DISPATCH is this module's own structure; the dispatch functions
+;;;; below read it directly.
 ;;;;
 ;;;; Differences from the original: none in the algorithm.  A returned-promise
 ;;;; rejection has no counterpart (a Common Lisp listener returns a value), the
@@ -22,6 +21,15 @@
 ;;; ---------------------------------------------------------------------------
 ;;; The dispatcher
 ;;; ---------------------------------------------------------------------------
+
+(defstruct (agent-event-dispatch (:constructor %make-agent-event-dispatch (agent carrier)))
+  "One agent's fused dispatcher: the subject and the carrier it routes through.
+
+CARRIER is the context whose admission filter decides which listeners hear the
+event, and AGENT is the subject injected into every payload — the same value the
+carrier is keyed by, which is what makes the two impossible to diverge."
+  (agent nil)
+  (carrier nil))
 
 (defun agent-carrier (ctx agent)
   "Build the scope carrier an agent's events are dispatched through.

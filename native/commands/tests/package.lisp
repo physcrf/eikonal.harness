@@ -22,7 +22,7 @@
   (:use #:cl #:fiveam
         #:eikonal.harness.native.commands
         #:eikonal.harness.core.session)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.scope

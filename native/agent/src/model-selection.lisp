@@ -14,8 +14,7 @@
 ;;;; header; effort-only changes and empty no-request decisions add no notice.
 ;;;; Failure before header persistence repeats the notice on the next request.
 ;;;;
-;;;; MODEL-SELECTION-REF is the legacy structure, imported and re-exported, so a
-;;;; selection installed by either spelling is read the same way.
+;;;; MODEL-SELECTION-REF is this module's own mutable selection structure.
 ;;;;
 ;;;; Differences from the original: there is no asynchrony; the reasoning effort
 ;;;; is a string (the brand is not ported); an aborted signal is
@@ -27,6 +26,14 @@
 ;;; ---------------------------------------------------------------------------
 ;;; The selection
 ;;; ---------------------------------------------------------------------------
+
+(defstruct (model-selection-ref (:constructor make-model-selection-ref (&key current assembled)))
+  "A mutable selection plus the value captured for the current step.
+
+CURRENT is the model selected for the next step that enters prompt assembly, and
+ASSEMBLED is the selection captured when the current step entered it."
+  (current nil)
+  (assembled nil))
 
 (defun make-model-selection (&key provider model reasoning-effort)
   "Build one selection: the provider and model a step's requests use.

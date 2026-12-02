@@ -17,7 +17,7 @@
                 #:session-header
                 #:session-header-cwd
                 #:session-id)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+)

@@ -30,16 +30,13 @@
 ;;;;     disposer second.  Construction still validates the configuration, so an
 ;;;;     unusable deployment fails before any registration exists.
 ;;;;
-;;;;   The legacy protocol keeps working on this class, and this protocol on it
+;;;;   The protocol reads the registration context through CORDIS
 ;;;;     APPROVAL-SERVICE-REQUEST, -OVERRIDE-OF, and -SET-POLICY are ordinary
-;;;;     functions in both modules, not generic functions, so they cannot be
-;;;;     specialized.  The native class names its state-handle slot with the
-;;;;     legacy internal %STATE-HANDLE accessor and specializes CORDIS:SERVICE-CTX
-;;;;     and CORDIS:SERVICE-CONFIG on itself.  Those three anchors are all either
-;;;;     spelling reads, so a legacy consumer operates on a native instance and a
-;;;;     native consumer operates on the legacy instance the tree still provides
-;;;;     under +APPROVAL-SERVICE-NAME+.  The bridge goes away with the legacy
-;;;;     package.
+;;;;     functions, not generic functions, so they cannot be specialized.  The
+;;;;     native class holds the retained %STATE-HANDLE and specializes
+;;;;     CORDIS:SERVICE-CTX and CORDIS:SERVICE-CONFIG on itself, so the waterfall
+;;;;     dispatches from the constructor's context and the configured default
+;;;;     answers like a framework service's.
 ;;;;
 ;;;;   The two closed unions are keyword vocabularies
 ;;;;
@@ -107,10 +104,21 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; +APPROVAL-SERVICE-NAME+, +APPROVAL-OUTCOMES+, and +APPROVAL-POLICIES+ are
-;;; imported from the legacy package: the row's `:provide' alist maps this
-;;; service onto that exact key, and consumers compare the vocabularies BY EQ.
-;;; The native package re-exports them.
+
+(defconstant +approval-service-name+ 'approval
+  "The name the approval service registers under, as a context key.
+
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+than the original's string.")
+
+(alexandria:define-constant +approval-outcomes+
+    '(:allowed-once :rejected :cancelled :unavailable)
+  :test #'equalp
+  :documentation "Every outcome, for runtime normalization of answerer returns.")
+
+(alexandria:define-constant +approval-policies+ '(:ask :never)
+  :test #'equalp
+  :documentation "Every policy, for option advertisement and runtime validation of untrusted input.")
 
 (defparameter +never-sentence+
   (concatenate 'string
@@ -322,13 +330,11 @@ keeping every disposer; DEACTIVATE runs them in reverse.")
    (system-prompt :initarg :system-prompt
                   :initform nil
                   :reader approval-service-system-prompt)
-   ;; The retained registration reader.  The legacy module's
-   ;; APPROVAL-SERVICE-REQUEST / -OVERRIDE-OF / -SET-POLICY are ordinary
-   ;; functions and read the handle through this exact accessor.  Naming the slot
-   ;; this way is what makes both protocol spellings reach a native instance,
-   ;; and it lets this module's copies read a legacy instance.
+   ;; The retained registration reader the request path and the session reads
+   ;; both use.  It is internal: consumers read the policy through
+   ;; APPROVAL-SERVICE-OVERRIDE-OF, never through the handle.
    (state-handle :initform nil
-                 :accessor eikonal.harness.interaction.user-approval::%state-handle)
+                 :accessor %state-handle)
    (disposers :initform '()
               :accessor approval-service-disposers)))
 
@@ -353,7 +359,7 @@ source's injection."
     (unless projections
       (error "approval-service requires a :PROJECTIONS registry instance"))
     (setf (approval-service-disposers service) '()
-          (eikonal.harness.interaction.user-approval::%state-handle service) nil)
+          (%state-handle service) nil)
     (let ((disposers '()))
       (labels ((keep (dispose)
                  (setf disposers (append disposers (list dispose))
@@ -363,7 +369,7 @@ source's injection."
               (let ((handle (session-projection-registry-register
                              projections context
                              +approval-state-projection-definition+)))
-                (setf (eikonal.harness.interaction.user-approval::%state-handle
+                (setf (%state-handle
                        service)
                       handle)
                 (keep (lambda () (projection-handle-dispose handle))))
@@ -390,7 +396,7 @@ empty disposer list is a no-op and a released handle is already disposed."
   (dolist (dispose (reverse (approval-service-disposers service)))
     (funcall dispose))
   (setf (approval-service-disposers service) '()
-        (eikonal.harness.interaction.user-approval::%state-handle service) nil)
+        (%state-handle service) nil)
   (values))
 
 (defun %state-of (service session)
@@ -403,10 +409,9 @@ APPROVAL-SERVICE-OVERRIDE-OF or through the service's decisions, never by scanni
 the log behind the owner's back.
 
 A session the unit has not seen folds the whole log on first read, which is what
-makes a resumed session answer its recovered policy without an activation step.
-The handle is read through the legacy accessor so a legacy instance answers too."
+makes a resumed session answer its recovered policy without an activation step."
   (projection-handle-state-of
-   (eikonal.harness.interaction.user-approval::%state-handle service)
+   (%state-handle service)
    session))
 
 (defun approval-service-override-of (service session)
@@ -421,8 +426,8 @@ which is also how this port spells an absent member."
 
 The schema already defaulted an omitted policy to `:ASK'; the fallback here only
 narrows an optional CONFIGURATION slot, which a direct construction can leave
-unset.  CONFIGURATION is read through CORDIS:SERVICE-CONFIG so a legacy instance
-answers the same read."
+unset.  CONFIGURATION is read through CORDIS:SERVICE-CONFIG, which this class
+specializes onto its constructor argument."
   (or (approval-service-override-of service session)
       (getf (cordis:service-config service) :policy)
       :ask))
@@ -449,8 +454,8 @@ previously visible policy to change."
 
 A missing or throwing answerer answers `:UNAVAILABLE' (fail closed), and a rogue
 non-vocabulary return value is normalized the same way rather than leaking into
-callers' closed-union switches.  The context is read through CORDIS:SERVICE-CTX so
-a legacy instance dispatches through its own registration."
+callers' closed-union switches.  The context is read through CORDIS:SERVICE-CTX,
+which this class specializes onto its constructor argument."
   (let* ((ctx (cordis:service-ctx service))
          (agent (getf request :agent)))
     (handler-case
@@ -498,9 +503,8 @@ failures, so an authoritative append cannot reject the request or suppress its
 matching audit event.
 
 Answers the closed outcome; `:ALLOWED-ONCE' is the only grant.
-
-This function and its legacy namesake both work on either class: every service
-read goes through the two CORDIS accessors or the legacy %STATE-HANDLE accessor."
+Every service read goes through the two CORDIS accessors or the retained
+%STATE-HANDLE."
   (let* ((agent (getf request :agent))
          (session (agent-session agent)))
     (unless (getf (%state-of service session) :turn-open)
@@ -521,13 +525,11 @@ read goes through the two CORDIS accessors or the legacy %STATE-HANDLE accessor.
         outcome))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The two-way bridge with the legacy protocol spelling
+;;; The framework accessors this class answers
 ;;; ---------------------------------------------------------------------------
-;;; The legacy module's protocol functions read the registration context and its
-;;; configuration through the framework's accessors.  A native instance is not a
-;;; framework service, so the accessors answer the constructor arguments instead;
-;;; the state handle is already named with the legacy accessor in the class
-;;; above.  These three methods are the return half of the bridge.
+;;; The service protocol reads the registration context and the configuration
+;;; through the framework's accessors.  A native instance is not a framework
+;;; service, so the accessors answer the constructor arguments instead.
 
 (defmethod cordis:service-ctx ((service approval-service))
   "The registration context the approval answerer waterfall dispatches from.
@@ -537,7 +539,7 @@ argument instead of a framework slot."
   (approval-service-context service))
 
 (defmethod cordis:service-config ((service approval-service))
-  "The configuration the legacy effective-policy read answers.
+  "The configuration the effective-policy read answers.
 
 Reads the constructor argument the same way CORDIS:SERVICE-CONFIG reads a
 framework service's slot."

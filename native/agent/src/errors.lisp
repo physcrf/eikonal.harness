@@ -7,7 +7,7 @@
 ;;;; collection the sibling modules already performed, and the reports reproduce
 ;;;; that wording exactly.
 ;;;;
-;;;; These nine sites cannot join EIKONAL.HARNESS.CORE.AGENT-LOOP's family: they are this
+;;;; These nine sites cannot join EIKONAL.HARNESS.NATIVE.AGENT-LOOP's family: they are this
 ;;;; module's sentences about its own registry, and that family is named for the
 ;;;; loop.  A shared base with its subclasses is still the shape every sibling
 ;;;; module uses, so it is kept.
@@ -32,7 +32,7 @@
 ;;;;     SESSION-HEADER-ID-ERROR does, so it uses that class's two slots rather
 ;;;;     than inventing names for the sides.
 
-(in-package #:eikonal.harness.core.agent)
+(in-package #:eikonal.harness.native.agent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

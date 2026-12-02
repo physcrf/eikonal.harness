@@ -14,7 +14,7 @@
                 #:llm-stream
                 #:message-content
                 #:message-source)
-  (:import-from #:eikonal.harness.interaction.user-approval
+  (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-service-name+
                 #:approval-service-override-of)
   (:import-from #:eikonal.harness.native.permission-presets
@@ -58,7 +58,7 @@
                 #:tool-call-event-step
                 #:tool-call-event-turn
                 #:event-message)
-  (:import-from #:eikonal.harness.core.agent
+  (:import-from #:eikonal.harness.native.agent
                 #:agent-session)
   (:export
    #:+review-policy+

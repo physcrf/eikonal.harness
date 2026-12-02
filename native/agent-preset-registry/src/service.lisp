@@ -33,26 +33,46 @@
 ;;;;     resolves a service through `cordis:context-get'.  ACTIVATE registers the
 ;;;;     `agentPreset' projection and the `session/event' bridge, keeping every
 ;;;;     disposer; DEACTIVATE runs them in reverse.
-;;;;   The state types are the legacy module's structures
-;;;;     PACKAGE.LISP imports the revision, definition, mount, and audit
-;;;;     structures together with the registry's state accessors, so the legacy
-;;;;     plain functions and this port's generic protocol read and write one set
-;;;;     of objects.
+;;;;   The state types are authored here
+;;;;     GENERATION and AGENT-PRESET-DEFINITION live in this file; ROW-AUDIT and
+;;;;     PRESET-MOUNT live beside the mount that builds them.
 ;;;;   The registry protocol is generic
 ;;;;     Every registry operation below is a generic function with a method for
-;;;;     this class and a forwarding method for the legacy class the tree still
-;;;;     mounts, so a native consumer handed the legacy registry keeps working
-;;;;     and the row can be swapped without moving a call.
+;;;;     this class, so a consumer can specialize the registry without this
+;;;;     module knowing about it.
 
 (in-package #:eikonal.harness.native.agent-preset-registry)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The state containers
 ;;; ---------------------------------------------------------------------------
-;;; GENERATION, AGENT-PRESET-DEFINITION, ROW-AUDIT, and PRESET-MOUNT are the
-;;; legacy module's structures (see PACKAGE.LISP).  A defstruct accessor is a
-;;; plain function, so sharing the structure is what keeps a value readable under
-;;; both spellings; only PRESET-TREE is this port's own class.
+;;; ROW-AUDIT and PRESET-MOUNT live in MOUNT.LISP beside the mount that builds
+;;; them.  A defstruct accessor is a plain function, so a value crossing a scope
+;;; boundary stays readable through this package's readers.
+
+(defstruct (generation (:constructor %make-generation (scope key mount)))
+  "One retained composition revision.
+
+SCOPE owns the mount's registrations, KEY the opaque scope identity bindings point
+at, MOUNT the live preset mount, USERS how many Agent bindings retain it, and
+RETIRED whether its declaration has unregistered."
+  (scope nil)
+  (key nil :read-only t)
+  (mount nil :read-only t)
+  (users 0)
+  (retired nil))
+
+(defstruct (agent-preset-definition (:constructor %make-agent-preset-definition (config context)))
+  "One registered declaration and the revision its activation retains.
+
+CONFIG is the parsed preset definition, CONTEXT the scope root it mounts under,
+SCOPE and GENERATION the activated revision (both NIL while broken or unactivated),
+and BROKEN the mount diagnostic when activation failed."
+  (config nil :read-only t)
+  (context nil :read-only t)
+  (scope nil)
+  (generation nil)
+  (broken nil))
 
 (define-service agent-preset-registry
     (:documentation
@@ -70,8 +90,8 @@ service IS a registry: a consumer method specialized on AGENT-PRESET-REGISTRY
 also matches the object the adapter provides under
 +AGENT-PRESETS-SERVICE-NAME+.
 
-A plain DEFINE-SERVICE class, not a `cordis:service': the slot accessors name the
-legacy module's own generic functions, which is the return half of the bridge.")
+A plain DEFINE-SERVICE class, not a `cordis:service': the composition hands it
+the registration context, the projections, and the optional agent registry.")
   ((registry-owner :initarg :owner :initform nil
                    :accessor agent-preset-registry-owner)
    (policy :initarg :policy :initform nil
@@ -187,19 +207,18 @@ explicit policy is refused: the deployment default is mandatory."
   nil)
 
 (defmethod service-ctx ((service agent-presets-service))
-  "The registration context, so a legacy caller reads it without a framework slot."
+  "The registration context, so a framework-shaped read answers the argument."
   (agent-presets-service-context service))
 
 (defmethod service-config ((service agent-presets-service))
-  "The resolved configuration, so a legacy read answers what the source answered."
+  "The resolved configuration, so a framework-shaped read answers what the source did."
   (agent-presets-service-configuration service))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The registry protocol
 ;;; ---------------------------------------------------------------------------
-;;; Generic so a native consumer handed the legacy registry the tree still
-;;; provides dispatches to the legacy implementation, while this registry runs
-;;; the ported one.  The lambda lists are the source's.
+;;; Generic so a consumer can specialize the registry.  The lambda lists are the
+;;; source's.
 
 (defgeneric agent-preset-registry-activate (registry definition)
   (:documentation
@@ -712,133 +731,3 @@ handle is already disposed."
         (agent-preset-registry-projection-handle registry) nil)
   (values))
 
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge, native consumer over the legacy provider
-;;; ---------------------------------------------------------------------------
-;;; The tree's row still mounts the legacy service, and a native consumer may be
-;;; handed that instance.  Every generic above therefore forwards a legacy
-;;; registry to the legacy implementation, so both spellings answer from the same
-;;; state.  The shared structures and declarations (PACKAGE.LISP) make the values
-;;; cross unchanged.
-;;;
-;;; The other direction needs no forwarding methods: the native registry's state
-;;; accessors and state structures ARE the legacy module's, so the legacy plain
-;;; functions already operate on an instance this port produces.
-
-(defmethod agent-preset-registry-activate
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     definition)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-activate
-   registry definition))
-
-(defmethod agent-preset-registry-register
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     config &key context)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-register
-   registry config :context context))
-
-(defmethod agent-preset-registry-unregister
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry) id)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-unregister
-   registry id))
-
-(defmethod agent-preset-registry-collect
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     generation)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-collect
-   registry generation))
-
-(defmethod agent-preset-registry-definition
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry) id)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-definition
-   registry id))
-
-(defmethod agent-preset-definition-list
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry))
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-definition-list registry))
-
-(defmethod agent-preset-registry-rows
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry))
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-rows registry))
-
-(defmethod agent-preset-registry-roster
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry))
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-roster registry))
-
-(defmethod agent-preset-registry-resolve
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     &optional id)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-resolve
-   registry id))
-
-(defmethod agent-preset-registry-document
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     id &optional (dumper #'entry-list-yaml))
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-document
-   registry id dumper))
-
-(defmethod agent-preset-registry-composition-inventory
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry))
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-composition-inventory
-   registry))
-
-(defmethod agent-preset-registry-generation-for
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry) ctx)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-generation-for
-   registry ctx))
-
-(defmethod agent-preset-registry-composed-preset
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry) ctx)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-composed-preset
-   registry ctx))
-
-(defmethod agent-preset-registry-bind
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     ctx generation)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-bind
-   registry ctx generation))
-
-(defmethod agent-preset-registry-mount
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     ctx &optional id)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-mount
-   registry ctx id))
-
-(defmethod agent-preset-registry-compose-from
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     ctx parent-ctx)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-compose-from
-   registry ctx parent-ctx))
-
-(defmethod agent-preset-registry-recompose
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     ctx id)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-recompose
-   registry ctx id))
-
-(defmethod agent-preset-registry-retain
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry) id)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-retain
-   registry id))
-
-(defmethod agent-preset-registry-release
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     generation)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-release
-   registry generation))
-
-(defmethod agent-preset-registry-preset-for-session
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     session)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-preset-for-session
-   registry session))
-
-(defmethod agent-preset-registry-select
-    ((registry eikonal.harness.preset.agent-preset-registry:agent-preset-registry)
-     session id &key boundary projections ctx)
-  (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-select
-   registry session id :boundary boundary :projections projections :ctx ctx))
-
-;;; The legacy class keeps the framework SERVICE-CTX method, because
-;;; `cordis:service' supplies it and the legacy `initialize-instance' reads it.
-;;; Only the native subclass needs the constructor-argument method above.

@@ -231,6 +231,23 @@ compat fiber."
         (make-local-file-system :name :fs-local-test
                                 :configuration (list :cwd cwd))))))
 
+(defun mount-native-approval (ctx)
+  "Mount the native approval service over CTX under the consumer key.
+
+The approval service owns the `approvalState' projection unit, so the fixture
+mounts the registry first; its configuration is schemaless, which the service
+admits and defaults to `:ASK'."
+  (let* ((projections
+           (eikonal.harness.native.compat:host-service
+            ctx
+            eikonal.harness.native.session-projection:+session-projections-service-name+))
+         (service (make-approval-service
+                   :context ctx :projections projections :configuration nil)))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service)
+           :provide (list (cons :approval-service +approval-service-name+))))))
+
 (defun registry-of (ctx)
   "The tool registry CTX provides."
   (cordis:context-get ctx +tool-runtime-service-name+))
@@ -283,7 +300,7 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
               (%reject-with fs) reject-with
               (%deny-writes fs) deny-writes
               (%sandbox-mode-value fs) backend-sandbox-mode)))
-    (when (or working-directory sandbox-mode)
+    (when (or working-directory sandbox-mode approval)
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (when working-directory
       (plug ctx 'working-directory-service))
@@ -291,7 +308,7 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
       (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
        ctx (list :mode sandbox-mode :workspace-root (or workspace-root root))))
     (when approval
-      (plug ctx 'approval-service))
+      (mount-native-approval ctx))
     (when fs-policy
       (mount-native-gate ctx))
     (list :ctx ctx :root root :fiber (mount-tool-fs ctx config))))

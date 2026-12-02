@@ -78,7 +78,7 @@ its lifecycle."
 
 (defun stub-agent (session)
   "The minimum agent the recovery listener reads: one owning a session."
-  (make-instance 'eikonal.harness.core.agent:agent
+  (make-instance 'eikonal.harness.native.agent:agent
                  :id "agent-1"
                  :session session
                  :inbox nil
