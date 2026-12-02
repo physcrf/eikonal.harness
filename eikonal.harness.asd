@@ -32,7 +32,6 @@ beside its sources with its dependencies, version, license, and suite."
   :license "MIT"
   :depends-on (
                ;; boot, profiles, and drivers
-               "eikonal.harness.boot.app-boot"
                "eikonal.harness.boot.minimal"
                "eikonal.harness.boot.standard-driver"
                "eikonal.harness.boot.turn"
@@ -219,10 +218,5 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.util.values"
                "eikonal.harness.util.workspace-path"
                ;; vendor: cordis and its companions
-               "cordis"
-               "cordis-include"
-               "cordis-loader"
-               "cordis-logger-console"
                "cosmokit"
-               "schemastery"
                ))

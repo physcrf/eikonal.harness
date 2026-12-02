@@ -41,8 +41,8 @@
     "usocket")
   "Third-party systems the production and test .asd files name.
 
-The sb-* and uiop systems are part of SBCL/ASDF; the cordis/schemastery/
-cosmokit systems are in this checkout and are loaded through the source
+The sb-* and uiop systems are part of SBCL/ASDF; the cosmokit system is in
+this checkout and is loaded through the source
 registry.  Keep this list alphabetical and update it when a production or
 test .asd starts naming a new Quicklisp system.")
 

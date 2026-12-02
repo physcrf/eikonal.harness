@@ -253,6 +253,8 @@
 > chunked-list 去 schemastery。CI-TESTS-OK，170/170 绿。
 > P3b 第 7/8 步：服务层去 cordis（98 src + 232 tests + 100 ASD），compat/bridge 删除；
 > eikonal 标准 profile + delegation 全 ACTIVE。CI-TESTS-OK，169/169 绿。
+> P3 出口：删除 app-boot 与 cordis*/schemastery 全部 vendor 目录；eikonal 最后 11 处
+> cordis 调用改 host。CI-TESTS-OK，warnings 0，两 driver + eikonal 正常。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

@@ -15,8 +15,8 @@
 ;;;;     have emitted it;
 ;;;;   * a project STYLE-WARNING is reported but never fails the check: with the
 ;;;;     migration frozen there is no style budget to ratchet against;
-;;;;   * vendored third-party files (`cordis', `schemastery', companions,
-;;;;     `cosmokit') and anything outside the checkout are reported and ignored.
+;;;;   * vendored third-party files (`cosmokit') and anything outside the
+;;;;     checkout are reported and ignored.
 ;;;;
 ;;;; The build uses `_harness-fasl/warnings/' (or HARNESS_FASL_DIR's
 ;;;; `warnings/'), so it never deletes the cache the test runner uses.
@@ -34,8 +34,7 @@
         (uiop:split-string override :separator ",")
         '("eikonal.harness" "eikonal.harness.host"))))
 (defparameter *third-party-directories*
-  '("cordis" "cordis-include" "cordis-loader" "cordis-logger-console"
-    "cosmokit" "schemastery")
+  '("cosmokit")
   "Top-level checkout directories whose warnings are not failures here.")
 (defparameter *project-warnings* '())
 (defparameter *style-warnings* '())

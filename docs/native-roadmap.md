@@ -100,6 +100,15 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 出口达成（2026-12-03）**：删除 `boot/app-boot`（无消费者）与全部 vendor 框架目录
+`cordis/`、`cordis-loader/`、`cordis-include/`、`cordis-logger-console/`、`schemastery/`；
+`tools/check-warnings.lisp`/`ci-setup.lisp` 的 vendor 列表清理；eikonal 的最后 11 个
+`cordis:` 调用改 host（含删掉 `reflect-store` fallback 与 `cordis-loader` 依赖）。
+`grep 'cordis:'` 在代码里只剩**注释/文档字符串**（P7 清理项），ASD 依赖零。
+CI **CI-TESTS-OK**、warnings project=0、minimal `MINBOOT-OK`、标准树 inactive=0、
+eikonal 加载成功。P3 的七不变量出口（零 cordis 引用/树即数据/reload 通过/全绿）达成，
+剩 P4–P7。
+
 **P3b 第 7/8 步（2026-12-03）**：**服务层去 cordis 完成**——98 个 native src、232 个 tests、
 24 个 test-support 文件、100 个 ASD 全部切到 `native.host`；`native.compat` 与
 `native/cordis-bridge` 删除；两个 driver 与 `boot/turn` 纯 host 运行。补齐 host 缺口：
