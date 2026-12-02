@@ -1,6 +1,6 @@
-;;;; cordis-bridge.lisp --- the host compatibility seam for services not yet ported
+;;;; bridge.lisp --- the host compatibility seam for services not yet ported
 ;;;;
-;;;; The minimal profile mounts its tree into EIKONAL.HARNESS.NATIVE.HOST, so a
+;;;; Both drivers mount their trees into EIKONAL.HARNESS.NATIVE.HOST, so a
 ;;;; hosted rule hands its service a HOST-CONTEXT.  Several native services still
 ;;;; import the Cordis context operations they were written against —
 ;;;; SESSION-PROJECTION, LLM-RETRY, AGENT, AGENT-LOOP, TOOLS, LLM, LLM-DEEPSEEK,
@@ -9,11 +9,11 @@
 ;;;;
 ;;;; This file diverts the Cordis entry points the services call: when the
 ;;;; argument is a host value the call runs on the host; every other argument
-;;;; reaches the original function unchanged, so the standard driver — still a
-;;;; Cordis tree — is unaffected.  It is deliberately one walled file in the
-;;;; profile that needs it, not a change to the vendored framework, and it goes
-;;;; away with the last of those imports (each is a package change from CORDIS to
-;;;; EIKONAL.HARNESS.NATIVE.HOST, which is the migration's normal step).
+;;;; reaches the original function unchanged, so a Cordis tree is unaffected.
+;;;; It is deliberately one walled file, not a change to the vendored framework,
+;;;; and it goes away with the last of those imports (each is a package change
+;;;; from CORDIS to EIKONAL.HARNESS.NATIVE.HOST, which is the migration's normal
+;;;; step).
 ;;;;
 ;;;; The entry points come in two shapes, and they are diverted differently:
 ;;;;
@@ -35,10 +35,10 @@
 ;;;; session store are the two the minimal boot reaches), and the distinction is
 ;;;; part of what they were written against, not of what the value means.
 
-(in-package #:eikonal.harness.boot.minimal)
+(in-package #:eikonal.harness.native.cordis-bridge)
 
 (defvar *bridge-wrappers* (make-hash-table :test 'eq)
-  "The wrapper this profile installed for each replaced Cordis function.")
+  "The wrapper this bridge installed for each replaced Cordis function.")
 
 (defun %host-context-p (value)
   (eikonal.harness.native.host:host-context-p value))
@@ -75,8 +75,47 @@
                        key))))
     (apply #'eikonal.harness.native.host:context-extend ctx args)))
 
+(defun %host-context-plugin (ctx plugin &optional config)
+  "Load a function PLUGIN in a host child scope of CTX and answer its fiber.
+
+Only the function form is diverted.  A registered Cordis plugin or a class name
+belongs to a Cordis tree, which the wrapper leaves to the original.  The callback
+runs inside the child scope's effect, so disposing the answered fiber withdraws
+everything it registered."
+  (unless (functionp plugin)
+    (error "the Cordis bridge diverts context-plugin only for a function, not ~s"
+           plugin))
+  (let ((scope (eikonal.harness.native.host:context-extend ctx :name "plugin")))
+    (handler-case
+        (progn
+          (eikonal.harness.native.host:context-effect
+           scope
+           (lambda ()
+             (let ((result (funcall plugin scope config)))
+               ;; A Cordis plugin function may answer a disposer; anything else
+               ;; (the settings installation answers a scope) is not one.
+               (when (or (functionp result)
+                         (and (listp result) (every #'functionp result)))
+                 result)))
+           "ctx.plugin")
+          (eikonal.harness.native.host:context-fiber scope))
+      (error (condition)
+        (ignore-errors (eikonal.harness.native.host:dispose-context scope))
+        (error condition)))))
+
 (defun %host-context-inject (ctx dependencies callback)
-  (eikonal.harness.native.host:context-inject ctx dependencies callback))
+  "Run CALLBACK in a host child scope, discarding its return value.
+
+Cordis' CONTEXT-INJECT ignores what the callback answers; the settings
+installation returns a scope object there, and the host's injection channel would
+mistake it for a disposer.  The host scope itself is the returned fiber, whose
+disposal withdraws everything the callback registered."
+  (eikonal.harness.native.host:context-inject
+   ctx dependencies
+   (lambda (child config)
+     (declare (ignore config))
+     (funcall callback child config)
+     nil)))
 
 (defun %host-fiber-parent-context (fiber)
   "The context Cordis' FIBER-PARENT answers for a host FIBER.
@@ -187,6 +226,10 @@ installed with the file and survive a reload."
           (eikonal.harness.native.host:context-once ctx name callback
                                                     :prepend prepend :global global)
           (funcall original ctx name callback :prepend prepend :global global)))
+    (wrap cordis:context-plugin (ctx plugin &optional config)
+      (if (%host-context-p ctx)
+          (%host-context-plugin ctx plugin config)
+          (funcall original ctx plugin config)))
     (wrap cordis:context-inject (ctx dependencies callback)
       (if (%host-context-p ctx)
           (%host-context-inject ctx dependencies callback)

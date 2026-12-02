@@ -20,10 +20,10 @@
 ;;;; but it is preserved anyway, so a validated checkpoint keeps the shape it was
 ;;;; written with.
 ;;;
-;;;; The checkpoint schema is a SCHEMASTERY schema, the port's counterpart of
+;;;; The checkpoint schema is a NATIVE CONFIG schema, the port's counterpart of
 ;;;; the zod schema the original builds.  One difference is worth knowing: the
 ;;;; original's `.strict()` *refuses* a chunk carrying an undeclared key, while
-;;;; the port's schemastery reads STRICT as "do not merge undeclared keys" and
+;;;; the native schema system reads STRICT as "do not merge undeclared keys" and
 ;;;; therefore drops them.  Refusing them is not expressible in a schema here,
 ;;;; so the checkpoint a caller reads back may hold fewer keys than the one it
 ;;;; was handed; the tests pin that rather than pretend otherwise.
@@ -93,28 +93,30 @@ validated recursively.  An empty chunk is refused rather than read as an empty
 list: the empty list is NIL, so a chunk holding nothing is a checkpoint no
 append could have produced.
 
-VALUE-SCHEMA is a schemastery schema, which the original's zod schema stands in
-for.  The result is callable as (FUNCALL SCHEMA DATA).  A caller reading a
+VALUE-SCHEMA is a native config schema, which the original's zod schema stands
+in for.  The result is callable as (FUNCALL SCHEMA DATA).  A caller reading a
 checkpoint passes STRICT to SCHEMA-RESOLVE, which keeps the read-back chunk to
-the two declared keys; the original refuses an undeclared key instead, and this
-port's schemastery has no way to say that."
-  (let ((schema nil))
-    ;; PREVIOUS refers to the schema being built, which is why the object is
-    ;; built inside the binding: a recursive schema cannot name itself before it
-    ;; exists, and the builder is called only when the key is resolved.
-    ;;
-    ;; The NIL member is what makes PREVIOUS optional.  An absent key reads as
-    ;; NIL here, and without that member the recursion would be handed NIL, read
-    ;; it as an empty object, and fail it for holding no values.
-    (setf schema
-          (schemastery:schema-object
-           (list :values (schemastery:schema-min
-                          (schemastery:schema-max
-                           (schemastery:schema-array value-schema)
-                           +chunk-capacity+)
-                          1)
-                 :previous (schemastery:schema-lazy
-                            (lambda ()
-                              (schemastery:schema-union
-                               (list (schemastery:schema-const nil) schema)))))))
-    schema))
+the two declared keys; the original refuses an undeclared key instead, and the
+native schema system has no way to say that."
+  (let ((values (schema-min
+                 (schema-max (schema-array value-schema) +chunk-capacity+)
+                 1)))
+    (labels ((chunk-schema ()
+               ;; A fresh object schema per level.  Its PREVIOUS is a lazy one
+               ;; level down and a NIL alternative, because an absent PREVIOUS
+               ;; reads as NIL: without the union, the lazy would hand NIL to
+               ;; the object, which reads it as an empty chunk and refuses it
+               ;; for holding no values.
+               ;;
+               ;; Building a fresh node rather than pointing one schema at
+               ;; itself keeps the schema graph acyclic.  The native renderer
+               ;; walks a recursive object and union without a depth guard, and
+               ;; the union calls it when every member refuses, so a self-cycle
+               ;; here would turn an ordinary invalid checkpoint into a stack
+               ;; overflow while the failure is being reported.
+               (schema-object
+                (list :values values
+                      :previous (schema-union
+                                 (list (schema-const nil)
+                                       (schema-lazy #'chunk-schema)))))))
+      (chunk-schema))))

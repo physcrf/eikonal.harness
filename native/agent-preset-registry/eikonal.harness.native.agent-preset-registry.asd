@@ -32,6 +32,9 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
   :depends-on ("alexandria"
                "cordis"
                "cordis-loader"
+               ;; The tree a preset's rows mount into is the native host's; the
+               ;; Cordis entry tree stays only for a Cordis caller.
+               "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.session-projection"

@@ -100,6 +100,14 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3b 第 5/6 步（2026-12-03）**：**standard driver 也切到 native.host**——`boot-tree` 走
+`make-host-context` + `mount-tree` + host 审计（不再经 app-boot/cordis-include），真实标准树
+**76 行、inactive=0、host context**；所有 hosted rule 改 `host:`；补了 5 个缺失的 `:inject`；
+`native/cordis-bridge` 抽成共享系统供两个 driver 使用；`agent-preset-registry` 的 preset
+挂载增加了 native-host 分支。eikonal 的标准 profile + delegation 实测 `inactive=0`、能建
+agent。同时 `util/chunked-list` 去掉 schemastery（227 checks）。
+CI 门禁 **CI-TESTS-OK**（170/170）、warnings project=0、minimal 可启动。
+
 **P3b 第 3/4 步（2026-12-03）**：**schemastery 清零**——58 个消费者全部迁到
 `native.config`（`native/` + `boot/` 里 0 处 schemastery 引用），`defconfig-view` 翻转为
 原生构造器，7 个 form/6 个系统同步；只剩框架目录与 `util/chunked-list`（纯库）还引用。

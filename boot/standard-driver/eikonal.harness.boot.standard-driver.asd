@@ -8,10 +8,10 @@ the profile this port implements — no delegation, no workflow, no web UI.
 
 The two upstream faces are YAML overlays naming npm packages whose `disabled'
 members are JavaScript expressions.  This driver builds the same composition as
-Lisp data, writes it to a file, and mounts it through EIKONAL.HARNESS.BOOT.APP-BOOT, so every
-row is resolved by the port's own plugin registry; the dependency list below is
-therefore the port's counterpart of the bundle's package.json, naming every system
-whose plugin a row mounts.  The host face is the base tree as the mode bundle
+Lisp data, writes it to a file, and mounts it through EIKONAL.HARNESS.NATIVE.HOST,
+so every row is resolved by the port's own hosted-service rules; the dependency
+list below is therefore the port's counterpart of the bundle's package.json,
+naming every system whose service a row mounts.  The host face is the base tree as the mode bundle
 leaves it: `bundle/web-app' disables exactly the per-session rows the agent face
 re-mounts, and mounting both faces whole would provide those services twice.  See
 log.md §4.7 for the row mapping and src/tree.lisp for the rule.
@@ -22,9 +22,13 @@ stops."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "cordis"
-               "cordis-loader"
-               "eikonal.harness.boot.app-boot"
+               ;; The native host is the container this tree mounts into: the
+               ;; deployment creates the root, mounts the written tree, audits it,
+               ;; and disposes the result.  The bridge diverts the Cordis context
+               ;; operations the native services still import, until the service
+               ;; imports move to the host.
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.cordis-bridge"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.home-paths"
                ;; the host face's systems
@@ -130,7 +134,6 @@ stops."
                "eikonal.harness.native.compaction-tool-result-pruner"
                "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.native.tool-ask-user"
-               "eikonal.harness.native.compat"
                "eikonal.harness.native.tool-todo"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.tool-web"

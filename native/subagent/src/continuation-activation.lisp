@@ -212,7 +212,10 @@ answers the live capacity.  The private owner scope is retained here and release
 by DISPOSE-CONTINUABLE-ACTIVATION-REGISTRY, which drains first: a cleanup effect on
 the same scope as the Agent handles would let structural handle disposal bypass
 child-first ordering."
-  (let* ((scope (cordis:context-plugin ctx (lambda () nil)))
+  (let* ((scope (cordis:context-plugin
+                ctx (lambda (&rest arguments)
+                      (declare (ignore arguments))
+                      nil)))
          (registry (%make-continuable-activation-registry
                     :ctx ctx
                     :owner-ctx (cordis:fiber-ctx scope)

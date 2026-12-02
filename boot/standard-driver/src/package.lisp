@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; The driver names plugins by the registry name each one registers, so it
-;;;; depends on the app boot layer (which mounts a data file) and on the home
+;;;; depends on the native host (which mounts the data file) and on the home
 ;;;; paths and crypto utilities its configuration needs.
 
 (defpackage #:eikonal.harness.boot.standard-driver
@@ -36,8 +36,10 @@
    #:+bin-name+
    #:resolve-config
    #:write-tree-file
+   #:read-tree-file
    #:boot-tree
    #:dispose-tree
+   #:preset-mount-trees
    #:audit-tree
    ;; the entry points
    #:start

@@ -90,21 +90,33 @@ whole face from 0.2.1.")
            (is (null inactive)
                (format nil "inactive rows:~%~{~a~%~}"
                        (mapcar #'eikonal.harness.boot.standard-driver::%inactive-text inactive)))
-           ;; The tree mounted the host registries and the agent-face tools.
+           ;; The host context mounted the host registries and the preset's
+           ;; agent face as its own tree.
            (let* ((ctx (getf driver :ctx))
-                  (presets (cordis:context-get
+                  (presets (eikonal.harness.native.host:context-get
                             ctx eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)))
-             (is (not (null (cordis:context-get ctx eikonal.harness.native.tools:+tool-runtime-service-name+))))
-             (is (not (null (cordis:context-get ctx eikonal.harness.native.session:+sessions-service-name+))))
-             (is (not (null (cordis:context-get ctx eikonal.harness.native.agent:+agents-service-name+))))
+             (is (not (null (eikonal.harness.native.host:context-get
+                             ctx eikonal.harness.native.tools:+tool-runtime-service-name+))))
+             (is (not (null (eikonal.harness.native.host:context-get
+                             ctx eikonal.harness.native.session:+sessions-service-name+))))
+             (is (not (null (eikonal.harness.native.host:context-get
+                             ctx eikonal.harness.native.agent:+agents-service-name+))))
              ;; The declarative preset registry is mounted and reaches the
              ;; projection its selections are recorded through.
              (is (typep presets 'eikonal.harness.native.agent-preset-registry:agent-presets-service))
              (is (string= "standard"
                           (eikonal.harness.native.agent-preset-registry:agent-preset-default-id
                            (eikonal.harness.native.agent-preset-registry:agent-preset-registry-policy presets))))
-             (is (not (null (cordis:context-get
-                             ctx eikonal.harness.native.session-projection:+session-projections-service-name+))))))
+             (is (not (null (eikonal.harness.native.host:context-get
+                             ctx eikonal.harness.native.session-projection:+session-projections-service-name+))))
+             ;; The agent face mounted below the preset row, not in the root
+             ;; tree, so a second live preset can keep its own realm.
+             (let ((trees (preset-mount-trees ctx)))
+               (is (= 1 (length trees)))
+               (is (find "tool-todo" (eikonal.harness.native.host:tree-entries
+                                      (first trees))
+                         :key #'eikonal.harness.native.host:entry-id
+                         :test #'equal)))))
       (funcall (getf driver :stop)))))
 
 (test a-read-only-deployment-activates-every-row-too
@@ -124,25 +136,28 @@ whole face from 0.2.1.")
       (funcall (getf driver :stop)))))
 
 (test the-mounted-tree-holds-exactly-the-declared-rows
-  "The audit sees only entries the loader created, so a row dropped before its
+  "The audit sees only entries the host created, so a row dropped before its
 entry existed would leave the audit empty and the tree quietly smaller.  This
-pins the created set to the declared one — plus the loader's own include entry."
+pins the created set to the declared one: the host face in the root tree, the
+agent face in the preset's own tree."
   (let* ((config (test-config))
          (driver (start config)))
     (unwind-protect
          (let* ((ctx (getf driver :ctx))
-                (loader (cordis:context-get ctx 'cordis-loader:loader))
-                (ids (mapcar (lambda (entry)
-                               (getf (cordis-loader:entry-options entry) :id))
-                             (cordis-loader:entry-tree-entries loader))))
-           ;; Compare as sets: a preset's rows are mounted inside the preset's
-           ;; scope at the registry's position in the tree, while the row that
-           ;; declares the preset is recorded at its own (later) position.  The
-           ;; creation order therefore interleaves the two faces differently from
-           ;; the declaration; what this test pins is that nothing is missing or
-           ;; extra.  The host face's own order is pinned above.
+                (trees (cons (eikonal.harness.native.host:context-tree ctx)
+                             (preset-mount-trees ctx)))
+                (ids (loop for tree in trees
+                           append (loop for entry in
+                                          (eikonal.harness.native.host:tree-entries tree)
+                                        collect (eikonal.harness.native.host:entry-id
+                                                 entry)))))
+           ;; Compare as sets: the preset's rows are mounted in the preset's
+           ;; tree while the row that declares the preset is in the root tree,
+           ;; so creation order differs from declaration order; what this test
+           ;; pins is that nothing is missing or extra.  The host face's own
+           ;; order is pinned above.
            (is (equal (sort (row-ids (tree-rows config)) #'string<)
-                      (sort (remove "include" ids :test #'equal) #'string<))))
+                      (sort ids #'string<))))
       (funcall (getf driver :stop)))))
 
 (test the-tree-file-is-written-and-removed
@@ -170,7 +185,7 @@ rule is silent until the mount, so this pins the ones no harness row exercises."
                                 (eql (sb-mop:eql-specializer-object specializer) name)))
                          (sb-mop:method-specializers method)))
                  (sb-mop:generic-function-methods
-                  #'eikonal.harness.native.compat:instantiate-hosted-service))))
+                  #'eikonal.harness.native.host:instantiate-hosted-service))))
     (dolist (name '(:subagent-fork-in-process-service
                     :subagent-spawn-in-process-service
                     :subagent-runtime

@@ -165,52 +165,115 @@ itself is malformed."
   (ignore-errors
     (cordis-loader:entry-group-tree (cordis-loader:entry-parent entry))))
 
-(defun mounted-composition-rows (tree)
-  "Plugin rows of one live standing composition, in Loader-entry order.
+(defun %host-module-name (name)
+  "NAME rendered as a composition row's module specifier."
+  (cond ((stringp name) name)
+        ((symbolp name) (string-downcase (symbol-name name)))
+        (t (princ-to-string name))))
 
-Rows carry the Loader's evaluated enablement and the root-fiber state."
+(defun %host-disabled-condition (options)
+  "The row's `disabled' expression text, or NIL when it carries none."
+  (let ((disabled (getf options :disabled)))
+    (when (and (consp disabled) (eq (car disabled) :expr))
+      (format nil "~s" (second disabled)))))
+
+(defun %host-mounted-composition-rows (tree)
+  "Plugin rows of one live native host composition, in mount order.
+
+A native host entry states enablement directly, and its fiber state is the host
+fiber's; the entry id is already the row's own id, with none of the Cordis
+loader's owner prefix."
   (let ((found (make-array 0 :adjustable t :fill-pointer 0)))
-    (dolist (entry (cordis-loader:entry-tree-entries tree))
-      (let ((options (cordis-loader:entry-options entry)))
-        (unless (getf options :group)
-          (let ((id (cordis-loader:entry-id entry))
-                (owner (ignore-errors
-                         (cordis-loader:entry-owner-entry entry)))
-                (fiber (cordis-loader:entry-fiber entry)))
-            (vector-push-extend
-             (append
-              (list :entry-id (if (and id owner)
-                                  (subseq id (min (length id)
-                                                  (1+ (length (cordis-loader:entry-id owner)))))
-                                  id)
-                    :module-name (getf options :name)
-                    :enabled (not (cordis-loader:entry-disabled-of entry options)))
-              (when (cordis-loader:expr-p (getf options :disabled))
-                (list :condition
-                      (format nil "~s" (cordis-loader:expr-form (getf options :disabled)))))
-              (when fiber (list :fiber-state (cordis:fiber-state fiber))))
-             found)))))
+    (dolist (entry (eikonal.harness.native.host:tree-entries tree))
+      (unless (eikonal.harness.native.host:entry-group-p entry)
+        (let ((options (eikonal.harness.native.host:entry-options entry))
+              (fiber (eikonal.harness.native.host:entry-fiber entry)))
+          (vector-push-extend
+           (append
+            (list :entry-id (eikonal.harness.native.host:entry-id entry)
+                  :module-name (%host-module-name
+                                (eikonal.harness.native.host:entry-name entry))
+                  :enabled (eikonal.harness.native.host:entry-enabled-p entry))
+            (let ((condition (%host-disabled-condition options)))
+              (when condition (list :condition condition)))
+            (when fiber
+              (list :fiber-state
+                    (eikonal.harness.native.host:fiber-state fiber))))
+           found))))
     (coerce found 'vector)))
+
+(defun mounted-composition-rows (tree)
+  "Plugin rows of one live standing composition, in mount order.
+
+Rows carry the mount's evaluated enablement and the root-fiber state."
+  (if (eikonal.harness.native.host:host-tree-p tree)
+      (%host-mounted-composition-rows tree)
+      (let ((found (make-array 0 :adjustable t :fill-pointer 0)))
+        (dolist (entry (cordis-loader:entry-tree-entries tree))
+          (let ((options (cordis-loader:entry-options entry)))
+            (unless (getf options :group)
+              (let ((id (cordis-loader:entry-id entry))
+                    (owner (ignore-errors
+                             (cordis-loader:entry-owner-entry entry)))
+                    (fiber (cordis-loader:entry-fiber entry)))
+                (vector-push-extend
+                 (append
+                  (list :entry-id (if (and id owner)
+                                      (subseq id (min (length id)
+                                                      (1+ (length (cordis-loader:entry-id owner)))))
+                                      id)
+                        :module-name (getf options :name)
+                        :enabled (not (cordis-loader:entry-disabled-of entry options)))
+                  (when (cordis-loader:expr-p (getf options :disabled))
+                    (list :condition
+                          (format nil "~s" (cordis-loader:expr-form (getf options :disabled)))))
+                  (when fiber (list :fiber-state (cordis:fiber-state fiber))))
+                 found)))))
+        (coerce found 'vector))))
+
+(defun %host-active-composition-modules (tree)
+  "Active module references of one native host composition.
+
+A native host entry carries no module base URL: rows name hosted services, not
+module specifiers, so the host base is never in play."
+  (let ((modules (make-array 0 :adjustable t :fill-pointer 0)))
+    (dolist (entry (eikonal.harness.native.host:tree-entries tree))
+      (let ((fiber (eikonal.harness.native.host:entry-fiber entry)))
+        (when (and (not (eikonal.harness.native.host:entry-group-p entry))
+                   (eikonal.harness.native.host:entry-enabled-p entry)
+                   fiber
+                   (eq (eikonal.harness.native.host:fiber-state fiber) :active))
+          (vector-push-extend
+           (make-composition-module
+            :module-name (%host-module-name
+                          (eikonal.harness.native.host:entry-name entry))
+            :base-url nil
+            :use-host-base nil)
+           modules))))
+    (coerce modules 'vector)))
 
 (defun active-composition-modules (tree)
   "Read active module references without exposing Loader entries.
 
-Answers a vector in Loader order; each module states its specifier, the declaring
+Answers a vector in mount order; each module states its specifier, the declaring
 configuration's base URL when one is configured, and whether its bare specifiers
-use the application's module base (that is, whether it sits in the root tree)."
-  (let ((modules (make-array 0 :adjustable t :fill-pointer 0)))
-    (dolist (entry (cordis-loader:entry-tree-entries tree))
-      (let ((options (cordis-loader:entry-options entry))
-            (fiber (cordis-loader:entry-fiber entry)))
-        (when (and (not (getf options :group))
-                   (not (cordis-loader:entry-disabled-of entry options))
-                   fiber
-                   (eq (cordis:fiber-state fiber) :active))
-          (let ((owner-tree (%owner-tree entry)))
-            (vector-push-extend
-             (make-composition-module
-              :module-name (getf options :name)
-              :base-url (and owner-tree (%tree-base-url owner-tree))
-              :use-host-base (eq owner-tree tree))
-             modules)))))
-    (coerce modules 'vector)))
+use the application's module base (that is, whether it sits in the root tree).
+A native host composition has no module base, so both are NIL there."
+  (if (eikonal.harness.native.host:host-tree-p tree)
+      (%host-active-composition-modules tree)
+      (let ((modules (make-array 0 :adjustable t :fill-pointer 0)))
+        (dolist (entry (cordis-loader:entry-tree-entries tree))
+          (let ((options (cordis-loader:entry-options entry))
+                (fiber (cordis-loader:entry-fiber entry)))
+            (when (and (not (getf options :group))
+                       (not (cordis-loader:entry-disabled-of entry options))
+                       fiber
+                       (eq (cordis:fiber-state fiber) :active))
+              (let ((owner-tree (%owner-tree entry)))
+                (vector-push-extend
+                 (make-composition-module
+                  :module-name (getf options :name)
+                  :base-url (and owner-tree (%tree-base-url owner-tree))
+                  :use-host-base (eq owner-tree tree))
+                 modules)))))
+        (coerce modules 'vector))))

@@ -12,11 +12,11 @@ caller asks for it, an unknown key.
 
 The original's `undefined` head is NIL here and its sometimes-absent `previous`
 property is a NIL slot; nothing reads that distinction.  Its zod schema is a
-schemastery schema, whose strictness the caller states at resolution time rather
-than in the schema."
+native config schema, whose strictness the caller states at resolution time
+rather than in the schema."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("schemastery")
+  :depends-on ("eikonal.harness.native.config")
   :serial t
   :components ((:module "src"
                 :serial t

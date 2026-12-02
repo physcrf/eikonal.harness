@@ -242,7 +242,10 @@ through it."
                 ;; The section gets its own structural scope, so DEACTIVATE withdraws
                 ;; it even when the service's own registration context outlives the
                 ;; fiber that mounted it.
-                (let ((scope (cordis:context-plugin ctx (lambda () nil))))
+                (let ((scope (cordis:context-plugin
+                ctx (lambda (&rest arguments)
+                      (declare (ignore arguments))
+                      nil))))
                   (keep (lambda () (cordis:fiber-dispose scope)))
                   (settings-install-section
                    settings (cordis:fiber-ctx scope)

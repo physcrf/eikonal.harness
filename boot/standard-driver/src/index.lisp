@@ -1,7 +1,8 @@
 ;;;; index.lisp --- the driver's entry points: START, STOP, and MAIN
 ;;;;
 ;;;; One call mounts the two faces and hands the caller the three things a host
-;;;; needs: the root context, the tree file, and a function that tears both down.
+;;;; needs: the native host context, the tree file, and a function that tears both
+;;;; down.
 ;;;; The upstream bundle has no counterpart for this layer — a
 ;;;; `cordis.patch.yml' composes a tree but does not own a process — so the shape
 ;;;; is chosen rather than ported, as the minimal driver's is.
@@ -42,7 +43,7 @@ configured tree."
 (defun start (&optional options)
   "Mount the standard tree over OPTIONS and answer the driver.
 
-The answer is a plist carrying `:CTX' (the root context), `:CONFIG' (the resolved
+The answer is a plist carrying `:CTX' (the native host context), `:CONFIG' (the resolved
 configuration), `:TREE-PATH', `:INACTIVE' (every row that did not activate), and
 `:STOP', a function of no arguments that disposes the context and removes the
 tree file.  A tree that fails to mount signals before a driver exists."
@@ -62,17 +63,16 @@ step cannot strand the other."
 
 (defun %inactive-text (failure)
   "One line for FAILURE, the entry and the reason it is not active."
-  (let* ((entry (eikonal.harness.boot.app-boot:inactive-entry-entry failure))
-         (outcome (eikonal.harness.boot.app-boot:inactive-entry-outcome failure))
-         (options (cordis-loader:entry-options entry)))
+  (let* ((entry (eikonal.harness.native.host:inactive-entry-entry failure))
+         (outcome (eikonal.harness.native.host:inactive-entry-outcome failure)))
     (format nil "~a (~a): ~a"
-            (getf options :id)
-            (getf options :name)
-            (if (eq (eikonal.harness.boot.app-boot:startup-outcome-kind outcome) :failed)
+            (eikonal.harness.native.host:entry-id entry)
+            (eikonal.harness.native.host:entry-name entry)
+            (if (eq (eikonal.harness.native.host:startup-outcome-kind outcome) :failed)
                 (format nil "failed: ~a"
-                        (eikonal.harness.boot.app-boot:startup-outcome-error outcome))
+                        (eikonal.harness.native.host:startup-outcome-error outcome))
                 (format nil "pending on ~a"
-                        (eikonal.harness.boot.app-boot:startup-outcome-missing outcome))))))
+                        (eikonal.harness.native.host:startup-outcome-missing outcome))))))
 
 (defun main (&optional (argv (rest sb-ext:*posix-argv*)))
   "Mount the standard tree named by ARGV, report the audit, and stop.

@@ -23,6 +23,10 @@
 ;;;;     `mountDetail' renders an Error, its AggregateError members, and its
 ;;;;     cause.  A Common Lisp condition has no such shape, so the detail is its
 ;;;;     report; a caller that aggregates failures formats them itself.
+;;;;   The mount has a native host path
+;;;;     A host scope mounts the rows with EIKONAL.HARNESS.NATIVE.HOST:MOUNT-TREE,
+;;;;     and a Cordis scope keeps the compound entry tree.  The standard driver
+;;;;     passes a host scope; the registry's own suite still builds Cordis ones.
 
 (in-package #:eikonal.harness.native.agent-preset-registry)
 
@@ -76,44 +80,74 @@ still activating completes later."
   (failed '() :read-only t)
   (pending '() :read-only t))
 
+(defun %host-audit-rows (tree)
+  "Audit the rows of one mounted native host tree.
+
+The native tree has no import phase: a row that never started is a failed entry
+whose ERROR is the construction refusal.  PENDING rows are waiting for services
+their `:inject' names, exactly as the native loader reports them."
+  (let ((failed '())
+        (pending '()))
+    (dolist (failure (eikonal.harness.native.host:inactive-entries tree))
+      (let* ((entry (eikonal.harness.native.host:inactive-entry-entry failure))
+             (outcome (eikonal.harness.native.host:inactive-entry-outcome failure))
+             (id (eikonal.harness.native.host:entry-id entry))
+             (name (eikonal.harness.native.host:entry-name entry)))
+        (case (eikonal.harness.native.host:startup-outcome-kind outcome)
+          (:failed
+           (push (format nil "~a (~a): ~a" id name
+                         (eikonal.harness.native.host:failure-detail outcome))
+                 failed))
+          (:pending
+           (push (format nil "~a (~a): waiting for ~{~a~^, ~}"
+                         id name
+                         (eikonal.harness.native.host:startup-outcome-missing
+                          outcome))
+                 pending)))))
+    (%make-row-audit (nreverse failed) (nreverse pending))))
+
 (defun audit-rows (tree)
   "Audit the rows of a mounted subtree.
 
-Waits for the subtree (a no-op in this synchronous port), then reports import
-failures, activation failures, and rows waiting for services the composition does
-not supply.  Answers a ROW-AUDIT; both lists are empty when every enabled row is
-usable."
-  (cordis-loader:entry-tree-await tree)
-  (let ((failed '())
-        (pending '()))
-    (dolist (entry (cordis-loader:entry-tree-entries tree))
-      (let ((options (cordis-loader:entry-options entry)))
-        (unless (cordis-loader:entry-disabled-of entry options)
-          (let ((id (cordis-loader:entry-id entry))
-                (name (getf options :name))
-                (fiber (cordis-loader:entry-fiber entry)))
-            (cond
-              ((null fiber)
-               (push (format nil "~a (~a): never started" id name) failed))
-              ((cordis:fiber-error fiber)
-               (push (format nil "~a (~a): ~a" id name
-                             (mount-detail (cordis:fiber-error fiber)))
-                     failed))
-              (t
-               (let ((missing
-                       (let ((missing '()))
-                         (maphash (lambda (service config)
-                                    (declare (ignore config))
-                                    (unless (cordis:context-get
-                                             (cordis:fiber-ctx fiber) service)
-                                      (push service missing)))
-                                  (cordis:fiber-inject fiber))
-                         (nreverse missing))))
-                 (when missing
-                   (push (format nil "~a (~a): waiting for ~{~a~^, ~}"
-                                 id name missing)
-                         pending)))))))))
-    (%make-row-audit (nreverse failed) (nreverse pending))))
+Waits for a Cordis subtree (a no-op in this synchronous port), then reports
+import failures, activation failures, and rows waiting for services the
+composition does not supply.  A native host subtree has no import phase; its
+FAILED and PENDING entries are the two outcomes the host diagnostics record.
+Answers a ROW-AUDIT; both lists are empty when every enabled row is usable."
+  (if (eikonal.harness.native.host:host-tree-p tree)
+      (%host-audit-rows tree)
+      (progn
+        (cordis-loader:entry-tree-await tree)
+        (let ((failed '())
+              (pending '()))
+          (dolist (entry (cordis-loader:entry-tree-entries tree))
+            (let ((options (cordis-loader:entry-options entry)))
+              (unless (cordis-loader:entry-disabled-of entry options)
+                (let ((id (cordis-loader:entry-id entry))
+                      (name (getf options :name))
+                      (fiber (cordis-loader:entry-fiber entry)))
+                  (cond
+                    ((null fiber)
+                     (push (format nil "~a (~a): never started" id name) failed))
+                    ((cordis:fiber-error fiber)
+                     (push (format nil "~a (~a): ~a" id name
+                                   (mount-detail (cordis:fiber-error fiber)))
+                           failed))
+                    (t
+                     (let ((missing
+                             (let ((missing '()))
+                               (maphash (lambda (service config)
+                                          (declare (ignore config))
+                                          (unless (cordis:context-get
+                                                   (cordis:fiber-ctx fiber) service)
+                                            (push service missing)))
+                                        (cordis:fiber-inject fiber))
+                               (nreverse missing))))
+                       (when missing
+                         (push (format nil "~a (~a): waiting for ~{~a~^, ~}"
+                                       id name missing)
+                               pending)))))))))
+          (%make-row-audit (nreverse failed) (nreverse pending))))))
 
 (defstruct (preset-mount (:constructor %make-preset-mount (preset-id tree key)))
   "One live revision shared by Agents and scoped readers.
@@ -167,38 +201,49 @@ strings in lexical order."
      (cordis:reflect-store reflect))
     (sort leaked #'string<)))
 
-(defun mount-preset (ctx id plugins &key (admission nil) (warn nil))
-  "Load one preset revision under its registry-owned scope.
+(defun %admit-preset-rows (plugins admission warn)
+  "PLUGINS as a list, with ADMISSION applied and every denial reported through WARN.
 
-CTX is a scope context inheriting the declaring Loader's resolution base; ID the
-preset identity; PLUGINS the declared Cordis entry list.  ADMISSION, when given,
-is a function of the rows answering `(values ROWS BLOCKED)' — the profile's
-compatibility policy, applied before the subtree mounts so a denied row mounts
-disabled instead of failing its import.  WARN hears one message per denied row.
-Answers a PRESET-MOUNT;
-its tree is stopped when CTX is disposed.  Failed rows and services the
-composition published into the root realm reject the mount."
-  (unless (scope-of ctx)
-    (error "agent-preset: mounting requires a scope"))
-  ;; A bare ENTRY-TREE, not MAKE-LOADER: the upstream PresetTree extends
-  ;; EntryTree because a preset is a subtree of the declaring runtime, not a
-  ;; second runtime.  A LOADER would try to provide the `loader' service that the
-  ;; host tree already owns, and the duplicate registration rejects the mount.
+Compatibility policy decides admission first: a denied row mounts disabled, which
+the audit then reads as intentionally inactive."
+  (let ((rows (coerce plugins 'list)))
+    (when admission
+      (let ((report (lambda (row reason)
+                      (when warn
+                        (funcall warn (format nil "agent-preset: row ~s denied: ~a"
+                                              (getf row :id) reason))))))
+        (setf rows (nth-value 0 (funcall admission rows report)))))
+    rows))
+
+(defun %mount-preset-host (ctx id plugins admission warn)
+  "Mount PLUGINS as a native host tree under CTX and answer the PRESET-MOUNT.
+
+CTX is the scope context CREATE-SCOPE minted; the tree hangs below it, so
+disposing the scope disposes every row.  A host group realm is opaque, so the
+mount needs no isolate-realm check: provisions stay inside the preset's scope."
+  (let* ((rows (%admit-preset-rows plugins admission warn))
+         (tree (eikonal.harness.native.host:mount-tree ctx rows)))
+    (let ((audit (audit-rows tree)))
+      (when (row-audit-failed audit)
+        (error (format nil "~{~a~^~%~}" (row-audit-failed audit)))))
+    (%make-preset-mount id tree (scope-of ctx))))
+
+(defun %mount-preset-cordis (ctx id plugins admission warn)
+  "Mount PLUGINS as a Cordis entry tree under CTX and answer the PRESET-MOUNT.
+
+This is the path a Cordis caller (the registry's own suite, a legacy host) still
+takes: CTX is a scope context inheriting the declaring Loader's resolution base.
+A bare ENTRY-TREE, not MAKE-LOADER: the upstream PresetTree extends EntryTree
+because a preset is a subtree of the declaring runtime, not a second runtime.  A
+LOADER would try to provide the `loader' service that the host tree already owns,
+and the duplicate registration rejects the mount."
   (let* ((tree (make-instance 'preset-tree :ctx ctx))
          (root (cordis-loader:entry-tree-root tree)))
     (cordis:context-effect
      ctx (lambda () (lambda () (cordis-loader:entry-group-stop root)))
      "agent-preset.tree")
-    ;; Compatibility policy decides admission first: a denied row mounts disabled,
-    ;; which the audit then reads as intentionally inactive.
-    (let ((rows (coerce plugins 'list)))
-      (when admission
-        (let ((report (lambda (row reason)
-                        (when warn
-                          (funcall warn (format nil "agent-preset: row ~s denied: ~a"
-                                                (getf row :id) reason))))))
-          (setf rows (nth-value 0 (funcall admission rows report)))))
-      (cordis-loader:entry-group-update root rows))
+    (cordis-loader:entry-group-update
+     root (%admit-preset-rows plugins admission warn))
     (let ((audit (audit-rows tree)))
       (when (row-audit-failed audit)
         (error (format nil "~{~a~^~%~}" (row-audit-failed audit))))
@@ -207,3 +252,22 @@ composition published into the root realm reject the mount."
         (when leaked
           (error "Preset services require isolate realms: ~{~a~^, ~}" leaked))))
     (%make-preset-mount id tree (scope-of ctx))))
+
+(defun mount-preset (ctx id plugins &key (admission nil) (warn nil))
+  "Load one preset revision under its registry-owned scope.
+
+CTX is a scope context the declaring registry owns; ID the preset identity;
+PLUGINS the declared entry list.  ADMISSION, when given, is a function of the
+rows answering `(values ROWS BLOCKED)' — the profile's compatibility policy,
+applied before the subtree mounts so a denied row mounts disabled instead of
+failing.  WARN hears one message per denied row.
+
+A native host context and a Cordis context take the two paths: the host mounts a
+native host tree below the scope, and a Cordis context keeps the entry tree the
+legacy composition mounts.  Either way the answer is a PRESET-MOUNT whose tree is
+stopped when CTX is disposed, and failed rows reject the mount."
+  (unless (scope-of ctx)
+    (error "agent-preset: mounting requires a scope"))
+  (if (eikonal.harness.native.host:host-context-p ctx)
+      (%mount-preset-host ctx id plugins admission warn)
+      (%mount-preset-cordis ctx id plugins admission warn)))

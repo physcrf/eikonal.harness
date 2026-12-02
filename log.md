@@ -249,6 +249,8 @@
 > 全量 170/170 绿。
 > P3b 第 3/4 步：schemastery 清零（58 系统迁移 + defconfig-view 翻转）；core/scope 与
 > minimal 驱动切 native.host（inactive=0）。全量 170/170 绿。
+> P3b 第 5/6 步：standard driver 切 native.host（76 行 inactive=0）；cordis-bridge 共享化；
+> chunked-list 去 schemastery。CI-TESTS-OK，170/170 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

@@ -17,6 +17,8 @@
                 #:audit-startup-entries
                 #:+required-startup-entry-ids+
                 #:dispose-context)
+  (:import-from #:eikonal.harness.native.cordis-bridge
+                #:install-cordis-bridge)
   (:export
    ;; config.lisp
    #:+bin-name+

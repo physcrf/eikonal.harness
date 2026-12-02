@@ -118,7 +118,10 @@ three are constructor arguments, so no body resolves a service out of the tree."
           (subagent-model-selection-config-disposers service) '())
     (let ((settings (subagent-model-selection-config-settings service)))
       (when settings
-        (let ((scope (cordis:context-plugin ctx (lambda () nil))))
+        (let ((scope (cordis:context-plugin
+                ctx (lambda (&rest arguments)
+                      (declare (ignore arguments))
+                      nil))))
           (setf (subagent-model-selection-config-disposers service)
                 (list (lambda () (cordis:fiber-dispose scope))))
           (settings-install-section

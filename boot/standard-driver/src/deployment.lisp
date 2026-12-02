@@ -3,8 +3,8 @@
 ;;;; A driver owns a deployment.  RESOLVE-CONFIG is the one place this port turns
 ;;;; start options and the environment into the values the rows need, so a caller
 ;;;; that starts the driver and a test that mounts the tree cannot disagree about
-;;;; them; BOOT-TREE mounts the file TREE.LISP builds and DISPOSE-TREE tears both
-;;;; down.
+;;;; them; BOOT-TREE mounts the file TREE.LISP builds into a native host and
+;;;; DISPOSE-TREE tears both down.
 ;;;;
 ;;;; Differently from the original:
 ;;;;
@@ -176,8 +176,8 @@ WRITE-TREE-FILE for why this is the composition seam rather than editing the
 profile.
 
 The file is written with `*print-readably*' bound, so a workspace path holding
-reader syntax round-trips, and it is read back by EIKONAL.HARNESS.BOOT.APP-BOOT:BOOT in the
-loader's expression package with `*read-eval*' off."
+reader syntax round-trips, and it is read back by READ-TREE-FILE with
+`*read-eval*' off."
   (let ((path (merge-pathnames
                (format nil "dsh-standard-driver-~a.lisp"
                        (eikonal.harness.util.crypto:random-uuid))
@@ -191,22 +191,86 @@ loader's expression package with `*read-eval*' off."
         (terpri out)))
     (namestring path)))
 
+(defun read-tree-file (path)
+  "Read PATH, the row list WRITE-TREE-FILE wrote, as configuration data.
+
+The file is read, never loaded: `*read-eval*' is off and the reading package is
+this module's, so a symbol the writer printed with a package prefix is the same
+symbol here.  A file holding more than one form is refused rather than truncated."
+  (with-open-file (in path :direction :input :external-format :utf-8)
+    (let ((*read-eval* nil)
+          (*package* (find-package '#:eikonal.harness.boot.standard-driver)))
+      (let ((form (read in nil :eof)))
+        (when (eq form :eof)
+          (error "standard tree file ~a holds no rows" path))
+        (unless (eq (read in nil :eof) :eof)
+          (error "standard tree file ~a holds more than one form" path))
+        form))))
+
+(defun preset-mount-trees (host)
+  "The native host trees of the presets HOST currently holds a live revision for.
+
+The `preset-standard' row registers the agent face with the agent-preset
+registry, which mounts that face as its own native host tree under a scope of the
+preset row.  The root tree does not contain those entries, so the audit walks
+both; a broken definition has no revision and therefore no tree."
+  (let ((presets (eikonal.harness.native.host:context-get
+                  host
+                  eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
+                  :strict nil)))
+    (when presets
+      (loop for definition in
+              (eikonal.harness.native.agent-preset-registry:agent-preset-definition-list
+               presets)
+            for generation =
+              (eikonal.harness.native.agent-preset-registry:agent-preset-definition-generation
+               definition)
+            for mount = (and generation
+                             (eikonal.harness.native.agent-preset-registry:generation-mount
+                              generation))
+            for tree = (and mount
+                            (eikonal.harness.native.agent-preset-registry:preset-mount-tree
+                             mount))
+            when (and tree (eikonal.harness.native.host:host-tree-p tree))
+              collect tree))))
+
 (defun boot-tree (config &key extra-rows patches)
-  "Mount the standard tree for CONFIG and answer (VALUES CTX TREE-PATH).
+  "Mount the standard tree for CONFIG and answer (VALUES HOST TREE-PATH).
 
-EXTRA-ROWS is appended to the profile's rows, PATCHES is passed to APP-BOOT:BOOT.
-A co-resident host adds a plugin that way instead of editing TREE-ROWS; the
-profile stays the default composition.
+EXTRA-ROWS is appended to the profile's rows, PATCHES is handed to MOUNT-TREE as
+overlay patches.  A co-resident host adds a plugin that way instead of editing
+TREE-ROWS; the profile stays the default composition.
 
-A tree that fails to mount removes the file it was written to before signalling,
-so a failed boot leaves no generated file behind."
-  (let ((path (write-tree-file config :extra-rows extra-rows)))
-    (values (handler-case
-                (eikonal.harness.boot.app-boot:boot +bin-name+ path :patches patches)
-              (error (condition)
-                (ignore-errors (delete-file path))
-                (error condition)))
-            path)))
+The tree is mounted into a fresh EIKONAL.HARNESS.NATIVE.HOST context, and the
+same startup audit an application boot uses runs against it with the required
+ids.  The preset's own host tree is audited too, because the agent face mounts
+there rather than in the root tree.
+
+A tree that fails to mount removes the file it was written to and disposes the
+partial host before signalling, so a failed boot leaves neither a generated file
+nor a half-started host behind."
+  (let ((path (write-tree-file config :extra-rows extra-rows))
+        (host nil))
+    (handler-case
+        (progn
+          ;; A Cordis reload replaces the plain-function diversions; the generic
+          ;; :AROUND methods survive, and this reinstalls the rest.
+          (eikonal.harness.native.cordis-bridge:install-cordis-bridge)
+          (setf host (eikonal.harness.native.host:make-host-context :name +bin-name+))
+          (eikonal.harness.native.host:mount-tree
+           host (read-tree-file path) :patches patches)
+          (eikonal.harness.native.host:audit-startup-entries
+           host +bin-name+
+           :required eikonal.harness.native.host:+required-startup-entry-ids+)
+          (dolist (tree (preset-mount-trees host))
+            (eikonal.harness.native.host:audit-startup-entries
+             tree +bin-name+
+             :required eikonal.harness.native.host:+required-startup-entry-ids+))
+          (values host path))
+      (error (condition)
+        (when host (ignore-errors (eikonal.harness.native.host:dispose-context host)))
+        (ignore-errors (delete-file path))
+        (error condition)))))
 
 (defun dispose-tree (ctx path)
   "Dispose CTX, remove the tree file PATH, and answer T.
@@ -214,15 +278,19 @@ so a failed boot leaves no generated file behind."
 Disposal is idempotent and a failure in either step cannot strand the other, so a
 teardown called twice, or on a half-built deployment, still answers T."
   (when ctx
-    (handler-case (cordis:fiber-dispose (cordis:context-fiber ctx))
+    (handler-case (eikonal.harness.native.host:dispose-context ctx)
       (error () nil)))
   (when (and path (uiop:file-exists-p path))
     (ignore-errors (delete-file path)))
   t)
 
 (defun audit-tree (ctx)
-  "The loader entries of CTX that did not activate, each with its outcome.
+  "The entries of CTX and its preset trees that did not activate, each with its outcome.
 
 This is the goal's own criterion made checkable: a standard tree whose audit is
-empty mounted every row it declares."
-  (eikonal.harness.boot.app-boot:inactive-entries ctx))
+empty mounted every row it declares, the agent face included."
+  (let ((failures (eikonal.harness.native.host:inactive-entries ctx)))
+    (dolist (tree (preset-mount-trees ctx) (nreverse failures))
+      (setf failures
+            (nconc (eikonal.harness.native.host:inactive-entries tree)
+                   failures)))))
