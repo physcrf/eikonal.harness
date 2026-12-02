@@ -212,6 +212,35 @@ so its inherited INITIALIZE-INSTANCE still validates the configuration."))
       (cordis:fiber-await fiber))
     fiber))
 
+(defun mount-native-working-directory (ctx)
+  "Mount the native working-directory service under the tree's consumer key.
+
+The filesystem, projection registry, and prompt registry are read from CTX; the
+compat adapter publishes the instance under +WORKING-DIRECTORY-SERVICE-NAME+,
+which is the key the tool layers resolve.  The warning sink is inert here because
+no case exercises a notice failure."
+  (let ((service
+          (make-working-directory-service
+           :context ctx
+           :filesystem (eikonal.harness.native.compat:host-service ctx +fs-service-name+)
+           :projections (eikonal.harness.native.compat:host-service
+                         ctx +session-projections-service-name+)
+           :prompts (eikonal.harness.native.compat:host-service
+                     ctx +system-prompt-service-name+)
+           :warn (lambda (control &rest arguments)
+                   (declare (ignore control arguments))
+                   nil)
+           :configuration nil)))
+    (let ((fiber
+            (cordis:context-plugin
+             ctx 'eikonal.harness.native.compat:native-context-plugin
+             (list :services (list service)
+                   :provide (list (cons :working-directory-service
+                                        +working-directory-service-name+))))))
+      (when (eq :failed (cordis:fiber-state fiber))
+        (cordis:fiber-await fiber))
+      service)))
+
 (defun mount-local-backend (ctx &key cwd recording)
   "Mount the native local backend (or its RECORDING subclass) over CTX.
 
@@ -303,7 +332,7 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
     (when (or working-directory sandbox-mode approval)
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (when working-directory
-      (plug ctx 'working-directory-service))
+      (mount-native-working-directory ctx))
     (when sandbox-mode
       (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
        ctx (list :mode sandbox-mode :workspace-root (or workspace-root root))))

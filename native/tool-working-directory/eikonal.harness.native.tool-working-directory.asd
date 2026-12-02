@@ -10,7 +10,7 @@ the tool body and its wire contract are unchanged."
                "eikonal.harness.native.service"
                "eikonal.harness.native.config"
                "eikonal.harness.core.tools"
-               "eikonal.harness.session.working-directory"
+               "eikonal.harness.native.working-directory"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

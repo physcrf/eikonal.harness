@@ -55,7 +55,7 @@
                 #:agent-ctx
                 #:agent-options
                 #:agent-session)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:+working-directory-service-name+)
   (:import-from #:eikonal.harness.core.session
                 #:session-header
@@ -103,7 +103,7 @@
                 #:patch-operation-content
                 #:patch-operation-move-to
                 #:patch-operation-hunks)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
                 #:approve-escalation

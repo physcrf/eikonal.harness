@@ -1,20 +1,14 @@
 ;;;; package.lisp --- the native working-directory service
 ;;;;
-;;;; Port of EIKONAL.HARNESS.SESSION.WORKING-DIRECTORY.  The package is the native
-;;;; port's own.  Two names are shared with the legacy package on purpose:
+;;;; Port of EIKONAL.HARNESS.SESSION.WORKING-DIRECTORY, retired into this package.
+;;;; Every name the source module published is owned here: the service key, the
+;;;; projection key, the operations, the accessors, and the refusal family.  A
+;;;; consumer imports them from this package; there is no second package spelling
+;;;; the same object.
 ;;;;
-;;;;   +WORKING-DIRECTORY-SERVICE-NAME+ is imported, not redefined
-;;;;     It is the key a consumer resolves the service by, and two packages
-;;;;     spelling the same name intern two different symbols.  The tree row maps
-;;;;     the native service to this exact symbol through the adapter's `:provide'
-;;;;     alist, so both sides must name one symbol.
-;;;;
-;;;;   the legacy accessors are specialized in SERVICE.LISP
-;;;;     The legacy package's exported operations are plain functions over four
-;;;;     generic slot accessors.  Consumers still call those functions with
-;;;;     whatever the tree provides under the service name; the compatibility
-;;;;     methods in SERVICE.LISP make every one of them work on this class
-;;;;     unchanged until consumers switch their imports to this package.
+;;;; The service key is the symbol the tree row provides the native service under.
+;;;; The tree's `:provide' alist maps the service to this exact symbol, so the key
+;;;; is defined here rather than imported from an anchor system.
 
 (defpackage #:eikonal.harness.native.working-directory
   (:use #:cl #:eikonal.harness.native.service)
@@ -48,8 +42,6 @@
                 #:system-prompt-get-context-order)
   (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:eikonal.harness.session.working-directory
-                #:+working-directory-service-name+)
   (:export
    ;; the native service and its reads
    #:working-directory-service
@@ -64,7 +56,7 @@
    #:working-directory-service-warn
    #:working-directory-service-disposers
 
-   ;; the consumer-facing operations, under their legacy names
+   ;; the consumer-facing operations
    #:working-directory-service-get
    #:working-directory-service-set
    #:working-directory-service-ensure

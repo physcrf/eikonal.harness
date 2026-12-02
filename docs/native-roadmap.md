@@ -100,6 +100,11 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百一十三/一百一十四个行（2026-12-02）**：删 `session/working-directory` 与
+`sandbox/sandbox`（seam 定义原样搬到新的 `native/sandbox`，key/条件/`sandbox-confine`/
+escalation 词表全部原生拥有）。`fs/fs-patch` 保留（`native/tool-fs` 的 apply_patch 真在用）。
+同时 `core/session` 原生移植完成（1397/1397 checks，暂未换行）。全量 **173/173 全绿**。
+
 **P3 第一百零九~一百一十二个行（2026-12-02）**：删 `shell/shell-env`、`session/session-persistence`、
 `session/session-title`、`session/session-title-llm` 四个 legacy 目录。persistence seam 被拆成
 新的小系统 `native/session-persistence`（key/泛函/条件/`SESSION-HANDLE`），JSONL backend 与

@@ -1,17 +1,17 @@
 (defsystem "eikonal.harness.native.working-directory"
   :description "One owner for each Session's effective directory, as a native service"
   :long-description
-  "P3 migration of session/working-directory.  The SET/ENSURE/GET semantics, the
+  "The retired session/working-directory's home.  The SET/ENSURE/GET semantics, the
 `workingDirectory' projection, the runtime-context contribution, and the
 transition notice are unchanged; the filesystem, the projection registry, the
 prompt registry, the registration context, and the host's warning sink become
 constructor arguments, and the plugin tail becomes a native service whose
 activate keeps every disposer and whose deactivate runs them in reverse.
 
-The legacy package stays loaded: the native class specializes its accessors so a
-consumer still importing the legacy operations keeps working while the tree row
-is swapped, and the shared service-name constant is imported rather than
-respelled.
+Everything the source module published is owned here: the service key, the
+projection key, the operations, the accessors, and the refusal family.  There is
+no anchor system and no protocol bridge: every consumer imports these names from
+this package.
 
 The components load in the order PACKAGE, SUPPORT, ERRORS, PROJECTION, SERVICE."
   :version "0.1.0"
@@ -27,8 +27,7 @@ The components load in the order PACKAGE, SUPPORT, ERRORS, PROJECTION, SERVICE."
                "eikonal.harness.util.home-paths"
                "eikonal.harness.util.timeout"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.native.system-prompt"
-               "eikonal.harness.session.working-directory")
+               "eikonal.harness.native.system-prompt")
   :serial t
   :components ((:module "src"
                 :serial t

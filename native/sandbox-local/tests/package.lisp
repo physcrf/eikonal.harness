@@ -46,7 +46,7 @@
   (:import-from #:eikonal.harness.native.service
                 #:service-activation-failed
                 #:service-activation-failed-cause)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:+sandbox-service-name+
                 #:sandbox-confine
                 #:sandbox-unavailable-error

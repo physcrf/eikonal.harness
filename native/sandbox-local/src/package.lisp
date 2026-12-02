@@ -22,7 +22,7 @@
 
 (defpackage #:eikonal.harness.native.sandbox-local
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:sandbox-confine
                 #:make-sandbox-unavailable-error
                 #:canonical-path)

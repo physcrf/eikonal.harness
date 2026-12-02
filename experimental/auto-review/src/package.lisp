@@ -23,7 +23,7 @@
                 #:permission-preset-service-current
                 #:permission-preset-service-set
                 #:permission-preset-service-register-auto)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
   (:import-from #:eikonal.harness.util.json

@@ -83,10 +83,10 @@
                 #:agent-ctx
                 #:agent-registry-require-initiator
                 #:agent-session)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
                 #:approve-escalation

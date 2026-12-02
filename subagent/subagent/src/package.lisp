@@ -154,7 +154,7 @@
                 #:chunked-list-schema)
   (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
   (:import-from #:eikonal.harness.util.home-paths

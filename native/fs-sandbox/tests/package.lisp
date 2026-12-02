@@ -24,7 +24,7 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:canonical-path
                 #:writable-roots)
   (:import-from #:eikonal.harness.native.sandbox-policy

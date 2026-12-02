@@ -45,7 +45,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "eikonal.harness.native.session-projection-cache"
                "eikonal.harness.native.session-persistence"
                "eikonal.harness.native.settings"
-               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.native.user-approval"
                ;; The permission roster is ported, and a context resolves a
@@ -57,7 +57,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "eikonal.harness.util.chunked-list"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.home-paths"
-               "eikonal.harness.session.working-directory"
+               "eikonal.harness.native.working-directory"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.threads")
   :serial t

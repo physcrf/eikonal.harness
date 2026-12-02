@@ -16,10 +16,10 @@ provider's settings; DEACTIVATE releases nothing because the bubblewrap rung own
 no registration.  The class implements the sandbox seam's SANDBOX-CONFINE generic
 directly instead of subclassing the seam's SANDBOX-PROVIDER, which is a
 `cordis:service': the composition provides this instance under
-EIKONAL.HARNESS.SANDBOX.SANDBOX:+SANDBOX-SERVICE-NAME+ through the compat
-adapter's `:provide' alist.  The legacy `eikonal.harness.sandbox.sandbox' system
-therefore remains the protocol anchor — it supplies the generic and the
-fail-closed condition — until the seam itself migrates.
+EIKONAL.HARNESS.NATIVE.SANDBOX:+SANDBOX-SERVICE-NAME+ through the compat
+adapter's `:provide' alist.  The native EIKONAL.HARNESS.NATIVE.SANDBOX system owns
+the protocol anchor — the generic and the fail-closed condition — and every
+consumer imports them from there.
 
 The components load in the order PACKAGE, ERRORS, PROFILES, INDEX."
   :version "0.1.0"
@@ -28,7 +28,7 @@ The components load in the order PACKAGE, ERRORS, PROFILES, INDEX."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.util.values"
                ;; The caller's cancellation signal, checked before a runner probe.
                "eikonal.harness.util.timeout"
@@ -48,7 +48,7 @@ The components load in the order PACKAGE, ERRORS, PROFILES, INDEX."
                "eikonal.harness.native.sandbox-local"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.service"
-               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.native.llm"
                "cordis"
                "fiveam")

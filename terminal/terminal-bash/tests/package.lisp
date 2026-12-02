@@ -197,7 +197,7 @@
                 #:spawn-terminal-spec-terminal-type
                 #:spawn-terminal-spec-grace-ms
                 #:spawn-terminal-spec-signal)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:+sandbox-service-name+
                 #:sandbox-provider
                 #:sandbox-confine)

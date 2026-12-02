@@ -491,7 +491,23 @@ PROJECTION, so that is what a case about a flavor reads."
              ctx
              (eikonal.harness.native.fs-local:make-local-file-system
               :configuration (eikonal.harness.native.fs-local:validate-config (list :cwd root))))
-           (load-plugin ctx 'eikonal.harness.session.working-directory:working-directory-service)
+           (let* ((wd-service
+                    (eikonal.harness.native.working-directory:make-working-directory-service
+                     :context ctx
+                     :filesystem (eikonal.harness.native.compat:host-service
+                                  ctx eikonal.harness.native.fs:+fs-service-name+)
+                     :projections (eikonal.harness.native.compat:host-service
+                                   ctx eikonal.harness.native.session-projection:+session-projections-service-name+)
+                     :prompts (eikonal.harness.native.compat:host-service
+                               ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                     :warn (lambda (control &rest arguments)
+                             (declare (ignore control arguments))
+                             nil)
+                     :configuration nil)))
+             (load-plugin ctx 'eikonal.harness.native.compat:native-context-plugin
+                          (list :services (list wd-service)
+                                :provide (list (cons :working-directory-service
+                                                     eikonal.harness.native.working-directory:+working-directory-service-name+)))))
            (scripted-run ctx nil :sandbox nil)
            (let* ((scope (mint-scope ctx (list :agent "run-code-wd")))
                   (session (session-create
@@ -504,13 +520,13 @@ PROJECTION, so that is what a case about a flavor reads."
                                                :inbox nil :ctx (scope-ctx scope)))
                   (service (context-get
                             ctx
-                            eikonal.harness.session.working-directory:+working-directory-service-name+)))
+                            eikonal.harness.native.working-directory:+working-directory-service-name+)))
              (let ((result (call ctx +run-code-name+
                                  :arguments (run-code-arguments "return 1")
                                  :agent agent)))
                (is (not (getf result :is-error)))
                (is (equal root (bound-spec (stand-in-of ctx) :cwd))))
-             (eikonal.harness.session.working-directory:working-directory-service-set
+             (eikonal.harness.native.working-directory:working-directory-service-set
               service agent child)
              (call ctx +run-code-name+
                    :arguments (run-code-arguments "return 1")

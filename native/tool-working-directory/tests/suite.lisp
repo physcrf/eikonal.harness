@@ -58,6 +58,35 @@
     fiber))
 
 
+(defun mount-working-directory (ctx)
+  "Mount the native working-directory service under the tree's consumer key.
+
+The service's filesystem, projection registry, and prompt registry are read from
+CTX, and the compat adapter publishes the instance under
++WORKING-DIRECTORY-SERVICE-NAME+ so the tool's own context lookup resolves it."
+  (let ((service
+          (make-working-directory-service
+           :context ctx
+           :filesystem (eikonal.harness.native.compat:host-service
+                        ctx eikonal.harness.native.fs:+fs-service-name+)
+           :projections (eikonal.harness.native.compat:host-service
+                         ctx eikonal.harness.native.session-projection:+session-projections-service-name+)
+           :prompts (eikonal.harness.native.compat:host-service
+                     ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+           :warn (lambda (control &rest arguments)
+                   (declare (ignore control arguments))
+                   nil)
+           :configuration nil)))
+    (let ((fiber
+            (cordis:context-plugin
+             ctx 'eikonal.harness.native.compat:native-context-plugin
+             (list :services (list service)
+                   :provide (list (cons :working-directory-service
+                                        +working-directory-service-name+))))))
+      (when (eq :failed (cordis:fiber-state fiber))
+        (cordis:fiber-await fiber))
+      service)))
+
 (defun mount-tool (ctx)
   "Mount the native working-directory tool over the mounted service."
   (cordis:context-plugin
@@ -87,7 +116,7 @@
          (ctx (cordis:make-context)))
     (mount-agent-loop-test-dependencies ctx)
     (mount-native-fs-local ctx root)
-    (plug ctx 'working-directory-service)
+    (mount-working-directory ctx)
     (mount-tool ctx)
     (let ((harness (mount-agent-loop-test-harness ctx)))
       (list :ctx ctx :root root :harness harness

@@ -219,7 +219,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "sandbox" "native-context-plugin"
           (list :services (vector :local-sandbox-provider)
                 :provide (list (cons :local-sandbox-provider
-                                     eikonal.harness.sandbox.sandbox:+sandbox-service-name+))))
+                                     eikonal.harness.native.sandbox:+sandbox-service-name+))))
      ;; EXTRA-ROOTS 是这一行在原始版本之外的成员：`workspace-write' 时除工作区
      ;; root 之外还允许写的绝对目录（eikonal 把 local-projects 放进来）。没有就
      ;; 整格不写 —— 成员缺失与空数组是两件事，和 :WORKSPACE-ROOT 的理由一样。
@@ -241,7 +241,7 @@ and route the upstream bundle computes with an expression is read from it here."
                                      eikonal.harness.native.shell:+shell-service-name+))
                 :config (list :timeout-ms 60000))
           :inject (list eikonal.harness.subprocess.subprocess:+subprocess-service-name+
-                        eikonal.harness.sandbox.sandbox:+sandbox-service-name+
+                        eikonal.harness.native.sandbox:+sandbox-service-name+
                         eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
      (row "approval" "native-context-plugin"
           (list :services (vector :approval-service)
@@ -366,14 +366,14 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "working-directory" "native-context-plugin"
           (list :services (vector :working-directory-service)
                 :provide (list (cons :working-directory-service
-                                     eikonal.harness.session.working-directory:+working-directory-service-name+)))
+                                     eikonal.harness.native.working-directory:+working-directory-service-name+)))
           :inject (list eikonal.harness.native.fs:+fs-service-name+
                         eikonal.harness.native.session-projection:+session-projections-service-name+
                         eikonal.harness.native.system-prompt:+system-prompt-service-name+))
      (row "tool-working-directory" "native-context-plugin"
           (list :services (vector :working-directory-tool) :provide nil)
           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
-                        eikonal.harness.session.working-directory:+working-directory-service-name+))
+                        eikonal.harness.native.working-directory:+working-directory-service-name+))
      (row "skill" "native-context-plugin"
           (list :services (vector :skill-registry)
                 :provide (list (cons :skill-registry
@@ -828,7 +828,7 @@ provider did."
   :subprocess (eikonal.harness.native.compat:host-service
                host eikonal.harness.subprocess.subprocess:+subprocess-service-name+)
   :sandbox (eikonal.harness.native.compat:host-service
-            host eikonal.harness.sandbox.sandbox:+sandbox-service-name+)
+            host eikonal.harness.native.sandbox:+sandbox-service-name+)
   :sandbox-policy (eikonal.harness.native.compat:host-service
                    host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
   :configuration config)
@@ -1087,7 +1087,7 @@ provider."
         :fs (eikonal.harness.native.compat:host-service
              host eikonal.harness.native.fs:+fs-service-name+)
         :working-directory (eikonal.harness.native.compat:host-service
-                            host eikonal.harness.session.working-directory:+working-directory-service-name+)
+                            host eikonal.harness.native.working-directory:+working-directory-service-name+)
         :attachments (handler-case (eikonal.harness.native.compat:host-service
                                     host eikonal.harness.attachment.attachment:+attachments-service-name+)
                        (error () nil))
@@ -1318,7 +1318,7 @@ provider."
              host eikonal.harness.core.tools:+tool-runtime-service-name+)
   :context host
   :directory (eikonal.harness.native.compat:host-service
-              host eikonal.harness.session.working-directory:+working-directory-service-name+)
+              host eikonal.harness.native.working-directory:+working-directory-service-name+)
   :configuration (eikonal.harness.native.tool-working-directory:make-working-directory-tool-config
                   config))
 

@@ -3,8 +3,8 @@
 ;;;; A recording fake `ctx.sandbox' makes wrapping, policy hand-off, fail-closed
 ;;;; propagation, classification, and fact stamping deterministic; the local
 ;;;; subprocess provider and bash are real.  A fake provider is still a real
-;;;; legacy SANDBOX-PROVIDER subclass, so it registers as the `sandbox' service and
-;;;; the executor consults it exactly as it consults the shipped one.
+;;;; NATIVE.SANDBOX:SANDBOX-PROVIDER subclass, so it registers as the `sandbox'
+;;;; service and the executor consults it exactly as it consults the shipped one.
 ;;;;
 ;;;; Difference from the source suite:
 ;;;;

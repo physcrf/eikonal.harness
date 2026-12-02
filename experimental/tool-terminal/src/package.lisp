@@ -40,7 +40,7 @@
                 #:terminal-spawn
                 #:terminal-spawn-result-motd
                 #:terminal-start-send)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
   (:import-from #:eikonal.harness.native.system-prompt

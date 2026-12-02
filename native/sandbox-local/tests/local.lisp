@@ -65,7 +65,7 @@
                                      :argv #("bash" "-c" "true")))
                   (args (getf confined :argv))
                   (index (position "--bind" args :test #'string=))
-                  (resolved (eikonal.harness.sandbox.sandbox:canonical-path link)))
+                  (resolved (eikonal.harness.native.sandbox:canonical-path link)))
              ;; The seam really is exercised: the link resolves elsewhere.
              (is (not (equal link resolved)))
              ;; The bind's two sides name the resolved root, not the link.

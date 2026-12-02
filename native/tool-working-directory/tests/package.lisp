@@ -10,8 +10,9 @@
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:tool-runtime-schemas)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:+working-directory-service-name+
+                #:make-working-directory-service
                 #:working-directory-service
                 #:working-directory-service-get)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit

@@ -9,7 +9,7 @@
                 #:execution-agent
                 #:execution-signal
                 #:tool-runtime-register)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:working-directory-service-ensure
                 #:working-directory-service-set
                 #:working-directory-agent-required-error

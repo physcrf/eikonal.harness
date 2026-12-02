@@ -12,7 +12,7 @@
 ;;;;     config.  Here the fixture constructs MAKE-LOCAL-SANDBOX-PROVIDER from the
 ;;;;     row's configuration and mounts it through NATIVE-CONTEXT-PLUGIN, whose
 ;;;;     `:provide' alist publishes the instance under the sandbox seam's exact
-;;;;     service key — the counterpart of the legacy base class pinning its service
+;;;;     service key — the counterpart of the native base class pinning its service
 ;;;;     name to `sandbox'.  HOST-SERVICE is the read a consumer performs, and
 ;;;;     disposing the mount's fiber withdraws the key.
 ;;;;
@@ -124,7 +124,7 @@ unwraps back to the condition the source suite asserted."
 The provider is constructed from CONFIG, the row's own configuration, and mounted
 with a `:provide' alist mapping its native service key to the sandbox seam's own
 key.  That mapping is what makes the instance reachable under the seam's key,
-exactly as the legacy base class's pinned service name did, and disposing the
+exactly as the native base class's pinned service name did, and disposing the
 fiber withdraws it."
   (let ((ctx (cordis:make-context)))
     (values

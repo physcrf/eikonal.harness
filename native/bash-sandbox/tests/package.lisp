@@ -41,7 +41,7 @@
                 #:make-native-subprocess)
   (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:+sandbox-service-name+
                 #:+sandbox-unavailable-code+
                 #:sandbox-provider

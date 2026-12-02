@@ -51,23 +51,24 @@
 ;;;;     two registrations were effects on its own fiber; storing the same
 ;;;;     disposers here is what makes the native lifetime equivalent.
 ;;;;
-;;;;   The legacy operations keep working on this class
-;;;;     The legacy package's `get', `set', and `ensure' are plain functions over
-;;;;     four generic slot accessors.  The compatibility methods at the end of
-;;;;     this file specialize those accessors on this class, so a consumer that
-;;;;     still imports the legacy functions can call them with the object the tree
-;;;;     provides under +WORKING-DIRECTORY-SERVICE-NAME+ and see no difference.
-;;;;     Native consumers call the functions defined here, which are the same
-;;;;     operations on the native slots; the native spelling raises the native
-;;;;     conditions, while the legacy spelling raises the legacy package's, which
-;;;;     its existing callers already handle.  The bridge goes away with the legacy
-;;;;     package.
+;;;;   Every name the seam publishes is owned here
+;;;;     The service key, the projection key, the accessors, the operations, and
+;;;;     the refusal family were the legacy package's; that package is gone, so a
+;;;;     consumer imports them from this one and there is no second package
+;;;;     spelling the same object.
 
 (in-package #:eikonal.harness.native.working-directory)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
+
+(defconstant +working-directory-service-name+ 'working-directory
+  "The name the service registers under, as a context key.
+
+A symbol, per this port's convention: a consumer imports the name instead of each
+spelling it with a string, and the tree row maps the native service to this exact
+symbol through the adapter's `:provide' alist.")
 
 (alexandria:define-constant +working-directory-context-name+ "working-directory:current"
   :test #'equalp
@@ -367,37 +368,3 @@ rendered, and the text names the committed absolute directory."
         (let ((directory (working-directory-service-ensure
                           service agent :signal (getf context :signal))))
           (format nil "Current working directory: ~a." (%json-quote directory))))))
-
-;;; ---------------------------------------------------------------------------
-;;; Legacy protocol bridge
-;;; ---------------------------------------------------------------------------
-;;; The legacy package's `get', `set', and `ensure' are plain functions over
-;;; these accessors (two exported, two internal).  Specializing them here makes
-;;; the legacy operations work on the object the tree provides under the shared
-;;; service name, so consumers keep working unchanged while the row is swapped.
-;;; Native consumers call the functions above instead; both spellings see the
-;;; same state.
-
-(defmethod eikonal.harness.session.working-directory:working-directory-service-default-directory
-    ((service working-directory-service))
-  (working-directory-service-default-directory service))
-
-(defmethod eikonal.harness.session.working-directory::%projection-handle
-    ((service working-directory-service))
-  (working-directory-service-projection-handle service))
-
-(defmethod eikonal.harness.session.working-directory::%filesystem
-    ((service working-directory-service))
-  (working-directory-service-filesystem service))
-
-(defmethod eikonal.harness.session.working-directory::%projections
-    ((service working-directory-service))
-  (working-directory-service-projections service))
-
-(defmethod cordis:service-ctx ((service working-directory-service))
-  "The registration context, so the legacy %COMMIT warning path can log through it.
-
-The legacy function reads its logger from the service's context; this class is not
-a framework service, so the accessor is specialized to answer the constructor
-argument instead."
-  (working-directory-service-context service))

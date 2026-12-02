@@ -24,10 +24,9 @@ Cordis class.  A native service may not inherit that class, so the local mechani
 the sandbox wrap needs — the configuration schema, the resolved configuration, the
 spawn spec, the foreground/background lifecycle, and the background process handle
 — are carried here in CONFIG.LISP, PROCESS.LISP, and INDEX.LISP.  The sandbox
-seam is still a legacy Cordis system, so it remains the protocol anchor this
-service consumes until it migrates.  The sandbox-policy seam is now the native
-EIKONAL.HARNESS.NATIVE.SANDBOX-POLICY service; this system imports its re-exported
-protocol symbols, which are the legacy module's own.
+seam is owned by EIKONAL.HARNESS.NATIVE.SANDBOX, and the sandbox-policy seam by the
+native EIKONAL.HARNESS.NATIVE.SANDBOX-POLICY service; this system imports the
+protocol symbols from both native packages.
 
 The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDEX."
   :version "0.1.0"
@@ -38,7 +37,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "uiop"
                "eikonal.harness.native.service"
                "eikonal.harness.native.shell"
-               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.subprocess.subprocess"
                "eikonal.harness.util.threads"
@@ -65,7 +64,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "eikonal.harness.native.shell"
                "eikonal.harness.native.subprocess-local"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.test-support.sandbox-policy-testkit"
                "eikonal.harness.subprocess.subprocess"

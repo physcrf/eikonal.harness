@@ -21,7 +21,7 @@ Components load in the order PACKAGE, RENDER, TOOLS."
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.terminal.terminal"
-               "eikonal.harness.session.working-directory"
+               "eikonal.harness.native.working-directory"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.core.tools")
   :serial t

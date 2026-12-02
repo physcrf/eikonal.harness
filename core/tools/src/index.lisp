@@ -357,7 +357,7 @@ contexts are re-attached unchanged after the snapshot."
 ;;; The escalation bridge
 ;;; ---------------------------------------------------------------------------
 
-(defclass %tools-escalation-approver (eikonal.harness.sandbox.sandbox:escalation-approver)
+(defclass %tools-escalation-approver (eikonal.harness.native.sandbox:escalation-approver)
   ((service :initarg :service :reader %tools-escalation-approver-service))
   (:documentation
    "The ESCALATION-APPROVER an approval service satisfies structurally upstream.
@@ -369,7 +369,7 @@ object satisfies it by subclassing, which is what this adapter does: it forwards
 each request to the approval service's own request path, so the audit pair and
 the policy gate stay in one owner."))
 
-(defmethod eikonal.harness.sandbox.sandbox:escalation-approver-request
+(defmethod eikonal.harness.native.sandbox:escalation-approver-request
     ((approver %tools-escalation-approver) request)
   "Forward one escalation approval request to the wrapped approval service."
   (eikonal.harness.native.user-approval:approval-service-request
@@ -495,7 +495,7 @@ through the pretty printer."
 JavaScript trims a wider class, including the Unicode space characters.  A
 `run_code' description made only of those is treated the same way by both — as
 blank — which is the outcome the original reaches.  A private copy, kept in step
-with the one `eikonal.harness.sandbox.sandbox' holds, as this port keeps JS-NUMBER-P in step
+with the one `eikonal.harness.native.sandbox' holds, as this port keeps JS-NUMBER-P in step
 between its own copies.")
 
 (defun %mode-name (mode)

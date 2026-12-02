@@ -60,8 +60,9 @@
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx)
-  (:import-from #:eikonal.harness.session.working-directory
+  (:import-from #:eikonal.harness.native.working-directory
                 #:+working-directory-service-name+
+                #:make-working-directory-service
                 #:working-directory-service
                 #:working-directory-service-set)
   (:import-from #:eikonal.harness.core.tools
@@ -115,7 +116,7 @@
   (:import-from #:eikonal.harness.native.fs-local
                 #:local-file-system
                 #:make-local-file-system)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:sandbox-denial-marker)
   (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
@@ -149,6 +150,7 @@
                 #:stored-image-attachment-data
                 #:attachment-error)
   (:import-from #:eikonal.harness.native.session-projection
+                #:+session-projections-service-name+
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.native.llm
                 #:llm

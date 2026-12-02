@@ -131,7 +131,7 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
     (mount-local-backend ctx :cwd root)
     ;; Since 0.2.1 the filesystem tools require the working-directory service.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'working-directory-service)
+    (mount-native-working-directory ctx)
     (when attachments
       (plug ctx 'fake-image-store store-config))
     (when llm

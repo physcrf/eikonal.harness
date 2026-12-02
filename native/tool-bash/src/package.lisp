@@ -80,7 +80,7 @@
   (:import-from #:eikonal.harness.native.shell-env
                 #:+shell-env-service-name+
                 #:shell-env-registry-collect)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
                 #:sandbox-denial-marker

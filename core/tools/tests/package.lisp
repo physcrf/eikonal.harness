@@ -50,6 +50,6 @@
                 #:ptc-runtime-run
                 #:ptc-runtime-sandbox-mode
                 #:ptc-runtime-timeout)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:validate-escalation-args)
   (:export #:run-tests))

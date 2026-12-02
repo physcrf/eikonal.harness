@@ -58,7 +58,7 @@
                 #:file-system-delete)
   (:import-from #:eikonal.harness.native.fs-local
                 #:validate-config)
-  (:import-from #:eikonal.harness.sandbox.sandbox
+  (:import-from #:eikonal.harness.native.sandbox
                 #:writable-roots)
   (:import-from #:eikonal.harness.native.sandbox-policy
                 #:sandbox-policy-default-mode
