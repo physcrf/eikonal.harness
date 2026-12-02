@@ -107,13 +107,13 @@ what rides every later model request without refusing ordinary large sources.")
 
 (defun %limit-schema (default)
   "A positive-integer limit schema whose omission takes DEFAULT."
-  (schemastery:schema-default
-   (schemastery:schema-min (schemastery:schema-natural) 1)
+  (schema-default
+   (schema-min (schema-natural) 1)
    default))
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :dsh-home (schemastery:schema-string)
+  (schema-object
+   (list :dsh-home (schema-string)
          :max-image-bytes (%limit-schema +default-max-image-bytes+)
          :max-images-per-message (%limit-schema +default-max-images-per-message+)
          :max-message-image-bytes (%limit-schema +default-max-message-image-bytes+)
@@ -123,19 +123,19 @@ what rides every later model request without refusing ordinary large sources.")
          :normalized-image-max-dimension (%limit-schema +default-normalized-image-max-dimension+)
          :normalized-image-max-bytes (%limit-schema +default-normalized-image-max-bytes+)
          :image-compression-concurrency
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min (schemastery:schema-natural) 1)
+         (schema-default
+          (schema-max
+           (schema-min (schema-natural) 1)
            +max-image-compression-concurrency+)
           +default-image-compression-concurrency+)))
   "The service's configuration shape.
 
 Every limit is defaulted here, never inline at a use site, which is what the
-original's Schemastery `Config' does.")
+original's schema `Config' does.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION and answer the deployment plist ACTIVATE installs.
@@ -158,7 +158,7 @@ own settings are constructor data in the native composition."
                              +max-image-compression-concurrency+)))
     (multiple-value-bind (resolved issues) (validate-config configuration)
       (when issues
-        (error 'cordis:validation-error :issues issues))
+        (error 'validation-error :issues issues))
       (let ((home (resolve-dsh-home (getf resolved :dsh-home))))
         (list :root (join-path home "attachments" "v1")
               :cache-root (eikonal.harness.cache-path

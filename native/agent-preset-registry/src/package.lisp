@@ -30,6 +30,13 @@
 
 (defpackage #:eikonal.harness.native.agent-preset-registry
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-min
+    #:schema-object
+    #:schema-required
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.native.session

@@ -9,7 +9,7 @@
 
 (defpackage #:eikonal.harness.native.tool-subagent-control
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:schemastery
+  (:import-from #:eikonal.harness.native.config
                 #:schema-object
                 #:schema-default
                 #:schema-string

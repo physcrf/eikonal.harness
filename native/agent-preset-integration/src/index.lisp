@@ -62,16 +62,16 @@ so both name the same symbol.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +agent-preset-config-schema+
-  (schemastery:schema-object
-   (list :id (schemastery:schema-required
-              (schemastery:schema-min (schemastery:schema-string) 1))
-         :name (schemastery:schema-string)
-         :description (schemastery:schema-string)
-         :order (schemastery:schema-number)
+  (schema-object
+   (list :id (schema-required
+              (schema-min (schema-string) 1))
+         :name (schema-string)
+         :description (schema-string)
+         :order (schema-number)
          ;; The registry validates each row's structure; the loader owns the
          ;; individual plugin schemas, so this is an opaque array.
-         :plugins (schemastery:schema-required
-                   (schemastery:schema-array (schemastery:schema-any)))))
+         :plugins (schema-required
+                   (schema-array (schema-any)))))
   "The row's configuration shape: identity, display fields, and its child plugins.")
 
 (defun validate-config (config)
@@ -80,7 +80,7 @@ so both name the same symbol.")
 Signals AGENT-PRESET-CONFIGURATION-ERROR on the first schema issue, so a
 malformed row refuses to load instead of registering a half-formed definition."
   (multiple-value-bind (output issues)
-      (schemastery:schema-validate +agent-preset-config-schema+ config)
+      (schema-validate +agent-preset-config-schema+ config)
     (when issues
       (error 'agent-preset-configuration-error :issues issues))
     output))

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of EIKONAL.HARNESS.SETTINGS.CONFIG: the shell that turns one slot
 ;;;; table into a resolved config view class, its predicate and constructor, and
-;;;; optionally a schemastery schema built from the same table.
+;;;; optionally a native schema built from the same table.
 ;;;;
 ;;;; The macro is DEFCONFIG-VIEW, not DEFCONFIG
 ;;;;   This package already defines DEFCONFIG, the typed configuration macro
@@ -13,14 +13,13 @@
 ;;;;   distinct names.  The source package exported the view macro as DEFCONFIG;
 ;;;;   every consumer is updated to the new name rather than keeping a bridge.
 ;;;;
-;;;; The generated schema is still the one transitional Schemastery use
-;;;;   This macro builds its DEFPARAMETER through SCHEMASTERY:SCHEMA-OBJECT
-;;;;   because the systems it already serves (SETTINGS, its file provider,
-;;;;   SUBAGENT, TERMINAL-BASH, AGENT-LOOP, AGENT-DEFAULT-MODEL, and JOBS-LOCAL)
-;;;;   still validate and walk that object through the SCHEMASTERY accessors.
-;;;;   The native schema in SCHEMA.LISP implements the same accessors, so the
-;;;;   generator and this system's SCHEMASTERY dependency can be removed in the
-;;;;   same change that migrates those consumers.
+;;;; The generated schema is native
+;;;;   This macro builds its DEFPARAMETER through SCHEMA-OBJECT in this same
+;;;;   package, so the view and the schema cannot drift apart and no consumer
+;;;;   needs a separate schema library.  The systems it serves (SETTINGS, its
+;;;;   file provider, SUBAGENT, TERMINAL-BASH, AGENT-LOOP, AGENT-DEFAULT-MODEL,
+;;;;   and JOBS-LOCAL) validate and walk that object through the accessors
+;;;;   SCHEMA.LISP exports.
 ;;;;
 ;;;; The error is re-homed here
 ;;;;   DEFCONFIG-ERROR is the definition-time refusal the macro signals while it
@@ -60,7 +59,7 @@ and the macro is not a wire boundary."
     "The (KEY FORM) pair SLOT contributes to a generated schema, or NIL.
 
 OPTIONS carries the slot's DEFCONFIG-VIEW options.  :SCHEMA supplies a complete
-schemastery expression; otherwise :TYPE builds one from :STRING / :NUMBER /
+schema expression; otherwise :TYPE builds one from :STRING / :NUMBER /
 :BOOLEAN, wrapped by :STEP, :MIN, :MAX, and :SCHEMA-DEFAULT in that order, which
 is the order every hand-written schema in the port already uses; :REQUIRED T
 marks the field required.  :SCHEMA :NONE keeps a view-only slot out of the
@@ -75,9 +74,9 @@ refuses that when a schema was asked for."
         (explicit (list key explicit))
         (type
          (let ((form (case type
-                       (:string '(schemastery:schema-string))
-                       (:number '(schemastery:schema-number))
-                       (:boolean '(schemastery:schema-boolean))
+                       (:string '(schema-string))
+                       (:number '(schema-number))
+                       (:boolean '(schema-boolean))
                        (t (error 'defconfig-error
                                  :message (format nil
                                                   "DEFCONFIG-VIEW slot ~s: unsupported :TYPE ~s"
@@ -86,12 +85,12 @@ refuses that when a schema was asked for."
                (minimum (%defconfig-option options :min))
                (maximum (%defconfig-option options :max))
                (default (%defconfig-option options :schema-default)))
-           (when step (setf form `(schemastery:schema-step ,form ,step)))
-           (when minimum (setf form `(schemastery:schema-min ,form ,minimum)))
-           (when maximum (setf form `(schemastery:schema-max ,form ,maximum)))
-           (when default (setf form `(schemastery:schema-default ,form ,default)))
+           (when step (setf form `(schema-step ,form ,step)))
+           (when minimum (setf form `(schema-min ,form ,minimum)))
+           (when maximum (setf form `(schema-max ,form ,maximum)))
+           (when default (setf form `(schema-default ,form ,default)))
            (when (%defconfig-option options :required)
-             (setf form `(schemastery:schema-required ,form)))
+             (setf form `(schema-required ,form)))
            (list key form)))
         (t nil)))))
 
@@ -110,7 +109,7 @@ field.  The macro generates:
   - <NAME>-P, the type predicate;
   - MAKE-<NAME>, which answers an existing instance unchanged and otherwise reads
     a wire plist through JSON-OBJECT-FIELD;
-  - when SCHEMA is given, a SCHEMA-NAMED defparameter holding the schemastery
+  - when SCHEMA is given, a SCHEMA-NAMED defparameter holding the native schema
     object built from the same slot table, so the view and the schema cannot
     drift apart; SCHEMA-DOCUMENTATION overrides its generated docstring.
 
@@ -146,7 +145,7 @@ in this one boundary."
            (:documentation ,class-doc))
          ,@(when schema
              `((defparameter ,schema-name
-                 (schemastery:schema-object (list ,@schema-entries))
+                 (schema-object (list ,@schema-entries))
                  ,(or schema-documentation
                       (format nil "The configuration schema generated with ~a."
                               (string-upcase (symbol-name name)))))))

@@ -37,7 +37,7 @@
 ;;;;     `static Config' is `z.number().default(256)' with no lower bound, so a
 ;;;;     negative cap survives validation and is refused by RESOLVE-MAX-GOAL-
 ;;;;     ROUNDS with GOAL_INVALID_MAX_ROUNDS.  Declaring the bound in the schema
-;;;;     instead would refuse it with a Cordis VALIDATION-ERROR and lose the code.
+;;;;     instead would refuse it with the schema VALIDATION-ERROR and lose the code.
 ;;;;   No typert boundary
 ;;;;     `@Remote' decorators and `TypertRemoteService' exist to move a Goal over
 ;;;;     the wire.  `dsh-typert-protocol' is recorded as not ported, so the
@@ -72,9 +72,9 @@ exported symbol every consumer imports rather than one string each spells.")
   :documentation "The round cap a create request that omits its own gets.")
 
 (defparameter +goal-config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :default-max-goal-rounds
-         (schemastery:schema-default (schemastery:schema-number)
+         (schema-default (schema-number)
                                      +default-max-goal-rounds+)))
   "The deployment configuration a goal service accepts.
 
@@ -89,30 +89,30 @@ a schema failure a caller cannot route on.")
 
 (defun %positive-integer-schema ()
   "A schema accepting integers of one or more."
-  (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1))
+  (schema-min (schema-step (schema-number) 1) 1))
 
 (defparameter +goal-projection-schema+
-  (schemastery:schema-union
-   (list (schemastery:schema-object
-          (list :goal (schemastery:schema-object
-                       (list :id (schemastery:schema-min
-                                  (schemastery:schema-string) 1)
+  (schema-union
+   (list (schema-object
+          (list :goal (schema-object
+                       (list :id (schema-min
+                                  (schema-string) 1)
                              :revision (%positive-integer-schema)
-                             :objective (schemastery:schema-min
-                                         (schemastery:schema-string) 1)
-                             :phase (schemastery:schema-union
-                                     (list (schemastery:schema-const :active)
-                                           (schemastery:schema-const :paused)
-                                           (schemastery:schema-const :blocked)
-                                           (schemastery:schema-const :complete)))
-                             :blocked-reason (schemastery:schema-object
-                                              (list :code (schemastery:schema-string)
-                                                    :message (schemastery:schema-string)))
+                             :objective (schema-min
+                                         (schema-string) 1)
+                             :phase (schema-union
+                                     (list (schema-const :active)
+                                           (schema-const :paused)
+                                           (schema-const :blocked)
+                                           (schema-const :complete)))
+                             :blocked-reason (schema-object
+                                              (list :code (schema-string)
+                                                    :message (schema-string)))
                              :max-goal-rounds (%positive-integer-schema)))
-                :rounds-started (schemastery:schema-natural)
-                :created-at (schemastery:schema-number)
-                :updated-at (schemastery:schema-number)))
-         (schemastery:schema-const 'null)))
+                :rounds-started (schema-natural)
+                :created-at (schema-number)
+                :updated-at (schema-number)))
+         (schema-const 'null)))
   "The wire payload schema of the `goal' projection: the current goal or `NULL'.
 
 `BLOCKED-REASON' is declared but not required, which is what makes an omitted
@@ -128,7 +128,7 @@ cannot exceed its configured cap.  The uniqueness of the seen ids is the `.refin
 on the array and is checked whatever the current goal is."
   (let ((seen (getf state :seen-goal-ids)))
     (unless (= (length seen) (length (remove-duplicates seen :test #'equal)))
-      (error 'schemastery:validation-error :message "seen goal ids must be unique"))
+      (error 'validation-error :message "seen goal ids must be unique"))
     (let ((current (getf state :current)))
       ;; NIL is the empty-object default an omitted member falls back to, and
       ;; `NULL' is the stated absence; both mean there is no current goal.
@@ -137,25 +137,25 @@ on the array and is checked whatever the current goal is."
                (created-at (getf current :created-at))
                (updated-at (getf current :updated-at)))
           (unless (find (getf goal :id) seen :test #'equal)
-            (error 'schemastery:validation-error
+            (error 'validation-error
                    :message "current goal id must be retained among seen goal ids"))
           (when (< updated-at created-at)
-            (error 'schemastery:validation-error
+            (error 'validation-error
                    :message "current goal update cannot precede its creation"))
           (when (> (getf current :rounds-started) (getf goal :max-goal-rounds))
-            (error 'schemastery:validation-error
+            (error 'validation-error
                    :message "current goal rounds cannot exceed its configured limit")))))
     state))
 
 (defparameter +goal-projection-state-schema+
-  (schemastery:schema-transform
-   (schemastery:schema-object
+  (schema-transform
+   (schema-object
     (list :current +goal-projection-schema+
-          :seen-goal-ids (schemastery:schema-array
-                          (schemastery:schema-min (schemastery:schema-string) 1))
-          :failure (schemastery:schema-union
-                    (list (schemastery:schema-min (schemastery:schema-string) 1)
-                          (schemastery:schema-const 'null)))))
+          :seen-goal-ids (schema-array
+                          (schema-min (schema-string) 1))
+          :failure (schema-union
+                    (list (schema-min (schema-string) 1)
+                          (schema-const 'null)))))
    #'%validate-goal-projection-state
    t)
   "The strict checkpoint state: the current goal, the ids already created, and the

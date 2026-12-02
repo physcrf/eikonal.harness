@@ -19,6 +19,19 @@
 
 (defpackage #:eikonal.harness.native.session-projection-cache
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-any
+    #:schema-boolean
+    #:schema-const
+    #:schema-dict
+    #:schema-min
+    #:schema-natural
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-step
+    #:schema-string
+    #:schema-union)
   (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value)
   (:import-from #:eikonal.harness.util.json

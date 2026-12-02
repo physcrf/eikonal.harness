@@ -74,11 +74,11 @@ schema default because the dialect decides them, and `:BACKEND-TYPE' is the
 registry type a spawn request selects.")
   (backend-type :type :string :schema-default "shell")
   (shell-dialect
-   :schema (schemastery:schema-default
-            (schemastery:schema-const +bash-dialect+)
+   :schema (schema-default
+            (schema-const +bash-dialect+)
             +bash-dialect+))
   (shell-path :type :string)
-  (shell-args :schema (schemastery:schema-array (schemastery:schema-string)))
+  (shell-args :schema (schema-array (schema-string)))
   (rows :type :number :schema-default 40)
   (cols :type :number :schema-default 160)
   (scrollback-lines :type :number :schema-default 10000)
@@ -105,13 +105,13 @@ actually about: a count some later float arithmetic can still hold exactly."
 
 Answers the schema-resolved configuration, so a deployment that states nothing
 still gets every numeric default."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-config (config)
   "Resolve CONFIG's per-dialect shell specification.
 
 An unset or empty `:SHELL-PATH'/`:SHELL-ARGS' selects the bash dialect's defaults,
-while a non-empty explicit value always wins.  Schemastery drops a member with no
+while a non-empty explicit value always wins.  The schema library drops a member with no
 default when its key is absent, so emptiness — not just absence — means `dialect
 default', exactly as the original's comment says of the materialized `[]'.
 

@@ -118,9 +118,9 @@ The legacy plugin's `:config' validator ran before construction; here the schema
 runs before a path is resolved, so a row outside the shape is refused rather than
 given a document path the caller never named."
   (multiple-value-bind (resolved issues)
-      (schemastery:schema-validate +file-provider-config-schema+ configuration)
+      (schema-validate +file-provider-config-schema+ configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     resolved))
 
 (defmethod initialize-instance :after ((provider settings-file-service)

@@ -23,6 +23,12 @@
 
 (defpackage #:eikonal.harness.native.tool-bash
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-boolean
+    #:schema-default
+    #:schema-object
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

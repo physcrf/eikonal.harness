@@ -136,5 +136,5 @@
                    :runtime runtime
                    :configuration (list :provider-name 5))))
     (is (typep (signals-condition (lambda () (activate service)))
-               'cordis:validation-error))
+               'validation-error))
     (is (null (subagent-runtime-get-provider runtime +fork-provider-name+)))))

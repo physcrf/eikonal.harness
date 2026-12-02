@@ -65,41 +65,41 @@ durable, so repeating it cannot duplicate an effect.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +backoff-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :initial-delay-ms
-         (schemastery:schema-default (schemastery:schema-number) +default-initial-delay-ms+)
+         (schema-default (schema-number) +default-initial-delay-ms+)
          :max-delay-ms
-         (schemastery:schema-default (schemastery:schema-number) +default-max-delay-ms+)
+         (schema-default (schema-number) +default-max-delay-ms+)
          :jitter-ratio
-         (schemastery:schema-default
-          (schemastery:schema-max (schemastery:schema-min (schemastery:schema-number) 0) 1)
+         (schema-default
+          (schema-max (schema-min (schema-number) 0) 1)
           +default-jitter-ratio+)))
   "The shared backoff shape, embedded by both retry modes.")
 
 (defparameter +normal-policy-schema+
-  (schemastery:schema-object
-   (list :mode (schemastery:schema-required (schemastery:schema-const :normal))
+  (schema-object
+   (list :mode (schema-required (schema-const :normal))
          :max-retries
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 0)
+         (schema-default
+          (schema-max
+           (schema-min (schema-step (schema-number) 1) 0)
            +max-safe-integer+)
           +default-max-retries+)
          :retryable-codes
-         (schemastery:schema-default
-          (schemastery:schema-array (schemastery:schema-string))
+         (schema-default
+          (schema-array (schema-string))
           +default-retryable-codes+)
          :backoff +backoff-schema+))
   "Bounded transient retry, the mode a provider that declares nothing gets.")
 
 (defparameter +always-policy-schema+
-  (schemastery:schema-object
-   (list :mode (schemastery:schema-required (schemastery:schema-const :always))
+  (schema-object
+   (list :mode (schema-required (schema-const :always))
          :backoff +backoff-schema+))
   "Unbounded retry for every model-request failure on one route.")
 
 (defparameter +retry-policy-schema+
-  (schemastery:schema-union (list +normal-policy-schema+ +always-policy-schema+))
+  (schema-union (list +normal-policy-schema+ +always-policy-schema+))
   "The Cordis schema each concrete provider configuration embeds.
 
 The union is tried in order, so a configuration stating :MODE :ALWAYS resolves

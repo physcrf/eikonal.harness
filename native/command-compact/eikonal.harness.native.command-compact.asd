@@ -7,7 +7,7 @@ mapping are unchanged; the command registry and the compaction engine are inject
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.commands"
                "eikonal.harness.native.compaction"

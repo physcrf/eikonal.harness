@@ -110,9 +110,9 @@ The filesystem seam's name is a string because EIKONAL.HARNESS.NATIVE.FS registe
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :max-files
-         (schemastery:schema-default (schemastery:schema-number)
+         (schema-default (schema-number)
                                      +default-max-files+)))
   "The plugin's configuration shape: the per-call file bound.
 
@@ -123,7 +123,7 @@ validation error.")
 
 (defun validate-config (config)
   "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %config-field (config key default)
   "CONFIG's KEY, or DEFAULT when CONFIG omits it.

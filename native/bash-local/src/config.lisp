@@ -6,7 +6,7 @@
 ;;;;
 ;;;; Three differences from the copied file:
 ;;;;
-;;;;   The schema is a plain SCHEMASTERy object, not a DEFCONFIG view
+;;;;   The schema is a plain schema object, not a DEFCONFIG view
 ;;;;     The source's config view was a class because it read the same settings
 ;;;;     section at every command.  The native service reads a validated plist
 ;;;;     instead; the live section is layered over the composition entry by the
@@ -57,14 +57,14 @@ subprocess service applies its credential scrub independently.")
 ;;; is the same reading the sandbox-policy schema states for its workspace root.
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :cwd (schemastery:schema-string)
-         :timeout-ms (schemastery:schema-default (schemastery:schema-number) 120000)
-         :max-timeout-ms (schemastery:schema-default (schemastery:schema-number) 600000)
-         :max-output-bytes (schemastery:schema-default (schemastery:schema-number) 64000)
-         :max-spill-bytes (schemastery:schema-default (schemastery:schema-number)
+  (schema-object
+   (list :cwd (schema-string)
+         :timeout-ms (schema-default (schema-number) 120000)
+         :max-timeout-ms (schema-default (schema-number) 600000)
+         :max-output-bytes (schema-default (schema-number) 64000)
+         :max-spill-bytes (schema-default (schema-number)
                                                       +default-max-spill-bytes+)
-         :grace-ms (schemastery:schema-default (schemastery:schema-number)
+         :grace-ms (schema-default (schema-number)
                                                +default-grace-ms+)))
   "The executor's configuration shape.
 
@@ -79,7 +79,7 @@ time.")
 
 Answers the schema's own `(VALUES OUTPUT ISSUES)' pair: OUTPUT is the normalized
 configuration, and ISSUES is NIL on success."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The assertions
@@ -122,5 +122,5 @@ plist, so a caller's configuration data is never mutated.  It is also the base
 layer the optional `bash' settings section is resolved over."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (assert-serviceable-bash-config (copy-list validated))))

@@ -26,7 +26,7 @@
   :test #'equalp
   :documentation "Every status an entry reports.
 
-`:schema' is a native Schemastery Config; `:absent' runs without one; `:unsupported' has a
+`:schema' is a native schema Config; `:absent' runs without one; `:unsupported' has a
 non-native Config; `:tree' is a Loader carrier whose config is a child list; `:inactive'
 was disabled, never imported, or disposed.")
 

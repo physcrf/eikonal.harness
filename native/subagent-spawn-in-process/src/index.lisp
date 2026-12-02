@@ -37,9 +37,9 @@
   :documentation "The provider key a spawn backend registers under unless configured otherwise.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :provider-name
-         (schemastery:schema-default (schemastery:schema-string) +spawn-provider-name+)))
+         (schema-default (schema-string) +spawn-provider-name+)))
   "The service's configuration shape: the registry name to register under.
 
 The default is the original's `'spawn''; a deployment that mounts two in-process
@@ -48,7 +48,7 @@ duplicate rather than shadowing.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the service's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-subagent-spawn-in-process-config (config)
   "Validate and default CONFIG, or refuse it with the schema's issues.
@@ -59,7 +59,7 @@ unusable configuration is refused before a provider is registered, which leaves
 the runtime untouched."
   (multiple-value-bind (value issues) (validate-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 (defun spawn-provider (name)

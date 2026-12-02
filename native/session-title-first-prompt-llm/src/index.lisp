@@ -38,7 +38,7 @@ that can actually generate a title.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +first-prompt-config-schema+
-  (schemastery:schema-object (session-title-llm-config-fields))
+  (schema-object (session-title-llm-config-fields))
   "This plugin's own Loader schema over the shared fields.
 
 The original repeats the field object per plugin because the Loader walks each
@@ -47,7 +47,7 @@ other's.")
 
 (defun validate-first-prompt-config (config)
   "Validate CONFIG against this plugin's schema, for the plugin's CONFIG slot."
-  (schemastery:schema-validate +first-prompt-config-schema+ config))
+  (schema-validate +first-prompt-config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The selector

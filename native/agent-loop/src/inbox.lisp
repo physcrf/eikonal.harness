@@ -16,9 +16,9 @@
 ;;;;     the whole state refused; the projection's own persisted value must
 ;;;;     round-trip, so every list the original splices is a vector here.
 ;;;;
-;;;;   The state schema is a SCHEMASTERY object
+;;;;   The state schema is a native schema object
 ;;;;     `inboxProjectionSchema' was a zod object; the port's state schemas are
-;;;;     SCHEMASTERY schemas (the `sandbox-policy' mode union is the precedent),
+;;;;     native schemas (the `sandbox-policy' mode union is the precedent),
 ;;;;     called as `(funcall schema value)' and signalling on a mismatch.  It is
 ;;;;     the wire-view schema too, because the wire value IS the fold state.
 ;;;;
@@ -60,9 +60,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +inbox-state-schema+
-  (schemastery:schema-object
-   (list :next-turn (schemastery:schema-array (schemastery:schema-any))
-         :next-step (schemastery:schema-array (schemastery:schema-any))))
+  (schema-object
+   (list :next-turn (schema-array (schema-any))
+         :next-step (schema-array (schema-any))))
   "The pending-input state, and its own wire value.
 
 Only the two lists are known here: a message is whatever a producer put in the

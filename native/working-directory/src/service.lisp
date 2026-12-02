@@ -89,8 +89,8 @@ constant is the row's `:inject' and hosted-rule spelling.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :default-directory (schemastery:schema-string)))
+  (schema-object
+   (list :default-directory (schema-string)))
   "The plugin's configuration shape: the optional absolute fallback directory.
 
 An absent value is meaningful and is not defaulted here; the service resolves it
@@ -103,7 +103,7 @@ A stated `defaultDirectory' must be absolute; an absent one is kept absent so th
 service can tell it from a stated value.  The check is the original's
 `isAbsolute' refusal, kept in the validator so a bad composition row is refused
 before the service registers anything."
-  (multiple-value-bind (value issues) (schemastery:schema-validate +config-schema+ config)
+  (multiple-value-bind (value issues) (schema-validate +config-schema+ config)
     (if issues
         (values nil issues)
         (let ((directory (getf value :default-directory)))
@@ -117,7 +117,7 @@ before the service registers anything."
   "Validate CONFIG, re-signalling every issue as the framework's config refusal."
   (multiple-value-bind (value issues) (validate-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 (defun %default-directory (resolved)

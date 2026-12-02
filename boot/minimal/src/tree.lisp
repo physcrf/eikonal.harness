@@ -5,7 +5,7 @@
 ;;;; YAML overlay whose rows name npm packages and whose `disabled' members are
 ;;;; JavaScript expressions; a host here mounts a configuration that is Lisp data
 ;;;; and is read, never loaded, so the rows are built in code and written to a
-;;;; file for EIKONAL.HARNESS.BOOT.APP-BOOT:BOOT to mount.
+;;;; file that BOOT-TREE reads and mounts through EIKONAL.HARNESS.NATIVE.HOST.
 ;;;;
 ;;;; `llm-retry' is carried.  The port of @deepseek-ai/dsh-llm-retry now includes
 ;;;; the Cordis plugin that injects `agents' and `sessionProjections' and listens
@@ -49,152 +49,159 @@
 
 ;; The store takes no host service — the context that owns a session arrives as
 ;; an explicit argument to every entry point — so the rule names the class alone.
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
+    eikonal.harness.native.agent:agent-registry (host config)
+  :context host
+  :projections (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :on (eikonal.harness.native.host:listener-capability host))
+
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.timer:timer-service (host config)
   :context host)
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions-service
     (host config)
   :context host)
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-projection:session-projection-registry (host config)
-  :on (eikonal.harness.native.compat:listener-capability host))
+  :on (eikonal.harness.native.host:listener-capability host))
 
-(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+(defmethod eikonal.harness.native.host:instantiate-hosted-service
     ((name (eql :system-prompt)) host config)
   (eikonal.harness.native.system-prompt:make-system-prompt
    :context host
    :configuration config
-   :emit (eikonal.harness.native.compat:emitter-capability host)))
+   :emit (eikonal.harness.native.host:emitter-capability host)))
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.sandbox-policy:sandbox-policy (host config)
   :context host
-  :projections (eikonal.harness.native.compat:host-service
+  :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :system-prompt (handler-case
-                     (eikonal.harness.native.compat:host-service
+                     (eikonal.harness.native.host:host-service
                       host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                    (error () nil))
   :configuration config)
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.agent-loop:agent-loop-service (host config)
   :context host
   :configuration config
-  :agents (eikonal.harness.native.compat:host-service
+  :agents (eikonal.harness.native.host:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
-  :sessions (eikonal.harness.native.compat:host-service
+  :sessions (eikonal.harness.native.host:host-service
              host eikonal.harness.native.session:+sessions-service-name+)
-  :tool-runtime (eikonal.harness.native.compat:host-service
+  :tool-runtime (eikonal.harness.native.host:host-service
                  host eikonal.harness.native.tools:+tool-runtime-service-name+)
-  :system-prompt (eikonal.harness.native.compat:host-service
+  :system-prompt (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :projections (eikonal.harness.native.compat:host-service
+  :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+))
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session:session-store (host config))
 
 ;; The `tools' row's native service.  The prompt registry is required; the four
 ;; capability seams are optional, and this profile mounts only the sandbox-policy
 ;; one, so the rule degrades the rest to NIL.  The rule lives beside the
 ;; composition because the driver knows which rows provide the seams.
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tools:tool-runtime-service (host config)
   :context host
-  :system-prompt (eikonal.harness.native.compat:host-service
+  :system-prompt (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :configuration config
   :ptc-runtime (handler-case
-                   (eikonal.harness.native.compat:host-service
+                   (eikonal.harness.native.host:host-service
                     host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)
                  (error () nil))
   :approval (handler-case
-                (eikonal.harness.native.compat:host-service
+                (eikonal.harness.native.host:host-service
                  host eikonal.harness.native.user-approval:+approval-service-name+)
               (error () nil))
   :sandbox-policy (handler-case
-                      (eikonal.harness.native.compat:host-service
+                      (eikonal.harness.native.host:host-service
                        host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
                     (error () nil))
   :working-directory (handler-case
-                         (eikonal.harness.native.compat:host-service
+                         (eikonal.harness.native.host:host-service
                           host eikonal.harness.native.working-directory:+working-directory-service-name+)
                        (error () nil))
-  :warn (let ((logger (cordis:context-logger host)))
+  :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
-            (apply #'cordis:logger-warn logger control arguments))))
+            (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-executor:native-executor (host config)
-  :registry (eikonal.harness.native.compat:host-service
+  :registry (eikonal.harness.native.host:host-service
              host eikonal.harness.native.tools:+tool-runtime-service-name+))
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm:llm-runtime (host config)
   :context host)
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm-deepseek:llm-deepseek-service (host config)
   :context host
   :configuration config
   :fetch (getf config :fetch)
   :extensions (handler-case
-                  (eikonal.harness.native.compat:host-service
+                  (eikonal.harness.native.host:host-service
                    host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
                 (error () nil)))
 
-(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+(defmethod eikonal.harness.native.host:instantiate-hosted-service
     ((name (eql :local-subprocess-runtime)) host config)
   "The local subprocess backend has no configuration."
   (declare (ignore name host config))
   (eikonal.harness.native.subprocess-local:make-local-subprocess-runtime))
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.terminal:terminal-session-service (host config)
   ;; The source registry read `ctx.agents' from the root; the native service takes
   ;; it as a constructor argument.  The agent row precedes this one, so the lookup
   ;; resolves.
-  :agents (eikonal.harness.native.compat:host-service
+  :agents (eikonal.harness.native.host:host-service
            host eikonal.harness.native.agent:+agents-service-name+))
 
 ;; The shell provider's dependencies are all constructor arguments now, and this
 ;; profile mounts no `sandbox' row: under `danger-full-access' no spawn consults
 ;; it, so the rule degrades that argument to NIL exactly as the backend's
 ;; `spawn-argv' expects.
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.terminal-bash:terminal-bash-service (host config)
-  :terminals (eikonal.harness.native.compat:host-service
+  :terminals (eikonal.harness.native.host:host-service
               host eikonal.harness.native.terminal:+terminals-service-name+)
-  :sandbox-policy (eikonal.harness.native.compat:host-service
+  :sandbox-policy (eikonal.harness.native.host:host-service
                    host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
   :sandbox (handler-case
-               (eikonal.harness.native.compat:host-service
+               (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.sandbox:+sandbox-service-name+)
              (error () nil))
-  :subprocess (eikonal.harness.native.compat:host-service
+  :subprocess (eikonal.harness.native.host:host-service
                host eikonal.harness.native.subprocess:+subprocess-service-name+)
   :configuration config)
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-bash-persistent:tool-bash-persistent-service (host config)
   :context host
   :services
-  (list :tools (eikonal.harness.native.compat:host-service
+  (list :tools (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.tools:+tool-runtime-service-name+)
-        :terminals (eikonal.harness.native.compat:host-service
+        :terminals (eikonal.harness.native.host:host-service
                     host eikonal.harness.native.terminal:+terminals-service-name+))
   :configuration config)
 
-(eikonal.harness.native.compat:define-hosted-service
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm-retry:llm-retry-service (host config)
   :context host
-  :registry (eikonal.harness.native.compat:host-service
+  :registry (eikonal.harness.native.host:host-service
              host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :logger (cordis:context-logger host)
+  :logger (eikonal.harness.native.host:context-logger host)
   :configuration config)
 
 (alexandria:define-constant +default-provider+ "deepseek-official"
@@ -264,7 +271,14 @@ agent-loop injects all precede it."
          (api-key-env (minimal-config-api-key-env view))
          (protocol (minimal-config-protocol view)))
     (list
-     (list :id "agent-registry" :name "agent-registry")
+     ;; The registry is a native service now, and the row states it the way every
+     ;; other native row does: the bundle names the keyword its hosted rule
+     ;; constructs and maps the service's own name onto the key consumers read.
+     (list :id "agent-registry" :name "native-context-plugin"
+           :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+           :config (list :services (vector :agent-registry)
+                         :provide (list (cons :agent-registry
+                                              eikonal.harness.native.agent:+agents-service-name+))))
      ;; The native session store through the bridge.  The row states the native
      ;; keyword the hosted rule above constructs and maps it to the key consumers
      ;; resolve, +SESSIONS-SERVICE-NAME+.
@@ -295,6 +309,7 @@ agent-loop injects all precede it."
                          :provide (list (cons :local-subprocess-runtime
                                               eikonal.harness.native.subprocess:+subprocess-service-name+))))
      (list :id "terminal" :name "native-context-plugin"
+           :inject (list eikonal.harness.native.agent:+agents-service-name+)
            :config (list :services (vector :terminal-session-service)
                          :provide (list (cons :terminal-session-service
                                               eikonal.harness.native.terminal:+terminals-service-name+))))
@@ -420,8 +435,8 @@ how a co-resident host adds one plugin (an editor's buffer tools, say) without
 editing this file: the row is data, the profile is the default composition.
 
 The file is written with `*print-readably*' bound, so a workspace path holding
-reader syntax round-trips, and it is read back by EIKONAL.HARNESS.BOOT.APP-BOOT:READ-DATA-FILE
-in the loader's expression package with `*read-eval*' off."
+reader syntax round-trips, and it is read back by READ-TREE-FILE with
+`*read-eval*' off."
   (let ((path (merge-pathnames
                (format nil "dsh-minimal-driver-~a.lisp"
                        (eikonal.harness.util.crypto:random-uuid))

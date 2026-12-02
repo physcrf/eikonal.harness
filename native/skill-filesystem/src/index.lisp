@@ -108,20 +108,20 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :provider-name
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-string) 1)
+         (schema-default
+          (schema-min (schema-string) 1)
           +default-provider-name+)
          :include-default-roots
-         (schemastery:schema-default (schemastery:schema-boolean) t)
-         :dsh-home (schemastery:schema-string)
-         :agents-home (schemastery:schema-string)
+         (schema-default (schema-boolean) t)
+         :dsh-home (schema-string)
+         :agents-home (schema-string)
          :custom-skill-dirs
-         (schemastery:schema-default
-          (schemastery:schema-array (schemastery:schema-string))
+         (schema-default
+          (schema-array (schema-string))
           (vector))
-         :bundled-skill-dir (schemastery:schema-string)))
+         :bundled-skill-dir (schema-string)))
   "The plugin's configuration shape.
 
 No `watch' member: this port opens no watcher, so the original's six `watch*'
@@ -133,7 +133,7 @@ no-file-watcher convention.")
 
 The plugin's `CONFIG' channel ran this before activation; RESOLVE-SKILL-FILESYSTEM-CONFIG
 is the native service's entry point."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-skill-filesystem-config (config)
   "Validate CONFIG and answer the deployment plist the provider reads.
@@ -143,7 +143,7 @@ A missing member takes the schema's default, which is what the original's plugin
 deployment the schema refuses registers no provider at all."
   (multiple-value-bind (value issues) (validate-config (or config '()))
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 (defun %config-present-p (config key)

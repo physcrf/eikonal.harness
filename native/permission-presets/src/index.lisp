@@ -136,7 +136,7 @@ name is one symbol: two packages spelling it intern two different symbols.")
 ;;; ---------------------------------------------------------------------------
 ;;; One preset's bundle
 ;;; ---------------------------------------------------------------------------
-;;; A bundle is a plist, not a struct: it is the shape SCHEMASTERY validates, the
+;;; A bundle is a plist, not a struct: it is the shape the native schema validates, the
 ;;; shape the table stores, and the shape the readers answer — the same
 ;;; plist-vocabulary convention EIKONAL.HARNESS.FS.FS's FS-TARGET-* readers follow.
 
@@ -197,21 +197,21 @@ rather than looked up by keyword."))
 ;;; table the source suite asserts.
 
 (defparameter +sandbox-mode-schema+
-  (schemastery:schema-union
-   (mapcar (lambda (mode) (schemastery:schema-const mode)) +sandbox-modes+))
+  (schema-union
+   (mapcar (lambda (mode) (schema-const mode)) +sandbox-modes+))
   "The closed sandbox-mode vocabulary as a schema.")
 
 (defparameter +approval-policy-schema+
-  (schemastery:schema-union
-   (mapcar (lambda (policy) (schemastery:schema-const policy)) +approval-policies+))
+  (schema-union
+   (mapcar (lambda (policy) (schema-const policy)) +approval-policies+))
   "The closed approval-policy vocabulary as a schema.")
 
 (defparameter +preset-spec-schema+
-  (schemastery:schema-object
-   (list :sandbox (schemastery:schema-required +sandbox-mode-schema+)
-         :approval (schemastery:schema-required +approval-policy-schema+)
-         :name (schemastery:schema-string)
-         :description (schemastery:schema-string)))
+  (schema-object
+   (list :sandbox (schema-required +sandbox-mode-schema+)
+         :approval (schema-required +approval-policy-schema+)
+         :name (schema-string)
+         :description (schema-string)))
   "One preset's configured shape: both knobs required, both labels optional.")
 
 (alexandria:define-constant +default-presets+
@@ -229,16 +229,16 @@ The names `custom' and `auto' are reserved for derived state and the Auto review
 integration respectively, and the constructor refuses a table that uses either.")
 
 (defparameter +presets-schema+
-  (schemastery:schema-default
-   (schemastery:schema-dict +preset-spec-schema+ (schemastery:schema-is 'string))
+  (schema-default
+   (schema-dict +preset-spec-schema+ (schema-is 'string))
    +default-presets+)
   "The preset table as a schema: a string-keyed map of preset specs, defaulted
 wholesale, because a deployment that says nothing gets the shipped pair.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :presets +presets-schema+
-         :default-preset (schemastery:schema-string)))
+         :default-preset (schema-string)))
   "The plugin's configuration shape: the preset table and the new-session default.
 
 `:DEFAULT-PRESET' has no schema default on purpose: when it is absent the
@@ -247,7 +247,7 @@ absent member is dropped so the two cases stay distinct.")
 
 (defun validate-config (config)
   "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
@@ -256,7 +256,7 @@ Construction calls this before any slot is written, so a refused table leaves no
 half-mounted service behind."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     validated))
 
 ;;; ---------------------------------------------------------------------------
@@ -264,20 +264,20 @@ half-mounted service behind."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +permission-state-schema+
-  (schemastery:schema-object
-   (list :preset (schemastery:schema-required
-                  (schemastery:schema-union
-                   (list (schemastery:schema-string)
-                         (schemastery:schema-const nil))))
-         :sandbox (schemastery:schema-required
-                   (schemastery:schema-union
-                    (append (mapcar #'schemastery:schema-const +sandbox-modes+)
-                            (list (schemastery:schema-const nil)))))
-         :approval (schemastery:schema-required
-                    (schemastery:schema-union
-                     (append (mapcar #'schemastery:schema-const +approval-policies+)
-                             (list (schemastery:schema-const nil)))))
-         :seeded (schemastery:schema-required (schemastery:schema-boolean))))
+  (schema-object
+   (list :preset (schema-required
+                  (schema-union
+                   (list (schema-string)
+                         (schema-const nil))))
+         :sandbox (schema-required
+                   (schema-union
+                    (append (mapcar #'schema-const +sandbox-modes+)
+                            (list (schema-const nil)))))
+         :approval (schema-required
+                    (schema-union
+                     (append (mapcar #'schema-const +approval-policies+)
+                             (list (schema-const nil)))))
+         :seeded (schema-required (schema-boolean))))
   "The projection unit's state shape: the last seen value of each knob, NIL before
 an override, plus whether the log contains a constructor-seed boundary.
 
@@ -289,9 +289,9 @@ built by this unit always states every knob.")
   :documentation "The knob state for the empty log: every knob at its composition default.")
 
 (defparameter +permission-selection-schema+
-  (schemastery:schema-object
-   (list :current-value (schemastery:schema-required
-                         (schemastery:schema-min (schemastery:schema-string) 1))))
+  (schema-object
+   (list :current-value (schema-required
+                         (schema-min (schema-string) 1))))
   "The `permissions' projection's served shape: the effective current value only.
 
 The selectable options come from the process-level catalog, never from session
@@ -671,15 +671,15 @@ admission check before publication."
 (defun %settings-schema (service)
   "The settings schema for the new-session default: the configured names, each
 choice carrying its preset's display label when it has one."
-  (schemastery:schema-object
+  (schema-object
    (list :default-preset
-         (schemastery:schema-required
-          (schemastery:schema-union
+         (schema-required
+          (schema-union
            (mapcar (lambda (entry)
-                     (let ((choice (schemastery:schema-const (car entry)))
+                     (let ((choice (schema-const (car entry)))
                            (label (getf (cdr entry) :name)))
                        (if label
-                           (schemastery:schema-description choice label)
+                           (schema-description choice label)
                            choice)))
                    (permission-preset-service-presets
                     service)))))))
@@ -776,7 +776,7 @@ leaving a half-mounted service."
     (unless (%shell-mode service)
       (error 'unconfined-executor-error))
     (setf (permission-preset-service-configuration service) config
-          ;; The configuration is a plist, because that is what SCHEMASTERY
+          ;; The configuration is a plist, because that is what the native schema
           ;; validated; the table is an ordered alist, because that is what the
           ;; readers walk.
           (permission-preset-service-presets

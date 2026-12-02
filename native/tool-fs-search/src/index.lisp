@@ -37,25 +37,25 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :sample-over-cap-glob-results
-         (schemastery:schema-required (schemastery:schema-boolean))
+         (schema-required (schema-boolean))
          :glob-max-results
-         (schemastery:schema-default (schemastery:schema-number) +glob-max-results+)
+         (schema-default (schema-number) +glob-max-results+)
          :grep-max-matches
-         (schemastery:schema-default (schemastery:schema-number) +grep-max-matches+)
+         (schema-default (schema-number) +grep-max-matches+)
          :grep-max-line-bytes
-         (schemastery:schema-default (schemastery:schema-number) +grep-max-line-bytes+)
+         (schema-default (schema-number) +grep-max-line-bytes+)
          :search-meta-max-bytes
-         (schemastery:schema-default (schemastery:schema-number) +search-meta-max-bytes+)
+         (schema-default (schema-number) +search-meta-max-bytes+)
          :raw-output-max-bytes
-         (schemastery:schema-default (schemastery:schema-number) +raw-output-max-bytes+)
+         (schema-default (schema-number) +raw-output-max-bytes+)
          :grace-ms
-         (schemastery:schema-default (schemastery:schema-number) +search-grace-ms+)
+         (schema-default (schema-number) +search-grace-ms+)
          :stderr-max-bytes
-         (schemastery:schema-default (schemastery:schema-number) +search-stderr-max-bytes+)
+         (schema-default (schema-number) +search-stderr-max-bytes+)
          :timeout-ms
-         (schemastery:schema-default (schemastery:schema-number) +search-timeout-ms+)))
+         (schema-default (schema-number) +search-timeout-ms+)))
   "The service's configuration shape.
 
 `:SAMPLE-OVER-CAP-GLOB-RESULTS' is required because an over-cap glob page is an
@@ -65,7 +65,7 @@ kept as false.")
 
 (defun check-config (config)
   "Validate CONFIG against the service's schema, for the configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun assert-positive-integer (name value)
   "Refuse VALUE unless it is a positive integer, naming the upstream field NAME."
@@ -104,7 +104,7 @@ omitted switch took its declared default.  ACTIVATE calls this first, which is
 what makes an unusable cap register nothing at all."
   (multiple-value-bind (value issues) (check-config (or config '()))
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 (defun register-tool-fs-search (ctx services config)

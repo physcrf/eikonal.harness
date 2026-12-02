@@ -7,7 +7,7 @@
 ;;;; one over another, and a path op edits one leaf of one.
 ;;;;
 ;;;; The model here is EIKONAL.HARNESS.UTIL.JSON's, and it is the one place this package
-;;;; differs from schemastery in a way a reader has to know about.
+;;;; differs from the retired schema library in a way a reader has to know about.
 ;;;;
 ;;;;   object        a plist, or +EMPTY-OBJECT+ for the empty one
 ;;;;   false         NIL
@@ -22,7 +22,7 @@
 ;;;; well as false could not tell those apart, and the failure would be silent:
 ;;;; the write would resolve to the value it was supposed to replace.
 ;;;;
-;;;; SCHEMASTERY spells both the empty object and null NIL, because there an
+;;;; The native schema spells both the empty object and null NIL, because there an
 ;;;; omitted value and an empty one both arrive as nothing.  The two spellings
 ;;;; meet at exactly one place, `SCHEMA-INPUT`, which converts on the way in.
 ;;;; Nothing converts on the way out: a resolved value is the schema's own
@@ -139,9 +139,9 @@ whole candidate."
 ;;; ---------------------------------------------------------------------------
 
 (defun schema-input (value)
-  "VALUE as SCHEMASTERY reads it, where null and the empty object are both NIL.
+  "VALUE as the native schema reads it, where null and the empty object are both NIL.
 
-This is the one place the two spellings meet; see the file header.  SCHEMASTERY
+This is the one place the two spellings meet; see the file header.  The native schema
 spells JSON null and the empty object NIL alike, so the symbol `NULL' and
 +EMPTY-OBJECT+ are converted here; NIL is already the JSON false both models
 spell false with.  Plists and arrays are rebuilt so nothing below shares

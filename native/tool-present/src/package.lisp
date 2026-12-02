@@ -15,12 +15,17 @@
 ;;;; symbol, exactly as EIKONAL.HARNESS.NATIVE.FS registers it, so the string constant is
 ;;;; imported rather than a second equal string spelled here.
 ;;;;
-;;;; The harness error base is imported for the refusals; CORDIS, SCHEMASTERY,
+;;;; The harness error base is imported for the refusals; CORDIS
 ;;;; and the JSON model stay qualified in the source files, as the sibling
-;;;; service packages keep the first two.
+;;;; service packages keep the first one.
 
 (defpackage #:eikonal.harness.native.tool-present
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-number
+    #:schema-object
+    #:schema-validate)
   (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error

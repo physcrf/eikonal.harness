@@ -40,7 +40,7 @@ file headers for the shapes and for every deliberate difference."
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.json"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "cl-ppcre")
   :serial t
   :components ((:module "src"

@@ -99,9 +99,9 @@ the approval service are optional instances the hosted rule also passes, because
 the source resolved them per call and conditionally.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :enable-run-in-background
-         (schemastery:schema-default (schemastery:schema-boolean) t)))
+         (schema-default (schema-boolean) t)))
   "The service's configuration shape.
 
 `:ENABLE-RUN-IN-BACKGROUND' declares the default the original declares — true — so
@@ -112,7 +112,7 @@ an omitted key resolves to true and an explicit false is kept as false.")
 
 REGISTER-BASH calls this before either registration, so a refused setting leaves the
 tool and prompt registries untouched."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun background-enabled (config)
   "Whether CONFIG exposes `run_in_background'.
@@ -624,7 +624,7 @@ policy resolver leaves the registries untouched."
       (error "tool-bash: the ~a service was not supplied" key)))
   (multiple-value-bind (resolved issues) (check-config (or config '()))
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (let* ((prompts (getf services :prompts))
            (tool (bash-tool services resolved))
            (definition (tool-definition-plist tool)))

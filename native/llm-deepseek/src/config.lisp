@@ -102,100 +102,100 @@ compares a request's effort against those ids with EQUAL.  The thinking policy
 above stays a keyword, because no other package names it.")
 
 (defparameter +catalog-model-schema+
-  (schemastery:schema-object
-   (list :id (schemastery:schema-required (schemastery:schema-string))
-         :name (schemastery:schema-string)
-         :description (schemastery:schema-string)
-         :context-window (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
-         :max-tokens (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+  (schema-object
+   (list :id (schema-required (schema-string))
+         :name (schema-string)
+         :description (schema-string)
+         :context-window (schema-min (schema-step (schema-number) 1) 1)
+         :max-tokens (schema-min (schema-step (schema-number) 1) 1)
          :input-modalities
-         (schemastery:schema-default
-          (schemastery:schema-min
-           (schemastery:schema-array
-            (schemastery:schema-union (map 'list #'schemastery:schema-const +model-modalities+)))
+         (schema-default
+          (schema-min
+           (schema-array
+            (schema-union (map 'list #'schema-const +model-modalities+)))
            1)
           #(:text))
          :image-pixel-budget
-         (schemastery:schema-union
-          (list (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
-                (schemastery:schema-const :low)))
-         :image-max-bytes (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
-         :system-prompt-update (schemastery:schema-const :in-history)))
+         (schema-union
+          (list (schema-min (schema-step (schema-number) 1) 1)
+                (schema-const :low)))
+         :image-max-bytes (schema-min (schema-step (schema-number) 1) 1)
+         :system-prompt-update (schema-const :in-history)))
   "One optional model entry advertised by the direct-fetch adapter.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :protocol
-         (schemastery:schema-default
-          (schemastery:schema-union (map 'list #'schemastery:schema-const +protocols+))
+         (schema-default
+          (schema-union (map 'list #'schema-const +protocols+))
           :messages)
          :api-key-env
-         (schemastery:schema-default
-          (schemastery:schema-role (schemastery:schema-string) :credential-ref)
+         (schema-default
+          (schema-role (schema-string) :credential-ref)
           +default-api-key-env+)
-         :base-url (schemastery:schema-string)
+         :base-url (schema-string)
          :thinking
-         (schemastery:schema-union (map 'list #'schemastery:schema-const +thinking-modes+))
+         (schema-union (map 'list #'schema-const +thinking-modes+))
          :reasoning-effort
-         (schemastery:schema-union (map 'list #'schemastery:schema-const +reasoning-efforts+))
+         (schema-union (map 'list #'schema-const +reasoning-efforts+))
          :max-tokens
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-max
+           (schema-min (schema-step (schema-number) 1) 1)
            +max-safe-integer+)
           +default-max-tokens+)
          :default-context-window
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-context-window+)
          :models
-         (schemastery:schema-default (schemastery:schema-array +catalog-model-schema+) +default-models+)
+         (schema-default (schema-array +catalog-model-schema+) +default-models+)
          :stream-idle-timeout-ms
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 5d-324)
+         (schema-default
+          (schema-min (schema-number) 5d-324)
           +default-stream-idle-timeout-ms+)
          :max-request-files-bytes
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-max-request-files-bytes+)
          :max-inline-request-image-bytes
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-max-inline-request-image-bytes+)
          :max-images-per-request
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-max-images-per-request+)
          :image-offload-byte-quantum
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-image-offload-byte-quantum+)
          :inline-image-offload-byte-quantum
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-inline-image-offload-byte-quantum+)
          :image-offload-count-quantum
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-image-offload-count-quantum+)
          :files-api-timeout-ms
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 5d-324)
+         (schema-default
+          (schema-min (schema-number) 5d-324)
           +default-files-api-timeout-ms+)
          :file-expires-after-seconds
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 3600)
+         (schema-default
+          (schema-max
+           (schema-min (schema-step (schema-number) 1) 3600)
            2592000)
           +default-file-expiry-seconds+)
          :file-refresh-margin-seconds
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 0)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 0)
           +default-file-refresh-margin-seconds+)
          :file-quota-cleanup-batch
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-max
+           (schema-min (schema-step (schema-number) 1) 1)
            1000)
           +default-file-quota-cleanup-batch+)
          :retry-policy eikonal.harness.native.llm:+retry-policy-schema+))
@@ -421,7 +421,7 @@ and a request can never pair a stale endpoint with a newer key."
       (list :protocol protocol
             :base-url base-url
             ;; Validated as a credential reference, as the original's
-            ;; `credentialRef(...)' does: the schemastery `:credential-ref' role is
+            ;; `credentialRef(...)' does: the schema `:credential-ref' role is
             ;; only metadata, so without this a malformed name loads silently and
             ;; then reads as MISSING_CREDENTIAL at the first request.
             :api-key-env (eikonal.harness.native.credentials:credential-ref

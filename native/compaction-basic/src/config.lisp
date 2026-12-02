@@ -1,7 +1,7 @@
 ;;;; config.lisp --- load-time validation and routed-model policy resolution
 ;;;;
 ;;;; Port of `compaction-basic/src/config.ts'.  The original validates by hand —
-;;;; not through schemastery — so the same hand-written checks live here: the
+;;;; not through a schema — so the same hand-written checks live here: the
 ;;;; public key set, the shared policy fields, the retention conflict, the
 ;;;; summarization pair, and the exact-target override table.  `resolveConfig'
 ;;;; validates and resolves a raw plugin config, `resolveTargetPolicy' merges the
@@ -21,7 +21,7 @@
 ;;;;     `resolveConfig' throws, which is what a direct caller sees.  The service
 ;;;;     declares its CONFIG schema, so the plugin's config slot is VALIDATE-CONFIG,
 ;;;;     which catches this package's conditions and answers `(VALUES NIL ISSUES)'
-;;;;     the way `schemastery:schema-validate' answers for every other ported
+;;;;     the way `schema-validate' answers for every other ported
 ;;;;     plugin; identity-returning on success.
 ;;;;   A key is a keyword, and the report lowercases its name
 ;;;;     `Object.keys' yields camelCase strings; the port's keys are keywords, so

@@ -33,7 +33,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "uiop"
                "eikonal.harness.native.service"
                "eikonal.harness.native.shell"

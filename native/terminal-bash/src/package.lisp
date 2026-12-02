@@ -17,7 +17,12 @@
 (defpackage #:eikonal.harness.native.terminal-bash
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view)
+                #:defconfig-view
+                #:schema-array
+                #:schema-const
+                #:schema-default
+                #:schema-string
+                #:schema-validate)
   (:import-from #:eikonal.harness.native.terminal
                 #:+terminals-service-name+
                 #:+terminal-signals+

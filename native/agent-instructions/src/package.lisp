@@ -15,11 +15,22 @@
 ;;;; whose ACTIVATE/DEACTIVATE are specializations.  The plugin's two injected
 ;;;; service names are not imported: the agent registry is a constructor
 ;;;; argument, and the projection registry the original injected but never read
-;;;; is gone.  CORDIS appears only as the `validation-error' the configuration
-;;;; seam signals, the convention the sibling native packages follow.
+;;;; is gone.  The `validation-error' the configuration seam signals is imported
+;;;; from EIKONAL.HARNESS.NATIVE.CONFIG, as the sibling native packages do.
 
 (defpackage #:eikonal.harness.native.agent-instructions
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-default
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-step
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:eikonal.harness.home-display

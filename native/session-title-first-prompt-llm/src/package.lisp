@@ -21,6 +21,14 @@
 
 (defpackage #:eikonal.harness.native.session-title-first-prompt-llm
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-step
+    #:schema-string
+    #:schema-validate)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-append

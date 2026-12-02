@@ -70,11 +70,11 @@ so a non-agent caller is refused rather than guessed at."
       (error "~a requires a calling agent (exec.agent was undefined)" operation)))
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :send-message-tool-name
-         (schemastery:schema-default (schemastery:schema-string) +send-message-tool-name+)
+         (schema-default (schema-string) +send-message-tool-name+)
          :interrupt-agent-tool-name
-         (schemastery:schema-default (schemastery:schema-string) +interrupt-agent-tool-name+)))
+         (schema-default (schema-string) +interrupt-agent-tool-name+)))
   "A deployment's names for the two control tools.
 
 The defaults are the original's names; a deployment that spells its tools another way
@@ -83,7 +83,7 @@ wrappers of its own.")
 
 (defun resolve-control-tool-names (config)
   "CONFIG's tool names, validated and defaulted, as a plist."
-  (let ((resolved (schemastery:schema-validate +config-schema+ (or config '()))))
+  (let ((resolved (schema-validate +config-schema+ (or config '()))))
     (list :send-message-tool-name (getf resolved :send-message-tool-name)
           :interrupt-agent-tool-name (getf resolved :interrupt-agent-tool-name))))
 

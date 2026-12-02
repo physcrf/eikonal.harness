@@ -9,6 +9,13 @@
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.native.session-projection
         #:eikonal.harness.native.session)
+        (:import-from #:eikonal.harness.native.config
+          #:schema-array
+          #:schema-const
+          #:schema-natural
+          #:schema-object
+          #:schema-string
+          #:schema-union)
   (:import-from #:eikonal.harness.native.compat
                 #:define-hosted-service
                 #:host-service

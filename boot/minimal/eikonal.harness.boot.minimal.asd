@@ -4,11 +4,16 @@
   "The portable subset of `packages/bundle/sdk-minimal` as this port mounts it,
 with none of the process host.
 
-TREE.LISP builds the rows as Lisp data and writes them to a file for
-EIKONAL.HARNESS.BOOT.APP-BOOT.  CONFIG.LISP resolves the start options and the
-environment into the values those rows need (RESOLVE-CONFIG), mounts the file
+TREE.LISP builds the rows as Lisp data and writes them to a file.  CONFIG.LISP
+resolves the start options and the environment into the values those rows need
+(RESOLVE-CONFIG), mounts the file through EIKONAL.HARNESS.NATIVE.HOST
 (BOOT-TREE), and tears both down (DISPOSE-TREE).  ERRORS.LISP carries the one
 refusal they all share.
+
+The loader, the scope chain, the event bus, the logger, and the startup audit
+are the native host's.  A row still names the `native-context-plugin` bundle the
+Cordis adapter used, because the host mounts that shape natively; a hosted rule
+is HOST:DEFINE-HOSTED-SERVICE and reads its dependencies with HOST:HOST-SERVICE.
 
 This system opens no socket, reads no terminal, and does not load the SBCL POSIX
 layer.  BOOT/MINIMAL-DRIVER is the host that serves the profile from a process;
@@ -16,8 +21,13 @@ an editor in the same image depends on this system and on BOOT/TURN only."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
+               ;; Only CORDIS-BRIDGE reads the Cordis package: it diverts the
+               ;; context operations the mounted services still import from
+               ;; Cordis to the host.  The loader, scopes, events, logger, and
+               ;; audit are the native host's.
                "cordis"
-               "eikonal.harness.boot.app-boot"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.service"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.timer"
@@ -31,7 +41,6 @@ an editor in the same image depends on this system and on BOOT/TURN only."
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.working-directory"
                "eikonal.harness.native.tool-executor"
-               "eikonal.harness.native.compat"
                ;; The main Agent joins the deployment's live preset composition
                ;; before publication, so BOOT-TREE's caller needs the registry.
                "eikonal.harness.native.agent-preset-registry"
@@ -60,4 +69,5 @@ an editor in the same image depends on this system and on BOOT/TURN only."
                 :components ((:file "package")
                              (:file "errors")
                              (:file "tree")
+                             (:file "cordis-bridge")
                              (:file "config")))))

@@ -18,6 +18,11 @@
 
 (defpackage #:eikonal.harness.native.credentials-local
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-object
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.credentials
                 #:+credentials-service-name+
                 #:credential-ref

@@ -22,6 +22,13 @@
 
 (defpackage #:eikonal.harness.native.tool-bash-persistent
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-number
+    #:schema-object
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

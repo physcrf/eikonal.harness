@@ -155,8 +155,7 @@
                 #:+chunk-capacity+
                 #:append-chunked-list
                 #:iterate-chunked-list
-                #:chunked-list-values
-                #:chunked-list-schema)
+                #:chunked-list-values)
   (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
   (:import-from #:eikonal.harness.native.working-directory
@@ -175,7 +174,20 @@
                 #:abort-signal-reason
                 #:abort-signal-abort)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view)
+                #:defconfig-view
+                #:schema-any
+                #:schema-array
+                #:schema-const
+                #:schema-lazy
+                #:schema-max
+                #:schema-min
+                #:schema-natural
+                #:schema-object
+                #:schema-required
+                #:schema-string
+                #:schema-union
+                #:schema-validate
+                #:validation-error)
   (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-install-section)

@@ -24,7 +24,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "schemastery"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.agent-preset-registry")
   :serial t

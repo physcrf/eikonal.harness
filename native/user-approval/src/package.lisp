@@ -21,6 +21,14 @@
 
 (defpackage #:eikonal.harness.native.user-approval
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-boolean
+    #:schema-const
+    #:schema-default
+    #:schema-object
+    #:schema-union
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.session
                 #:approval-policy-event-policy
                 #:event-data

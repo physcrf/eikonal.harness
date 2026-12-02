@@ -24,6 +24,15 @@
 
 (defpackage #:eikonal.harness.native.agent-preset-integration
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-any
+    #:schema-array
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-string
+    #:schema-validate)
   (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:+agent-presets-service-name+
                 #:agent-preset-registry

@@ -127,8 +127,8 @@ registry package's own symbol, so the adapter's `:provide' mapping and this list
 must name it.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :enabled (schemastery:schema-default (schemastery:schema-boolean) t)))
+  (schema-object
+   (list :enabled (schema-default (schema-boolean) t)))
   "The module's configuration shape: `enabled', defaulting to true.")
 
 (defun validate-config (config)
@@ -137,7 +137,7 @@ must name it.")
 Answers `(VALUES OUTPUT NIL)' or `(VALUES NIL ISSUES)', the shape a Cordis
 configuration channel consumes; RESOLVE-SESSION-LOG-DEEPSEEK-CONFIG is the native
 service's entry point."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-session-log-deepseek-config (config)
   "Validate CONFIG and answer the deployment policy, `enabled' defaulted to true.
@@ -148,7 +148,7 @@ channel, so the schema's default is applied here and a malformed row refuses
 before the field is registered."
   (multiple-value-bind (value issues) (validate-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 ;;; ---------------------------------------------------------------------------

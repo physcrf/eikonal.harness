@@ -62,10 +62,10 @@
   "Seconds in one day, which is how the config's days become a sweep cutoff.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :root (schemastery:schema-string)
-         :cleanup-period-days (schemastery:schema-default
-                               (schemastery:schema-natural) 30)))
+  (schema-object
+   (list :root (schema-string)
+         :cleanup-period-days (schema-default
+                               (schema-natural) 30)))
   "The service's configuration shape.
 
 `:ROOT` has no default on purpose.  A member with no default is dropped when its
@@ -75,7 +75,7 @@ NIL is not a string.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION and answer its resolved plist.
@@ -85,7 +85,7 @@ same schema before a root is fixed or a sweep can run, so a row with an unusable
 age is refused rather than leaving a half-initialized store."
   (multiple-value-bind (resolved issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     resolved))
 
 (defun %default-warn (control &rest arguments)

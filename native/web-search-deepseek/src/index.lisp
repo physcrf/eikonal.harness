@@ -62,38 +62,38 @@ not install the section; the schema below is what such a surface renders.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :api-key (schemastery:schema-role (schemastery:schema-string) :secret)
+  (schema-object
+   (list :api-key (schema-role (schema-string) :secret)
          :api-key-env
-         (schemastery:schema-default
-          (schemastery:schema-role (schemastery:schema-string) :credential-ref)
+         (schema-default
+          (schema-role (schema-string) :credential-ref)
           +default-api-key-env+)
          ;; Declared here rather than only at the use site: a configuration
          ;; surface renders the resolved section, so a default the schema does
          ;; not carry reads there as no value at all.
-         :base-url (schemastery:schema-string)
+         :base-url (schema-string)
          :model
-         (schemastery:schema-default (schemastery:schema-string)
+         (schema-default (schema-string)
                                      +deepseek-default-model+)
          :api-version
-         (schemastery:schema-default (schemastery:schema-string)
+         (schema-default (schema-string)
                                      +deepseek-default-api-version+)
          :max-tokens
-         (schemastery:schema-default
-          (schemastery:schema-min
-           (schemastery:schema-step (schemastery:schema-number) 1)
+         (schema-default
+          (schema-min
+           (schema-step (schema-number) 1)
            1)
           +deepseek-default-max-tokens+)
          :max-uses
-         (schemastery:schema-default
-          (schemastery:schema-min
-           (schemastery:schema-step (schemastery:schema-number) 1)
+         (schema-default
+          (schema-min
+           (schema-step (schema-number) 1)
            1)
           +deepseek-default-max-uses+)
          ;; The transport seam, which upstream takes from the platform.  Loose,
          ;; so a host that states one in the composition entry keeps it and the
          ;; provider calls it; without one the seam's own HTTP-REQUEST stands.
-         :fetch (schemastery:schema-any)))
+         :fetch (schema-any)))
   "The service's configuration shape: every field optional.
 
 `apiKey' is a literal secret a configuration surface redacts; `apiKeyEnv' names
@@ -102,7 +102,7 @@ constants as defaults.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %assert-config (config)
   "Refuse CONFIG when the service's schema reports an issue, and answer it unchanged.
@@ -113,7 +113,7 @@ nothing — and keeps the original's message, which is the field a reader sees."
   (multiple-value-bind (validated issues) (validate-config config)
     (declare (ignore validated))
     (when issues
-      (error 'cordis:validation-error :issues issues)))
+      (error 'validation-error :issues issues)))
   config)
 
 ;;; ---------------------------------------------------------------------------

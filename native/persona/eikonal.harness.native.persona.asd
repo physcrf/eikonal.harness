@@ -8,7 +8,7 @@ disposers are withdrawn on deactivate."
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.system-prompt")
   :serial t

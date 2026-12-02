@@ -92,22 +92,22 @@ exact symbol, which is the key every consumer imports and resolves.")
   "The danger-full-access policy text, verbatim.")
 
 (defparameter +mode-schema+
-  (schemastery:schema-union
-   (mapcar (lambda (mode) (schemastery:schema-const mode)) +sandbox-modes+))
+  (schema-union
+   (mapcar (lambda (mode) (schema-const mode)) +sandbox-modes+))
   "The closed mode vocabulary as a schema.")
 
 (defparameter +mode-state-schema+
-  (schemastery:schema-union
-   (append (mapcar (lambda (mode) (schemastery:schema-const mode)) +sandbox-modes+)
-           (list (schemastery:schema-const nil))))
+  (schema-union
+   (append (mapcar (lambda (mode) (schema-const mode)) +sandbox-modes+)
+           (list (schema-const nil))))
   "The sandbox-mode projection's state schema: a mode, or null before one.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :mode (schemastery:schema-default +mode-schema+ :read-only)
-         :workspace-root (schemastery:schema-string)
-         :extra-roots (schemastery:schema-default
-                       (schemastery:schema-array (schemastery:schema-string))
+  (schema-object
+   (list :mode (schema-default +mode-schema+ :read-only)
+         :workspace-root (schema-string)
+         :extra-roots (schema-default
+                       (schema-array (schema-string))
                        #())))
   "The service's configuration shape: the deployment's sandbox default.
 
@@ -125,7 +125,7 @@ exactly as before.")
 (defun validate-config (config)
   "Validate CONFIG against the service's schema.
 
-Answers two values like EIKONAL.HARNESS.SCHEMASTERY:SCHEMA-VALIDATE, which is the
+Answers two values like the native SCHEMA-VALIDATE, which is the
 shape Cordis' config channel expects: (VALUES CONFIG NIL) or (VALUES NIL ISSUES).
 `:EXTRA-ROOTS' is accepted as a list as well as a vector, because a host builds
 its configuration as a plist while the file-backed settings loader states an
@@ -136,7 +136,7 @@ deployment."
       (when (and (consp extra)
                  (every #'stringp extra))
         (setf (getf config :extra-roots) (coerce extra 'vector))))
-    (schemastery:schema-validate +config-schema+ config)))
+    (schema-validate +config-schema+ config)))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
@@ -145,7 +145,7 @@ ACTIVATE and construction call this before any slot is written, so a refused mod
 leaves no half-mounted service behind."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     validated))
 
 ;;; ---------------------------------------------------------------------------

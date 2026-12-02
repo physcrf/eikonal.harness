@@ -8,6 +8,8 @@
 ;;;;   * a fiber, the disposal boundary of the scope;
 ;;;;   * an event bus and a logging service, inherited from the root unless a
 ;;;;     caller supplies others;
+;;;;   * an optional listener admission filter, inherited by child scopes and
+;;;;     consulted by the event bus with the scope each listener belongs to;
 ;;;;   * child scopes, which are disposed before the scope that owns them.
 ;;;;
 ;;;; Provision visibility has one native rule.  A scope created by the loader
@@ -28,6 +30,7 @@
    (fiber :initarg :fiber :initform nil :accessor context-fiber)
    (services :initform (make-hash-table :test 'equal)
              :reader context-service-table)
+   (filter :initarg :filter :initform nil :accessor context-filter)
    (events :initarg :events :initform nil :accessor context-events)
    (logger-service :initarg :logger :initform nil :accessor context-logger-service)
    (children :initform '() :accessor context-children)
@@ -83,18 +86,28 @@ outlive the root that owns the sink."
             (or (context-name context) "unnamed")
             (hash-table-count (context-service-table context)))))
 
-(defun context-extend (context &key name (share nil))
+(defun context-extend (context &key name (share nil)
+                                  (filter nil filter-supplied-p))
   "Create a child scope of CONTEXT.
 
 The child inherits the root, the event bus, and the logging service, and gets a
 fresh active fiber.  SHARE makes the child's provisions visible in CONTEXT as
 well; the loader sets it for the scope of a leaf entry, because that scope is an
-implementation detail of the entry rather than an isolation realm."
+implementation detail of the entry rather than an isolation realm.
+
+FILTER, when supplied, is the listener admission filter the child carries; an
+omitted one is inherited from CONTEXT.  A filter is called with the context that
+registered a listener and decides whether that listener hears an event
+dispatched through this scope.  The scope carrier SCOPE-TARGET builds is the one
+caller that needs a fresh filter; every other scope inherits."
   (let ((child (make-instance 'host-context
                               :parent context
                               :root (context-root context)
                               :events (context-events context)
                               :logger (context-logger-service context)
+                              :filter (if filter-supplied-p
+                                          filter
+                                          (context-filter context))
                               :name name
                               :share share)))
     (setf (context-fiber child)
@@ -104,9 +117,11 @@ implementation detail of the entry rather than an isolation realm."
     (push child (context-children context))
     child))
 
-(defun context-scope (context &key name (share nil))
+(defun context-scope (context &key name (share nil) (filter nil filter-supplied-p))
   "A new scope under CONTEXT.  The migration-friendly name for CONTEXT-EXTEND."
-  (context-extend context :name name :share share))
+  (if filter-supplied-p
+      (context-extend context :name name :share share :filter filter)
+      (context-extend context :name name :share share)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Service lookup and provision
@@ -284,14 +299,18 @@ service's frame and disappears with a failed activation."
   "Register CALLBACK for event NAME, owned by CONTEXT's fiber.
 
 Returns a disposer.  PREPEND puts the listener ahead of the appended ones.
-GLOBAL is accepted for Cordis signature parity; a host has no context filter, so
-every listener hears every emit."
-  (declare (ignore global))
+GLOBAL makes the listener bypass the dispatching scope's filter, which is what a
+listener on a root diagnostic must do; otherwise the listener is admitted only
+when the filter of the context the event is dispatched through admits CONTEXT.
+The listener records CONTEXT itself, so a carrier built by CORE.SCOPE can decide
+by the scope its listener belongs to."
   (context-effect
    context
    (lambda ()
      (events-add-hook (context-events context) name callback
                       :owner (context-fiber context)
+                      :context context
+                      :global global
                       :prepend prepend)
      (lambda ()
        (events-remove-hook (context-events context) name callback)))

@@ -23,14 +23,14 @@ layered over it when a settings provider is injected.  The section is registered
 on the registration context at ACTIVATE and withdrawn at DEACTIVATE, so the
 executor owns the namespace's lifetime rather than leaving it to a Cordis
 injection fiber.  Configuration keys are hyphenated, and the schema is a plain
-SCHEMASTERy object rather than the source's DEFCONFIG view.
+schema object rather than the source's DEFCONFIG view.
 
 The components load in the order PACKAGE, ERRORS, CONFIG, PROCESS, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "uiop"
                "eikonal.harness.native.service"
                "eikonal.harness.native.settings"

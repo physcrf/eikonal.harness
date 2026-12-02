@@ -96,14 +96,14 @@ row writes.")
 The source plugin's CONFIG slot ran this before activation; ACTIVATE calls it
 first, so an unusable composition entry mounts nothing and the refusal keeps the
 framework's VALIDATION-ERROR shape."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %assert-config (config)
   "Refuse CONFIG when the service's schema reports an issue, and answer it."
   (multiple-value-bind (validated issues) (validate-config config)
     (declare (ignore validated))
     (when issues
-      (error 'cordis:validation-error :issues issues)))
+      (error 'validation-error :issues issues)))
   config)
 
 (define-service llm-deepseek-service

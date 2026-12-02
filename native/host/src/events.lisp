@@ -13,10 +13,12 @@
 
 (in-package #:eikonal.harness.native.host)
 
-(defstruct (hook (:constructor make-hook (&key listener owner)))
-  "One registered listener and the fiber that owns its lifetime."
+(defstruct (hook (:constructor make-hook (&key listener owner context global)))
+  "One registered listener, the fiber that owns it, and the scope it belongs to."
   (listener nil)
-  (owner nil))
+  (owner nil)
+  (context nil)
+  (global nil))
 
 (defstruct (event-bus (:constructor make-event-bus))
   "The listeners of one host, keyed by canonical event name.
@@ -41,13 +43,16 @@ string; all three reach the same listeners."
   (let ((hooks (gethash (event-key name) (event-bus-hooks bus))))
     (mapcar #'hook-listener hooks)))
 
-(defun events-add-hook (bus name listener &key owner prepend)
+(defun events-add-hook (bus name listener &key owner context global prepend)
   "Register LISTENER for NAME on BUS, appending unless PREPEND is set.
 
-Returns LISTENER.  The call is a single critical section so two writers cannot
-link onto the same tail and lose one of the two listeners."
+CONTEXT is the scope the listener belongs to, which the dispatching scope's
+filter is applied to.  GLOBAL bypasses that filter.  Returns LISTENER.  The call
+is a single critical section so two writers cannot link onto the same tail and
+lose one of the two listeners."
   (let* ((key (event-key name))
-         (hook (make-hook :listener listener :owner owner)))
+         (hook (make-hook :listener listener :owner owner
+                          :context context :global global)))
     (sb-thread:with-mutex ((event-bus-lock bus))
       (let ((hooks (gethash key (event-bus-hooks bus))))
         (setf (gethash key (event-bus-hooks bus))
@@ -74,15 +79,23 @@ and each disposer must take back the one it created."
     removed))
 
 (defun events-dispatch (bus mode name args context)
-  "The listener functions of BUS for NAME, in dispatch order.
+  "The listener functions of BUS for NAME that CONTEXT admits, in dispatch order.
 
-MODE, ARGS, and CONTEXT are accepted for parity with the Cordis dispatch
-signature — MODE names :EMIT, :PARALLEL, or :WATERFALL; a host has no per-context
-filter, so none of the three changes the answer.  A caller that wants to run the
-listeners itself (an event interceptor, for example) uses this rather than
-CONTEXT-EMIT."
-  (declare (ignore mode args context))
-  (events-listeners bus name))
+MODE and ARGS are accepted for parity with the Cordis dispatch signature; only
+CONTEXT changes the answer.  A listener is admitted when it is GLOBAL, when the
+dispatching scope has no filter, or when that filter admits the listener's own
+scope.  A hook registered without a scope (the direct EVENTS-ADD-HOOK call) is
+passed NIL, which the scope filters read as untagged and admit.  A caller that
+wants to run the listeners itself (an event interceptor, for example) uses this
+rather than CONTEXT-EMIT."
+  (declare (ignore mode args))
+  (let ((filter (and context (context-filter context))))
+    (if (null filter)
+        (events-listeners bus name)
+        (loop for hook in (gethash (event-key name) (event-bus-hooks bus))
+              when (or (hook-global hook)
+                       (funcall filter (hook-context hook)))
+                collect (hook-listener hook)))))
 
 (defun events-clear (bus)
   "Forget every listener of BUS.  Used by a host whose root is being torn down

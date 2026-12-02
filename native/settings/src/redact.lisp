@@ -44,7 +44,7 @@
 
 (defun secret-node-p (node)
   "Whether NODE declares itself a secret."
-  (eq (object-field (schemastery:schema-meta node) :role) :secret))
+  (eq (object-field (schema-meta node) :role) :secret))
 
 (defun walk-secrets (node value present path found)
   "Return two values: VALUE with the secrets NODE declares removed, and whether it survives.
@@ -60,7 +60,7 @@ PUSH into a parameter would only rebind this frame's copy of it."
      (push (list :path (coerce path 'vector) :set present) (car found))
      (values nil nil))
     (t
-     (case (schemastery:schema-type node)
+     (case (schema-type node)
        (:object (walk-secret-object node value present path found))
        (:dict (walk-secret-dict node value present path found))
        (:array (walk-secret-array node value present path found))
@@ -74,7 +74,7 @@ PUSH into a parameter would only rebind this frame's copy of it."
 Entries the schema does not declare are kept verbatim, and a declared property
 whose stripped value does not survive is left out — which is what makes a removed
 secret absent rather than null."
-  (let* ((properties (schemastery:schema-dict-entries node))
+  (let* ((properties (schema-dict-entries node))
          (source (and (object-p value) value))
          (rebuilt '()))
     ;; PREPENDED and reversed at the end, so the spine is consed once per kept
@@ -105,7 +105,7 @@ secret absent rather than null."
         ;; entry rather than copied once per kept entry.
         (loop for (key item) on (object-entries value) by #'cddr
               do (multiple-value-bind (stripped keep)
-                     (walk-secrets (schemastery:schema-inner node) item t
+                     (walk-secrets (schema-inner node) item t
                                    (append path (list key)) found)
                    (when keep
                      (setf rebuilt (revappend (list key stripped) rebuilt)))))
@@ -122,7 +122,7 @@ the original's `map` leaves the `undefined` its walk returned in place and an
       (values (coerce (loop for index from 0 below (length value)
                             collect (multiple-value-bind (stripped keep)
                                         (walk-secrets
-                                         (schemastery:schema-inner node)
+                                         (schema-inner node)
                                          (aref value index) t
                                          (append path
                                                  (list (princ-to-string index)))

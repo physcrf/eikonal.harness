@@ -636,9 +636,9 @@ registration that produced the entry is still live."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :collect-cache-max-entries
-         (schemastery:schema-default (schemastery:schema-number)
+         (schema-default (schema-number)
                                      +default-collect-cache-entries+)))
   "The service's configuration shape: one completed-catalog cache bound.
 
@@ -647,7 +647,7 @@ nothing gets the same 128 the direct-construction path resolves.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for a composition that asks first."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service

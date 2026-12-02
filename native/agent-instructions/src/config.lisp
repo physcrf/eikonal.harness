@@ -52,24 +52,24 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :dsh-home (schemastery:schema-string)
+  (schema-object
+   (list :dsh-home (schema-string)
          :project-root-markers
-         (schemastery:schema-default
-          (schemastery:schema-array (schemastery:schema-string))
+         (schema-default
+          (schema-array (schema-string))
           (vector ".git"))
-         :max-bytes (schemastery:schema-required (schemastery:schema-number))
+         :max-bytes (schema-required (schema-number))
          :max-source-bytes
-         (schemastery:schema-default
-          (schemastery:schema-step (schemastery:schema-min (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-step (schema-min (schema-number) 1) 1)
           +default-max-source-bytes+)
          :instruction-file-candidates
-         (schemastery:schema-default
-          (schemastery:schema-array (schemastery:schema-string))
+         (schema-default
+          (schema-array (schema-string))
           (vector "AGENTS.md" "CLAUDE.md"))
          :local-instruction-file-candidates
-         (schemastery:schema-default
-          (schemastery:schema-array (schemastery:schema-string))
+         (schema-default
+          (schema-array (schema-string))
           (vector "AGENTS.local.md" "CLAUDE.local.md"))))
   "The plugin's configuration shape, for the plugin's CONFIG slot.
 
@@ -79,7 +79,7 @@ the original declares, and a stated empty array stays empty.")
 
 (defun validate-config (config)
   "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Paths
@@ -145,7 +145,7 @@ channel: the schema fills the declared defaults, and an issue set (a missing
 required `MAX-BYTES' above all) refuses before ACTIVATE registers anything."
   (multiple-value-bind (value issues) (validate-config (or config '()))
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (resolve-config value)))
 
 (defun workspace-baseline-identity (config cwd project-root)

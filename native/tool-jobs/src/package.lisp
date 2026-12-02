@@ -17,6 +17,15 @@
 
 (defpackage #:eikonal.harness.native.tool-jobs
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-const
+    #:schema-default
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-union
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)

@@ -8,4 +8,18 @@
 
 (defpackage #:eikonal.harness.native.settings/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.settings)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-const
+    #:schema-copy
+    #:schema-default
+    #:schema-dict
+    #:schema-dict-entries
+    #:schema-meta
+    #:schema-number
+    #:schema-object
+    #:schema-role
+    #:schema-string
+    #:schema-union
+    #:schema-validate)
   (:export #:run-tests))

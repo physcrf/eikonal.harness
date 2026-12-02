@@ -56,7 +56,7 @@
 
 (defun %positive-integer-schema ()
   "A schema accepting integers of one or more."
-  (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1))
+  (schema-min (schema-step (schema-number) 1) 1))
 
 (defun session-title-llm-config-fields ()
   "The shared Loader field schemas, with no library defaults.
@@ -66,17 +66,17 @@ is what the original's `SessionTitleLlmConfigFields' serves without sharing one
 `Config' object.  The five limits are required, as the original's `.required()'
 fields are; the route pair is optional and its completeness is checked by
 RESOLVE-SESSION-TITLE-LLM-CONFIG."
-  (flet ((required (schema) (schemastery:schema-required schema)))
+  (flet ((required (schema) (schema-required schema)))
     (list :target-words (required (%positive-integer-schema))
           :target-cjk-characters (required (%positive-integer-schema))
           :max-input-bytes (required (%positive-integer-schema))
           :max-output-tokens (required (%positive-integer-schema))
           :timeout-ms (required (%positive-integer-schema))
-          :provider (schemastery:schema-string)
-          :model (schemastery:schema-string))))
+          :provider (schema-string)
+          :model (schema-string))))
 
 (defparameter +session-title-llm-config-schema+
-  (schemastery:schema-object (session-title-llm-config-fields))
+  (schema-object (session-title-llm-config-fields))
   "The shared Loader schema; `provider' and `model' are the optional pair.")
 
 (defun %plist-keys (plist)

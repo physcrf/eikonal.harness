@@ -18,14 +18,14 @@
 ;;;;     fold reads both through GETF, and each writer below writes the complete
 ;;;;     key set so a restored state always matches the declared shape.
 ;;;;
-;;;;   The state schemas are SCHEMASTERY objects
+;;;;   The state schemas are native schema objects
 ;;;;     The originals were zod objects; the port's state schemas are
-;;;;     SCHEMASTERY schemas, called as `(funcall schema value)', as the
+;;;;     native schemas, called as `(funcall schema value)', as the
 ;;;;     `agent-loop' inbox projection is.
 ;;;;
 ;;;;   The wire views state a permissive schema
 ;;;;     The original's view schemas are discriminated unions over a `mode'
-;;;;     literal, which SCHEMASTERY spells with `SCHEMA-UNION' and `SCHEMA-CONST';
+;;;;     literal, which the native schema spells with `SCHEMA-UNION' and `SCHEMA-CONST';
 ;;;;     the value this fold serves has already survived the fold and the
 ;;;;     registry's own JSON walk, so the port states SCHEMA-ANY rather than
 ;;;;     re-spelling a union it cannot express with the same optional-member
@@ -47,11 +47,11 @@
   :documentation "The timing fold's persisted-cache invalidation version.")
 
 (defparameter +subagent-timing-state-schema+
-  (schemastery:schema-object
-   (list :settled-ms (schemastery:schema-any)
-         :active (schemastery:schema-any)
-         :pending-turn-start (schemastery:schema-any)
-         :descriptor-seen (schemastery:schema-any)))
+  (schema-object
+   (list :settled-ms (schema-any)
+         :active (schema-any)
+         :pending-turn-start (schema-any)
+         :descriptor-seen (schema-any)))
   "The timing fold state, whose four members are always present.")
 
 (defun make-timing-state (&key (settled-ms 0) active pending-turn-start (descriptor-seen nil))
@@ -144,7 +144,7 @@ same STATE reference, which is what makes an unchanged reference cheap."
            (declare (ignore header inherited-event-count))
            (make-timing-state))
    :apply #'%timing-apply
-   :wire-view-schema (schemastery:schema-any)
+   :wire-view-schema (schema-any)
    :wire-view #'%timing-view
    :state-version +subagent-timing-state-version+)
   "The active-turn timing projection unit.")
@@ -160,7 +160,7 @@ identity gained its `seq' member: an older checkpoint row would replay into a
 value the schema rejects, so it must refold instead.")
 
 (defparameter +subagent-identity-state-schema+
-  (schemastery:schema-object (list :identity (schemastery:schema-any)))
+  (schema-object (list :identity (schema-any)))
   "The identity fold state: one always-present `:identity' member.")
 
 (defun make-identity-state (&key identity)
@@ -211,7 +211,7 @@ identity its own descriptor failed to establish."
            (declare (ignore header inherited-event-count))
            (make-identity-state :identity 'cl:null))
    :apply #'%identity-apply
-   :wire-view-schema (schemastery:schema-any)
+   :wire-view-schema (schema-any)
    :wire-view #'%identity-view
    :state-version +subagent-identity-state-version+)
   "The descriptor-backed identity projection unit.")

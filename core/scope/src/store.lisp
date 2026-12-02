@@ -199,7 +199,7 @@ Answers the exact disposer CONTEXT-EFFECT returned, so an owner can nest it in
 an ordered composite effect.  A change notification that throws rolls the
 mutation back and reports the rollback before the failure propagates."
   (let ((scope (scope-of ctx)))
-    (context-effect
+    (%context-effect*
      ctx
      (lambda ()
        (let (layer

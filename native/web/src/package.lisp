@@ -21,6 +21,11 @@
 
 (defpackage #:eikonal.harness.native.web
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-object
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.llm
                 #:harness.error
                 #:harness.error.code

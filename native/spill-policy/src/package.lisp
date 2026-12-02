@@ -20,6 +20,10 @@
 
 (defpackage #:eikonal.harness.native.spill-policy
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-number
+    #:schema-object
+    #:schema-validate)
   (:import-from #:eikonal.harness.util.output-retention
                 #:describe-omitted)
   (:import-from #:eikonal.harness.native.spill

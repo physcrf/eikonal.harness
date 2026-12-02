@@ -52,8 +52,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :root (schemastery:schema-required (schemastery:schema-string))))
+  (schema-object
+   (list :root (schema-required (schema-string))))
   "The service's configuration shape: a required `:ROOT' directory.
 
 No default is stated: a `process.cwd()' fallback would scatter unit files wherever
@@ -61,7 +61,7 @@ the process started, so an omitted root must fail rather than pick one.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for its configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION and answer its resolved plist.
@@ -71,7 +71,7 @@ schema before a single backend can be registered, so a row that omits the root i
 refused rather than given a directory the caller never named."
   (multiple-value-bind (resolved issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     resolved))
 
 ;;; ---------------------------------------------------------------------------

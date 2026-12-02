@@ -10,7 +10,7 @@
 ;;;;   The state schema is a predicate
 ;;;;     `zod.string().min(1).refine(isAbsolute).nullable()' becomes
 ;;;;     DIRECTORY-OR-NULL-P: one non-empty absolute string, or NIL for "no value
-;;;;     recorded yet".  Schemastery has no nullable-string builder, and the
+;;;;     recorded yet".  The schema library has no nullable-string builder, and the
 ;;;;     original's schema exists to refuse a corrupt fold, which the predicate
 ;;;;     states directly.
 

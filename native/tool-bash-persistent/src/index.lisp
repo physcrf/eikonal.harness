@@ -731,7 +731,7 @@ ACTIVATE safe to collect disposers from."
       (error "tool-bash-persistent: the ~a service was not supplied" key)))
   (multiple-value-bind (schema-resolved issues) (check-config (or config '()))
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     ;; The configuration is resolved before the bounds are asserted, so the four
     ;; defaults are part of what gets validated — the original's own order in `apply'.
     (let* ((resolved (resolve-config schema-resolved)))

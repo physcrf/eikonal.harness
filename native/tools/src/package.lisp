@@ -9,12 +9,19 @@
 ;;;; because this layer sits on those seams rather than merely mentioning them: it
 ;;;; extends the harness error base, builds on the scope layer store, registers
 ;;;; against the prompt registry, and drives the four optional capability seams.
-;;;; `CORDIS' and `SCHEMASTERY' stay qualified: the event bus and the configuration
-;;;; schema are the host framework this module still speaks, and they read better
-;;;; spelled out at the few sites that use them than imported wholesale.
+;;;; `CORDIS' stays qualified: the event bus is the host framework this module still
+;;;; speaks, and it reads better spelled out at the few sites that use it than
+;;;; imported wholesale.  The schema operators come from
+;;;; EIKONAL.HARNESS.NATIVE.CONFIG.
 
 (defpackage #:eikonal.harness.native.tools
   (:use #:cl)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-min
+    #:schema-natural
+    #:schema-object
+    #:schema-validate)
   (:import-from #:eikonal.harness.native.service
                 #:define-service
                 #:activate

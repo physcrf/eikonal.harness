@@ -3,7 +3,8 @@
 ;;;; RESOLVE-CONFIG is the one place this port turns start options and the
 ;;;; environment into the values the rows need, so a host that boots the tree
 ;;;; itself and a test that mounts it cannot disagree about them.  BOOT-TREE
-;;;; mounts the file TREE.LISP builds and DISPOSE-TREE tears both down.
+;;;; mounts the file TREE.LISP builds into a native host context and DISPOSE-TREE
+;;;; tears both down.
 ;;;;
 ;;;; This file used to live in DEPLOYMENT.LISP beside the turn API and the
 ;;;; socket.  It is here because the profile's configuration and tree belong to
@@ -136,23 +137,49 @@ to point llm-deepseek at a local endpoint, a `:BASE-URL'."
 ;;; Booting and disposing the tree
 ;;; ---------------------------------------------------------------------------
 
+(defun read-tree-file (path)
+  "Read PATH, the row list WRITE-TREE-FILE wrote, as configuration data.
+
+The file is read, never loaded: `*read-eval*' is off and the reading package is
+this module's, so a symbol the writer printed with a package prefix is the same
+symbol here.  A file holding more than one form is refused rather than truncated,
+which is the same rule APP-BOOT's reader applies to its layers."
+  (with-open-file (in path :direction :input :external-format :utf-8)
+    (let ((*read-eval* nil)
+          (*package* (find-package '#:eikonal.harness.boot.minimal)))
+      (let ((form (read in nil :eof)))
+        (when (eq form :eof)
+          (error "minimal tree file ~a holds no rows" path))
+        (unless (eq (read in nil :eof) :eof)
+          (error "minimal tree file ~a holds more than one form" path))
+        form))))
+
 (defun boot-tree (config &key extra-rows patches)
-  "Mount the minimal tree for CONFIG and answer (VALUES CTX TREE-PATH).
+  "Mount the minimal tree for CONFIG and answer (VALUES HOST TREE-PATH).
 
 EXTRA-ROWS is appended to the profile's rows (see WRITE-TREE-FILE), and PATCHES
-is handed to APP-BOOT:BOOT as overlay patches.  Together they are the
-composition seam a co-resident host uses to add a plugin or re-enable a row
-without forking this profile.
+is handed to MOUNT-TREE as overlay patches.  Together they are the composition
+seam a co-resident host uses to add a plugin or re-enable a row without forking
+this profile.
 
-A tree that fails to mount removes the file it was written to before signalling,
-so a failed boot leaves no generated file behind."
-  (let ((path (write-tree-file config :extra-rows extra-rows)))
-    (values (handler-case
-                (eikonal.harness.boot.app-boot:boot +bin-name+ path :patches patches)
-              (error (condition)
-                (ignore-errors (delete-file path))
-                (error condition)))
-            path)))
+The tree is mounted into a fresh EIKONAL.HARNESS.NATIVE.HOST context, and the
+same startup audit an application boot uses runs against it with the profile's
+required ids.  A tree that fails to mount removes the file it was written to and
+disposes the partial host before signalling, so a failed boot leaves neither a
+generated file nor a half-started host behind."
+  (let ((path (write-tree-file config :extra-rows extra-rows))
+        (host nil))
+    (handler-case
+        (progn
+          (setf host (make-host-context :name +bin-name+))
+          (mount-tree host (read-tree-file path) :patches patches)
+          (audit-startup-entries host +bin-name+
+                                 :required +required-startup-entry-ids+)
+          (values host path))
+      (error (condition)
+        (when host (ignore-errors (dispose-context host)))
+        (ignore-errors (delete-file path))
+        (error condition)))))
 
 (defun dispose-tree (ctx path)
   "Dispose CTX, remove the tree file PATH, and answer T.
@@ -160,7 +187,7 @@ so a failed boot leaves no generated file behind."
 Disposal is idempotent and a failure in either step cannot strand the other, so a
 teardown that is called twice, or on a half-built deployment, still answers T."
   (when ctx
-    (handler-case (cordis:fiber-dispose (cordis:context-fiber ctx))
+    (handler-case (dispose-context ctx)
       (error () nil)))
   (when (and path (uiop:file-exists-p path))
     (ignore-errors (delete-file path)))

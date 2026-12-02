@@ -1,9 +1,8 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; One package for the module, because upstream is one npm package whose whole
-;;;; runtime content is `src/index.ts'.  SCHEMASTERY stays qualified at each site,
-;;;; as the sibling native packages keep it; CORDIS appears only as the
-;;;; `validation-error' the configuration seam signals, and the native service
+;;;; runtime content is `src/index.ts'.  The schema operators, including the `validation-error' the configuration seam
+;;;; signals, are imported from EIKONAL.HARNESS.NATIVE.CONFIG; the native service
 ;;;; protocol is USEd because this module defines one service whose
 ;;;; ACTIVATE/DEACTIVATE are specializations.
 ;;;;
@@ -19,6 +18,15 @@
 
 (defpackage #:eikonal.harness.native.skill-filesystem
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-boolean
+    #:schema-default
+    #:schema-min
+    #:schema-object
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:+bundled-skill-rank+

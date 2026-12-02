@@ -29,6 +29,17 @@
 
 (defpackage #:eikonal.harness.native.session-title
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-const
+    #:schema-min
+    #:schema-natural
+    #:schema-number
+    #:schema-object
+    #:schema-step
+    #:schema-string
+    #:schema-transform
+    #:schema-union
+    #:validation-error)
   (:import-from #:cordis
                 #:context-fiber)
   (:import-from #:eikonal.harness.native.agent

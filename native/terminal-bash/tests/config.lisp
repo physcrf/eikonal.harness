@@ -124,7 +124,7 @@ defaults replace an empty shell specification."
     (is (equalp #("-i" "-x") (getf config :shell-args)))))
 
 (test treats-empty-shell-values-as-unset
-  ;; Schemastery materializes an absent optional array as an empty vector in the
+  ;; The schema library materializes an absent optional array as an empty vector in the
   ;; original; either way the resolver must read emptiness as `unset', or a real
   ;; bash spawn would start non-interactive without the controlled prompt.
   (let ((config (resolved :shell-path "" :shell-args #())))

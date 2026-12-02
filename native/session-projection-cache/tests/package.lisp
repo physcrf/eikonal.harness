@@ -16,6 +16,14 @@
 
 (defpackage #:eikonal.harness.native.session-projection-cache/tests
   (:use #:cl #:fiveam)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-any
+    #:schema-array
+    #:schema-const
+    #:schema-natural
+    #:schema-object
+    #:schema-string
+    #:schema-union)
   (:import-from #:eikonal.harness.native.session-projection-cache
                 #:+session-projection-cache-service-name+
                 #:+session-projection-cache-inject+

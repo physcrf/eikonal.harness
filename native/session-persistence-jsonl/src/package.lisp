@@ -13,6 +13,14 @@
 
 (defpackage #:eikonal.harness.native.session-persistence-jsonl
   (:use #:cl)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-const
+    #:schema-default
+    #:schema-object
+    #:schema-required
+    #:schema-string
+    #:schema-union
+    #:schema-validate)
   (:import-from #:eikonal.harness.native.service
                 #:define-service
                 #:activate

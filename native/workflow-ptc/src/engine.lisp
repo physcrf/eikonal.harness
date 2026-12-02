@@ -32,20 +32,20 @@
 ;;;;
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :provider
-         (schemastery:schema-default (schemastery:schema-string) "spawn")
+         (schema-default (schema-string) "spawn")
          :max-total-agents
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1) 1000)
+         (schema-default
+          (schema-min (schema-number) 1) 1000)
          :max-items-per-call
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1) 4096)))
+         (schema-default
+          (schema-min (schema-number) 1) 4096)))
   "The engine's configuration: the child provider and the two runaway backstops.")
 
 (defun resolve-engine-config (config)
   "CONFIG validated and defaulted, as a plist."
-  (let ((resolved (schemastery:schema-validate +config-schema+ (or config '()))))
+  (let ((resolved (schema-validate +config-schema+ (or config '()))))
     (list :provider (getf resolved :provider)
           :max-total-agents (getf resolved :max-total-agents)
           :max-items-per-call (getf resolved :max-items-per-call))))

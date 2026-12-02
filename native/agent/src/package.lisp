@@ -43,6 +43,12 @@
 
 (defpackage #:eikonal.harness.native.agent
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-any
+    #:schema-const
+    #:schema-natural
+    #:schema-object
+    #:schema-union)
   (:import-from #:cordis
                 #:context-effect
                 #:context-emit

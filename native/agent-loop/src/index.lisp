@@ -123,18 +123,18 @@ internal, so this is the same constant spelled where it is read.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +configured-agent-schema+
-  (schemastery:schema-object
-   (list :id (schemastery:schema-required (schemastery:schema-string))
-         :session-id (schemastery:schema-min (schemastery:schema-string) 1)
-         :provider (schemastery:schema-string)
-         :model (schemastery:schema-string)
-         :reasoning-effort (schemastery:schema-min (schemastery:schema-string) 1)
+  (schema-object
+   (list :id (schema-required (schema-string))
+         :session-id (schema-min (schema-string) 1)
+         :provider (schema-string)
+         :model (schema-string)
+         :reasoning-effort (schema-min (schema-string) 1)
          :max-tokens
-         (schemastery:schema-max
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-max
+          (schema-min (schema-step (schema-number) 1) 1)
           +max-safe-integer+)
-         :cwd (schemastery:schema-string)
-         :resume-session-id (schemastery:schema-string)))
+         :cwd (schema-string)
+         :resume-session-id (schema-string)))
   "One declarative agent entry: a stable config label and an optional identity.
 
 Only the label is required, because every other field a row may state is a
@@ -158,8 +158,8 @@ it on every decision; the agents array defaults to empty.")
    :schema-default +default-max-parallel-tool-calls+)
   (agents
    :default #()
-   :schema (schemastery:schema-default
-            (schemastery:schema-array +configured-agent-schema+)
+   :schema (schema-default
+            (schema-array +configured-agent-schema+)
             #()))
   (dispatch-timeout-seconds
    :type :number :min 1
@@ -167,7 +167,7 @@ it on every decision; the agents array defaults to empty.")
 
 (defun validate-config (config)
   "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
@@ -176,18 +176,18 @@ Construction calls this before any registration exists, so an unusable deploymen
 leaves no half-mounted service behind."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     validated))
 
 (defparameter +settings-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :max-parallel-tool-calls
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-max-parallel-tool-calls+)
          :dispatch-timeout-seconds
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1)
+         (schema-default
+          (schema-min (schema-number) 1)
           *dispatch-timeout-seconds*)))
   "The agent-loop fields a user owns.
 

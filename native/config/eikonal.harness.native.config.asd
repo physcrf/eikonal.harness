@@ -7,25 +7,22 @@ required; CONFIG-FROM-PLIST validates the whole plist before constructing
 anything, so a malformed composition names the field instead of producing a
 half-initialized object.
 
-SCHEMA.LISP is the native replacement for the Schemastery surface the tree uses:
-the constructors, the meta builders, the callable schema object, SCHEMA-RESOLVE,
-SCHEMA-PARSE, and the (VALUES OUTPUT ISSUES) SCHEMA-VALIDATE seam, with the
-native VALIDATION-ERROR defined here.  The rest of this system depends on it
-rather than on the framework it replaces.
+SCHEMA.LISP is the native schema system the tree uses: the constructors, the meta
+builders, the callable schema object, SCHEMA-RESOLVE, SCHEMA-PARSE, and the
+(VALUES OUTPUT ISSUES) SCHEMA-VALIDATE seam, with the native VALIDATION-ERROR
+defined here.  Every consumer depends on this system rather than on a separate
+schema framework.
 
 DEFCONFIG-VIEW is also here: the retired EIKONAL.HARNESS.SETTINGS.CONFIG's
 resolved-view macro, re-homed so the native settings seam and the native job
 registry read a wire object through a generated class, predicate, constructor,
-and schema.  That macro still builds its generated schema through SCHEMASTERY
-because the systems it already serves (SETTINGS, AGENT-LOOP, JOBS-LOCAL, and
-TERMINAL-BASH) have not migrated yet; the migration report states what replacing
-that generator will take.  It keeps a distinct name because DEFCONFIG above is
-the typed composition macro; both are definition-surface macros and neither
-bridges to the retired package."
+and schema.  The macro builds its generated schema through SCHEMA-OBJECT, so the
+view and the schema cannot drift apart.  It keeps a distinct name because
+DEFCONFIG above is the typed composition macro; both are definition-surface
+macros and neither bridges to the retired package."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("schemastery"
-               "closer-mop"
+  :depends-on ("closer-mop"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

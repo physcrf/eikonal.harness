@@ -40,7 +40,7 @@
                 #:session-projection-registry-register
                 #:projection-handle-state-of
                 #:session-projection-registry-state-of)
-  (:import-from #:schemastery
+  (:import-from #:eikonal.harness.native.config
                 #:schema-dict
                 #:schema-is
                 #:schema-natural

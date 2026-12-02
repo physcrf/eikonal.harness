@@ -7,7 +7,7 @@
 ;;;;
 ;;;; Three differences from the copied file:
 ;;;;
-;;;;   The schema is a plain SCHEMASTERy object, not a DEFCONFIG view
+;;;;   The schema is a plain schema object, not a DEFCONFIG view
 ;;;;     The source's config view was a class because bash-local read the same
 ;;;;     settings section at every command.  This executor's configuration is a
 ;;;;     constructor argument, resolved once when the service is constructed, so a
@@ -59,14 +59,14 @@ subprocess service applies its credential scrub independently.")
 ;;; reading the sandbox-policy schema states for its workspace root.
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :cwd (schemastery:schema-string)
-         :timeout-ms (schemastery:schema-default (schemastery:schema-number) 120000)
-         :max-timeout-ms (schemastery:schema-default (schemastery:schema-number) 600000)
-         :max-output-bytes (schemastery:schema-default (schemastery:schema-number) 64000)
-         :max-spill-bytes (schemastery:schema-default (schemastery:schema-number)
+  (schema-object
+   (list :cwd (schema-string)
+         :timeout-ms (schema-default (schema-number) 120000)
+         :max-timeout-ms (schema-default (schema-number) 600000)
+         :max-output-bytes (schema-default (schema-number) 64000)
+         :max-spill-bytes (schema-default (schema-number)
                                                       +default-max-spill-bytes+)
-         :grace-ms (schemastery:schema-default (schemastery:schema-number)
+         :grace-ms (schema-default (schema-number)
                                                +default-grace-ms+)))
   "The executor's configuration shape.
 
@@ -80,7 +80,7 @@ and, when absent, the working directory fills in at resolve time.")
 
 Answers the schema's own `(VALUES OUTPUT ISSUES)' pair: OUTPUT is the normalized
 configuration, and ISSUES is NIL on success."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The assertions
@@ -120,5 +120,5 @@ construction leaves no half-configured executor behind.  The answer is a fresh
 plist, so a caller's configuration data is never mutated."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (assert-serviceable-bash-config (copy-list validated))))

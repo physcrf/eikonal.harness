@@ -494,7 +494,7 @@ the native service, mounted through the bridge under its package's key."
       ;; The composition wraps the service's refusal, as it does for every
       ;; activation failure; the cause is the schema's own condition.
       (is (typep condition 'service-activation-failed))
-      (is (typep (service-activation-failed-cause condition) 'cordis:validation-error)))
+      (is (typep (service-activation-failed-cause condition) 'validation-error)))
     ;; The refusal lands before the registration, so the field is not contributed.
     (is (null (log-field (api-extensions-prepare ctx (request)))))))
 

@@ -436,8 +436,8 @@ already compares character by character, so only vectors and conses recurse."
 
 (defun helper-schema ()
   "A namespace whose single field has a default, for the installSection cases."
-  (schemastery:schema-object
-   (list :theme (schemastery:schema-default (schemastery:schema-string) "default"))))
+  (schema-object
+   (list :theme (schema-default (schema-string) "default"))))
 
 (test install-section-drives-the-source-through-attach-commits-and-detach
   "The entry is authoritative until the provider mounts, and again once it goes."
@@ -497,20 +497,20 @@ already compares character by character, so only vectors and conses recurse."
 
 (defun profile-schema ()
   "An object with a secret, a credential reference, and a plain field."
-  (schemastery:schema-object
-   (list :api-key (schemastery:schema-role (schemastery:schema-string) :secret)
-         :api-key-env (schemastery:schema-role (schemastery:schema-string) :credential-ref)
-         :base-url (schemastery:schema-string))))
+  (schema-object
+   (list :api-key (schema-role (schema-string) :secret)
+         :api-key-env (schema-role (schema-string) :credential-ref)
+         :base-url (schema-string))))
 
 (test redact-secrets-strips-object-dictionary-and-array-containers
   "Every reachable secret position is recorded, set or not."
-  (let* ((adapter (schemastery:schema-object
-                   (list :api-key (schemastery:schema-role (schemastery:schema-string) :secret)
-                         :providers (schemastery:schema-dict (profile-schema))
-                         :fallbacks (schemastery:schema-array (profile-schema))
-                         :nested (schemastery:schema-object
-                                  (list :token (schemastery:schema-role
-                                                (schemastery:schema-string) :secret))))))
+  (let* ((adapter (schema-object
+                   (list :api-key (schema-role (schema-string) :secret)
+                         :providers (schema-dict (profile-schema))
+                         :fallbacks (schema-array (profile-schema))
+                         :nested (schema-object
+                                  (list :token (schema-role
+                                                (schema-string) :secret))))))
          (redacted (redact-secrets
                     adapter
                     (list :api-key "top-secret"

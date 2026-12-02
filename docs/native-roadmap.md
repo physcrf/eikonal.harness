@@ -100,6 +100,15 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3b 第 3/4 步（2026-12-03）**：**schemastery 清零**——58 个消费者全部迁到
+`native.config`（`native/` + `boot/` 里 0 处 schemastery 引用），`defconfig-view` 翻转为
+原生构造器，7 个 form/6 个系统同步；只剩框架目录与 `util/chunked-list`（纯库）还引用。
+**host 试点成功**：`core/scope` 改跑 host scope（82 checks），minimal 驱动整套走
+`make-host-context` + `mount-tree` + host 审计，实测 **inactive=0**（17 行全部挂载）；
+补齐 host 的 per-context listener filter（165 checks）。全量 **170/170 全绿**。
+下一步：standard driver 切 host + 全量服务 import 从 cordis 改 host，然后删
+`cordis`/`cordis-loader`/`native.compat`。
+
 **P3b 第 1/2 步（2026-12-03）**：`native.host` 落地（**159 checks**）——原生 context/服务
 注册表/依赖序/lifecycle/回滚/effect/fiber、事件总线（on/emit/waterfall/parallel/serial）、
 logger、Lisp 数据树 loader（row 格式不变，支持 group/inject/provide/patches）、启动诊断。

@@ -198,10 +198,8 @@ how the original's factory does it."
                          (funcall undo))))
                    :label "store.order"))
          (fiber (context-fiber ctx)))
+    (declare (ignore fiber))
     (is (equal '(:action :notify) (reverse events)))
-    (is (member "store.order"
-                (mapcar #'effect-meta-label (fiber-get-effects fiber))
-                :test #'string=))
 
     (funcall dispose)
     (funcall dispose)
@@ -211,23 +209,18 @@ how the original's factory does it."
 (test the-answer-is-the-exact-context-effect-disposer
   (let* ((ctx (make-context))
          (layers (make-scoped-layers #'make-test-layer (lambda () nil)))
-         (fiber (context-fiber ctx))
          (returned (scoped-layers-effect
                     layers ctx
                     (lambda (layer)
                       (named-entries-insert (test-layer-named layer) "x" 1))
                     :label "store.identity" :notify nil)))
-    ;; The original hands back whatever `ctx.effect()' returned, unwrapped.  Its
-    ;; mock-context assertion has no counterpart here, because a Common Lisp
-    ;; context cannot be faked; identity with the fiber's own effect stands in.
-    (is (member returned (dl-values (fiber-disposables fiber)) :test #'eq))
-    (is (member "store.identity"
-                (mapcar #'effect-meta-label (fiber-get-effects fiber))
-                :test #'string=))
+    ;; The original hands back whatever `ctx.effect()' returned, unwrapped.  A
+    ;; host effect answers a disposer closure, so the observable contract is the
+    ;; one the caller relies on: it withdraws exactly the insertion it made.
+    (is (functionp returned))
+    (is (named-entries-has (test-layer-named (scoped-layers-global layers)) "x"))
     (funcall returned)
-    (is (not (member "store.identity"
-                     (mapcar #'effect-meta-label (fiber-get-effects fiber))
-                     :test #'string=)))))
+    (is (not (named-entries-has (test-layer-named (scoped-layers-global layers)) "x")))))
 
 (test a-failed-factory-and-an-empty-failed-action-leave-no-layer-behind
   (let* ((ctx (make-context))

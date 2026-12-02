@@ -50,24 +50,24 @@ error carry no class to match; the same report is what this port can match."
 ;;; ---------------------------------------------------------------------------
 ;;; Schemas
 ;;; ---------------------------------------------------------------------------
-;;; The originals build these with zod.  Schemastery is this port's zod, and its
+;;; The originals build these with zod.  The native schema is this port's zod, and its
 ;;; schemas are callable, so `(FUNCALL SCHEMA VALUE)' is the original's
 ;;; `schema.parse(VALUE)' and signals the same way on a value it refuses.
 
 (defun marks-view-schema ()
   "The client view of a marks projection: an object holding one string array."
-  (schemastery:schema-object
-   (list :marks (schemastery:schema-array (schemastery:schema-string)))))
+  (schema-object
+   (list :marks (schema-array (schema-string)))))
 
 (defun marks-state-schema ()
   "The marks projection's state: its view, or null."
-  (schemastery:schema-union
-   (list (marks-view-schema) (schemastery:schema-const nil))))
+  (schema-union
+   (list (marks-view-schema) (schema-const nil))))
 
 (defun stable-view-state-schema ()
   "The stable-view projection's state: a revision and the value it last carried."
-  (schemastery:schema-object
-   (list :revision (schemastery:schema-natural)
+  (schema-object
+   (list :revision (schema-natural)
          :value (marks-view-schema))))
 
 ;;; ---------------------------------------------------------------------------
@@ -93,7 +93,7 @@ the same reference."
   "Host-only counting unit over every event: its state changes on each apply."
   (make-projection-definition
    :key "test/count"
-   :state-schema (schemastery:schema-natural)
+   :state-schema (schema-natural)
    :init (lambda (header inherited)
            (declare (ignore header inherited))
            0)
@@ -129,7 +129,7 @@ a test drive state changes that a client cannot see."
   "Host-only unit whose initial state proves the exact inherited cut."
   (make-projection-definition
    :key "test/cut"
-   :state-schema (schemastery:schema-natural)
+   :state-schema (schema-natural)
    :init (lambda (header inherited)
            (declare (ignore header))
            inherited)

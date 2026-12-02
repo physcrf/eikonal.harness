@@ -8,10 +8,10 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   Record schemas are schemastery, not zod
+;;;;   Record schemas are native, not zod
 ;;;;     `spec.ts' uses `z.object', `z.record', and `z.json'.  This port has one
 ;;;;     validation library, so the row, identity, and record schemas are
-;;;;     schemastery, exactly as `eikonal.harness.native.storage-domain' declares its own.
+;;;;     native, exactly as `eikonal.harness.native.storage-domain' declares its own.
 ;;;;   The `z.json()' row value is SCHEMA-ANY
 ;;;;     The unit contract already requires plain JSON, and both durable paths
 ;;;;     fence it: CHECKPOINT snapshots the state through SNAPSHOT-JSON-VALUE, and
@@ -57,13 +57,13 @@ fold, and a missing Session format generation never matches.")
 
 (defun %seq-cursor-schema ()
   "A schema accepting a cursor of -1 or a non-negative event sequence number."
-  (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) -1))
+  (schema-min (schema-step (schema-number) 1) -1))
 
 (defparameter +checkpoint-row-schema+
-  (schemastery:schema-object
-   (list :ver (schemastery:schema-natural)
+  (schema-object
+   (list :ver (schema-natural)
          :seq (%seq-cursor-schema)
-         :val (schemastery:schema-any)))
+         :val (schema-any)))
   "One persisted checkpoint row: the unit's state version, the sequence number it
 was folded at (-1 is the before-first-event cursor), and the plain-JSON state.
 
@@ -71,12 +71,12 @@ A row is never wrong, only possibly stale: the sequence number says exactly how
 stale, and a version mismatch against the live unit discards it at read time.")
 
 (defparameter +checkpoint-identity-schema+
-  (schemastery:schema-object
-   (list :format-version (schemastery:schema-natural)
-         :created-at (schemastery:schema-natural)
-         :cwd (schemastery:schema-string)
-         :is-seeded (schemastery:schema-boolean)
-         :inherited-event-count (schemastery:schema-natural)))
+  (schema-object
+   (list :format-version (schema-natural)
+         :created-at (schema-natural)
+         :cwd (schema-string)
+         :is-seeded (schema-boolean)
+         :inherited-event-count (schema-natural)))
   "The immutable header fields a stored record is bound to.
 
 A session id names a slot, not a lifecycle, so a record folded from a deleted and
@@ -92,12 +92,12 @@ states.  The reader enforces it instead — an absent creation time cannot equal
 live header's, so the record is refused rather than seeding anything.")
 
 (defparameter +checkpoint-record-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :identity +checkpoint-identity-schema+
-         :rows (schemastery:schema-union
-                (list (schemastery:schema-dict +checkpoint-row-schema+
-                                               (schemastery:schema-string))
-                      (schemastery:schema-const +empty-object+)))))
+         :rows (schema-union
+                (list (schema-dict +checkpoint-row-schema+
+                                               (schema-string))
+                      (schema-const +empty-object+)))))
   "One session's stored record: the log identity it was folded from plus its
 checkpoint rows keyed by projection key.
 

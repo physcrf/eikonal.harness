@@ -12,13 +12,18 @@
 ;;;;
 ;;;; The shell seam lends the managed-environment prefix, the home-paths utility
 ;;;; the harness-home resolution, the agent and session vocabularies the calling
-;;;; session whose id becomes `DSH_SESSION_ID', and schemastery the configuration
+;;;; session whose id becomes `DSH_SESSION_ID', and the native config system the configuration
 ;;;; schema.  Every one of those is imported rather than used, the reading the
 ;;;; rest of this checkout settled on: this is a consumer of those vocabularies,
 ;;;; not an extension of them.
 
 (defpackage #:eikonal.harness.native.shell-env
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-object
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.shell
                 #:+dsh-env-prefix+)
   (:import-from #:eikonal.harness.util.home-paths

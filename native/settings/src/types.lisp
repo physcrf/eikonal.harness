@@ -120,7 +120,7 @@ is a property of the condition type, not of one refusal."
   (object-field descriptor :ns))
 
 (defun settings-descriptor-schema (descriptor)
-  "DESCRIPTOR's serialized schemastery schema.
+  "DESCRIPTOR's serialized schema.
 
 The value is the uid-and-refs envelope SCHEMA-TO-JSON produces, which is the
 shape a schema-driven form rebuilds from."
@@ -130,7 +130,7 @@ shape a schema-driven form rebuilds from."
   "DESCRIPTOR's current resolved value.
 
 This is the schema's own output, so an empty object inside it is the NIL
-schemastery spells one with; see OBJECT.LISP for why the two models differ."
+the schema library spells one with; see OBJECT.LISP for why the two models differ."
   (object-field descriptor :value))
 
 (defun settings-descriptor-revision (descriptor)

@@ -15,20 +15,20 @@
 (defun %nullable-natural-schema ()
   "Schema accepting a non-negative integer or NIL.
 
-The original states `.nullable()' on the two sequence-number fields; schemastery
+The original states `.nullable()' on the two sequence-number fields; the schema library
 has no nullable builder, so the union spells the same two members.  This matters:
 an unopened boundary holds NIL, and a schema that refused it would reject the
 projection's own initial state on the first snapshot."
-  (schemastery:schema-union
-   (list (schemastery:schema-natural)
-         (schemastery:schema-const nil))))
+  (schema-union
+   (list (schema-natural)
+         (schema-const nil))))
 
 (defparameter +turn-boundary-state-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :open-turn-start-seq (%nullable-natural-schema)
          :last-step-start-seq (%nullable-natural-schema)
-         :last-step-boundary (schemastery:schema-any)
-         :last-turn (schemastery:schema-natural)))
+         :last-step-boundary (schema-any)
+         :last-turn (schema-natural)))
   "The host projection's state: the open turn, the last step, and the last turn.
 
 An unopened boundary is NIL, which the two nullable fields admit; a negative or

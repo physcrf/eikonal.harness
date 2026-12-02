@@ -6,7 +6,7 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;   Resolution is one function
-;;;;     The original declares a schemastery union and validates it at load.  `RESOLVE-MCP-CONFIG'
+;;;;     The original declares a schema union and validates it at load.  `RESOLVE-MCP-CONFIG'
 ;;;;     answers the resolved configuration and refuses what the union refuses, so a caller that
 ;;;;     built its config in Lisp is judged by the same rules as one that came from YAML.
 

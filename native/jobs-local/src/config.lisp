@@ -15,7 +15,7 @@
 ;;;;     through `cordis:context-get'.
 ;;;;   The bounds are a schema plus one integer test
 ;;;;     `z.number().step(1).min(1).max(MAX_SAFE_INTEGER).default(10)' is a
-;;;;     schemastery number with the same step, bounds, and default, plus an
+;;;;     schema number with the same step, bounds, and default, plus an
 ;;;;     INTEGERP test in VALIDATE-CONFIG.  The test exists because a JavaScript
 ;;;;     `z.number()' refuses NaN and an infinity while a Common Lisp number does
 ;;;;     not: a NaN slips past both range comparisons, so the one check that names
@@ -56,15 +56,15 @@ older `<kind>-N', kept for fixtures that name ids up front and for diagnostics."
 `[1, MAX_SAFE_INTEGER]'.")
   (id-mode
    :default "random"
-   :schema (schemastery:schema-default
-            (schemastery:schema-union
-             (mapcar #'schemastery:schema-const +id-modes+))
+   :schema (schema-default
+            (schema-union
+             (mapcar #'schema-const +id-modes+))
             "random"))
   (max-concurrent-jobs-per-owner
-   :schema (schemastery:schema-default
-            (schemastery:schema-max
-             (schemastery:schema-min
-              (schemastery:schema-step (schemastery:schema-number) 1)
+   :schema (schema-default
+            (schema-max
+             (schema-min
+              (schema-step (schema-number) 1)
               1)
              +max-safe-integer+)
             +default-max-concurrent-jobs-per-owner+)))
@@ -75,7 +75,7 @@ older `<kind>-N', kept for fixtures that name ids up front and for diagnostics."
 Signals nothing: a refused value answers Cordis' issue list, which is what the
 service's configuration argument consumes.  The INTEGERP test is the NaN-and-
 infinity guard described in the file header."
-  (multiple-value-bind (value issues) (schemastery:schema-validate +config-schema+ config)
+  (multiple-value-bind (value issues) (schema-validate +config-schema+ config)
     (if issues
         (values nil issues)
         (let ((limit (getf value :max-concurrent-jobs-per-owner)))
@@ -93,5 +93,5 @@ composition before the service can be mounted, which is what the source's
 `static Config' validator bought at load time."
   (multiple-value-bind (resolved issues) (validate-config configuration)
     (if issues
-        (error 'cordis:validation-error :issues issues)
+        (error 'validation-error :issues issues)
         resolved)))

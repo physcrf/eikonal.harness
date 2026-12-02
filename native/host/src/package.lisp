@@ -4,7 +4,7 @@
 ;;;; that owns a service registry, a parent/root chain, scoped disposal, an
 ;;;; event bus, a logger, and a loader that mounts Lisp-data trees.  It depends
 ;;;; on the native service protocol (objects, constructor injection, lifecycle)
-;;;; and on nothing else: no cordis, no cordis-loader, no schemastery.
+;;;; and on nothing else: no cordis, no cordis-loader, no schema framework.
 ;;;;
 ;;;; The vocabulary is deliberately the one native services already call, so
 ;;;; moving a service from the Cordis adapter to this host is a package change:
@@ -75,7 +75,7 @@
    #:host-context #:host-context-p #:context-p
    #:make-host-context #:make-context
    #:context-parent #:context-root #:context-children #:context-name
-   #:context-fiber #:context-events #:context-logger-service #:context-tree
+   #:context-fiber #:context-events #:context-filter #:context-logger-service #:context-tree
    #:context-service #:context-get #:context-service-names
    #:context-provide #:context-set
    #:context-extend #:context-scope

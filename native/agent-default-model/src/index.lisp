@@ -75,10 +75,10 @@ value is accepted rather than refused as a changed DEFCONSTANT.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +settings-schema+
-  (schemastery:schema-object
-   (list :provider (schemastery:schema-required (schemastery:schema-string))
-         :model (schemastery:schema-required (schemastery:schema-string))
-         :reasoning-effort (schemastery:schema-string)))
+  (schema-object
+   (list :provider (schema-required (schema-string))
+         :model (schema-required (schema-string))
+         :reasoning-effort (schema-string)))
   "The default model settings section: a route and a model, plus an optional effort.
 
 The two routes are required because a section is merged over the composition
@@ -103,7 +103,7 @@ typed view the service reads, so the selection constructor never touches them."
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the service's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %assert-config (config)
   "Refuse CONFIG when the schema reports an issue, and answer it.
@@ -114,7 +114,7 @@ framework's VALIDATION-ERROR shape."
   (multiple-value-bind (validated issues) (validate-config config)
     (declare (ignore validated))
     (when issues
-      (error 'cordis:validation-error :issues issues)))
+      (error 'validation-error :issues issues)))
   config)
 
 ;;; ---------------------------------------------------------------------------

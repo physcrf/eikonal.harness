@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of `packages/boot/app-boot/src/config-schema/': the entry-list document a
 ;;;; client inspects without mounting any plugin, and the projection of one
-;;;; plugin's Schemastery Config graph into the document's definitions.
+;;;; plugin's schema Config graph into the document's definitions.
 ;;;;
 ;;;; Differences from the original:
 ;;;;   The projector is the documented subset
@@ -42,7 +42,7 @@
 
 (defun %project-meta (schema)
   "The JSON Schema annotations SCHEMA's meta declares."
-  (let ((meta (schemastery:schema-meta schema))
+  (let ((meta (schema-meta schema))
         (annotations '()))
     (when (getf meta :description)
       (setf annotations (append annotations (list :description (getf meta :description)))))
@@ -64,7 +64,7 @@
 
 (defun %project-pattern (schema annotations)
   "SCHEMA's pattern, with a limitation noting the native-only semantics."
-  (let* ((meta (schemastery:schema-meta schema))
+  (let* ((meta (schema-meta schema))
          (pattern (getf meta :pattern)))
     (when pattern
       (let* ((source (if (consp pattern) (getf pattern :source) pattern))
@@ -125,7 +125,7 @@ which terminates the walk and keeps the recursive constraint, not just a placeho
     (%project-limit limitations "recursive schema projects as a named definition")
     (return-from project-config-schema (list :$ref (%recursive-definition-ref schema))))
   (let ((*projecting* (cons schema *projecting*))
-        (type (schemastery:schema-type schema)))
+        (type (schema-type schema)))
     (append (%project-meta schema)
             (%project-type schema type limitations))))
 
@@ -142,12 +142,12 @@ which terminates the walk and keeps the recursive constraint, not just a placeho
   "SCHEMA's object type, with its declared properties and required members."
   (let ((properties '())
         (required '()))
-    (loop for (key child) on (schemastery:schema-dict-entries schema) by #'cddr
+    (loop for (key child) on (schema-dict-entries schema) by #'cddr
           for name = (string-downcase (string key))
           do (setf properties
                    (append properties
                            (list name (project-config-schema child limitations))))
-             (when (getf (schemastery:schema-meta child) :required)
+             (when (getf (schema-meta child) :required)
                (push name required)))
     (append (list :type "object" :properties properties)
             (when required (list :required (coerce (nreverse required) 'vector))))))
@@ -157,8 +157,8 @@ which terminates the walk and keeps the recursive constraint, not just a placeho
   (cond
     ((eq type :any) '())
     ((eq type :never) (list :not (list :type "string")))
-    ((eq type :const) (list :const (schemastery:schema-value schema)))
-    ((eq type :is) (list :const (schemastery:schema-value schema)))
+    ((eq type :const) (list :const (schema-value schema)))
+    ((eq type :is) (list :const (schema-value schema)))
     ((member type '(:string :regexp))
      ;; The type is always stated; a pattern, when declared, rides along with its
      ;; native-only limitation.
@@ -167,35 +167,35 @@ which terminates the walk and keeps the recursive constraint, not just a placeho
     ((eq type :boolean) (list :type "boolean"))
     ((eq type :bitset) (list :type "integer"))
     ((eq type :array) (list :type "array"
-                            :items (project-config-schema (schemastery:schema-inner schema)
+                            :items (project-config-schema (schema-inner schema)
                                                           limitations)))
     ((eq type :tuple)
-     (let ((inners (schemastery:schema-list schema)))
+     (let ((inners (schema-list schema)))
        (list :type "array"
              :prefixItems (%project-items inners limitations)
              :minItems (length inners) :maxItems (length inners))))
     ((eq type :dict)
      (list :type "object"
            :additionalProperties
-           (let ((inner (schemastery:schema-inner schema)))
+           (let ((inner (schema-inner schema)))
              (if inner (project-config-schema inner limitations) t))))
     ((eq type :object) (%project-object schema limitations))
-    ((eq type :union) (list :anyOf (%project-items (schemastery:schema-list schema) limitations)))
-    ((eq type :intersect) (list :allOf (%project-items (schemastery:schema-list schema) limitations)))
+    ((eq type :union) (list :anyOf (%project-items (schema-list schema) limitations)))
+    ((eq type :intersect) (list :allOf (%project-items (schema-list schema) limitations)))
     ((eq type :transform)
      (%project-limit limitations
                      "transform schema projects as its inner schema; output validation is native-only")
-     (project-config-schema (schemastery:schema-inner schema) limitations))
+     (project-config-schema (schema-inner schema) limitations))
     ((eq type :lazy)
      ;; A lazy node carries either a resolved inner schema or the builder that answers
      ;; one; a recursive type is written as the latter, so the builder must be called.
-     (let ((inner (schemastery:schema-inner schema)))
+     (let ((inner (schema-inner schema)))
        (cond
          (inner (project-config-schema inner limitations))
-         ((schemastery:schema-builder schema)
-          (project-config-schema (funcall (schemastery:schema-builder schema)) limitations))
-         ((schemastery:schema-callback schema)
-          (project-config-schema (funcall (schemastery:schema-callback schema)) limitations))
+         ((schema-builder schema)
+          (project-config-schema (funcall (schema-builder schema)) limitations))
+         ((schema-callback schema)
+          (project-config-schema (funcall (schema-callback schema)) limitations))
          (t (%project-limit limitations "lazy schema has no resolved inner schema")))))
     (t (%project-limit limitations
                        (format nil "unsupported schema type ~a projects as unknown" type)))))

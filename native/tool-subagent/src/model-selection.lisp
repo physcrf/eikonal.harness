@@ -52,11 +52,11 @@
   (getf route :model))
 
 (defparameter +allowed-model-route-schema+
-  (schemastery:schema-object
-   (list :provider (schemastery:schema-required
-                    (schemastery:schema-min (schemastery:schema-string) 1))
-         :model (schemastery:schema-required
-                 (schemastery:schema-min (schemastery:schema-string) 1))))
+  (schema-object
+   (list :provider (schema-required
+                    (schema-min (schema-string) 1))
+         :model (schema-required
+                 (schema-min (schema-string) 1))))
   "Schema shared by the Host setting and its deployment base.
 
 Both members are required and non-empty, which is the original's

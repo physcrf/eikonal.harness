@@ -726,7 +726,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
                         nil)
                (error (cause) cause))))
       (is (not (null condition)))
-      (is (typep condition 'cordis:validation-error))
+      (is (typep condition 'validation-error))
       (is (null (host-service owner +agent-presets-service-name+))))))
 
 (test an-unscoped-context-can-still-mount-a-revision

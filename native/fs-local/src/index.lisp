@@ -69,12 +69,12 @@ the meaningful ceiling.  A limit above it could not survive a round trip through
 the JavaScript reader that the original's configuration format implies.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :cwd (schemastery:schema-default
-               (schemastery:schema-string)
+  (schema-object
+   (list :cwd (schema-default
+               (schema-string)
                (%strip-trailing-slashes (namestring (uiop:getcwd))))
-         :diff-basis-max-bytes (schemastery:schema-default
-                                (schemastery:schema-number)
+         :diff-basis-max-bytes (schema-default
+                                (schema-number)
                                 +default-diff-basis-max-bytes+)))
   "The plugin's configuration shape.
 
@@ -91,7 +91,7 @@ schema must not reject a value the constructor reports with a named message.")
 A diff-basis limit that is not a positive safe integer no greater than
 +MAX-DIFF-BASIS-BYTES+ is refused here, which is the check the original's
 constructor runs."
-  (let* ((validated (schemastery:schema-validate +config-schema+ config))
+  (let* ((validated (schema-validate +config-schema+ config))
          (limit (getf validated :diff-basis-max-bytes)))
     (unless (and (%safe-integer-p limit)
                  (plusp limit)

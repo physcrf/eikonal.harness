@@ -10,7 +10,7 @@
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The configuration is a keyword-keyed plist, and defaults are applied here
-;;;;     Upstream's `Config' is a schemastery object; the port's `defplugin :config'
+;;;;     Upstream's `Config' is a schema object; the port's `defplugin :config'
 ;;;;     states the same shape, but the resolver walks only the keys the
 ;;;;     configuration actually carries, so an absent threshold is materialized by
 ;;;;     RESOLVE-TOOL-GOAL-CONFIG rather than by the schema's `.default()'.
@@ -56,10 +56,10 @@ and refuses anything else.")
   :documentation "The minimum admitted goal rounds before the model may self-report `blocked'.")
 
 (defparameter +tool-goal-config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :blocked-after-consecutive-rounds
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
+         (schema-default
+          (schema-min (schema-step (schema-number) 1) 1)
           +default-blocked-after-consecutive-rounds+)))
   "The deployment configuration the goal tools accept: one threshold.
 

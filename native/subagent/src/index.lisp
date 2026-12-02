@@ -115,7 +115,7 @@ safe-integer range, which is the original's `.step(1).min(0).max(…)' chain.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for its configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-subagent-config (config)
   "Validate and default CONFIG, or refuse it with the schema's issues.
@@ -125,7 +125,7 @@ has no such channel, so ACTIVATE resolves the entry once and every reader sees t
 schema defaults (`:max-depth` and `:max-active-subagents`)."
   (multiple-value-bind (value issues) (validate-config (or config '()))
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 ;;; ---------------------------------------------------------------------------

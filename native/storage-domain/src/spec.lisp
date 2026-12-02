@@ -19,10 +19,10 @@
 ;;;;     a backend's medium use.  An EQUAL-keyed read is therefore what reaches
 ;;;;     an entry, not GETF; COSMOKIT:PLIST-VALUE is the one this file and
 ;;;;     `index.lisp' use.
-;;;;   Record schemas are schemastery, not zod
+;;;;   Record schemas are native, not zod
 ;;;;     `spec.ts' takes `ZodType' for both the global and every record, while
-;;;;     the plugin's `Config' stays schemastery.  This port has one validation
-;;;;     library, so a domain's schemas are schemastery schemas and there is no
+;;;;     the plugin's `Config' stays a schema.  This port has one validation
+;;;;     library, so a domain's schemas are native schemas and there is no
 ;;;;     second implementation to drift from.  The `z.infer' convenience that
 ;;;;     keeps a record type and its schema in step has no counterpart: a CLOS
 ;;;;     type and a schema are declared separately either way.
@@ -81,7 +81,7 @@ so a member whose value happens to equal some key cannot be mistaken for one."
 SCHEMA-VALIDATE answers (VALUES OUTPUT ISSUES), so an absent ISSUES list is
 acceptance.  A loose schema answers its default rather than issues, so it reads
 as accepting here — the original's `safeParse' reports success for one too."
-  (null (nth-value 1 (schemastery:schema-validate schema value))))
+  (null (nth-value 1 (schema-validate schema value))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Declaring a domain

@@ -11,6 +11,13 @@
 
 (defpackage #:eikonal.harness.native.persona
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-boolean
+    #:schema-default
+    #:schema-object
+    #:schema-required
+    #:schema-string
+    #:schema-validate)
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:+persona-prefix-section+

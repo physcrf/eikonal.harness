@@ -22,6 +22,21 @@
 
 (defpackage #:eikonal.harness.native.tool-subagent
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-boolean
+    #:schema-const
+    #:schema-default
+    #:schema-max
+    #:schema-min
+    #:schema-natural
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-step
+    #:schema-string
+    #:schema-union
+    #:schema-validate)
   (:import-from #:eikonal.harness.native.agent-preset-registry
                 #:agent-preset-registry-document)
   (:import-from #:eikonal.harness.native.agent

@@ -19,7 +19,7 @@
 ;;;;     setup passes its Session to APPLY-TOOL-SUBAGENT and gets one definition;
 ;;;;     a standing composition installs one per Agent its preset scope composes.
 ;;;;   `toolFilter' is validated here, not by the config schema
-;;;;     Upstream declares an object of two arrays.  Schemastery gives an array
+;;;;     Upstream declares an object of two arrays.  The schema library gives an array
 ;;;;     the empty-array default, so a declared `allow' would materialize as `[]'
 ;;;;     on an omitted filter — and an empty allow-list denies every tool.  The
 ;;;;     port states the member as `schema-any' and validates and normalizes the
@@ -65,44 +65,44 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :provider (schemastery:schema-required
-                    (schemastery:schema-min (schemastery:schema-string) 1))
-         :tool-name (schemastery:schema-default (schemastery:schema-string)
+  (schema-object
+   (list :provider (schema-required
+                    (schema-min (schema-string) 1))
+         :tool-name (schema-default (schema-string)
                                                 +default-tool-name+)
-         :model-selection (schemastery:schema-default
-                                    (schemastery:schema-boolean) nil)
-         :enable-run-in-background (schemastery:schema-default
-                                    (schemastery:schema-boolean) t)
-         :background-mode (schemastery:schema-default
-                           (schemastery:schema-union
-                            (list (schemastery:schema-const "one-shot")
-                                  (schemastery:schema-const "continuable")))
+         :model-selection (schema-default
+                                    (schema-boolean) nil)
+         :enable-run-in-background (schema-default
+                                    (schema-boolean) t)
+         :background-mode (schema-default
+                           (schema-union
+                            (list (schema-const "one-shot")
+                                  (schema-const "continuable")))
                            +default-background-mode+)
          ;; Omission is preserved: an omitted member of this object stays absent
          ;; rather than resolving to an empty object, because every member here
          ;; resolves to nothing on its own and the object walk drops what is
          ;; nullable and unstated.
          :agent-options
-         (schemastery:schema-object
-          (list :provider (schemastery:schema-string)
-                :model (schemastery:schema-string)
-                :reasoning-effort (schemastery:schema-min
-                                   (schemastery:schema-string) 1)
-                :max-tokens (schemastery:schema-max
-                             (schemastery:schema-min
-                              (schemastery:schema-step
-                               (schemastery:schema-number) 1)
+         (schema-object
+          (list :provider (schema-string)
+                :model (schema-string)
+                :reasoning-effort (schema-min
+                                   (schema-string) 1)
+                :max-tokens (schema-max
+                             (schema-min
+                              (schema-step
+                               (schema-number) 1)
                               1)
                              +max-safe-integer+)))
          ;; Agent composition is selected as a preset now: persona and tool-filter
          ;; moved into preset rows, which `agentPreset' names.
-         :agent-preset (schemastery:schema-min (schemastery:schema-string) 1)
-         :allowed-agent-presets (schemastery:schema-array
-                                 (schemastery:schema-min (schemastery:schema-string) 1))
-         :max-depth (schemastery:schema-union
-                     (list (schemastery:schema-natural)
-                           (schemastery:schema-const "provider-managed")))))
+         :agent-preset (schema-min (schema-string) 1)
+         :allowed-agent-presets (schema-array
+                                 (schema-min (schema-string) 1))
+         :max-depth (schema-union
+                     (list (schema-natural)
+                           (schema-const "provider-managed")))))
   "The plugin's configuration shape: the provider to delegate to, plus child defaults.
 
 `:PROVIDER' is the one required member; every other member has either a stated
@@ -119,7 +119,7 @@ both moved into an Agent Preset, which `agentPreset' selects."
     (when (member field config)
       (error "tool-subagent: ~(~a~) is no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (spawn only)"
              field)))
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun tool-name (config)
   "The model-facing tool name CONFIG states, or the default."
@@ -980,7 +980,7 @@ installs one definition per Agent its preset scope composes.
 
 Answers T when the definition registered at once and NIL while it waits for its
 configured provider to appear, so a caller can observe which happened."
-  ;; Direct apply() bypasses Schemastery's numeric constraints.  A direct-apply
+  ;; Direct apply() bypasses the schema library's numeric constraints.  A direct-apply
   ;; omission stays capless (the schema default only runs through the loader).
   (unless (eq :provider-managed (configured-max-depth config))
     (assert-subagent-max-depth (getf config :max-depth)))

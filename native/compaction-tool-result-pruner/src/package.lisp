@@ -14,6 +14,13 @@
 
 (defpackage #:eikonal.harness.native.compaction-tool-result-pruner
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.session
                 #:session
                 #:session-at

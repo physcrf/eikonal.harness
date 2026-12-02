@@ -35,7 +35,7 @@
 ;;;;
 ;;;; The native service resolves its budgets in ACTIVATE rather than in a Cordis
 ;;;; config validator, so `%RESOLVE-CONFIG' is kept only as the adapter from a
-;;;; schemastery issue list to the framework's validation condition, which the
+;;;; schema issue list to the framework's validation condition, which the
 ;;;; legacy plugin path used.  The native path calls RESOLVE-CONFIG directly.
 
 (in-package #:eikonal.harness.native.compaction-tool-result-pruner)
@@ -96,15 +96,15 @@ can exist in one, which is what the original's `Array.from' is for."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :threshold-chars
-         (schemastery:schema-default (schemastery:schema-min (schemastery:schema-number) 1)
+         (schema-default (schema-min (schema-number) 1)
                                      (config-threshold-chars +defaults+))
          :head-chars
-         (schemastery:schema-default (schemastery:schema-min (schemastery:schema-number) 0)
+         (schema-default (schema-min (schema-number) 0)
                                      (config-head-chars +defaults+))
          :tail-chars
-         (schemastery:schema-default (schemastery:schema-min (schemastery:schema-number) 0)
+         (schema-default (schema-min (schema-number) 0)
                                      (config-tail-chars +defaults+))))
   "The plugin's configuration shape, the counterpart of the original's `Config'.
 
@@ -161,7 +161,7 @@ The legacy Cordis plugin path validated through +CONFIG-SCHEMA+ and threw this
 condition; the native service calls RESOLVE-CONFIG in ACTIVATE instead.  Kept as
 the adapter between the declared schema and the framework's condition, so a
 composition that still validates through the schema reports the same way."
-  (multiple-value-bind (value issues) (schemastery:schema-validate +config-schema+ config)
+  (multiple-value-bind (value issues) (schema-validate +config-schema+ config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))

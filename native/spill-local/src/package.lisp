@@ -20,6 +20,13 @@
 
 (defpackage #:eikonal.harness.native.spill-local
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-natural
+    #:schema-object
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.spill
                 #:spill-locator
                 #:save-text

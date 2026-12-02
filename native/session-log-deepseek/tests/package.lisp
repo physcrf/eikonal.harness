@@ -12,6 +12,8 @@
 
 (defpackage #:eikonal.harness.native.session-log-deepseek/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.session-log-deepseek)
+  (:import-from #:eikonal.harness.native.config
+    #:validation-error)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin

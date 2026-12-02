@@ -53,11 +53,11 @@ constructor arguments; this constant is the row's dependency spelling.")
 ;;;;
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :tool-name (schemastery:schema-default (schemastery:schema-string) "workflow")
+  (schema-object
+   (list :tool-name (schema-default (schema-string) "workflow")
          :max-result-chars
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1) 50000)))
+         (schema-default
+          (schema-min (schema-number) 1) 50000)))
   "The model-facing tool name and the rendered-result ceiling.")
 
 (defun resolve-tool-workflow-config (config)
@@ -67,9 +67,9 @@ A missing `tool-name' or `max-result-chars' takes the schema's default, and a ca
 below one is refused before any registration, so a bad deployment leaves the
 registries untouched."
   (multiple-value-bind (resolved issues)
-      (schemastery:schema-validate +config-schema+ config)
+      (schema-validate +config-schema+ config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (list :tool-name (getf resolved :tool-name)
           :max-result-chars (getf resolved :max-result-chars))))
 

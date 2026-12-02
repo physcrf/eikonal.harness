@@ -182,3 +182,64 @@
     (is (= 0 calls))
     (context-emit first :tick)
     (is (= 1 calls))))
+
+(test a-dispatching-filter-admits-only-the-listeners-it-names
+  (let* ((host (make-host-context))
+         (admitted (context-extend host :name "admitted"))
+         (other (context-extend host :name "other"))
+         (seen '())
+         (carrier (context-extend
+                   host
+                   :name "carrier"
+                   :filter (lambda (listener) (eq listener admitted)))))
+    (context-on admitted :ping
+                (lambda (&rest arguments)
+                  (declare (ignore arguments))
+                  (push :admitted seen)))
+    (context-on other :ping
+                (lambda (&rest arguments)
+                  (declare (ignore arguments))
+                  (push :other seen)))
+    (context-emit carrier :ping)
+    (is (equal '(:admitted) seen))
+    ;; The un-filtered root dispatch still reaches both listeners: a filter
+    ;; belongs to the scope it was stated on, not to the listeners.
+    (setf seen '())
+    (context-emit host :ping)
+    (is (= 2 (length seen)))
+    (dispose-context carrier)))
+
+(test a-global-listener-bypasses-the-dispatching-filter
+  (let* ((host (make-host-context))
+         (tagged (context-extend host :name "tagged"))
+         (seen '())
+         (carrier (context-extend
+                   host
+                   :name "refusing"
+                   :filter (lambda (listener)
+                             (declare (ignore listener))
+                             nil))))
+    (context-on tagged :ping
+                (lambda (&rest arguments)
+                  (declare (ignore arguments))
+                  (push :filtered seen)))
+    (context-on tagged :ping
+                (lambda (&rest arguments)
+                  (declare (ignore arguments))
+                  (push :global seen))
+                :global t)
+    (context-emit carrier :ping)
+    (is (equal '(:global) seen))
+    (dispose-context carrier)))
+
+(test a-filter-is-inherited-by-a-child-scope-and-a-stated-one-replaces-it
+  (let* ((host (make-host-context))
+         (refusing (lambda (listener)
+                     (declare (ignore listener))
+                     nil))
+         (filtered (context-extend host :name "filtered" :filter refusing))
+         (inheriting (context-extend filtered :name "inheriting"))
+         (replacing (context-extend filtered :name "replacing" :filter nil)))
+    (is (eq refusing (context-filter filtered)))
+    (is (eq refusing (context-filter inheriting)))
+    (is (null (context-filter replacing)))))

@@ -10,7 +10,7 @@ withdraws it."
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.subagent")
   :serial t

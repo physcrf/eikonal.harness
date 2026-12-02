@@ -80,11 +80,11 @@ constant is the row's `:inject' and hosted-rule spelling.")
 
 (defun %positive-integer-schema ()
   "A required schema accepting integers of one or more."
-  (schemastery:schema-required
-   (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)))
+  (schema-required
+   (schema-min (schema-step (schema-number) 1) 1)))
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :write-every-events (%positive-integer-schema)
          :write-interval-ms (%positive-integer-schema)))
   "The cache's deployment configuration.

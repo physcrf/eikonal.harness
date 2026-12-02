@@ -2,6 +2,8 @@
 
 (defpackage #:eikonal.harness.native.agent-preset-registry/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.agent-preset-registry)
+  (:import-from #:eikonal.harness.native.config
+    #:validation-error)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
   (:import-from #:eikonal.harness.core.scope

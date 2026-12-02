@@ -24,6 +24,14 @@
 
 (defpackage #:eikonal.harness.native.tool-fs-search
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-boolean
+    #:schema-default
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-parse

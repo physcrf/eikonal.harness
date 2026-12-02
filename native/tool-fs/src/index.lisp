@@ -39,26 +39,26 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :read-limit (schemastery:schema-default (schemastery:schema-number)
+  (schema-object
+   (list :read-limit (schema-default (schema-number)
                                                  +read-limit+)
          :read-max-line-length
-         (schemastery:schema-default (schemastery:schema-number)
+         (schema-default (schema-number)
                                      +read-max-line-length+)
-         :read-max-bytes (schemastery:schema-default (schemastery:schema-number)
+         :read-max-bytes (schema-default (schema-number)
                                                      +read-max-bytes+)
          :read-stream-min-size
-         (schemastery:schema-default (schemastery:schema-number)
+         (schema-default (schema-number)
                                      +stream-min-size+)
          ;; The four switches: a stated NIL removes the tool, its guidance, and its
          ;; schema together.
-         :read (schemastery:schema-default (schemastery:schema-boolean) t)
-         :read-image (schemastery:schema-default (schemastery:schema-boolean) t)
-         :write (schemastery:schema-default (schemastery:schema-boolean) t)
-         :edit (schemastery:schema-default (schemastery:schema-boolean) t)
+         :read (schema-default (schema-boolean) t)
+         :read-image (schema-default (schema-boolean) t)
+         :write (schema-default (schema-boolean) t)
+         :edit (schema-default (schema-boolean) t)
          ;; Opt-in, as the shipped compositions keep it: the tool is present only
          ;; when a deployment states it.
-         :apply-patch (schemastery:schema-default (schemastery:schema-boolean) nil)))
+         :apply-patch (schema-default (schema-boolean) nil)))
   "The service's configuration shape.
 
 Every cap declares the default the original declares, so an omitted key resolves
@@ -67,7 +67,7 @@ positive-integer assertion then refuses.")
 
 (defun check-config (config)
   "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-tool-fs-config (config)
   "Validate CONFIG and answer the deployment plist the service registers under.
@@ -77,7 +77,7 @@ omitted switch took its declared default.  ACTIVATE calls this first, which is
 what makes an unusable cap register nothing at all."
   (multiple-value-bind (value issues) (check-config (or config '()))
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 (defun %assert-positive-integer (name value)

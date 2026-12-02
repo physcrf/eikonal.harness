@@ -44,7 +44,7 @@ data, never JSON, and never `load`."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "cordis" "cordis-loader" "cordis-include" "cosmokit" "schemastery"
+               "cordis" "cordis-loader" "cordis-include" "cosmokit" "eikonal.harness.native.config"
                "eikonal.harness.util.home-paths" "eikonal.harness.util.launch-environment" "eikonal.harness.util.json"
                ;; The profile tables and the on-demand catalog moved here.
                "eikonal.harness.util.official-bundles")
@@ -69,7 +69,7 @@ data, never JSON, and never `load`."
 
 (defsystem "eikonal.harness.boot.app-boot/tests"
   :description "FiveAM test suite for the app-boot Common Lisp port"
-  :depends-on ("schemastery" "eikonal.harness.boot.app-boot" "fiveam" "eikonal.harness.util.json")
+  :depends-on ("eikonal.harness.native.config" "eikonal.harness.boot.app-boot" "fiveam" "eikonal.harness.util.json")
   :serial t
   :components ((:module "tests"
                 :serial t

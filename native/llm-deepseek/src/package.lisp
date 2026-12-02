@@ -22,6 +22,21 @@
 
 (defpackage #:eikonal.harness.native.llm-deepseek
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-const
+    #:schema-default
+    #:schema-max
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-role
+    #:schema-step
+    #:schema-string
+    #:schema-union
+    #:schema-validate
+    #:validation-error)
   ;; The service names are imported rather than written with a package prefix:
   ;; each is the symbol a context matches a service by, and two packages writing
   ;; the same spelling intern two different symbols.  See INDEX.LISP's header.

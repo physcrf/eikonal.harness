@@ -14,7 +14,7 @@
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The configuration is a keyword-keyed plist and one validator owns it
-;;;;     Upstream's `Config' is a schemastery object and `apply' re-reads it with
+;;;;     Upstream's `Config' is a schema object and `apply' re-reads it with
 ;;;;     `??' fallbacks.  Here RESOLVE-TOOL-JOBS-CONFIG is the validation the
 ;;;;     service's activation runs: the schema states the shape, and the two
 ;;;;     cross-field refusals `apply' throws are reported as issues in the same
@@ -99,27 +99,27 @@ whether or not anyone was expecting it, so its first line stands in for the whol
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :wait-timeout-ms
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1)
+         (schema-default
+          (schema-min (schema-number) 1)
           +default-wait-timeout+)
          :max-wait-timeout-ms
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1)
+         (schema-default
+          (schema-min (schema-number) 1)
           +default-max-wait-timeout+)
          :completion-delivery
-         (schemastery:schema-default
-          (schemastery:schema-union (list (schemastery:schema-const :quiet)
-                                          (schemastery:schema-const :wakeup)))
+         (schema-default
+          (schema-union (list (schema-const :quiet)
+                                          (schema-const :wakeup)))
           :wakeup)
          :max-consecutive-wakes
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1)
+         (schema-default
+          (schema-min (schema-number) 1)
           +default-max-consecutive-wakes+)
          :inline-output-bytes
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 0)
+         (schema-default
+          (schema-min (schema-number) 0)
           +default-inline-output-bytes+)))
   "The service's configuration shape: bounded waits and completion delivery.
 
@@ -139,7 +139,7 @@ ISSUES is the list Cordis' configuration channel consumes, so the schema's own
 refusals and the two cross-field refusals `apply' throws upstream reach a
 deployment the same way.  A bare `()' materializes the schema's defaults."
   (multiple-value-bind (value issues)
-      (schemastery:schema-validate +config-schema+ config)
+      (schema-validate +config-schema+ config)
     (if issues
         (values nil issues)
         (let ((wait-default (getf value :wait-timeout-ms))
@@ -734,7 +734,7 @@ or wake budget registers nothing at all."
       (error "tool-jobs: the ~a service was not supplied" key)))
   (multiple-value-bind (resolved issues) (resolve-tool-jobs-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (let* ((jobs (getf services :jobs))
            (prompts (getf services :prompts))
            (tools (getf services :tools))

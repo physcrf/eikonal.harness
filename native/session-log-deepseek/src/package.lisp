@@ -15,12 +15,19 @@
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations, and the service's
 ;;;; constructor and readers are exported for the composition root that states
-;;;; the hosted rule.  CORDIS and SCHEMASTERY stay qualified in index.lisp, as
-;;;; the sibling service packages keep them, so the frameworks' shadowed names
-;;;; never reach this namespace.
+;;;; the hosted rule.  CORDIS stays qualified in index.lisp, as
+;;;; the sibling service packages keep it, so the framework's shadowed names
+;;;; never reach this namespace; the schema operators are imported from
+;;;; EIKONAL.HARNESS.NATIVE.CONFIG.
 
 (defpackage #:eikonal.harness.native.session-log-deepseek
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-boolean
+    #:schema-default
+    #:schema-object
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p)
   (:import-from #:eikonal.harness.native.session

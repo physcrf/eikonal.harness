@@ -2,6 +2,8 @@
 
 (defpackage #:eikonal.harness.native.subagent-fork-in-process/tests
   (:use #:cl #:fiveam)
+  (:import-from #:eikonal.harness.native.config
+    #:validation-error)
   (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter
                 #:llm-register-adapter

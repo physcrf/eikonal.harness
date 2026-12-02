@@ -15,6 +15,13 @@
 
 (defpackage #:eikonal.harness.native.workflow-ptc
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-string
+    #:schema-validate)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-stringify)

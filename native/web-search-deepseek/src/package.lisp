@@ -15,12 +15,24 @@
 ;;;; is spelled out in PROVIDER.LISP's header and in its readers.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS and SCHEMASTERY stay
-;;;; qualified in the source files, as the sibling native packages keep them, so
-;;;; the framework's shadowed names never reach this namespace.
+;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS stays
+;;;; qualified in the source files, as the sibling native packages keep it, so
+;;;; the framework's shadowed names never reach this namespace; the schema
+;;;; operators are imported from EIKONAL.HARNESS.NATIVE.CONFIG.
 
 (defpackage #:eikonal.harness.native.web-search-deepseek
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-any
+    #:schema-default
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-role
+    #:schema-step
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.web
                 #:web-search-provider
                 #:web-search-provider-available-p

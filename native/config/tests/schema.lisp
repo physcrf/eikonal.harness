@@ -49,6 +49,14 @@
 (test a-boolean-accepts-true
   (is (eq t (schema-parse (schema-boolean) t))))
 
+(test a-function-is-only-a-function
+  (let ((schema (schema-function)))
+    (is (functionp (schema-parse schema (lambda () nil))))
+    (is (string= "function" (schema-to-string schema)))
+    (is (typep (caught (lambda () (schema-parse schema "x"))) 'validation-error)))
+  ;; SCHEMA-FROM reads the FUNCTION primitive name as this bearer too.
+  (is (string= "function" (schema-to-string (schema-from 'function)))))
+
 (test an-is-schema-uses-typing
   (is (equal "x" (schema-parse (schema-is 'string) "x")))
   (is (equal '(:a) (schema-parse (schema-is 'cons) '(:a))))

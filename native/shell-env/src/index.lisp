@@ -13,7 +13,7 @@
 ;;;;   Configuration keys are hyphenated, and the schema is this port's
 ;;;;     `dshHome' is `:DSH-HOME' here, which is how this port spells every
 ;;;;     multi-word key, and the schema is SCHEMA-OBJECT over SCHEMA-STRING — the
-;;;;     port's `schemastery' rather than zod.  `static Config' on a service
+;;;;     port's native schema rather than zod.  `static Config' on a service
 ;;;;     subclass becomes the service's CONFIGURATION, as it does for every other
 ;;;;     ported service.
 ;;;;   The service name is the symbol SHELL-ENV, not the string "shellEnv"
@@ -86,8 +86,8 @@ still named +...+ because they are fixed once the prefix is known.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :dsh-home (schemastery:schema-string)))
+  (schema-object
+   (list :dsh-home (schema-string)))
   "The plugin's configuration shape; every member is optional.
 
 `:DSH-HOME' has no schema default on purpose: the built-in facts resolve from the
@@ -96,13 +96,13 @@ precedence.")
 
 (defun validate-config (config)
   "Validate CONFIG against the plugin's schema, for the service's CONFIGURATION slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %resolve-config (config)
   "Validate CONFIG, re-signalling every issue as the framework's config refusal."
   (multiple-value-bind (value issues) (validate-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 ;;; ---------------------------------------------------------------------------

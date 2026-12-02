@@ -68,7 +68,16 @@
                 #:scoped-layers-chain-layers
                 #:scoped-layers-effect)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view)
+                #:defconfig-view
+                #:schema-const
+                #:schema-default
+                #:schema-max
+                #:schema-min
+                #:schema-number
+                #:schema-step
+                #:schema-union
+                #:schema-validate
+                #:validation-error)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session
                 #:agent-id

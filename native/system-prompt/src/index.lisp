@@ -473,31 +473,31 @@ reclaimed."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list ;; The two switches declare no schema default.  A default is substituted
          ;; for a MISSING value, and false is spelled NIL here, so a stated false
          ;; would be substituted away by a default of T.  The constructor reads them
          ;; by key presence instead — `GETF' with a default is the original's `??' —
          ;; which tells a stated false from an omitted key, and an omitted key is
          ;; then dropped from the resolved config.
-         :include-harness-identity (schemastery:schema-boolean)
-         :include-runtime-context (schemastery:schema-boolean)
-         :persona-prefix (schemastery:schema-default (schemastery:schema-string) "")
-         :persona-suffix (schemastery:schema-default (schemastery:schema-string) "")
+         :include-harness-identity (schema-boolean)
+         :include-runtime-context (schema-boolean)
+         :persona-prefix (schema-default (schema-string) "")
+         :persona-suffix (schema-default (schema-string) "")
          ;; `TOOL-ORDER' is a union rather than a bare array because an omitted
          ;; order and an explicitly empty one are different configurations — only
          ;; the latter is missing the rest entry — and an array schema resolves an
          ;; omitted key to its own empty array, which is the one answer that cannot
          ;; tell them apart.  A union declares no default, so an omitted key stays
          ;; NIL and is dropped; a stated NIL reads the same way.
-         :tool-order (schemastery:schema-union
-                      (list (schemastery:schema-array (schemastery:schema-string))
-                            (schemastery:schema-const nil)))))
+         :tool-order (schema-union
+                      (list (schema-array (schema-string))
+                            (schema-const nil)))))
   "The service's configuration schema, for the CONFIGURATION constructor argument.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the CONFIGURATION argument."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
@@ -506,7 +506,7 @@ Construction calls this before any layer exists, so an unusable deployment leave
 no half-mounted service behind."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     validated))
 
 (defun %finite-p (value)

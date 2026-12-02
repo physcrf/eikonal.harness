@@ -77,9 +77,9 @@ declared agent registry alongside them.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :catalog-description-max-length
-         (schemastery:schema-default (schemastery:schema-number)
+         (schema-default (schema-number)
                                      +default-catalog-description-max-length+)))
   "The module's configuration shape: the catalog description bound.")
 
@@ -89,7 +89,7 @@ declared agent registry alongside them.")
 Answers `(VALUES OUTPUT NIL)' or `(VALUES NIL ISSUES)', the shape the original's
 exported validator answers and the shape a Cordis configuration channel consumes;
 RESOLVE-TOOL-SKILL-CONFIG is the native service's entry point."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %assert-positive-integer (name value &optional (minimum 1))
   "Refuse VALUE when it is not an integer at or above MINIMUM, naming NAME."
@@ -106,7 +106,7 @@ ellipsis — refuses anything below three.  Configuration is resolved before a
 single registration, so a refused bound leaves the registries untouched."
   (multiple-value-bind (value issues) (validate-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     (let ((max-length (or (getf value :catalog-description-max-length)
                           +default-catalog-description-max-length+)))
       (%assert-positive-integer "catalogDescriptionMaxLength" max-length 3)

@@ -16,6 +16,14 @@
         #:fiveam
         #:eikonal.harness.native.storage-protocol
         #:eikonal.harness.native.storage-domain)
+        (:import-from #:eikonal.harness.native.config
+          #:schema-any
+          #:schema-is
+          #:schema-number
+          #:schema-object
+          #:schema-required
+          #:schema-step
+          #:schema-string)
   (:import-from #:eikonal.harness.native.compat
                 #:emitter-capability
                 #:host-service

@@ -39,9 +39,9 @@ durable checkpoint row carry.")
   :documentation "The policy fold's persisted-cache invalidation version.")
 
 (defparameter +model-selection-policy-state-schema+
-  (schemastery:schema-union
-   (list (schemastery:schema-const 'cl:null)
-         (schemastery:schema-min (schemastery:schema-array +allowed-model-route-schema+) 1)))
+  (schema-union
+   (list (schema-const 'cl:null)
+         (schema-min (schema-array +allowed-model-route-schema+) 1)))
   "The policy fold's state: an exact-route array of at least one route, or NULL.
 
 A stated empty array is refused rather than read as `no policy': the fold that

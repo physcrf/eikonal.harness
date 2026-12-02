@@ -11,9 +11,9 @@
   (let* ((document (config-schema-document
                     "web"
                     (list (list :path (vector "a") :id "a" :name "tool-bash"
-                                :native (schemastery:schema-object
-                                         (list :x (schemastery:schema-string)
-                                               :n (schemastery:schema-number)))))
+                                :native (schema-object
+                                         (list :x (schema-string)
+                                               :n (schema-number)))))
                     '()))
          (problems (config-schema-document-vocabulary-problems document)))
     (is (null problems))))

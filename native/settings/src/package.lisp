@@ -24,7 +24,17 @@
 (defpackage #:eikonal.harness.native.settings
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view)
+                #:defconfig-view
+                #:schema-copy
+                #:schema-dict-entries
+                #:schema-inner
+                #:schema-list
+                #:schema-meta
+                #:schema-object
+                #:schema-to-json
+                #:schema-type
+                #:schema-validate
+                #:validation-error)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-null-p

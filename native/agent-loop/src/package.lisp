@@ -138,7 +138,19 @@
                 #:scope-dispose
                 #:scope-raw-dispose)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view)
+                #:defconfig-view
+                #:schema-any
+                #:schema-array
+                #:schema-default
+                #:schema-max
+                #:schema-min
+                #:schema-number
+                #:schema-object
+                #:schema-required
+                #:schema-step
+                #:schema-string
+                #:schema-validate
+                #:validation-error)
   (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-install-section)

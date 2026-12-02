@@ -10,23 +10,23 @@
         when (and name (string-equal (string name) key)) return value))
 
 (test a-schema-projects-its-type-and-annotations
-  (let ((schema (schemastery:schema-description
-                 (schemastery:schema-default (schemastery:schema-string) "fast") "Speed")))
+  (let ((schema (schema-description
+                 (schema-default (schema-string) "fast") "Speed")))
     (let ((projected (project-config-schema schema)))
       (is (equal "string" (json-field projected "type")))
       (is (equal "Speed" (json-field projected "description")))
       (is (equal "fast" (json-field projected "default")))))
   ;; Ranges become minimum/maximum.
   (let ((projected (project-config-schema
-                    (schemastery:schema-max (schemastery:schema-min (schemastery:schema-number) 1) 10))))
+                    (schema-max (schema-min (schema-number) 1) 10))))
     (is (equal "number" (json-field projected "type")))
     (is (= 1 (json-field projected "minimum")))
     (is (= 10 (json-field projected "maximum")))))
 
 (test an-object-projects-its-properties-and-required-members
-  (let* ((schema (schemastery:schema-object
-                  (list :mode (schemastery:schema-required (schemastery:schema-string) t)
-                        :retries (schemastery:schema-default (schemastery:schema-natural) 2))))
+  (let* ((schema (schema-object
+                  (list :mode (schema-required (schema-string) t)
+                        :retries (schema-default (schema-natural) 2))))
          (projected (project-config-schema schema))
          (properties (json-field projected "properties")))
     (is (equal "object" (json-field projected "type")))
@@ -35,22 +35,22 @@
     (is (equal "number" (json-field (json-field properties "retries") "type")))))
 
 (test a-constant-projects-as-its-value
-  (let ((projected (project-config-schema (schemastery:schema-const "fixed"))))
+  (let ((projected (project-config-schema (schema-const "fixed"))))
     (is (equal "fixed" (json-field projected "const")))))
 
 (test a-weaker-projection-says-so-with-a-limitation
   ;; A transform validates its output natively, so the projection notes the gap.
   (let* ((limitations (list nil))
-         (inner (schemastery:schema-string))
+         (inner (schema-string))
          (projected (project-config-schema
-                     (schemastery:schema-transform inner (lambda (value) value))
+                     (schema-transform inner (lambda (value) value))
                      limitations)))
     (declare (ignore projected))
     (is (= 1 (length (car limitations))))
     (is (search "transform" (first (car limitations)))))
   ;; An unsupported type projects as unknown, with the limitation.
   (let* ((limitations (list nil))
-         (projected (project-config-schema (schemastery:schema-function) limitations)))
+         (projected (project-config-schema (schema-function) limitations)))
     (is (null projected))
     (is (= 1 (length (car limitations))))))
 
@@ -58,8 +58,8 @@
   (config-schema-document "default" collected targets :diagnostics diagnostics))
 
 (test the-document-carries-its-dialect-entries-and-annotation
-  (let* ((native (schemastery:schema-object
-                  (list :mode (schemastery:schema-default (schemastery:schema-string) "fast"))))
+  (let* ((native (schema-object
+                  (list :mode (schema-default (schema-string) "fast"))))
          (doc (schema-doc (list (list :path "/e/0" :id "llm" :name "llm-deepseek" :native native)
                                 (list :path "/e/1" :id "grp" :name "cordis:group" :tree :group))
                           (list (list :path "/e/0" :id "llm" :name "llm-deepseek")))))
@@ -92,7 +92,7 @@
                (json-field (aref (json-field (json-field doc "x-cordis") "entries") 0)
                            "config-ref"))))
   ;; A projection that had to give up exactness is partial, and the document says so.
-  (let* ((native (schemastery:schema-transform (schemastery:schema-string)
+  (let* ((native (schema-transform (schema-string)
                                                (lambda (value) value)))
          (doc (schema-doc (list (list :path "/e/0" :id "x" :name "p" :native native)))))
     (is (eq nil (json-field (json-field doc "x-cordis") "complete")))
@@ -146,10 +146,10 @@
   ;; not over an earlier one that stays NIL.
   (let ((node nil)
         (limitations (list nil)))
-    (setf node (schemastery:schema-object
-                (list :name (schemastery:schema-string)
-                      :children (schemastery:schema-array
-                                 (schemastery:schema-lazy
+    (setf node (schema-object
+                (list :name (schema-string)
+                      :children (schema-array
+                                 (schema-lazy
                                   (lambda () node))))))
     (let ((projected (project-config-schema node limitations)))
     ;; It terminates, and the recursion is reported rather than hidden.
@@ -163,8 +163,8 @@
 
 (test a-shared-but-not-recursive-schema-is-projected-twice
   ;; The same leaf used in two places is not a recursion: neither is inside the other.
-  (let* ((leaf (schemastery:schema-string))
-         (schema (schemastery:schema-object (list :a leaf :b leaf)))
+  (let* ((leaf (schema-string))
+         (schema (schema-object (list :a leaf :b leaf)))
          (limitations (list nil))
          (projected (project-config-schema schema limitations)))
     (is (null (car limitations)))
@@ -179,10 +179,10 @@
 (defun recursive-node-schema ()
   "A tree node whose children are the same node — a recursive config type."
   (let ((node nil))
-    (setf node (schemastery:schema-object
-                (list :name (schemastery:schema-string)
-                      :children (schemastery:schema-array
-                                 (schemastery:schema-lazy
+    (setf node (schema-object
+                (list :name (schema-string)
+                      :children (schema-array
+                                 (schema-lazy
                                   (lambda () node))))))))
 
 (test a-recursive-schema-becomes-a-named-definition
@@ -222,9 +222,9 @@
   (let* ((document (config-schema-document
                     "web"
                     (list (list :path (vector "a") :id "a" :name "tool-bash"
-                                :native (schemastery:schema-object
-                                         (list :x (schemastery:schema-string)
-                                               :n (schemastery:schema-number)))))
+                                :native (schema-object
+                                         (list :x (schema-string)
+                                               :n (schema-number)))))
                     '()))
          (problems (config-schema-document-vocabulary-problems document)))
     (is (null problems)))

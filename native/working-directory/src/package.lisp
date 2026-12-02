@@ -12,6 +12,11 @@
 
 (defpackage #:eikonal.harness.native.working-directory
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-object
+    #:schema-string
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-type

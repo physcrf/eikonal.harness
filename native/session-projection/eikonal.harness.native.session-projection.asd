@@ -38,7 +38,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.session"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "fiveam")
   :serial t
   :components ((:module "tests"

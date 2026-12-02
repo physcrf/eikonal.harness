@@ -183,13 +183,13 @@
 
 (defun marks-unit (&optional (state-version 1))
   "The fixture unit: a mark event replaces its marks state."
-  (let ((marks-schema (schemastery:schema-object
-                       (list :marks (schemastery:schema-array
-                                     (schemastery:schema-string))))))
+  (let ((marks-schema (schema-object
+                       (list :marks (schema-array
+                                     (schema-string))))))
     (make-projection-definition
      :key "cache-test/marks"
-     :state-schema (schemastery:schema-union
-                    (list marks-schema (schemastery:schema-const 'null)))
+     :state-schema (schema-union
+                    (list marks-schema (schema-const 'null)))
      :init (lambda (header inherited)
              (declare (ignore header inherited))
              'null)
@@ -203,8 +203,8 @@
 
 (defun count-unit (&optional (state-version 1))
   "The fixture unit that counts every event it folds."
-  (let ((count-schema (schemastery:schema-object
-                       (list :count (schemastery:schema-natural)))))
+  (let ((count-schema (schema-object
+                       (list :count (schema-natural)))))
     (make-projection-definition
      :key "cache-test/count"
      :state-schema count-schema
@@ -220,9 +220,9 @@
 
 (defun title-unit ()
   "The fixture `title' unit, the only projection the predecessor hint exposes."
-  (let ((schema (schemastery:schema-union
-                 (list (schemastery:schema-string)
-                       (schemastery:schema-const 'null)))))
+  (let ((schema (schema-union
+                 (list (schema-string)
+                       (schema-const 'null)))))
     (make-projection-definition
      :key "title"
      :state-schema schema
@@ -238,7 +238,7 @@
   "The host-only fixture unit: state with no client view."
   (make-projection-definition
    :key "cache-test/secret"
-   :state-schema (schemastery:schema-string)
+   :state-schema (schema-string)
    :init (lambda (header inherited) (declare (ignore header inherited)) "")
    :apply (lambda (state event) (declare (ignore event)) state)
    :state-version 1))
@@ -247,7 +247,7 @@
   "The fixture unit whose state violates the plain-JSON contract."
   (make-projection-definition
    :key "cache-test/non-json"
-   :state-schema (schemastery:schema-any)
+   :state-schema (schema-any)
    :init (lambda (header inherited)
            (declare (ignore header inherited))
            (make-hash-table :test #'equal))
@@ -508,16 +508,16 @@ whose disposal runs the service's DEACTIVATE."
   (let* ((root (make-scratch-dir))
          (secondary (make-projection-definition
                      :key "cache-test/secondary"
-                     :state-schema (schemastery:schema-union
-                                    (list (schemastery:schema-object
-                                           (list :marks (schemastery:schema-array
-                                                         (schemastery:schema-string))))
-                                          (schemastery:schema-const 'null)))
+                     :state-schema (schema-union
+                                    (list (schema-object
+                                           (list :marks (schema-array
+                                                         (schema-string))))
+                                          (schema-const 'null)))
                      :init (lambda (h i) (declare (ignore h i)) 'null)
                      :apply (lambda (state event) (declare (ignore event)) state)
-                     :wire-view-schema (schemastery:schema-object
-                                        (list :marks (schemastery:schema-array
-                                                      (schemastery:schema-string))))
+                     :wire-view-schema (schema-object
+                                        (list :marks (schema-array
+                                                      (schema-string))))
                      :wire-view (lambda (state) (if (or (null state) (eq state 'null)) (list :marks #()) state))
                      :state-version 1)))
     ;; Seed both rows, then register the second unit so both are served.
@@ -541,16 +541,16 @@ whose disposal runs the service's DEACTIVATE."
   (let* ((root (make-scratch-dir))
          (secondary (make-projection-definition
                      :key "cache-test/secondary"
-                     :state-schema (schemastery:schema-union
-                                    (list (schemastery:schema-object
-                                           (list :marks (schemastery:schema-array
-                                                         (schemastery:schema-string))))
-                                          (schemastery:schema-const 'null)))
+                     :state-schema (schema-union
+                                    (list (schema-object
+                                           (list :marks (schema-array
+                                                         (schema-string))))
+                                          (schema-const 'null)))
                      :init (lambda (h i) (declare (ignore h i)) 'null)
                      :apply (lambda (state event) (declare (ignore event)) state)
-                     :wire-view-schema (schemastery:schema-object
-                                        (list :marks (schemastery:schema-array
-                                                      (schemastery:schema-string))))
+                     :wire-view-schema (schema-object
+                                        (list :marks (schema-array
+                                                      (schema-string))))
                      :wire-view (lambda (state) (if (or (null state) (eq state 'null)) (list :marks #()) state))
                      :state-version 1)))
     ;; The second row is stored without the watermark the schema does not require.

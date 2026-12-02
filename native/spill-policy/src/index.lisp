@@ -53,15 +53,15 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :max-inline-tokens (schemastery:schema-number)))
+  (schema-object
+   (list :max-inline-tokens (schema-number)))
   "The service's configuration shape: an optional result-retention budget.
 
 Omitting it disables retention entirely — no hook is registered.")
 
 (defun check-config (config)
   "Validate CONFIG against the service's schema, for the configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-spill-policy-config (config)
   "Validate CONFIG and answer the resolved plist ACTIVATE reads.

@@ -13,7 +13,7 @@
 ;;;; service through `cordis:context-get' and this package needs no CORDIS import
 ;;;; at all.
 ;;;;
-;;;; The schemastery library is not :USEd.  Every schema in this system is built
+;;;; The schema library is not :USEd.  Every schema in this system is built
 ;;;; at a literal — a record's, a global's, the service config's — so the package
 ;;;; prefix keeps each one visibly a schema rather than a name of this package.
 
@@ -21,6 +21,15 @@
   (:use #:cl
         #:eikonal.harness.native.storage-protocol
         #:eikonal.harness.native.service)
+        (:import-from #:eikonal.harness.native.config
+          #:schema-default
+          #:schema-dict
+          #:schema-object
+          #:schema-required
+          #:schema-resolve
+          #:schema-string
+          #:schema-validate
+          #:validation-error)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p)
   (:export

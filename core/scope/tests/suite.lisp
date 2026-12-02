@@ -12,15 +12,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun mint-scope (ctx key)
-  "Mint a scope inside a host plugin, the way the original's helper mounts one.
+  "Mint a scope under CTX, the way a composition's registration owner does.
 
-The scope is built from the host plugin's own context, so it inherits that
-plugin's dependency API rather than the root's."
-  (let ((scope nil))
-    (context-plugin ctx (lambda (inner config)
-                          (declare (ignore config))
-                          (setf scope (create-scope inner key))))
-    scope))
+A host scope is a context with its own fiber, so there is no plugin body to mount
+first: the scope is usable as soon as CREATE-SCOPE returns."
+  (create-scope ctx key))
 
 (defun signalled-with (fragment thunk)
   "Call THUNK and answer whether it signalled an error naming FRAGMENT.

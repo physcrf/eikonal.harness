@@ -26,6 +26,12 @@
         #:eikonal.harness.native.storage-protocol
         #:eikonal.harness.util.json
         #:eikonal.harness.native.service)
+        (:import-from #:eikonal.harness.native.config
+          #:schema-object
+          #:schema-required
+          #:schema-string
+          #:schema-validate
+          #:validation-error)
   (:export
    ;; the native service a configuration row mounts
    #:storage-json-service

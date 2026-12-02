@@ -148,10 +148,10 @@ object is what a consumer's registry-specialized method sees."))
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +agent-preset-registry-config-schema+
-  (schemastery:schema-object
-   (list :default (schemastery:schema-required
-                   (schemastery:schema-min (schemastery:schema-string) 1))
-         :selected-default (schemastery:schema-string)))
+  (schema-object
+   (list :default (schema-required
+                   (schema-min (schema-string) 1))
+         :selected-default (schema-string)))
   "The registry service's own configuration: the deployment default and the user's.
 
 `selectedDefault' is the user's choice and outranks `default'; the policy record
@@ -160,7 +160,7 @@ time.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for a composition that asks first."
-  (schemastery:schema-validate +agent-preset-registry-config-schema+ config))
+  (schema-validate +agent-preset-registry-config-schema+ config))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
@@ -169,7 +169,7 @@ Construction calls this before the service registers anything, so an unusable
 deployment leaves no half-mounted service behind."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     validated))
 
 (defmethod initialize-instance :after ((service agent-presets-service)

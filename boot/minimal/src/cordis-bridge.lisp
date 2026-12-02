@@ -1,0 +1,210 @@
+;;;; cordis-bridge.lisp --- the host compatibility seam for services not yet ported
+;;;;
+;;;; The minimal profile mounts its tree into EIKONAL.HARNESS.NATIVE.HOST, so a
+;;;; hosted rule hands its service a HOST-CONTEXT.  Several native services still
+;;;; import the Cordis context operations they were written against —
+;;;; SESSION-PROJECTION, LLM-RETRY, AGENT, AGENT-LOOP, TOOLS, LLM, LLM-DEEPSEEK,
+;;;; TOOL-BASH-PERSISTENT, and their helpers.  Those calls are compiled against
+;;;; CORDIS:CONTEXT-EFFECT and friends, and no host context satisfies them.
+;;;;
+;;;; This file diverts the Cordis entry points the services call: when the
+;;;; argument is a host value the call runs on the host; every other argument
+;;;; reaches the original function unchanged, so the standard driver — still a
+;;;; Cordis tree — is unaffected.  It is deliberately one walled file in the
+;;;; profile that needs it, not a change to the vendored framework, and it goes
+;;;; away with the last of those imports (each is a package change from CORDIS to
+;;;; EIKONAL.HARNESS.NATIVE.HOST, which is the migration's normal step).
+;;;;
+;;;; A host lookup signals HOST:UNKNOWN-SERVICE where Cordis signals
+;;;; CORDIS:CANNOT-GET-ERROR.  The translation is here because consumers catch
+;;;; the Cordis condition around an optional read (LAUNCH-ENVIRONMENT-OF and the
+;;;; session store are the two the minimal boot reaches), and the distinction is
+;;;; part of what they were written against, not of what the value means.
+
+(in-package #:eikonal.harness.boot.minimal)
+
+(defvar *cordis-bridge-installed-p* nil
+  "Whether the host dispatch has already replaced the Cordis entry points.")
+
+(defun %host-context-p (value)
+  (eikonal.harness.native.host:host-context-p value))
+
+(defun %host-fiber-p (value)
+  (eikonal.harness.native.host:host-fiber-p value))
+
+(defun %host-bus-p (value)
+  (eikonal.harness.native.host:event-bus-p value))
+
+(defun %host-logger-p (value)
+  (eikonal.harness.native.host:logger-p value))
+
+(defun %dismissed-host-service (name)
+  "Translate a host's absent-service condition into the Cordis read condition."
+  (error 'cordis:cannot-get-error :name name))
+
+(defun %host-context-get (ctx name &rest arguments)
+  (handler-case
+      (apply #'eikonal.harness.native.host:context-get ctx name arguments)
+    (eikonal.harness.native.host:unknown-service ()
+      (%dismissed-host-service name))))
+
+(defun %host-context-extend (ctx &rest overrides)
+  "A host child of CTX from the Cordis EXTEND overrides the host knows."
+  (let ((args '()))
+    (loop for (key value) on overrides by #'cddr
+          do (case key
+               (:filter (setf (getf args :filter) value))
+               (:name (setf (getf args :name) value))
+               (:share (setf (getf args :share) value))
+               (otherwise
+                (error "the Cordis bridge does not map context-extend override ~s"
+                       key))))
+    (apply #'eikonal.harness.native.host:context-extend ctx args)))
+
+(defun %host-context-inject (ctx dependencies callback)
+  (eikonal.harness.native.host:context-inject ctx dependencies callback))
+
+(defun %host-reflect (ctx)
+  (if (%host-context-p ctx) :host-context-reflect ctx))
+
+(defun install-cordis-bridge ()
+  "Divert the Cordis operations whose argument may be a host value.
+
+Each wrapper keeps the original function and delegates every value this profile
+does not own.  Installing twice is a no-op."
+  (unless *cordis-bridge-installed-p*
+    (setf *cordis-bridge-installed-p* t)
+    (macrolet ((wrap (name lambda-list &body body)
+                 `(let ((original (symbol-function ',name)))
+                    (setf (symbol-function ',name)
+                          (lambda ,lambda-list
+                            ,@body)))))
+      (wrap cordis:context-get (ctx name &rest arguments)
+        (if (%host-context-p ctx)
+            (apply #'%host-context-get ctx name arguments)
+            (apply original ctx name arguments)))
+      (wrap cordis:context-effect (ctx execute &optional (label "anonymous"))
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-effect ctx execute label)
+            (funcall original ctx execute label)))
+      (wrap cordis:context-on (ctx name callback &key prepend global)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-on ctx name callback
+                                                   :prepend prepend :global global)
+            (funcall original ctx name callback :prepend prepend :global global)))
+      (wrap cordis:context-once (ctx name callback &key prepend global)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-once ctx name callback
+                                                      :prepend prepend :global global)
+            (funcall original ctx name callback :prepend prepend :global global)))
+      (wrap cordis:context-inject (ctx dependencies callback)
+        (if (%host-context-p ctx)
+            (%host-context-inject ctx dependencies callback)
+            (funcall original ctx dependencies callback)))
+      (wrap cordis:context-provide (ctx name value &optional check)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-provide ctx name value check)
+            (funcall original ctx name value check)))
+      (wrap cordis:context-set (ctx name value)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-set ctx name value)
+            (funcall original ctx name value)))
+      (wrap cordis:context-logger (ctx &optional name)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-logger ctx name)
+            (funcall original ctx name)))
+      (wrap cordis:context-emit (ctx name &rest arguments)
+        (if (%host-context-p ctx)
+            (apply #'eikonal.harness.native.host:context-emit ctx name arguments)
+            (apply original ctx name arguments)))
+      (wrap cordis:context-parallel (ctx name &rest arguments)
+        (if (%host-context-p ctx)
+            (apply #'eikonal.harness.native.host:context-parallel ctx name arguments)
+            (apply original ctx name arguments)))
+      (wrap cordis:context-serial (ctx name &rest arguments)
+        (if (%host-context-p ctx)
+            (apply #'eikonal.harness.native.host:context-serial ctx name arguments)
+            (apply original ctx name arguments)))
+      (wrap cordis:context-bail (ctx name &rest arguments)
+        (if (%host-context-p ctx)
+            (apply #'eikonal.harness.native.host:context-bail ctx name arguments)
+            (apply original ctx name arguments)))
+      (wrap cordis:context-waterfall (ctx name &rest arguments)
+        (if (%host-context-p ctx)
+            (apply #'eikonal.harness.native.host:context-waterfall ctx name arguments)
+            (apply original ctx name arguments)))
+      (wrap cordis:context-events (ctx)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-events ctx)
+            (funcall original ctx)))
+      (wrap cordis:events-dispatch (bus mode name args context)
+        (if (%host-bus-p bus)
+            (eikonal.harness.native.host:events-dispatch bus mode name args context)
+            (funcall original bus mode name args context)))
+      (wrap cordis:context-fiber (ctx)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-fiber ctx)
+            (funcall original ctx)))
+      (wrap cordis:context-root (ctx)
+        (if (%host-context-p ctx)
+            (eikonal.harness.native.host:context-root ctx)
+            (funcall original ctx)))
+      (wrap cordis:context-p (value)
+        (if (%host-context-p value)
+            t
+            (funcall original value)))
+      (wrap cordis:context-extend (ctx &rest overrides)
+        (if (%host-context-p ctx)
+            (apply #'%host-context-extend ctx overrides)
+            (apply original ctx overrides)))
+      (wrap cordis:context-reflect (ctx)
+        (if (%host-context-p ctx)
+            (%host-reflect ctx)
+            (funcall original ctx)))
+      (wrap cordis:reflect-get (reflect ctx name &rest arguments)
+        (if (eq reflect :host-context-reflect)
+            nil
+            (apply original reflect ctx name arguments)))
+      (wrap cordis:fiber-ctx (fiber)
+        (if (%host-fiber-p fiber)
+            (eikonal.harness.native.host:fiber-ctx fiber)
+            (funcall original fiber)))
+      (wrap cordis:fiber-parent (fiber)
+        (if (%host-fiber-p fiber)
+            (eikonal.harness.native.host:fiber-parent fiber)
+            (funcall original fiber)))
+      (wrap cordis:fiber-state (fiber)
+        (if (%host-fiber-p fiber)
+            (eikonal.harness.native.host:fiber-state fiber)
+            (funcall original fiber)))
+      (wrap cordis:fiber-assert-active (fiber)
+        (if (%host-fiber-p fiber)
+            (eikonal.harness.native.host:fiber-assert-active fiber)
+            (funcall original fiber)))
+      (wrap cordis:fiber-await (fiber)
+        (if (%host-fiber-p fiber)
+            (eikonal.harness.native.host:fiber-await fiber)
+            (funcall original fiber)))
+      (wrap cordis:fiber-dispose (fiber)
+        (if (or (%host-fiber-p fiber) (%host-context-p fiber))
+            (eikonal.harness.native.host:fiber-dispose fiber)
+            (funcall original fiber)))
+      (wrap cordis:logger-warn (logger control &rest arguments)
+        (if (%host-logger-p logger)
+            (apply #'eikonal.harness.native.host:logger-warn logger control arguments)
+            (apply original logger control arguments)))
+      (wrap cordis:logger-error (logger control &rest arguments)
+        (if (%host-logger-p logger)
+            (apply #'eikonal.harness.native.host:logger-error logger control arguments)
+            (apply original logger control arguments)))
+      (wrap cordis:logger-info (logger control &rest arguments)
+        (if (%host-logger-p logger)
+            (apply #'eikonal.harness.native.host:logger-info logger control arguments)
+            (apply original logger control arguments)))
+      (wrap cordis:logger-debug (logger control &rest arguments)
+        (if (%host-logger-p logger)
+            (apply #'eikonal.harness.native.host:logger-debug logger control arguments)
+            (apply original logger control arguments))))
+    t))
+
+(install-cordis-bridge)

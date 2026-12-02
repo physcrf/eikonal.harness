@@ -37,35 +37,35 @@
 
 (defun const-union (&rest values)
   "A schema accepting exactly one of VALUES."
-  (schemastery:schema-union (mapcar #'schemastery:schema-const values)))
+  (schema-union (mapcar #'schema-const values)))
 
 (defparameter +theme-schema+
-  (schemastery:schema-object
-   (list :theme (schemastery:schema-default (const-union "dark" "light") "dark")
-         :font-size (schemastery:schema-default (schemastery:schema-number) 14)))
+  (schema-object
+   (list :theme (schema-default (const-union "dark" "light") "dark")
+         :font-size (schema-default (schema-number) 14)))
   "The flat namespace the suite registers most often.")
 
 (defparameter +nested-schema+
-  (schemastery:schema-object
-   (list :retry (schemastery:schema-object
-                 (list :attempts (schemastery:schema-default (schemastery:schema-number) 2)
-                       :delay-ms (schemastery:schema-default (schemastery:schema-number) 100)))
-         :tags (schemastery:schema-default
-                (schemastery:schema-array (schemastery:schema-string))
+  (schema-object
+   (list :retry (schema-object
+                 (list :attempts (schema-default (schema-number) 2)
+                       :delay-ms (schema-default (schema-number) 100)))
+         :tags (schema-default
+                (schema-array (schema-string))
                 #("default"))))
   "A namespace with a nested object and an array.")
 
 (defparameter +keyed-schema+
-  (schemastery:schema-object
-   (list :api-key (schemastery:schema-role (schemastery:schema-string) :secret)
-         :base-url (schemastery:schema-string)
-         :reasoning (schemastery:schema-string)))
+  (schema-object
+   (list :api-key (schema-role (schema-string) :secret)
+         :base-url (schema-string)
+         :reasoning (schema-string)))
   "A namespace with a secret slot, for the redaction and mutate cases.")
 
 (defparameter +revision-schema+
-  (schemastery:schema-object
-   (list :a (schemastery:schema-default (schemastery:schema-string) "base-a")
-         :b (schemastery:schema-string)))
+  (schema-object
+   (list :a (schema-default (schema-string) "base-a")
+         :b (schema-string)))
   "A namespace whose first field has a default, for the revision cases.")
 
 (defun theme-config (&optional (doc '()))

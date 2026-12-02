@@ -64,7 +64,7 @@ swapped; the native service itself is named by DEFINE-SERVICE.")
 (defun resolve-config (config)
   "Refuse any stated setting and answer the empty configuration.
 
-Schemastery preserves untrusted loader keys on an empty object schema, so the
+The schema library preserves untrusted loader keys on an empty object schema, so the
 refusal is here rather than in the schema, which is the original's split."
   (let ((keys (loop for (key) on (if (listp config) config '()) by #'cddr collect key)))
     (when keys

@@ -15,7 +15,8 @@
    #:schema-builder #:schema-value #:schema-preserve
    ;; bearers
    #:schema-any #:schema-const #:schema-string #:schema-number #:schema-natural
-   #:schema-boolean #:schema-is #:schema-array #:schema-dict #:schema-object
+   #:schema-boolean #:schema-function #:schema-is #:schema-array #:schema-dict
+   #:schema-object
    #:schema-union #:schema-intersect #:schema-transform #:schema-lazy
    ;; meta builders
    #:schema-required #:schema-hidden #:schema-loose #:schema-disabled

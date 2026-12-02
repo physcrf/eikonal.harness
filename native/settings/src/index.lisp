@@ -612,7 +612,7 @@ resolved value; describing it as having no user layer keeps this read total."
              (base-present (registration-base-present registration))
              (base (registration-base registration))
              (descriptor (list :ns ns
-                               :schema (schemastery:schema-to-json
+                               :schema (schema-to-json
                                         (registration-schema registration))
                                :value (registration-resolved registration)
                                :revision (registration-revision registration)

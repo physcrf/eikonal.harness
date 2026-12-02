@@ -25,6 +25,16 @@
 
 (defpackage #:eikonal.harness.native.system-prompt
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-boolean
+    #:schema-const
+    #:schema-default
+    #:schema-object
+    #:schema-string
+    #:schema-union
+    #:schema-validate
+    #:validation-error)
   (:import-from #:cordis
                 #:context-emit
                 #:context-waterfall)

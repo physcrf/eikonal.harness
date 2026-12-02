@@ -108,10 +108,10 @@ named here either.")
 
 (defun %positive-integer-schema ()
   "A schema accepting integers of one or more."
-  (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1))
+  (schema-min (schema-step (schema-number) 1) 1))
 
 (defparameter +session-title-config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :fallback-max-words (%positive-integer-schema)
          :fallback-max-bytes (%positive-integer-schema)
          :max-title-bytes (%positive-integer-schema)))
@@ -330,9 +330,9 @@ event past it."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +title-projection-schema+
-  (schemastery:schema-union
-   (list (schemastery:schema-min (schemastery:schema-string) 1)
-         (schemastery:schema-const 'null)))
+  (schema-union
+   (list (schema-min (schema-string) 1)
+         (schema-const 'null)))
   "The `title' projection's state: the latest accepted non-empty title or `NULL'.")
 
 (defun %title-projection-apply (state event)
@@ -358,9 +358,9 @@ The wire view is the state itself, a plain string, which is the shape a client l
 row consumes.")
 
 (defparameter +title-input-message-schema+
-  (schemastery:schema-object
-   (list :seq (schemastery:schema-natural)
-         :text (schemastery:schema-string)))
+  (schema-object
+   (list :seq (schema-natural)
+         :text (schema-string)))
   "One eligible human message as the `titleInput' aggregate stores it.")
 
 (defun %validate-title-input-state (state)
@@ -378,20 +378,20 @@ rule the original states through `.superRefine'."
                          (> count 0)
                          (<= (getf first :seq) last-seq))))
     (unless (or empty populated)
-      (error 'schemastery:validation-error
+      (error 'validation-error
              :message "title input state must pair its count with first and last message seqs"))
     state))
 
 (defparameter +title-input-state-schema+
-  (schemastery:schema-transform
-   (schemastery:schema-object
-    (list :first (schemastery:schema-union
+  (schema-transform
+   (schema-object
+    (list :first (schema-union
                   (list +title-input-message-schema+
-                        (schemastery:schema-const 'null)))
-          :count (schemastery:schema-natural)
-          :last-seq (schemastery:schema-union
-                     (list (schemastery:schema-natural)
-                           (schemastery:schema-const 'null)))))
+                        (schema-const 'null)))
+          :count (schema-natural)
+          :last-seq (schema-union
+                     (list (schema-natural)
+                           (schema-const 'null)))))
    #'%validate-title-input-state
    t)
   "The strict `titleInput' checkpoint state.

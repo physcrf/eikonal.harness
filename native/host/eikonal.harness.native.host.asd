@@ -15,7 +15,7 @@ the Cordis API native services already call.  MOUNT-TREE reads the same
 driver can switch loaders without rewriting its rows.  INACTIVE-ENTRIES and
 AUDIT-STARTUP-ENTRIES report which rows did not activate and why.
 
-No dependency on cordis, cordis-loader, or schemastery."
+No dependency on cordis, cordis-loader, or a schema framework."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service" "uiop")

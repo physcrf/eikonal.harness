@@ -20,7 +20,12 @@
   (:import-from #:eikonal.harness.native.agent
                 #:make-model-selection)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view)
+                #:defconfig-view
+                #:schema-object
+                #:schema-required
+                #:schema-string
+                #:schema-validate
+                #:validation-error)
   (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-install-section

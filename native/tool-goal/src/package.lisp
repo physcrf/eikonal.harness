@@ -14,6 +14,12 @@
 
 (defpackage #:eikonal.harness.native.tool-goal
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-step)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field

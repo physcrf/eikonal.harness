@@ -22,7 +22,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.launch-environment")

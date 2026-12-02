@@ -137,14 +137,14 @@ always carries one and a children row never does."
                                  at))))))))
 
 (defparameter +list-agents-config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list :tool-name
-         (schemastery:schema-default (schemastery:schema-string) +list-agents-tool-name+)))
+         (schema-default (schema-string) +list-agents-tool-name+)))
   "A deployment's name for the discovery tool; the default is the original's.")
 
 (defun resolve-list-agents-tool-name (config)
   "CONFIG's tool name, validated and defaulted, as a plist."
-  (list :tool-name (getf (schemastery:schema-validate +list-agents-config-schema+
+  (list :tool-name (getf (schema-validate +list-agents-config-schema+
                                                       (or config '()))
                          :tool-name)))
 

@@ -74,12 +74,12 @@ ASSERT-SUPPORTED-JSONL-COMPRESSION.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +jsonl-config-schema+
-  (schemastery:schema-object
-   (list :root (schemastery:schema-required (schemastery:schema-string))
+  (schema-object
+   (list :root (schema-required (schema-string))
          :compression
-         (schemastery:schema-default
-          (schemastery:schema-union (list (schemastery:schema-const :zstd)
-                                          (schemastery:schema-const :none)))
+         (schema-default
+          (schema-union (list (schema-const :zstd)
+                                          (schema-const :none)))
           +default-compression+)))
   "The service's configuration shape: a required `:ROOT' and a physical encoding.
 
@@ -90,7 +90,7 @@ refuses that default at load with the value to correct.")
 
 (defun validate-jsonl-config (config)
   "Validate CONFIG against the service's schema."
-  (schemastery:schema-validate +jsonl-config-schema+ config))
+  (schema-validate +jsonl-config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service

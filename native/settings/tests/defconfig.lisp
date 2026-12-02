@@ -43,18 +43,18 @@
 
 (test defconfig-builds-the-schema-from-the-same-slots
   (let ((schema +test-view-schema+))
-    (multiple-value-bind (value issues) (schemastery:schema-validate schema nil)
+    (multiple-value-bind (value issues) (schema-validate schema nil)
       (is (not (null issues)))
       (is (null value)))
     (multiple-value-bind (value issues)
-        (schemastery:schema-validate schema (list :name "n"))
+        (schema-validate schema (list :name "n"))
       (is (null issues))
       (is (equal "n" (getf value :NAME)))
       (is (= 3 (getf value :COUNT)))
       ;; :SCHEMA :NONE keeps the view-only slot out of the schema.
       (is (null (getf value :NOTE))))
     (multiple-value-bind (value issues)
-        (schemastery:schema-validate schema (list :name "n" :count 20))
+        (schema-validate schema (list :name "n" :count 20))
       (is (null value))
       (is (not (null issues))))))
 

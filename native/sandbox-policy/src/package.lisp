@@ -14,6 +14,15 @@
 
 (defpackage #:eikonal.harness.native.sandbox-policy
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-const
+    #:schema-default
+    #:schema-object
+    #:schema-string
+    #:schema-union
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition

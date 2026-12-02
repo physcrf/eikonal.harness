@@ -47,21 +47,21 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :prefix (schemastery:schema-required (schemastery:schema-string))
-         :suffix (schemastery:schema-default (schemastery:schema-string) "")
-         :complete (schemastery:schema-default (schemastery:schema-boolean) nil)
-         :include-runtime-context (schemastery:schema-default (schemastery:schema-boolean) t)))
+  (schema-object
+   (list :prefix (schema-required (schema-string))
+         :suffix (schema-default (schema-string) "")
+         :complete (schema-default (schema-boolean) nil)
+         :include-runtime-context (schema-default (schema-boolean) t)))
   "The persona row's configuration shape.
 
 `:PREFIX' is required; `:SUFFIX' defaults to the empty string, `:COMPLETE' to
-false, and `:INCLUDE-RUNTIME-CONTEXT' to true.  The schemastery default mechanism
+false, and `:INCLUDE-RUNTIME-CONTEXT' to true.  The schema default mechanism
 keeps an explicitly stated false, so a deployment can shadow the suffix away or
 opt out of runtime context without the default turning it back on.")
 
 (defun check-config (config)
   "Validate CONFIG against the row's schema, for the plugin's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The row

@@ -10,7 +10,7 @@
 ;;;; from reading a symbol-keyed filter property off the receiver object.
 
 (defpackage #:eikonal.harness.core.scope
-  (:use #:cl #:cordis)
+  (:use #:cl #:eikonal.harness.native.host)
   (:export
    ;; scope identity and the parent chain
    #:scope-of

@@ -33,7 +33,7 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
   :depends-on (
                "alexandria"
                "cordis"
-               "schemastery"
+               "eikonal.harness.native.config"
                "cl-ppcre"
                "cosmokit"
                "eikonal.harness.native.service"

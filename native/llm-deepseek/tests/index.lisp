@@ -314,7 +314,7 @@ re-signalled, so the refusal is read from there."
       (is (eq :failed (cordis:fiber-state fiber)))
       (is (typep (eikonal.harness.native.service:service-activation-failed-cause
                   (cordis:fiber-error fiber))
-                 'cordis:validation-error)))
+                 'validation-error)))
     (is (null (provider-ids ctx)))))
 
 (test boots-without-a-settings-service

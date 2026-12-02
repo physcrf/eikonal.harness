@@ -19,6 +19,12 @@
 
 (defpackage #:eikonal.harness.native.tool-skill
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-default
+    #:schema-number
+    #:schema-object
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:skill-name-p

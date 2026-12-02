@@ -1,6 +1,6 @@
 ;;;; errors.lisp --- the declarative row's refusal family
 ;;;;
-;;;; The source plugin let `schemastery' signal a plain ERROR carrying the first
+;;;; The source plugin let the schema library signal a plain ERROR carrying the first
 ;;;; issue's message.  The native port re-homes that refusal as one named
 ;;;; condition whose CODE a boundary can project: a malformed row refuses to load
 ;;;; instead of registering a half-formed definition.

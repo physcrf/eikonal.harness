@@ -5,6 +5,15 @@
 
 (defpackage #:eikonal.harness.boot.app-boot
   (:use #:cl)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-builder
+    #:schema-callback
+    #:schema-dict-entries
+    #:schema-inner
+    #:schema-list
+    #:schema-meta
+    #:schema-type
+    #:schema-value)
   ;; The profile tables are installation-owned data: they moved to
   ;; UTIL/OFFICIAL-BUNDLES in the 0.2.1-rc.3 alignment, and this module only
   ;; consumes them.

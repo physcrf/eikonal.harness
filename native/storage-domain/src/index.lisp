@@ -28,7 +28,7 @@
 ;;;;     row's `:inject' list: the row names the hub and the backends it routes
 ;;;;     to, and the adapter starts it after them.
 ;;;;   The delivered config is a validated plist
-;;;;     `Config' is a schemastery schema upstream and here; `:ROUTES' carries the
+;;;;     `Config' is a schema upstream and here; `:ROUTES' carries the
 ;;;;     `schema-default {}' the original states, and the empty object is the
 ;;;;     empty plist, so an omitted table is read exactly as an empty one — which
 ;;;;     is all the routes table ever needed.
@@ -79,11 +79,11 @@ route symbol and every consumer imports this constant to reach it.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :backend (schemastery:schema-required (schemastery:schema-string))
-         :routes (schemastery:schema-default
-                  (schemastery:schema-dict (schemastery:schema-string)
-                                           (schemastery:schema-string))
+  (schema-object
+   (list :backend (schema-required (schema-string))
+         :routes (schema-default
+                  (schema-dict (schema-string)
+                                           (schema-string))
                   '())))
   "The service's configuration shape: a default backend, plus per-domain routes.
 
@@ -93,7 +93,7 @@ domain name to a backend name and is read as an empty table when omitted.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for its configuration slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-config (configuration)
   "Validate CONFIGURATION and answer its resolved plist.
@@ -102,7 +102,7 @@ ACTIVATE runs this before a facility exists, so a row that omits the default
 backend is refused rather than mounting a form that could not open a domain."
   (multiple-value-bind (resolved issues) (validate-config configuration)
     (when issues
-      (error 'schemastery:validation-error
+      (error 'validation-error
              :message (format nil "invalid storage-domain configuration: ~s" issues)))
     resolved))
 
@@ -199,7 +199,7 @@ document of its own exists to move."
                                   (%parse-stored-value
                                    name table key
                                    (lambda ()
-                                     (schemastery:schema-resolve
+                                     (schema-resolve
                                       raw (domain-table-schema declaration)))))
                           (domain-invalid-record-error (condition)
                             (let ((moved (and (eq (getf spec :invalid-records)
@@ -222,7 +222,7 @@ document of its own exists to move."
                      (%parse-stored-value
                       name "" ""
                       (lambda ()
-                        (schemastery:schema-resolve stored (getf global :schema)))))))))
+                        (schema-resolve stored (getf global :schema)))))))))
       (make-instance 'domain
                      :emit (%facility-emit facility)
                      :warn (%facility-warn facility)

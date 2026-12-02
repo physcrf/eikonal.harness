@@ -20,6 +20,19 @@
 
 (defpackage #:eikonal.harness.native.goal
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-const
+    #:schema-default
+    #:schema-min
+    #:schema-natural
+    #:schema-number
+    #:schema-object
+    #:schema-step
+    #:schema-string
+    #:schema-transform
+    #:schema-union
+    #:validation-error)
   (:import-from #:cordis
                 #:service-ctx)
   (:import-from #:eikonal.harness.util.json

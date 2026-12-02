@@ -38,12 +38,12 @@
   :documentation "Every resolved field the positive-safe-integer rule covers, in schema order.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :backend-type (schemastery:schema-default (schemastery:schema-string)
+  (schema-object
+   (list :backend-type (schema-default (schema-string)
                                                    "shell")
-         :timeout-ms (schemastery:schema-default (schemastery:schema-number) 300000)
-         :max-output-chars (schemastery:schema-default (schemastery:schema-number) 16000)
-         :description (schemastery:schema-default (schemastery:schema-string)
+         :timeout-ms (schema-default (schema-number) 300000)
+         :max-output-chars (schema-default (schema-number) 16000)
+         :description (schema-default (schema-string)
                                                   +default-description+)))
   "The service's configuration shape.
 
@@ -80,7 +80,7 @@ actually about."
 
 Answers the schema-resolved configuration, so a deployment that states nothing
 gets every default."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-config (config)
   "Build the resolved configuration from CONFIG, filling in every default.

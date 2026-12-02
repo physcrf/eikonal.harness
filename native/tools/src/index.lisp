@@ -522,13 +522,13 @@ The tool schema advertises the wire spelling — the model sends \"workspace-wri
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
+  (schema-object
    (list ;; No `:mode' and no `:max-parallel-sub-calls': the execution form and its
          ;; overlap cap belong to the tool-executor row a composition mounts, and
          ;; 0.2.1-rc.3 refuses both fields at load time.
          :max-tool-retry-attempts
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-natural) 0)
+         (schema-default
+          (schema-min (schema-natural) 0)
           1)))
   "The plugin's configuration shape: the retry budget.
 
@@ -546,7 +546,7 @@ silently ignored answer."
     (error 'removed-tool-config-error :field "mode"))
   (when (member :max-parallel-sub-calls config)
     (error 'removed-tool-config-error :field "maxParallelSubCalls"))
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %resolve-max-parallel-sub-calls (value)
   "VALUE as the run's overlap cap, or the canonical refusal.

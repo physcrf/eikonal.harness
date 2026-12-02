@@ -21,6 +21,18 @@
 
 (defpackage #:eikonal.harness.native.llm
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-array
+    #:schema-const
+    #:schema-default
+    #:schema-max
+    #:schema-min
+    #:schema-number
+    #:schema-object
+    #:schema-required
+    #:schema-step
+    #:schema-string
+    #:schema-union)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   ;; The two attachment-store operations this seam consumes are the native

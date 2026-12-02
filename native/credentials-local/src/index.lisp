@@ -86,9 +86,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :path (schemastery:schema-string)
-         :dsh-home (schemastery:schema-string)))
+  (schema-object
+   (list :path (schema-string)
+         :dsh-home (schema-string)))
   "The plugin's configuration shape.
 
 `:WATCH' and `:DEBOUNCE-MS' are absent on purpose: this port has no file watcher,
@@ -96,7 +96,7 @@ so a key that only configured one would be a key nothing reads.")
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the service's CONFIGURATION slot."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-spec (config)
   "Resolve the document path from row CONFIG and return it as an absolute string.
@@ -183,7 +183,7 @@ runs at activation, before a document path is resolved, so a row outside the
 shape is refused rather than given a document path the caller never named."
   (multiple-value-bind (resolved issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     resolved))
 
 (define-service credentials-local-service

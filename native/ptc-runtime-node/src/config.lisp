@@ -6,7 +6,7 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;   Resolution and validation are one step
-;;;;     The original lets schemastery fill the defaults and then validates.  `RESOLVE-NODE-CONFIG'
+;;;;     The original lets the schema library fill the defaults and then validates.  `RESOLVE-NODE-CONFIG'
 ;;;;     fills the same defaults and applies the same checks, so a Lisp-built config is judged
 ;;;;     identically.
 ;;;;   A bound refusal is a native condition

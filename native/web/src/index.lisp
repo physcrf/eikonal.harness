@@ -237,9 +237,9 @@ provider without an opinion counts as ready.")
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :search-provider (schemastery:schema-string)
-         :fetch-provider (schemastery:schema-string)))
+  (schema-object
+   (list :search-provider (schema-string)
+         :fetch-provider (schema-string)))
   "The plugin's configuration shape: the two provider pins, both optional.
 
 The same fields the environment overrides feed, so there is no hidden priority
@@ -251,13 +251,13 @@ chain.  Values outside the shape are refused by the schema.")
 Answers `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)' when the schema refuses
 an entry.  The plugin's `:config' slot ran this before activation; ACTIVATE calls
 it at the same point, so an unusable composition row registers nothing."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun %resolve-config (config)
   "Validate CONFIG, re-signalling every issue as the framework's config refusal."
   (multiple-value-bind (value issues) (validate-config config)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     value))
 
 ;;; ---------------------------------------------------------------------------

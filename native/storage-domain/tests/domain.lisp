@@ -14,19 +14,19 @@
 ;;; ---------------------------------------------------------------------------
 ;;; The schemas the suite declares its domains with
 ;;; ---------------------------------------------------------------------------
-;;; schemastery marks nothing required by default where zod marks every field
+;;; the schema library marks nothing required by default where zod marks every field
 ;;; required, so a field the original declared with `z.string()' is
 ;;; SCHEMA-REQUIRED here; `z.number().int()' is a number stepping by one.
 
 (defparameter +item-schema+
-  (schemastery:schema-object
-   (list :label (schemastery:schema-required (schemastery:schema-string))
-         :count (schemastery:schema-required
-                 (schemastery:schema-step (schemastery:schema-number) 1)))))
+  (schema-object
+   (list :label (schema-required (schema-string))
+         :count (schema-required
+                 (schema-step (schema-number) 1)))))
 
 (defparameter +settings-schema+
-  (schemastery:schema-object
-   (list :theme (schemastery:schema-required (schemastery:schema-string)))))
+  (schema-object
+   (list :theme (schema-required (schema-string)))))
 
 (defparameter +spec+
   (domain-define
@@ -177,7 +177,7 @@ HOST-SERVICE resolves it by."
   (is (signalled-domain-code :nullable-global
                              (lambda ()
                                (domain-define (list :name "ok" :version 1
-                                                    :global (list :schema (schemastery:schema-any)
+                                                    :global (list :schema (schema-any)
                                                                   :initial nil)
                                                     :tables '()))))))
 
@@ -292,10 +292,10 @@ HOST-SERVICE resolves it by."
   ;; substitutes its empty default for the null sentinel, so neither can accept a
   ;; round-tripped record and still satisfy DOMAIN-DEFINE's non-nullable global
   ;; rule.  `schema-is' rejects null and accepts the parsed plist as written.
-  (let* ((record-schema (schemastery:schema-required
-                         (schemastery:schema-is 'cons)))
-         (global-schema (schemastery:schema-required
-                         (schemastery:schema-is 'cons)))
+  (let* ((record-schema (schema-required
+                         (schema-is 'cons)))
+         (global-schema (schema-required
+                         (schema-is 'cons)))
          (spec (domain-define
                 (list :name "jsondemo" :version 1
                       :global (list :schema global-schema

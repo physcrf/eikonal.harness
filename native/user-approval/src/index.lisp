@@ -142,13 +142,13 @@ A string, because it is the name a model-facing snapshot shows and the name a
 composition would shadow.")
 
 (defparameter +policy-schema+
-  (schemastery:schema-union
-   (mapcar (lambda (policy) (schemastery:schema-const policy)) +approval-policies+))
+  (schema-union
+   (mapcar (lambda (policy) (schema-const policy)) +approval-policies+))
   "The closed policy vocabulary as a schema.")
 
 (defparameter +config-schema+
-  (schemastery:schema-object
-   (list :policy (schemastery:schema-default +policy-schema+ :ask)))
+  (schema-object
+   (list :policy (schema-default +policy-schema+ :ask)))
   "The plugin's configuration shape: the deployment's default policy.
 
 `:POLICY' defaults to `:ASK' — delegate to the composed answerers, fail closed
@@ -158,11 +158,11 @@ explicitly.")
 (defun validate-config (config)
   "Validate CONFIG against the service's schema.
 
-Answers two values like EIKONAL.HARNESS.SCHEMASTERY:SCHEMA-VALIDATE, which is the
+Answers two values like the native SCHEMA-VALIDATE, which is the
 shape a host config channel expects: (VALUES CONFIG NIL) or (VALUES NIL ISSUES).
 A NIL CONFIG is the schemaless construction the source test pins, and passes
 through as NIL so the effective-policy fallback supplies :ASK."
-  (schemastery:schema-validate +config-schema+ config))
+  (schema-validate +config-schema+ config))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
@@ -171,7 +171,7 @@ Construction calls this before any registration, so a refused policy leaves no
 half-mounted service behind."
   (multiple-value-bind (validated issues) (validate-config configuration)
     (when issues
-      (error 'cordis:validation-error :issues issues))
+      (error 'validation-error :issues issues))
     validated))
 
 ;;; ---------------------------------------------------------------------------
@@ -179,12 +179,12 @@ half-mounted service behind."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +approval-state-schema+
-  (schemastery:schema-object
-   (list :policy (schemastery:schema-union
-                  (list (schemastery:schema-const "ask")
-                        (schemastery:schema-const "never")
-                        (schemastery:schema-const nil)))
-         :turn-open (schemastery:schema-boolean)))
+  (schema-object
+   (list :policy (schema-union
+                  (list (schema-const "ask")
+                        (schema-const "never")
+                        (schema-const nil)))
+         :turn-open (schema-boolean)))
   "The approval state: the session's override (or NIL) and whether a turn is open.
 
 The policy is stored as the WIRE string the original's `'ask' | 'never'` enum is,

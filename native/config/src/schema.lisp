@@ -1,11 +1,10 @@
 ;;;; schema.lisp --- the native schema system
 ;;;;
-;;;; This is the replacement for the Schemastery surface the tree actually uses:
-;;;; the constructors, the meta builders, and the two validation seams.  It is a
-;;;; plain CLOS model rather than a port: a schema is a callable object, a value
-;;;; object is a plist, an array is a vector, and JSON null is the symbol `NULL'.
-;;;; The call shape is the one the port already writes, so a consumer changes
-;;;; `schemastery:' to the native package and nothing else.
+;;;; This is the schema system the tree uses: the constructors, the meta builders,
+;;;; and the two validation seams.  It is a plain CLOS model: a schema is a
+;;;; callable object, a value object is a plist, an array is a vector, and JSON
+;;;; null is the symbol `NULL'.  A consumer writes the bare operator names the
+;;;; package exports.
 ;;;;
 ;;;; What is deliberately absent
 ;;;;
@@ -13,9 +12,9 @@
 ;;;;   and binary-buffer bearers, I18N, SIMPLIFY, and the SET/PUSH mutators have
 ;;;;   no caller in this tree.  A new kind is a clause in %RESOLVER-FOR, which is
 ;;;;   the policy CONFIG.LISP already states for configuration field types: the
-;;;;   set stays closed until a consumer needs a member.  The missing Schemastery
-;;;;   features are listed in this system's test suite's documentation and in the
-;;;;   migration report.
+;;;;   set stays closed until a consumer needs a member.  The absent features are
+;;;;   listed in this system's test suite's documentation and in the migration
+;;;;   report.
 ;;;;
 ;;;; Failure shape
 ;;;;
@@ -291,7 +290,7 @@ error in a schema literal."
           (cond ((string-equal (symbol-name source) "STRING") (schema-string))
                 ((string-equal (symbol-name source) "NUMBER") (schema-number))
                 ((string-equal (symbol-name source) "BOOLEAN") (schema-boolean))
-                (t (schema-is 'function)))))
+                (t (schema-function)))))
         ((or (symbolp source) (typep source 'class) (functionp source))
          (schema-required (schema-is source)))
         (t (error 'schema-inference-error :source source))))
@@ -334,6 +333,10 @@ makes an omitted value resolve to an empty container rather than nothing."
 (defun schema-boolean ()
   "Schema accepting booleans."
   (make-typed-schema :boolean))
+
+(defun schema-function ()
+  "Schema accepting functions."
+  (make-typed-schema :function))
 
 (defun schema-is (constructor)
   "Schema accepting values of CONSTRUCTOR, a type specifier or class."
@@ -549,6 +552,13 @@ does not misjudge 0.3 because of binary float representation."
       (validation-error (format nil "expected boolean but got ~a" (%render data))
                         (getf options :path))))
 
+(defun resolve-function (data schema options strict)
+  (declare (ignore schema strict))
+  (if (functionp data)
+      (values data nil)
+      (validation-error (format nil "expected function but got ~a" (%render data))
+                        (getf options :path))))
+
 (defun %constructor-name (constructor)
   "CONSTRUCTOR as a message spells it."
   (cond ((stringp constructor) constructor)
@@ -711,6 +721,7 @@ against a class interned in this package."
     (:string #'resolve-string)
     (:number #'resolve-number)
     (:boolean #'resolve-boolean)
+    (:function #'resolve-function)
     (:is #'resolve-is)
     (:array #'resolve-array)
     (:dict #'resolve-dict)
@@ -815,6 +826,7 @@ Failures that are not validation errors propagate."
     (:string "string")
     (:number "number")
     (:boolean "boolean")
+    (:function "function")
     (:is (%constructor-name (schema-constructor schema)))
     (:array (format nil "~a[]" (schema-to-string (schema-inner schema) t)))
     (:dict (format nil "{ [key: ~a]: ~a }"

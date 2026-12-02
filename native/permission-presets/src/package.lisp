@@ -21,6 +21,20 @@
 
 (defpackage #:eikonal.harness.native.permission-presets
   (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.native.config
+    #:schema-boolean
+    #:schema-const
+    #:schema-default
+    #:schema-description
+    #:schema-dict
+    #:schema-is
+    #:schema-min
+    #:schema-object
+    #:schema-required
+    #:schema-string
+    #:schema-union
+    #:schema-validate
+    #:validation-error)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:event-data

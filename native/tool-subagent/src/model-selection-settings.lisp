@@ -43,11 +43,11 @@ same reasoning about the LLM service's name.")
 The original writes the same shape twice, once for the settings clients and once
 for the deployment `Config'; a fresh node per call keeps the two from sharing a
 mutable dictionary."
-  (schemastery:schema-object
-   (list :enabled (schemastery:schema-default (schemastery:schema-boolean) nil)
+  (schema-object
+   (list :enabled (schema-default (schema-boolean) nil)
          :allowed-models
-         (schemastery:schema-default
-          (schemastery:schema-array +allowed-model-route-schema+)
+         (schema-default
+          (schema-array +allowed-model-route-schema+)
           (vector)))))
 
 (defparameter +subagent-model-selection-settings-schema+
@@ -72,7 +72,7 @@ that accepted it rather than at every delegation."
 
 (defun validate-model-selection-config (config)
   "Validate CONFIG against the service's schema, for its CONFIG slot."
-  (schemastery:schema-validate +subagent-model-selection-config-schema+ config))
+  (schema-validate +subagent-model-selection-config-schema+ config))
 
 (define-service subagent-model-selection-config
     (:documentation

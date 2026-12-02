@@ -39,17 +39,14 @@ original's `baseFilter.call(base, ctx)' establishes."))
 (test a-scope-is-usable-as-soon-as-it-is-minted
   (let* ((ctx (make-context))
          (events '())
-         (scope nil))
+         (scope (create-scope ctx (fresh-key :name "sync"))))
     ;; The original mints the scope inside a plugin body and registers through
-    ;; it before awaiting the backing fiber.  CONTEXT-PLUGIN runs a plugin body
-    ;; before returning, so the registration below happens in the same window.
-    (context-plugin ctx (lambda (inner config)
-                          (declare (ignore config))
-                          (setf scope (create-scope inner (fresh-key :name "sync")))
-                          (context-effect (scope-ctx scope)
-                                          (lambda ()
-                                            (lambda () (push :disposed events))))
-                          (push :registered events)))
+    ;; it before awaiting the backing fiber.  A host scope owns an active fiber
+    ;; the moment CREATE-SCOPE returns, so the registration below is immediate.
+    (context-effect (scope-ctx scope)
+                    (lambda ()
+                      (lambda () (push :disposed events))))
+    (push :registered events)
     (is (equal '(:registered) (reverse events)))
     (scope-dispose scope)
     (is (equal '(:registered :disposed) (reverse events)))))
@@ -71,21 +68,18 @@ original's `baseFilter.call(base, ctx)' establishes."))
 (test the-raw-disposer-nests-in-an-ordered-composite-effect
   (let* ((ctx (make-context))
          (order '())
-         (dispose nil))
-    (context-plugin ctx (lambda (inner config)
-                          (declare (ignore config))
-                          (setf dispose
-                                (context-effect
-                                 inner
-                                 (lambda ()
-                                   (let ((scope (create-scope inner (fresh-key :name "nested"))))
-                                     (context-effect (scope-ctx scope)
-                                                     (lambda ()
-                                                       (lambda () (push :scope order))))
-                                     (list (lambda () (push :outer order))
-                                           (lambda () (scope-raw-dispose scope))
-                                           (lambda () (push :inner order)))))
-                                 "test.ordered"))))
+         (dispose
+           (context-effect
+            ctx
+            (lambda ()
+              (let ((scope (create-scope ctx (fresh-key :name "nested"))))
+                (context-effect (scope-ctx scope)
+                                (lambda ()
+                                  (lambda () (push :scope order))))
+                (list (lambda () (push :outer order))
+                      (lambda () (scope-raw-dispose scope))
+                      (lambda () (push :inner order)))))
+            "test.ordered")))
     (funcall dispose)
     ;; The disposers run in reverse registration order, so the scope is torn down
     ;; between the two plain disposers; PUSH reverses, so reading the run order
