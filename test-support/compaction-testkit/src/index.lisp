@@ -1,9 +1,8 @@
 ;;;; index.lisp --- mount the native compaction seam inside a test tree
 ;;;;
-;;;; The legacy seam was a Cordis service a test subclassed and constructed
-;;;; against a context.  The native seam is a plain service the adapter mounts,
-;;;; provided under the same consumer-visible key, so a test's `context-get' and
-;;;; protocol calls meet the same object the tree gives production code.
+;;;; The seam is a plain native service mounted through the host and provided
+;;;; under the consumer-visible key, so a test's `host-service' read and protocol
+;;;; calls meet the same object the tree gives production code.
 
 (in-package #:eikonal.harness.test-support.compaction-testkit)
 
@@ -16,9 +15,9 @@ ENGINE is a native service instance — normally a subclass of
 EIKONAL.HARNESS.NATIVE.COMPACTION:COMPACTION-ENGINE — whose own service name is
 what the native context knows it by.  The adapter's `:provide' entry maps that
 name onto KEY, the symbol +COMPACTION-SERVICE-NAME+ by default, which is the key a
-consumer resolves and the one the legacy providers register under.  A fixture
-that used to mount a Cordis service directly calls this instead; its
-`context-get' and protocol calls meet the same object production code would.
+consumer resolves and the one the native providers register under.  A fixture
+calls this instead; its `host-service' read and protocol calls meet the same
+object production code would.
 
 KEY is an argument rather than a constant read here so a case can mount the seam
 under its own key without depending on the production spelling."

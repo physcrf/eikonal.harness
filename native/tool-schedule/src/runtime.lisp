@@ -11,9 +11,8 @@
 ;;;;     probes a package or a context for a service.
 ;;;;   Delegation depth is the Session header's own fact
 ;;;;     The original reads `delegationDepthOf(agent)'.  The native Session header
-;;;;     persists `:DELEGATION-DEPTH', so the refusal reads it directly instead of
-;;;;     probing the legacy subagent package — one spelling of the fact, and no
-;;;;     dependency on a system another migration owns.
+;;;;     persists `:DELEGATION-DEPTH', so the refusal reads it directly rather
+;;;;     than probing for the subagent service — one spelling of the fact.
 
 (in-package #:eikonal.harness.native.tool-schedule)
 

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.subagent-fork-in-process"
   :description "The in-process fork subagent backend as a native service"
   :long-description
-  "P3 migration of subagent/subagent-fork-in-process.  The completed-turn prefix
+  "Port of subagent/subagent-fork-in-process.  The completed-turn prefix
 rule and the provider it registers are unchanged; the subagent runtime is a
 constructor argument instead of a context lookup, and the plugin tail becomes a
 native service whose activate keeps the registration's disposer and whose

@@ -89,8 +89,8 @@ silently."
 (defun %test-mount-in (scope thunk)
   "Run THUNK in SCOPE and answer its fiber; a failure leaves a failed fiber.
 
-The fixture shapes record a failed activation on the scope, as the Cordis plugin
-load did, so a case that means to observe the failure reads FIBER-STATE and
+The fixture shapes record a failed activation on the scope, as the loader does,
+so a case that means to observe the failure reads FIBER-STATE and
 FIBER-ERROR, and one that means to be loud calls FIBER-AWAIT."
   (handler-case
       (progn (funcall thunk) (host:context-fiber scope))
@@ -161,7 +161,7 @@ fixture cases assert on."
      ;; A function plugin is a scope body: it runs in a fresh child scope, and a
      ;; disposer it answers becomes an effect of that scope.  A non-disposer
      ;; return (a fixture that sets a variable, or the scope itself) is ignored,
-     ;; as the Cordis adapter ignored it.
+     ;; as the fixture convention has always ignored it.
      (let ((scope (host:context-scope ctx :name "plugin")))
        (%test-mount-in
         scope

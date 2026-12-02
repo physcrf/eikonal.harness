@@ -15,8 +15,8 @@
 ;;;;     STORAGE-DOMAIN-SERVICE, a plain EIKONAL.HARNESS.NATIVE.SERVICE service.
 ;;;;     The storage hub instance, the row's configuration, and the host's
 ;;;;     provide, emit, warn, and log-error capabilities are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'
-;;;;     and this module names no Cordis symbol at all.  ACTIVATE validates the
+;;;;     arguments, so no body resolves a service through a context lookup and
+;;;;     the module names no framework symbol at all.  ACTIVATE validates the
 ;;;;     configuration, constructs the facility, mounts it on the hub, and
 ;;;;     provides the facility under +STORAGE-DOMAIN-SERVICE-NAME+, keeping every
 ;;;;     disposer; DEACTIVATE runs them in reverse.

@@ -32,7 +32,7 @@
 ;;;;     The original resolves `sandboxPolicy' through `ctx.inject', and its
 ;;;;     constructor reads `ctx.sandboxPolicy.defaultMode'.  Here BASE, POLICY, and
 ;;;;     CONFIGURATION are `:initarg's, so no body looks a service up and the class
-;;;;     names no `cordis:context-get'.  The composition (a hosted rule, in a
+;;;;     names no a context lookup.  The composition (a hosted rule, in a
 ;;;;     driver) supplies the base backend and the policy instance.
 ;;;;
 ;;;;   The configuration validator is re-declared

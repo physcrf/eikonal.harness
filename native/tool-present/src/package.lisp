@@ -15,7 +15,7 @@
 ;;;; symbol, exactly as EIKONAL.HARNESS.NATIVE.FS registers it, so the string constant is
 ;;;; imported rather than a second equal string spelled here.
 ;;;;
-;;;; The harness error base is imported for the refusals; CORDIS
+;;;; The harness error base is imported for the refusals; HOST
 ;;;; and the JSON model stay qualified in the source files, as the sibling
 ;;;; service packages keep the first one.
 

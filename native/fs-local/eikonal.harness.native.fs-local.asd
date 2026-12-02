@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.fs-local"
   :description "The host-filesystem backend as a native service"
   :long-description
-  "P3 migration of fs/fs-local.  The provider behavior is unchanged: realpath-
+  "Port of fs/fs-local.  The provider behavior is unchanged: realpath-
 derived target identity makes aliases share stale guards, a write through a
 symlink updates its target without replacing the link, atomically published
 overwrites are guarded by version intents, and a listing is READDIR rather than
@@ -11,14 +11,14 @@ branch — are the source file headers' story, unchanged here.
 
 The plugin tail becomes LOCAL-FILE-SYSTEM, a plain native service class (a CLOS
 subclass of the seam's FILE-SYSTEM, hence of NATIVE.SERVICE — not a
-`cordis:service') that implements the seam's primitives.  Subclassing the seam
+a framework service) that implements the seam's primitives.  Subclassing the seam
 rather than composing it is what keeps the base methods the seam already
 specializes on that class.  The row's
 configuration is a constructor argument (`:CONFIGURATION', with `:CONFIG' accepted
 so the tree's hosted rule needs only the class and package renamed);
 INITIALIZE-INSTANCE runs VALIDATE-CONFIG once and the entry points read the
 resolved plist from the service's own slot.  No body resolves a service or a
-configuration through `cordis:context-get'.  The composition provides the instance
+configuration through a context lookup.  The composition provides the instance
 under EIKONAL.HARNESS.NATIVE.FS:+FS-SERVICE-NAME+ through the compat adapter's
 `:provide' alist, which is what makes one implementation per context a property of
 the tree's provide step.

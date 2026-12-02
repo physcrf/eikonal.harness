@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.terminal-bash"
   :description "The persistent bash PTY backend as a native service"
   :long-description
-  "P3 migration of terminal/terminal-bash.  BASH-TERMINAL-BACKEND is still the
+  "Port of terminal/terminal-bash.  BASH-TERMINAL-BACKEND is still the
 terminal seam's shell provider: it spawns the shared subprocess terminal primitive
 on an interactive bash (confined by the resolved sandbox policy), wraps it in
 LOCAL-PTY-SESSION, and registers the result under the configured backend type.  The

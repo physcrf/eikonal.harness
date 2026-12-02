@@ -4,9 +4,8 @@
 ;;;;
 ;;;; The original throws an undifferentiated `Error' at every one of them, so
 ;;;; the only thing a caller can match is the wording.  Each refusal the loop
-;;;; authors therefore gets a condition class here, the collection CORDIS
-;;;; already performed for property access, and the reports reproduce that
-;;;; wording exactly: the text is what a surface renders and what
+;;;; authors therefore gets a condition class here, and the reports reproduce
+;;;; that wording exactly: the text is what a surface renders and what
 ;;;; EIKONAL.HARNESS.LLM.LLM's ERROR-CHAIN walks into a `turn/end' failure.
 ;;;;
 ;;;; Differences from the original:
@@ -14,8 +13,8 @@
 ;;;;   A class and a code per refusal
 ;;;;     `throw new Error("…")' carries no type, so the classes are new
 ;;;;     information rather than a ported shape.  AGENT-LOOP-ERROR-CODE is the
-;;;;     programmatic tag, on the pattern CORDIS-ERROR-CODE and
-;;;;     HARNESS.ERROR.CODE already set; no caller parses a report.
+;;;;     programmatic tag, on the pattern HARNESS.ERROR.CODE already set; no
+;;;;     caller parses a report.
 ;;;;
 ;;;;   A report is derived from the condition's own slots
 ;;;;     Six of the refusals name a value the caller needs — an agent id, a

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.session-projection-cache"
   :description "The persisted session-projection cache as a native service"
   :long-description
-  "P3 migration of session/session-projection-cache.  The domain declaration, the
+  "Port of session/session-projection-cache.  The domain declaration, the
 record schemas, the write-behind path, the listing read, and the cold-read
 shortcut are unchanged; the plugin class becomes
 SESSION-PROJECTION-CACHE-SERVICE, the session store, the projection registry, and

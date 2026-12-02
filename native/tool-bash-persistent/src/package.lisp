@@ -15,10 +15,10 @@
 ;;;;
 ;;;; The native service protocol is USEd rather than imported: the module defines
 ;;;; one service, and ACTIVATE/DEACTIVATE are the two generic functions it
-;;;; specializes on.  CORDIS stays qualified: the service still owns a registration
+;;;; specializes on.  HOST stays qualified: the service still owns a registration
 ;;;; context — its effect on the fiber and the validation error a refused
 ;;;; configuration raises — but no service is ever resolved through
-;;;; `cordis:context-get'.
+;;;; a context lookup.
 
 (defpackage #:eikonal.harness.native.tool-bash-persistent
   (:use #:cl #:eikonal.harness.native.service)

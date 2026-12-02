@@ -1,13 +1,13 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; P3 migration of EIKONAL.HARNESS.FS.FS-LOCAL.  The names of the seam this
-;;;; backend implements are imported from EIKONAL.HARNESS.NATIVE.FS rather than
+;;;; The names of the seam this backend implements are imported from
+;;;; EIKONAL.HARNESS.NATIVE.FS rather than
 ;;;; package-prefixed, because a method's generic function and a condition's
 ;;;; class are written far more often than a reader is; everything else is
 ;;;; reached with its own package prefix, the way EIKONAL.HARNESS.LLM.LLM-DEEPSEEK reaches
 ;;;; its dependencies.
 ;;;;;
-;;;; FSIO.LISP is Cordis-free mechanics and INDEX.LISP is the service, which is
+;;;; FSIO.LISP is framework-free mechanics and INDEX.LISP is the service, which is
 ;;;; why the package holds both: the original splits them into `fsio.ts' and
 ;;;; `index.ts' and the split is mirrored in the file names, not in two packages.
 ;;;;
@@ -16,12 +16,12 @@
 ;;;; The native service protocol is USEd because LOCAL-FILE-SYSTEM is a plain
 ;;;; native service class — a CLOS subclass of the native seam's FILE-SYSTEM, and
 ;;;; therefore of NATIVE.SERVICE — whose ACTIVATE and DEACTIVATE are inherited
-;;;; from the seam.  It is deliberately not a `cordis:service'.
+;;;; from the seam.  It is deliberately not a framework service.
 ;;;;
 ;;;; The seam is imported, not copied: this backend implements the native
 ;;;; EIKONAL.HARNESS.NATIVE.FS protocol directly, so a consumer calls the same
 ;;;; generics it calls on any provider.  The protocol package owns the condition,
-;;;; the closed code set, and every generic; no legacy spelling remains.
+;;;; the closed code set, and every generic.
 
 (defpackage #:eikonal.harness.native.fs-local
   (:use #:cl #:eikonal.harness.native.service)

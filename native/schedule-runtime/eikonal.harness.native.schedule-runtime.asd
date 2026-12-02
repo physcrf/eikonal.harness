@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.schedule-runtime"
   :description "Host-wide schedule delivery as a native service"
   :long-description
-  "P3 migration of schedule/schedule-runtime.  One tick reads the active host
+  "Port of schedule/schedule-runtime.  One tick reads the active host
 tasks whose target has passed, delivers each to its resolved Session, and
 advances it to its next occurrence (or ends it); the clock, the sleep, the
 Session store, and the append stay injected seams, so a test runs a whole
@@ -10,7 +10,7 @@ schedule without waiting.
 The plugin tail becomes SCHEDULE-RUNTIME-SERVICE, a plain DEFINE-SERVICE class:
 the registration context, the Session store, the task store, and the interval
 are constructor arguments, so no body resolves a service through
-`cordis:context-get'.  ACTIVATE constructs the loop over those seams and
+a context lookup.  ACTIVATE constructs the loop over those seams and
 DEACTIVATE stops its thread, which is the effect the legacy `ctx.onDispose'
 callback owned.  START and STOP stay separate entry points because a deployment
 may mount the service and drive TICK itself.

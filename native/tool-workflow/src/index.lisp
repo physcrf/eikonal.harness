@@ -19,7 +19,7 @@
 ;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
 ;;;;     TOOL-WORKFLOW-SERVICE: the tool registry, the prompt registry, and the workflow engine are
 ;;;;     constructor arguments, and the registration context is the instance's own slot, so the
-;;;;     tool body never resolves a service through `cordis:context-get'.  ACTIVATE resolves the
+;;;;     tool body never resolves a service through a context lookup.  ACTIVATE resolves the
 ;;;;     configuration and keeps every disposer; DEACTIVATE withdraws them in reverse.
 ;;;;   `apply' is REGISTER-TOOL-WORKFLOW
 ;;;;     `apply' is CL:APPLY, which the package lock forbids rebinding, so the entry point is

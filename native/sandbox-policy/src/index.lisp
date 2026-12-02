@@ -17,7 +17,7 @@
 ;;;;     depended on the prompt registry through CONTEXT-INJECT (optional).  Here
 ;;;;     PROJECTIONS and SYSTEM-PROMPT are `:initarg's, and CONTEXT is the
 ;;;;     registration context that owns the two effects.  No body resolves a
-;;;;     service through `cordis:context-get'.  A deployment may enforce a policy
+;;;;     service through a context lookup.  A deployment may enforce a policy
 ;;;;     without ever rendering it, so SYSTEM-PROMPT is optional; when it is
 ;;;;     stated, ACTIVATE contributes the request-time context.
 ;;;;
@@ -219,8 +219,7 @@ CONFIGURATION is the row's own configuration plist (`:CONFIG' is the same
 argument).  PROJECTIONS is the mandatory projection registry the mode fold
 registers with; SYSTEM-PROMPT is the optional prompt registry the request-time
 context is contributed to; CONTEXT is the registration context that owns both
-effects.  No body resolves a service through `cordis:context-get'.
-
+effects.
 ACTIVATE registers the fold and the prompt context, keeping every disposer;
 DEACTIVATE runs them in reverse.  Construction validates the configuration and
 resolves the root first, so a relative root leaves no half-mounted service.")

@@ -11,7 +11,7 @@
 ;;;;     `apply(ctx, config)' become WEB-FETCH-HTTP-SERVICE.  The registration
 ;;;;     context, the web seam instance, the HTTP transport capability, and the
 ;;;;     row's configuration are constructor arguments, so no field resolves a
-;;;;     service through `cordis:context-get'.  ACTIVATE validates the
+;;;;     service through a context lookup.  ACTIVATE validates the
 ;;;;     configuration, builds the provider, registers it with the seam, and
 ;;;;     keeps the registration's disposer; DEACTIVATE withdraws it in reverse.
 ;;;;   The transport is a constructor capability

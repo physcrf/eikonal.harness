@@ -1,5 +1,5 @@
 (defsystem "eikonal.harness.native.host"
-  :description "The native runtime that replaces Cordis' context"
+  :description "The native host runtime: context, loader, events, lifecycle"
   :long-description
   "The next phase after the plugin migration: a native host object carrying a
 service registry, a parent/root scope chain, scoped disposal, an event bus, a
@@ -10,12 +10,12 @@ than redefined.  What this system adds is the runtime around it: CONTEXT-PROVIDE
 and CONTEXT-GET resolve names through parent scopes; CONTEXT-EFFECT,
 CONTEXT-ON, and CONTEXT-MOUNT-SERVICE acquire cleanup records on the scope's
 fiber; CONTEXT-INJECT, CONTEXT-EMIT, CONTEXT-PARALLEL, and CONTEXT-WATERFALL are
-the Cordis API native services already call.  MOUNT-TREE reads the same
-`(:id :name :config :inject ...)' entry plists the Cordis loader reads, so a
-driver can switch loaders without rewriting its rows.  INACTIVE-ENTRIES and
-AUDIT-STARTUP-ENTRIES report which rows did not activate and why.
+the context API native services already call.  MOUNT-TREE reads the same
+`(:id :name :config :inject ...)' entry plists, so a driver states its
+composition as data.  INACTIVE-ENTRIES and AUDIT-STARTUP-ENTRIES report which
+rows did not activate and why.
 
-No dependency on cordis, cordis-loader, or a schema framework."
+No dependency on an external container or schema framework."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service" "uiop")

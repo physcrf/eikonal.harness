@@ -43,13 +43,11 @@
 ;;;;     bare throws upstream; they are named conditions here, on the pattern the
 ;;;;     rest of this checkout follows.
 ;;;;
-;;;; This file is the P3 native migration of `shell/tool-bash-persistent'.  The
-;;;; command loop, the marker vocabulary, the output formatting, and the tool
+;;;; The command loop, the marker vocabulary, the output formatting, and the tool
 ;;;; definition are unchanged; the plugin tail is gone.  The terminal registry and
 ;;;; the tool registry are constructor arguments of the native service, the table's
 ;;;; cleanup effect is installed by ACTIVATE and kept as a disposer, and the tool
-;;;; registration is withdrawn in reverse on DEACTIVATE.  Nothing in the tool body
-;;;; resolves a service through `cordis:context-get'.
+;;;; registration is withdrawn in reverse on DEACTIVATE.
 
 (in-package #:eikonal.harness.native.tool-bash-persistent)
 

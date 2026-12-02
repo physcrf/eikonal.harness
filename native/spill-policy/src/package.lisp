@@ -14,7 +14,7 @@
 ;;;; execution identity and the service name the row injects.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE and DEACTIVATE are specializations.  CORDIS is not imported:
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  HOST is not imported:
 ;;;; the listener and the warning sink are constructor arguments, and the service
 ;;;; resolves no service through a context.
 

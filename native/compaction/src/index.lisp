@@ -6,7 +6,7 @@
 ;;;; COMPACTION-ENGINE is the seam's one abstract service, provided to the
 ;;;; surrounding tree under the `compaction' key: subclass it, implement the
 ;;;; abstract members, and mount the subclass as one native service.  One
-;;;; implementation per tree key is a property of the adapter's `:provide' step,
+;;;; implementation per tree key is a property of the row's `:provide' step,
 ;;;; which is what makes a second implementation fail on the tree key.  The basic
 ;;;; backend lives in EIKONAL.HARNESS.NATIVE.COMPACTION-BASIC.
 ;;;;
@@ -36,7 +36,7 @@
 ;;;;     non-monotonic).  Both edges must be balanced so assistant tool calls
 ;;;;     remain paired with their results.
 ;;;;
-;;;; Differences from the original, and from the legacy Cordis port:
+;;;; Differences from the original:
 ;;;;
 ;;;;   The service name is the symbol COMPACTION, not the string "compaction"
 ;;;;     `super(ctx, 'compaction')' names the service with a string and a
@@ -70,8 +70,8 @@
 ;;;;     resolves the service by +COMPACTION-SERVICE-NAME+.  The listener is the
 ;;;;     seam's one event a backend implements, so it is documented on
 ;;;;     COMPACT-IF-NEEDED's recovery path rather than declared here.
-;;;;   The class is a plain native service, not a `cordis:service'
-;;;;     The adapter's `:provide' alist maps this class onto
+;;;;   The class is a plain native service, not a framework service
+;;;;     The row's `:provide' alist maps this class onto
 ;;;;     +COMPACTION-SERVICE-NAME+; a framework service would be activated a
 ;;;;     second time by that provide (see docs/migration-playbook.md §2.8).
 ;;;;     ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse, the
@@ -91,7 +91,7 @@
 (defconstant +compaction-service-name+ 'compaction
   "The name the compaction engine registers under, as a context key.
 
-The adapter's `:provide' alist maps this service onto the symbol, so a consumer
+The row's `:provide' alist maps this service onto the symbol, so a consumer
 resolves whichever provider the tree mounts under one key.  See
 EIKONAL.HARNESS.NATIVE.SHELL's +SHELL-SERVICE-NAME+ for why this port's service
 names are symbols a consumer imports rather than strings it spells.")
@@ -105,12 +105,12 @@ names are symbols a consumer imports rather than strings it spells.")
      "Abstract compaction service, provided to the surrounding tree as `compaction'.
 
 Subclass it, implement the abstract members, and mount the subclass as one native
-service.  One implementation per tree key: the adapter's provide of
+service.  One implementation per tree key: the row's provide of
 +COMPACTION-SERVICE-NAME+ refuses a second one, which is the same
-one-provider-per-context rule the source got from Cordis' duplicate-service guard.
+one-provider-per-context rule the source got from host's duplicate-service guard.
 
 A native provider's own service name is what the native context knows it by, so
-the adapter's `:provide' entry maps that name onto +COMPACTION-SERVICE-NAME+; two
+the row's `:provide' entry maps that name onto +COMPACTION-SERVICE-NAME+; two
 native providers may coexist in one native context, and only the tree key is
 shared.  Constructing the seam itself fails loud (see
 ABSTRACT-COMPACTION-ENGINE-ERROR), which is the guard the original's

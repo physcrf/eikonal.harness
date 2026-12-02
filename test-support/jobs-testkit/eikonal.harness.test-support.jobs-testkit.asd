@@ -1,11 +1,7 @@
 (defsystem "eikonal.harness.test-support.jobs-testkit"
   :description "Mount helper for the native job-registry seam"
   :long-description
-  "A suite that used to mount the job-registry seam as a Cordis plugin mounts the
-native registry through the adapter instead, provided under the consumer-visible
-service key.  The helper is shared by the seam's own suite so the wiring of the
-registry's `:provide' mapping lives in one place; consumer suites mount the native
-registry through this same helper."
+  "Mount helper for the native job registry: mounts it through the host and provides the consumer-visible key.  The seam's own suite and consumer suites share the same wiring."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

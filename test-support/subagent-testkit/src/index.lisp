@@ -2,8 +2,8 @@
 ;;;;
 ;;;; Each helper constructs the native service from explicit instances and mounts
 ;;;; it through NATIVE-CONTEXT-PLUGIN, providing the consumer-visible key a test's
-;;;; `context-get' and the production rows both resolve.  A fixture that used to
-;;;; mount a Cordis plugin by name calls the matching helper instead.
+;;;; `host-service' read and the production rows both resolve.  A fixture that used to
+;;;; mount the service calls the matching helper instead.
 
 (in-package #:eikonal.harness.test-support.subagent-testkit)
 

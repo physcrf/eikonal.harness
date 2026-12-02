@@ -1,11 +1,11 @@
 (defsystem "eikonal.harness.native.ptc-runtime"
   :description "The PTC execution capability seam as a native service"
   :long-description
-  "P3 migration of ptc-runtime/ptc-runtime, completed by retiring the source
+  "Port of ptc-runtime/ptc-runtime, completed by retiring the source
 system.  The service definition for the seam that runs one model-written program
 against host async bindings is re-homed in the native package.  The
-`cordis:defservice' tail becomes PTC-RUNTIME, a plain DEFINE-SERVICE class that is
-not a `cordis:service'.  The seam has no service dependency of its own, so the
+upstream's `defservice' tail becomes PTC-RUNTIME, a plain DEFINE-SERVICE class that is
+not a framework service.  The seam has no service dependency of its own, so the
 constructor takes only the native service's own name, and the class keeps the
 disposer list ACTIVATE resets and DEACTIVATE runs in reverse.
 

@@ -3,7 +3,7 @@
 ;;;; These checks pin the embedding surface a co-resident host depends on: the
 ;;;; exported names really are functions, and preset validation states what it
 ;;;; accepts and refuses.  The turn itself (tree + agent + model) is exercised by
-;;;; BOOT/MINIMAL-DRIVER/TESTS, which drives this same API through a scripted
+;;;; the boot driver suites, which drive this same API through a scripted
 ;;;; adapter; here the checks need no tree.
 
 (in-package #:eikonal.harness.boot.turn/tests)

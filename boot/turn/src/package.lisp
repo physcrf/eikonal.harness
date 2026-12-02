@@ -3,9 +3,8 @@
 ;;;; This is the "one turn" vocabulary both profile drivers and a co-resident
 ;;;; host (an editor, a notebook) use: validate a preset, create or resume one
 ;;;; agent, run one turn, and read back what it appended.  It is deliberately
-;;;; separate from BOOT/MINIMAL and BOOT/MINIMAL-DRIVER: the minimal profile's
-;;;; tree and configuration have nothing to do with running a turn, and the
-;;;; socket-and-terminal entry has nothing to do with either.
+;;;; separate from BOOT/MINIMAL and BOOT/STANDARD-DRIVER: the profile trees and
+;;;; their configuration have nothing to do with running a turn.
 ;;;;
 ;;;; The imports are the small vocabulary the code reads unqualified: the
 ;;;; message readers a turn's answer is derived from, and the agent operations

@@ -1,22 +1,22 @@
 (defsystem "eikonal.harness.native.settings"
   :description "The user-settings seam as a native service"
   :long-description
-  "P3 migration of settings/settings.  The namespace grammar, the object model,
+  "Port of settings/settings.  The namespace grammar, the object model,
 the document codec, the schema projections, the secret redaction, the registration
 table, the revision tracking, the write paths, and the two commit events are
 unchanged.  The plugin tail becomes SETTINGS-SERVICE, a plain
-EIKONAL.HARNESS.NATIVE.SERVICE service that does NOT inherit `cordis:service':
+EIKONAL.HARNESS.NATIVE.SERVICE service that does not inherit a framework service base:
 the registration context and, for the file-backed provider, the row's
 configuration are constructor arguments, so no body resolves a service through
-`cordis:context-get'.  ACTIVATE records the write-refusal teardown before loading
+a context lookup.  ACTIVATE records the write-refusal teardown before loading
 and publishing the provider's document and stores every disposer; DEACTIVATE runs
 them in reverse.  The `settings/updated' and `settings/document-updated'
-notifications still dispatch through the host's Cordis event bus, because that is
+notifications still dispatch through the host's event bus, because that is
 where consumers register their observers.
 
 The service key is authored here: +SETTINGS-SERVICE-NAME+ is this package's own
 SETTINGS symbol, which the tree's `:provide' alist maps the native service onto.
-There is no legacy package dependency and no bridge: the provider protocol, the
+the provider protocol, the
 internal accessors, and the file-backed provider are all native.  DEFCONFIG-VIEW
 is imported from EIKONAL.HARNESS.NATIVE.CONFIG.
 

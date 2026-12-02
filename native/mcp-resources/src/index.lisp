@@ -23,7 +23,7 @@
 ;;;;     EIKONAL.HARNESS.NATIVE.SERVICE service.  The tool registry and the prompt
 ;;;;     registry are constructor arguments — the prompt registry is optional, and
 ;;;;     may be NIL or a thunk — so no body resolves a service through
-;;;;     `cordis:context-get'.  CONTEXT is only the registration context: the
+;;;;     a context lookup.  CONTEXT is only the registration context: the
 ;;;;     owner the provider registrations and the shared tools are made through.
 ;;;;     ACTIVATE registers the server-name prompt section and keeps its disposer;
 ;;;;     DEACTIVATE runs every kept disposer in reverse.  The shared tools are

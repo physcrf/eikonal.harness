@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.llm-deepseek"
   :description "The DeepSeek LLM provider as a native service"
   :long-description
-  "P3 migration of llm/llm-deepseek.  The two wire protocols (chat completions
+  "Port of llm/llm-deepseek.  The two wire protocols (chat completions
 and Messages), the shared catalog, the credential reference, the Files API
 policy, the request-image pricing, the transport seam, and the SSE framing are
 unchanged; the provider still registers one route into the `llm' seam through
@@ -12,7 +12,7 @@ The plugin tail becomes LLM-DEEPSEEK-SERVICE.  The registration context, the
 row's configuration, the transport capability, and the optional settings,
 credentials, extension-registry, attachment-store, and filesystem instances are
 constructor arguments, so no body resolves a service through
-`cordis:context-get'.  ACTIVATE builds the adapter over the per-request
+a context lookup.  ACTIVATE builds the adapter over the per-request
 resolution hooks, declares the configurable-provider directory, registers the
 route, installs the settings section when a settings instance was supplied,
 keeps every disposer, and DEACTIVATE runs them in reverse.

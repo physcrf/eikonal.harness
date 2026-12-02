@@ -6,10 +6,8 @@
 ;;;; mounts the file TREE.LISP builds into a native host context and DISPOSE-TREE
 ;;;; tears both down.
 ;;;;
-;;;; This file used to live in DEPLOYMENT.LISP beside the turn API and the
-;;;; socket.  It is here because the profile's configuration and tree belong to
-;;;; the profile: a co-resident host that drives turns needs them, and it needs
-;;;; neither the socket nor the terminal.
+;;;; The profile's configuration and tree belong to the profile: a co-resident
+;;;; host that drives turns needs them and nothing else.
 
 (in-package #:eikonal.harness.boot.minimal)
 

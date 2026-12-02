@@ -45,9 +45,9 @@
 ;;;;     A `Map' keeps insertion order; a hash table does not, so the ids are held
 ;;;;     in a second list to evict the oldest of the bounded handoff window.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with a `CONFIG' validator becomes
+;;;;     upstream's `defservice' with a `CONFIG' validator becomes
 ;;;;     JSONL-SESSION-PERSISTENCE, a plain EIKONAL.HARNESS.NATIVE.SERVICE class
-;;;;     whose superclass is SERVICE rather than the seam's old CORDIS:SERVICE
+;;;;     whose superclass is SERVICE rather than the older framework's service base
 ;;;;     subclass.  The five seam operations and the JSONL storage primitives are
 ;;;;     specialized on it directly, so a consumer of
 ;;;;     EIKONAL.HARNESS.NATIVE.SESSION-PERSISTENCE reaches it through the same
@@ -55,7 +55,7 @@
 ;;;;     construction validates the row's configuration once, and ACTIVATE
 ;;;;     installs the live routing listeners, keeping every disposer for
 ;;;;     DEACTIVATE.  No body resolves a service or reads a configuration through
-;;;;     `cordis:context-get' or `cordis:service-config'.
+;;;;     a context lookup or `service-config'.
 
 (in-package #:eikonal.harness.native.session-persistence-jsonl)
 

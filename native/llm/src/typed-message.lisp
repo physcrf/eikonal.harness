@@ -12,7 +12,7 @@
 ;;; The classes
 ;;; ---------------------------------------------------------------------------
 
-(defclass message ()
+(defclass typed-message ()
   ((id :initarg :id :initform nil :reader %message-id)
    (role :initarg :role :reader %message-role)
    (content :initarg :content :reader %message-content)
@@ -29,17 +29,17 @@ A request-only user input carries no ID and no SOURCE, which is why both slots
 default to NIL rather than being required."))
 
 (defun message-p (value)
-  "Whether VALUE is a MESSAGE."
-  (typep value 'message))
+  "Whether VALUE is a typed MESSAGE object, the object half of the MESSAGE type."
+  (typep value 'typed-message))
 
-(defclass user-message (message) () (:documentation "A :USER message."))
-(defclass system-message (message) () (:documentation "A :SYSTEM message."))
-(defclass assistant-message (message) () (:documentation "An :ASSISTANT message."))
-(defclass developer-message (message) () (:documentation "A :DEVELOPER message."))
-(defclass tool-result-message (message) ()
+(defclass user-message (typed-message) () (:documentation "A :USER message."))
+(defclass system-message (typed-message) () (:documentation "A :SYSTEM message."))
+(defclass assistant-message (typed-message) () (:documentation "An :ASSISTANT message."))
+(defclass developer-message (typed-message) () (:documentation "A :DEVELOPER message."))
+(defclass tool-result-message (typed-message) ()
   (:documentation "A native V4 :TOOL answer, correlated with TOOL-CALL-ID."))
 
-(defclass raw-message (message) ()
+(defclass raw-message (typed-message) ()
   (:documentation
    "A message whose role this build does not know.
 
@@ -47,19 +47,31 @@ The envelope is still readable through the accessors; ENCODE-MESSAGE returns the
 source plist unchanged."))
 
 ;;; ---------------------------------------------------------------------------
+;;; Domain type (P5; see docs/type-conventions.md)
+;;; ---------------------------------------------------------------------------
+;;; The durable log, one request, and every provider boundary carry a message; a
+;;; decoded one is an object and a wire one is a plist, and both are one domain
+;;; value to this package.  The class is TYPED-MESSAGE so the type name can name
+;;; the union, the same split the session log uses for EVENT / SESSION-EVENT.
+
+(deftype message ()
+  "One provider-neutral message: the typed TYPED-MESSAGE or its wire plist."
+  '(or typed-message list))
+
+;;; ---------------------------------------------------------------------------
 ;;; Accessors, object side
 ;;; ---------------------------------------------------------------------------
 
-(defmethod message-id ((message message))
+(defmethod message-id ((message typed-message))
   (%message-id message))
 
-(defmethod message-role ((message message))
+(defmethod message-role ((message typed-message))
   (%message-role message))
 
-(defmethod message-content ((message message))
+(defmethod message-content ((message typed-message))
   (%message-content message))
 
-(defmethod message-source ((message message))
+(defmethod message-source ((message typed-message))
   (%message-source message))
 
 (defgeneric message-tool-call-id (message)
@@ -68,7 +80,7 @@ source plist unchanged."))
 (defmethod message-tool-call-id (message)
   (%message-field message :tool-call-id))
 
-(defmethod message-tool-call-id ((message message))
+(defmethod message-tool-call-id ((message typed-message))
   (%message-tool-call-id message))
 
 (defgeneric message-is-error (message)
@@ -77,7 +89,7 @@ source plist unchanged."))
 (defmethod message-is-error (message)
   (%message-field message :is-error))
 
-(defmethod message-is-error ((message message))
+(defmethod message-is-error ((message typed-message))
   (%message-is-error message))
 
 ;;; ---------------------------------------------------------------------------
@@ -107,6 +119,7 @@ spell a key."
 
 An unknown role answers a RAW-MESSAGE holding PLIST, so an out-of-repo role
 survives a read/write round trip."
+  (check-type plist message)
   (when (message-p plist)
     (return-from decode-message plist))
   (let* ((role (%message-field plist :role))
@@ -127,7 +140,7 @@ survives a read/write round trip."
 A decoded message answers its source plist unchanged; a constructed one is built
 in the constructors' member order."))
 
-(defmethod encode-message ((message message))
+(defmethod encode-message ((message typed-message))
   (or (message-raw message)
       (append (when (%message-id message) (list :id (%message-id message)))
               (list :role (%message-role message))
@@ -148,6 +161,28 @@ in the constructors' member order."))
 The inbox and the request waterfall also carry context plists to the same splice
 point; only a MESSAGE is converted, so the wire value passes through untouched."
   message)
+
+;;; ENCODE-MESSAGE is a generic whose compatibility method passes a non-message
+;;; value through untouched, so it carries no FTYPE: a proclamation narrower than
+;;; the generic is clobbered when the DEFGENERIC loads, and §4 rule 1 says a
+;;; generic's declaration must describe the generic's lambda list rather than the
+;;; union of its methods.  Its typed method is the contract.
+
+(declaim
+ (ftype (function (t) boolean) message-p)
+ (ftype (function ((or list typed-message))
+                  (values &optional typed-message &rest t))
+        decode-message)
+ (ftype (function (t t) (values &optional typed-message &rest t))
+        make-user-message)
+ (ftype (function (t t) (values &optional typed-message &rest t))
+        make-developer-message)
+ (ftype (function (t t t &optional t) (values &optional typed-message &rest t))
+        make-assistant-message)
+ (ftype (function (string &optional t) (values &optional typed-message &rest t))
+        make-system-message)
+ (ftype (function (t t t) (values &optional typed-message &rest t))
+        make-tool-result-message))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Object constructors
@@ -211,7 +246,7 @@ unchanged."
 ;;; message can hold the whole prompt or a tool result the user did not ask to
 ;;; see twice.
 
-(defmethod print-object ((message message) stream)
+(defmethod print-object ((message typed-message) stream)
   "Print MESSAGE as its role, id, block count, and correlation, not its content."
   (print-unreadable-object (message stream :type t :identity t)
     (let ((content (%message-content message)))
@@ -222,7 +257,7 @@ unchanged."
               (%message-tool-call-id message)
               (%message-is-error message)))))
 
-(defmethod describe-object ((message message) stream)
+(defmethod describe-object ((message typed-message) stream)
   "Describe MESSAGE's identity, source, and block count for the REPL."
   (let ((content (%message-content message)))
     (format stream "~&~a~%  role: ~(~a~)~%  id: ~a~%  source: ~a~%"

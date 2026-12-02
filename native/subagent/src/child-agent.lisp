@@ -32,8 +32,7 @@
 ;;;;     (EIKONAL.HARNESS.NATIVE.PERMISSION-PRESETS), so its name is imported from that
 ;;;;     package -- a context resolves a name by identity -- and the method below
 ;;;;     forwards to that package's own reader; the generic stays as the seam a
-;;;;     test stands in for.  A second method on the legacy class keeps the same
-;;;;     read working while the tree row still mounts the legacy provider.
+;;;;     test stands in for.
 ;;;;   The two composition records are structures
 ;;;;     `ChildComposition' and `DelegatedPolicyOverrides' carry optional
 ;;;;     members whose only reader is one in-package caller, and no member can be

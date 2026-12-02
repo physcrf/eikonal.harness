@@ -9,7 +9,7 @@
 ;;;; seam are imported rather than `:use'd — a handful of names is not a
 ;;;; vocabulary to adopt wholesale — the reading
 ;;;; EIKONAL.HARNESS.CORE.SESSION and EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD
-;;;; already take.  `CORDIS' stays qualified: what the service reaches for is the
+;;;; already take.  `HOST' stays qualified: what the service reaches for is the
 ;;;; owning context of the injected LLM runtime, not the framework's registry.
 ;;;;
 ;;;; One seam is imported and one is owned here:

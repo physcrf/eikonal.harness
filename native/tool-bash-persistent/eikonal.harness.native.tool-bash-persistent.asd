@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-bash-persistent"
   :description "The model-facing persistent bash tool as a native service"
   :long-description
-  "P3 migration of shell/tool-bash-persistent.  One command at a time through an
+  "Port of shell/tool-bash-persistent.  One command at a time through an
 owner-scoped persistent shell, with the command wrapped between two private markers
 so its output, and only its output, is what the model reads back; a shell is
 created on first use, kept live for that exact agent, reset whenever it exits,

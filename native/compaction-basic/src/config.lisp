@@ -364,7 +364,8 @@ condition from errors.lisp.  See VALIDATE-CONFIG for the plugin's config slot."
 
 Answers `(VALUES RESOLVED NIL)' on success, or `(VALUES NIL ISSUES)' with one
 `(MESSAGE PATH)' issue when this package's own validation refuses CONFIG — the
-shape cordis expects, so the plugin's config slot accepts it unchanged."
+shape the configuration seam expects, so the service's config slot accepts it
+unchanged."
   (handler-case (values (resolve-config config) nil)
     (compaction-basic-error (condition)
       (values nil (list (list (princ-to-string condition) nil))))))

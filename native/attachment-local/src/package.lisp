@@ -6,16 +6,15 @@
 ;;;; vocabulary, and the wire-form admission entry points the two base-class
 ;;;; members delegate to.
 ;;;;
-;;;; The seam's protocol functions are imported because this package supplies the
-;;;; compatibility methods for them: the legacy provider was an ATTACHMENT-STORE
-;;;; subclass, so it inherited those methods; the native class is a plain
-;;;; service, so INDEX.LISP specializes each one on it.  A consumer keeps calling
+;;;; The seam's protocol functions are imported because this package supplies
+;;;; methods for them: the native class is a plain service, so INDEX.LISP
+;;;; specializes each one on it.  A consumer keeps calling
 ;;;; the seam's functions with the object the tree provides under
 ;;;; +ATTACHMENTS-SERVICE-NAME+ and sees no difference.
 ;;;;
 ;;;; The service protocol (DEFINE-SERVICE, ACTIVATE, DEACTIVATE) is USEd because
 ;;;; this module defines one service whose lifecycle functions are
-;;;; specializations.  CORDIS stays qualified at the one site that needs its
+;;;; specializations.  HOST stays qualified at the one site that needs its
 ;;;; validation condition.
 ;;;;
 ;;;; SBCL's POSIX layer is loaded here rather than assumed: STORE.LISP publishes
@@ -108,7 +107,7 @@
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export
-   ;; the service name, the legacy package's key re-exported
+   ;; the service name, re-exported under the seam's key
    #:+attachments-service-name+
 
    ;; deployment defaults, configurable through the service's schema

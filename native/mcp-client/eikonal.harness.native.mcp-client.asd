@@ -1,8 +1,8 @@
 (defsystem "eikonal.harness.native.mcp-client"
   :description "Native port of the MCP client's naming and policy decisions"
   :long-description
-  "P3 migration of mcp/mcp-client.  The package is renamed to
-eikonal.harness.native.mcp-client and the legacy system is retired; the decision surface and
+  "Port of mcp/mcp-client.  The package is renamed to
+eikonal.harness.native.mcp-client and the source system is retired; the decision surface and
 its checks are unchanged.  The ported sources had no plugin tail, so no
 service class or context lookup is introduced.
 
@@ -11,7 +11,7 @@ contract, the tool-list plan and its refusals, the reconnect policy, and the ins
 budget.
 
 Not ported (yet): the transports, the JSON-RPC client, the connection lifecycle, and the
-Cordis bridge.
+plugin wrapper.
 
 Components load in the order PACKAGE, TOOLS, CONTENT, CONNECTION, CONFIG, PROTOCOL, TOOL-CALL."
   :version "0.1.0"

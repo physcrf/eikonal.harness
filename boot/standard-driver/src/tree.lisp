@@ -187,9 +187,9 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :agent-registry
                                      eikonal.harness.native.agent:+agents-service-name+)))
           :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
-     ;; The native session store through the bridge.  The row states the native
-     ;; keyword the hosted rule below constructs and maps it to the key consumers
-     ;; resolve, +SESSIONS-SERVICE-NAME+.
+     ;; The native session store through the service-bundle row.  The row states
+     ;; the native keyword the hosted rule below constructs and maps it to the
+     ;; key consumers resolve, +SESSIONS-SERVICE-NAME+.
      (row "session" "native-context-plugin"
           (list :services (vector :session-store)
                 :provide (list (cons :session-store
@@ -476,8 +476,8 @@ and route the upstream bundle computes with an expression is read from it here."
           :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
      ;; The tool registry is the native service now.  Its prompt registry and its
      ;; four capability seams are constructor arguments the hosted rule resolves,
-     ;; so the row injects each one the composition mounts; the adapter's
-     ;; `:provide' entry maps the service's own name (`:TOOL-RUNTIME-SERVICE') onto
+     ;; so the row injects each one the composition mounts; the row's `:provide'
+     ;; entry maps the service's own name (`:TOOL-RUNTIME-SERVICE') onto
      ;; +TOOL-RUNTIME-SERVICE-NAME+, the key every consumer resolves.
      (row "tools" "native-context-plugin"
           (list :services (vector :tool-runtime-service)
@@ -539,7 +539,7 @@ so flattening counts the container and its children alike."
                        (cond ((getf entry :group) (getf entry :config))
                              ((getf (getf entry :config) :plugins)
                               (coerce (getf (getf entry :config) :plugins) 'list))
-                             ;; A native adapter row keeps the declared payload
+                             ;; A service-bundle row keeps the declared payload
                              ;; one level deeper; the preset's child rows live at
                              ;; `:config :config :plugins'.
                              ((getf (getf (getf entry :config) :config) :plugins)
@@ -1213,7 +1213,7 @@ provider."
                   host eikonal.harness.native.subagent:+subagents-service-name+)
                (error () nil))
   :emitter (lambda (name &rest arguments)
-             ;; The engine names an event with its wire string; a Cordis listener
+             ;; The engine names an event with its wire string; an event listener
              ;; subscribes to the uppercase keyword, which is the conversion the
              ;; source's workflow-emit-event performed before ctx.emit.
              (apply #'eikonal.harness.native.host:context-parallel host
@@ -1587,11 +1587,11 @@ provider."
   :configuration (eikonal.harness.native.tool-todo:make-todo-config config))
 
 (defun native-todo-row ()
-  "The `tool-todo' row: the native service mounted through the bridge.
+  "The `tool-todo' row: the native service mounted as a service bundle.
 
-The row's config is the adapter's own: SERVICES names the class the bridge
-constructs through the hosted rule above, and CONFIG is what that rule hands the
-service's configuration object."
+The row's config is the bundle payload: SERVICES names the native keyword the
+hosted rule above constructs, and CONFIG is what that rule hands the service's
+configuration object."
   (row "tool-todo" "native-context-plugin"
        (list :services (vector :todo-tool)
              ;; The tool registers itself with the registries; nothing needs the

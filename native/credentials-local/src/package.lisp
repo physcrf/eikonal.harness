@@ -2,13 +2,13 @@
 ;;;;
 ;;;; The credentials seam is imported rather than used, so every name this file
 ;;;; needs from it is visible in one place, including the key a consumer resolves
-;;;; the provider by — the native seam package exports it, so the adapter's
-;;;; `:provide' alist and a consumer's read meet the same symbol.
+;;;; the provider by — the native seam package exports it, so the row's `:provide'
+;;;; alist and a consumer's read meet the same symbol.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The registration context,
 ;;;; the launch environment, and the row's configuration arrive as constructor
-;;;; arguments, so no body resolves a service through `cordis:context-get'.
+;;;; arguments.
 ;;;;
 ;;;; SBCL's POSIX layer is loaded here rather than assumed: INDEX.LISP inspects
 ;;;; the document's permission bits before it reads a byte of the document.

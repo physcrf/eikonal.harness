@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-bash"
   :description "The model-facing bash tool as a native service"
   :long-description
-  "P3 migration of shell/tool-bash.  The `bash' tool definition, its parameter and
+  "Port of shell/tool-bash.  The `bash' tool definition, its parameter and
 output schemas, the argument checks, the foreground/background split, the
 escalation choreography, and the two model-facing renderers are unchanged; the
 tool registry, the prompt registry, the shell executor, the shell-env registry,

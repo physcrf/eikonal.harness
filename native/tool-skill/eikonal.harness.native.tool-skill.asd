@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-skill"
   :description "The model-facing skill loader and its session catalog as a native service"
   :long-description
-  "P3 migration of skill/tool-skill.  The `skill' tool definition, the durable
+  "Port of skill/tool-skill.  The `skill' tool definition, the durable
 session catalog, and the `/name' invocation gesture are unchanged; the agent
 registry, the tool registry, and the skill registry are constructor-injected
 instead of resolved from the context, and the plugin tail becomes a native

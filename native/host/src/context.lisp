@@ -1,7 +1,7 @@
 ;;;; context.lisp --- the host object: service registry, scopes, effects, events
 ;;;;
-;;;; A host context is the native replacement for a Cordis context.  It owns
-;;;; four things:
+;;;; A host context is the runtime scope of the native host.  It owns five
+;;;; things:
 ;;;;
 ;;;;   * a service registry (name -> instance), resolved through the parent
 ;;;;     chain so a child group or agent scope can see the realm above it;
@@ -14,8 +14,8 @@
 ;;;;
 ;;;; Provision visibility has one native rule.  A scope created by the loader
 ;;;; for an entry is transparent: a value it provides is also registered in its
-;;;; parent realm, so siblings see it exactly as they saw a Cordis plugin's
-;;;; provide.  A group scope (and a runtime scope such as an agent's) is opaque:
+;;;; parent realm, so siblings see it exactly as they saw a plugin's provide.  A
+;;;; group scope (and a runtime scope such as an agent's) is opaque:
 ;;;; what it provides stays inside it, which is the isolation a group expresses.
 
 (in-package #:eikonal.harness.native.host)
@@ -79,7 +79,7 @@ outlive the root that owns the sink."
     context))
 
 (defun make-context (&rest arguments)
-  "MAKE-HOST-CONTEXT, accepting the Cordis name services and tests already use."
+  "MAKE-HOST-CONTEXT under the short name services and tests use."
   (apply #'make-host-context arguments))
 
 (defmethod print-object ((context host-context) stream)
@@ -119,14 +119,14 @@ caller that needs a fresh filter; every other scope inherits."
                                      :state :active))
     (push child (context-children context))
     ;; A new scope is the host's plugin-fiber creation: a listener armed for
-    ;; `internal/plugin' sees the fiber, as Cordis' plugin loader emitted it.
+    ;; `internal/plugin' sees the fiber, as the loader emits it.
     (dolist (callback (%admitted-listeners (context-events child)
                                            'internal/plugin child))
       (funcall callback (context-fiber child)))
     child))
 
 (defun context-scope (context &key name (share nil) (filter nil filter-supplied-p))
-  "A new scope under CONTEXT.  The migration-friendly name for CONTEXT-EXTEND."
+  "A new scope under CONTEXT, CONTEXT-EXTEND with an optional FILTER."
   (if filter-supplied-p
       (context-extend context :name name :share share :filter filter)
       (context-extend context :name name :share share)))
@@ -165,8 +165,8 @@ mounted into."
   "Read NAME as seen from CONTEXT.
 
 The root context and `:STRICT NIL' answer NIL for a name nothing provides; a
-child context signals UNKNOWN-SERVICE, which is Cordis' split and the one
-native service code already handles with HANDLER-CASE or IGNORE-ERRORS."
+child context signals UNKNOWN-SERVICE; that split is the one native service
+code handles with HANDLER-CASE or IGNORE-ERRORS."
   (multiple-value-bind (value present) (%lookup-service context name)
     (cond
       (present value)
@@ -252,8 +252,9 @@ collide."
 (defun context-provide (context name value &optional check)
   "Register VALUE as service NAME, owned by CONTEXT's fiber.
 
-Returns a disposer.  CHECK is accepted for Cordis signature parity; a host has
-no per-provider availability predicate, so it is ignored."
+Returns a disposer.  CHECK is accepted for signature compatibility with the
+published context API; a host has no per-provider availability predicate, so it
+is ignored."
   (declare (ignore check))
   (%provide context name value :frame *effect-frame*))
 
@@ -347,8 +348,7 @@ by the scope its listener belongs to."
   "The context the event currently being dispatched was dispatched from.
 
 A listener that needs the carrier the caller handed the dispatcher reads this;
-it is NIL outside a dispatch.  It is the host's spelling of the Cordis variable
-of the same purpose.")
+it is NIL outside a dispatch.")
 
 (defun context-emit (context name &rest arguments)
   "Dispatch NAME synchronously; listener return values are ignored.
@@ -424,8 +424,7 @@ vetoes the rest of the chain."
 
 A native service that wants to observe the surrounding tree takes this function
 rather than the context, so its body uses no host symbol.  The answer is the
-disposer CONTEXT-ON returned, which the service calls from DEACTIVATE — the same
-contract the Cordis adapter's capability had."
+disposer CONTEXT-ON returned, which the service calls from DEACTIVATE."
   (lambda (name handler)
     (context-on context name handler)))
 
@@ -441,8 +440,8 @@ contract the Cordis adapter's capability had."
 (defun %inject-names (inject)
   "Names declared by INJECT, accepting the list or alist form.
 
-A list of names and an alist of name to intercept config are the two forms
-Cordis' INJECT-RESOLVE accepts; a host keeps the first element as the name."
+A list of names and an alist of name to intercept config are the two accepted
+forms; the first element of an entry is the name."
   (cond
     ((null inject) '())
     ((listp inject)
@@ -460,8 +459,8 @@ Cordis' INJECT-RESOLVE accepts; a host keeps the first element as the name."
 ;;;
 ;;; A native service may register a callback for a service that is not mounted
 ;;; yet — an optional prompt registry, or a settings provider a later row adds.
-;;; The Cordis contract is that the callback runs when the name resolves, is
-;;; unloaded when it goes away, and runs again if it comes back.  The host keeps
+;;; The contract is that the callback runs when the name resolves, is unloaded
+;;; when it goes away, and runs again if it comes back.  The host keeps
 ;;; one injection record per call on the root, and every provision change
 ;;; reconciles them.
 ;;;
@@ -578,10 +577,9 @@ the value must run again against the new one."
 (defun context-inject (context dependencies callback &key (name "inject"))
   "Run CALLBACK in a child scope once every name in DEPENDENCIES resolves.
 
-CALLBACK receives the child context and NIL, the Cordis plugin-body shape.  Its
-return value is discarded, as Cordis' CONTEXT-INJECT discards it: the cleanup a
-body owns is what it registers through CONTEXT-EFFECT and CONTEXT-ON on the
-scope.
+CALLBACK receives the child context and NIL, the plugin-body shape the loader
+uses.  Its return value is discarded: the cleanup a body owns is what it
+registers through CONTEXT-EFFECT and CONTEXT-ON on the scope.
 
 When every dependency is already visible the callback runs before this returns
 and the answer is an `:ACTIVE` fiber.  Otherwise the answer is a `:PENDING`
@@ -643,8 +641,7 @@ NAME defaults to the context's own name, then to \"host\"."
   "Tear down MOUNT: its frame's effects first, then the service itself.
 
 The frame holds the listeners and provisions the activation registered, so they
-are withdrawn before DEACTIVATE runs, which is the order Cordis' fiber unload
-uses.  Answers T when this call did the work."
+are withdrawn before DEACTIVATE runs, which is the fiber unload order.  Answers T when this call did the work."
   (unless (mount-record-done mount)
     (setf (mount-record-done mount) t)
     (let ((service (mount-record-service mount))

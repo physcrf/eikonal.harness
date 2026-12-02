@@ -1,8 +1,8 @@
 ;;;; types.lisp --- the live agent interface and the agent event vocabulary
 ;;;;
 ;;;; Port of packages/core/agent/src/types.ts and src/runtime-types.ts.  The
-;;;; interfaces, their accessors, and their generic functions are authored here
-;;;; now that the legacy package is gone: a backend in another package
+;;;; interfaces, their accessors, and their generic functions are authored here:
+;;;; a backend in another package
 ;;;; (EIKONAL.HARNESS.NATIVE.AGENT-LOOP) subclasses AGENT and INBOX and
 ;;;; implements the same generic functions, and a native consumer reaches those
 ;;;; methods through this package.

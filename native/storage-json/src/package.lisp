@@ -9,7 +9,7 @@
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The storage hub instance
 ;;;; and the row's configuration arrive as constructor arguments, so no body
-;;;; resolves a service through `cordis:context-get'; the lifecycle-only service
+;;;; resolves a service through a context lookup; the lifecycle-only service
 ;;;; key is provided through the host's provide capability, which arrives the same
 ;;;; way.
 ;;;;

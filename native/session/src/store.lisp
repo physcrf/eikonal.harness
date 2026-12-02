@@ -38,14 +38,14 @@
 ;;;;     any listener took part — is immediate.  This is the interface a
 ;;;;     persistence plugin implements.
 ;;;;   The service name is a symbol, and it is exported
-;;;;     A context resolves a service by whatever key it was provided under
-;;;;     (`(context-get ctx 'settings)'), and `equal' keeps a symbol and a string
-;;;;     apart, so the name is the symbol +SESSIONS-SERVICE-NAME+ rather than the
-;;;;     string "sessions", and it is exported so a caller in another package
-;;;;     resolves the same symbol instead of interning its own.
+;;;;     A context resolves a service by whatever key it was provided under, and
+;;;;     `equal' keeps a symbol and a string apart, so the name is the symbol
+;;;;     +SESSIONS-SERVICE-NAME+ rather than the string "sessions", and it is
+;;;;     exported so a caller in another package resolves the same symbol instead
+;;;;     of interning its own.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' becomes SESSION-STORE, a plain DEFINE-SERVICE class
-;;;;     that does NOT inherit `cordis:service': the native host provides the
+;;;;     upstream's `defservice' becomes SESSION-STORE, a plain DEFINE-SERVICE class
+;;;;     that does NOT inherit the framework service: the native host provides the
 ;;;;     instance under the consumer-visible key, and a framework service would be
 ;;;;     activated a second time by that provide (docs/migration-playbook.md
 ;;;;     §2.8).  The store resolves no service of its own — every entry point that
@@ -96,8 +96,8 @@ must be torn down IN ORDER with its own loop should not use CREATE — it should
 fold PREPARE, ENTER, and ANNOUNCE into its own effect, so the loop's final events
 are published before the store attachment ends.
 
-The class is a plain native service, not a Cordis service: a composition
-constructs one and the adapter provides the instance under
+The class is a plain native service, a plain native service: a composition constructs one and the
+composition provides the instance under
 +SESSIONS-SERVICE-NAME+, so the class itself pins no framework service name.  It
 has no service dependency — the context that owns a session, a fork, or a
 projection registration arrives as an explicit argument to CREATE, FORK, and

@@ -7,8 +7,8 @@
 ;;;; This module owns the whole vocabulary a consumer reads: the service key and
 ;;;; the module constants, the PRESET-SPEC class and its readers, the shared
 ;;;; approval vocabulary it folds presets from, the service protocol, and the
-;;;; refusal family.  The legacy module those names were once imported from has
-;;;; retired, so an import bridge is no longer part of the surface.
+;;;; refusal family.  The module owns every name it publishes, so no re-export
+;;;; shim is part of the surface.
 ;;;;
 ;;;; The two knob vocabularies and their canonical write paths are imported from
 ;;;; the seams that own them, not reached through a package prefix: the sandbox
@@ -16,7 +16,7 @@
 ;;;; the approval policies and their write paths from
 ;;;; EIKONAL.HARNESS.NATIVE.USER-APPROVAL.  The native service protocol is USEd
 ;;;; because PERMISSION-PRESET-SERVICE is a DEFINE-SERVICE class whose ACTIVATE
-;;;; and DEACTIVATE are specializations.  CORDIS stays qualified at the event and
+;;;; and DEACTIVATE are specializations.  HOST stays qualified at the event and
 ;;;; effect sites, as the sibling native packages keep it.
 
 (defpackage #:eikonal.harness.native.permission-presets

@@ -1,8 +1,7 @@
 (defsystem "eikonal.harness.test-support.commands-testkit"
   :description "Mount helper for the native command registry"
   :long-description
-  "A suite that used to mount the ported command-runtime plugin mounts the native
-command registry through the adapter instead, provided under the same consumer name."
+  "Mount helper for the native command registry: a suite mounts the registry through the host and provides it under the consumer-visible name."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

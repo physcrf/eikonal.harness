@@ -1,17 +1,17 @@
 (defsystem "eikonal.harness.native.deepseek-llm-api-extensions"
   :description "The DeepSeek top-level request-field registry as a native service"
   :long-description
-  "P3 migration of llm/deepseek-llm-api-extensions.  The provider registry, the
+  "Port of llm/deepseek-llm-api-extensions.  The provider registry, the
 detached field values, and the joint acceptance transaction are unchanged; the
 plugin tail becomes a native service whose ACTIVATE keeps the disposers it owns
 and whose DEACTIVATE runs them in reverse.  The plugin class, the service key, and
 the refusal family are re-homed in this package: the key is a symbol of this
 package that the adapter's `:provide' mapping publishes, and the conditions are
-defined here rather than shared with the legacy system, which the row swap
+defined here rather than shared with another system, which the row swap
 retires.
 
 The public entry points keep the source's context-first shapes.  A context is
-resolved through NATIVE.COMPAT's HOST-SERVICE, and a native consumer may also hand
+resolved through the host's HOST-SERVICE, and a native consumer may also hand
 the service instance itself, which is how a composition-constructed object
 travels without a lookup.
 

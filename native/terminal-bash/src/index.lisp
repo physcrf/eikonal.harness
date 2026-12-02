@@ -8,12 +8,10 @@
 ;;;; backend type and arms one fence per owner that refuses a sandbox-mode change
 ;;;; while that owner has a persistent terminal open or being created.
 ;;;;
-;;;; The P3 migration: the source's `cordis:defplugin-class terminal-bash' tail is
-;;;; a plain DEFINE-SERVICE class.  The terminal registry, the sandbox provider,
-;;;; the policy owner, and the subprocess provider are CONSTRUCTOR ARGUMENTS of
-;;;; the service and of the backend it builds; no body resolves a service through
-;;;; `cordis:context-get', and the row supplies the instances through a hosted
-;;;; rule.  ACTIVATE validates the configuration and registers the backend,
+;;;; The source's plugin tail is a plain DEFINE-SERVICE class.  The terminal
+;;;; registry, the sandbox provider, the policy owner, and the subprocess provider
+;;;; are CONSTRUCTOR ARGUMENTS of the service and of the backend it builds, and
+;;;; the row supplies the instances through a hosted rule.  ACTIVATE validates the configuration and registers the backend,
 ;;;; keeping the registration's disposer; DEACTIVATE withdraws it in reverse.
 ;;;; The service provides no key of its own: the backend is registered in the
 ;;;; terminal registry, which is what a consumer actually reads.

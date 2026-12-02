@@ -22,11 +22,11 @@
 ;;;; Six differences from the original:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice credentials-local-provider (credentials)' becomes
+;;;;     upstream's `defservice credentials-local-provider (credentials)' becomes
 ;;;;     CREDENTIALS-LOCAL-SERVICE, a plain EIKONAL.HARNESS.NATIVE.SERVICE service.
 ;;;;     The registration context, the launch environment, and the row's
 ;;;;     configuration are constructor arguments, so no body resolves a service
-;;;;     through `cordis:context-get'; ACTIVATE resolves the configuration and
+;;;;     through a context lookup; ACTIVATE resolves the configuration and
 ;;;;     reads the document, and DEACTIVATE marks the provider closed in place of
 ;;;;     the constructor's teardown effect.  The class does not inherit the seam's
 ;;;;     `credentials' class, so the protocol methods below specialize the native
@@ -178,7 +178,7 @@ inspect, and this port does not target Windows."
 (defun %resolve-configuration (configuration)
   "Validate CONFIGURATION and answer the resolved plist ACTIVATE installs.
 
-The legacy plugin's `:config' validator ran before construction; here the schema
+The upstream plugin's `:config' validator ran before construction; here the schema
 runs at activation, before a document path is resolved, so a row outside the
 shape is refused rather than given a document path the caller never named."
   (multiple-value-bind (resolved issues) (validate-config configuration)
@@ -195,7 +195,7 @@ CONTEXT is the registration context the seam's committed-change notification
 fans out through; ENVIRONMENT is the launch environment the reference half layers
 against, defaulting to the context's snapshot when NIL; CONFIGURATION is the row's
 own configuration plist.  All three are constructor arguments, so no body resolves
-a service through `cordis:context-get'.
+a service through a context lookup.
 
 The document is JSON at FILENAME, defaulting to `.credentials.json' under the
 harness home.  ACTIVATE validates CONFIGURATION, resolves FILENAME, and reads the
@@ -293,8 +293,8 @@ rather than serving an empty store."
 (defmethod deactivate ((provider credentials-local-service))
   "Mark the provider closed and withdraw everything ACTIVATE started.
 
-The legacy plugin installed a teardown effect that set the same flag; a native
-service has no effect stack, so the flag is set here.  Running the disposer list
+The upstream plugin installed a teardown effect that set the same flag; a
+native service has no effect stack, so the flag is set here.  Running the disposer list
 in reverse is still the native lifetime's contract, and it keeps a future
 registration honest; the list is normally empty because the adapter owns the
 service's provide and the seam owns the listeners a consumer registers."
@@ -609,13 +609,12 @@ runs with no writer lock held."
   (values))
 
 ;;; ---------------------------------------------------------------------------
-;;; The registration-context bridge
+;;; The registration-context accessor
 ;;; ---------------------------------------------------------------------------
 ;;; CREDENTIAL-NOTIFY-UPDATED and CREDENTIAL-NOTIFY-RECORD-UPDATED are plain
 ;;; functions of the seam, not generic functions: they read the provider's
-;;; registration context through CORDIS:SERVICE-CTX to reach the host's event bus.
-;;; This class is not a framework service, so the accessor answers the constructor
-;;; argument instead of a framework slot.  Every other seam operation is a generic
+;;; registration context through HOST:SERVICE-CTX to reach the host's event bus.
+;;; The accessor answers the constructor argument instead of a container slot.  Every other seam operation is a generic
 ;;; function and dispatches to the methods above, so this is the only adaptation
 ;;; this provider needs.
 

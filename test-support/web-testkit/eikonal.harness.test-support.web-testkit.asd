@@ -1,10 +1,7 @@
 (defsystem "eikonal.harness.test-support.web-testkit"
   :description "Mount helper for the native web capability seam"
   :long-description
-  "A suite that used to mount the ported `web-runtime' plugin mounts the native web
-service through the adapter instead, provided under the same consumer-visible
-service name.  The helper is shared by the web tools and both provider suites, so
-the wiring of the seam's constructor arguments lives in one place."
+  "Mount helper for the native web service: mounts it through the host under the consumer-visible name.  Shared by the web tools and both provider suites, so the seam's constructor arguments live in one place."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

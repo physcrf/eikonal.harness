@@ -1,14 +1,14 @@
 (defsystem "eikonal.harness.native.auto-review"
   :description "The auto-review authorization gate as a native service"
   :long-description
-  "P3 migration of experimental/auto-review.  The fixed policy, the closed
+  "Port of experimental/auto-review.  The fixed policy, the closed
 risk/decision protocol, the source-role classification, the snapshot assembly,
 and the `tools/pre-execute' gate are authored here.
 
 The plugin tail becomes AUTO-REVIEW-SERVICE, a plain DEFINE-SERVICE class.  The
 registration context, the LLM seam, the permission presets, the approval service,
 the Session store, and the working-directory seam are constructor arguments, so
-the gate and its reviewer never resolve a service through `cordis:context-get'.
+the gate and its reviewer never resolve a service through a context lookup.
 CLASSIFY-RISK takes the LLM and working-directory instances rather than a
 context.  ACTIVATE installs the pre-execute listener, the Auto-preset
 registration, and the shutdown effect, keeping every disposer; DEACTIVATE runs

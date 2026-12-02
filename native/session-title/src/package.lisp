@@ -18,12 +18,12 @@
 ;;;; The package is the native port's own, and the native service protocol is USEd
 ;;;; because this module defines one service whose ACTIVATE and DEACTIVATE are
 ;;;; specializations.  The service key, the projection keys, the conditions, the
-;;;; configuration schema, and every operation live here now; the legacy
-;;;; `session/session-title' package is gone, so nothing is imported from it.
+;;;; configuration schema, and every operation live here; nothing is imported
+;;;; from another session-title module.
 ;;;;
-;;;; CORDIS is imported for one facility only
+;;;; HOST is imported for one facility only
 ;;;;     The fiber the native active flag replaces in the liveness read.  No
-;;;;     service is ever resolved through `cordis:context-get', and the native
+;;;;     service is resolved through a runtime name lookup, and the native
 ;;;;     service takes its context, listeners, and warning sink as constructor
 ;;;;     arguments rather than reading a logger or a framework slot.
 

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.mcp-resources"
   :description "Scoped MCP resource providers and their shared tools as a native service"
   :long-description
-  "P3 migration of mcp/mcp-resources.  The scoped server layers, the
+  "Port of mcp/mcp-resources.  The scoped server layers, the
 caller-visible resolution, the three model-facing resource tools, and the
 binary-aware result projection are unchanged; the tool registry and the optional
 prompt registry are constructor arguments instead of services resolved from the

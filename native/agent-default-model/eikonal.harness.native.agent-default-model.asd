@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.agent-default-model"
   :description "The default agent model selection as a native service"
   :long-description
-  "P3 migration of core/agent-default-model.  The composition entry, the live
+  "Port of core/agent-default-model.  The composition entry, the live
 settings section layered over it, the wholesale save, and the fallback when the
 provider detaches are unchanged; the registration context, the optional settings
 provider, and the row's composition entry are constructor arguments instead of

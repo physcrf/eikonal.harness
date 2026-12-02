@@ -1,12 +1,7 @@
 (defsystem "eikonal.harness.test-support.sandbox-policy-testkit"
   :description "Mount helper for the native sandbox policy service"
   :long-description
-  "K1 test support: a suite that used to mount the ported `sandbox-policy' plugin
-mounts the native service through the compat adapter instead, provided under the
-same consumer-visible key.  The helper discovers the projection registry (the
-mandatory injection) and the prompt registry (the optional one) already mounted in
-the surrounding tree, constructs the native service from those instances, and
-answers the instance and its mounting fiber."
+  "Mount helper for the native sandbox policy: discovers the projection registry and the optional prompt registry already mounted in the tree, constructs the service from those instances, and answers the instance and its mounting fiber."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

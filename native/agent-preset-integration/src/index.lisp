@@ -9,8 +9,8 @@
 ;;;; functions, so a deployment may supply the roster without the runtime
 ;;;; depending on it.  This system is that deployment for the port: the generics
 ;;;; are authored here, in native form, and specialize on the native registry.
-;;;; No method reaches a legacy package, and no transitional method hands a
-;;;; legacy instance to a native protocol.
+;;;; Every method takes and answers a native object; no transitional method
+;;;; crosses between two containers.
 ;;;;
 ;;;; The `preset-standard' row declares one child-plugin list.  The row carries
 ;;;; no Agent of its own: it hands its definition to the `agentPresets' registry,
@@ -24,10 +24,10 @@
 ;;;;     The service never interprets the row's `plugins' configuration; it hands
 ;;;;     the whole definition to the registry, whose loader owns the child rows.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defplugin-class agent-preset-plugin' with its `:inject' and
+;;;;     upstream's `defplugin-class agent-preset-plugin' with its `:inject' and
 ;;;;     `:config' slots becomes AGENT-PRESET-INTEGRATION-SERVICE: the registry,
 ;;;;     the registration context, and the row's configuration are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE validates the configuration, registers the definition, and
 ;;;;     keeps the idempotent unregister as its disposer; DEACTIVATE runs every
 ;;;;     disposer in reverse and is safe after a partial ACTIVATE.
@@ -138,7 +138,7 @@ context the definition mounts under, or NIL to use the registry's own owner.  Th
 service registers the definition in ACTIVATE and keeps the idempotent unregister
 as its disposer; DISPOSERS is what DEACTIVATE runs in reverse.
 
-A plain DEFINE-SERVICE class, not a `cordis:service': the adapter provides no
+A plain DEFINE-SERVICE class, not a framework service: the composition provides no
 service key back to the tree, and the row's registration is the only effect.")
   ((registry :initarg :registry
              :reader agent-preset-integration-service-registry)

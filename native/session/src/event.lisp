@@ -325,7 +325,7 @@ A required slot is always encoded; an optional one only when it was stated."
   :parameters ((inherited boolean)))
 
 ;;; ---------------------------------------------------------------------------
-;;; Message-bearing events (P3 starts with the user turn)
+;;; Message-bearing events (the typed view starts with the user turn)
 ;;; ---------------------------------------------------------------------------
 
 (defclass user-message-event (session-event)
@@ -333,9 +333,9 @@ A required slot is always encoded; an optional one only when it was stated."
   (:documentation
    "A `:user/message' event whose payload is the typed message.
 
-The envelope's DATA slot still holds the wire message, so every pre-P3 reader
-(and the durable log) sees exactly what it saw before; the MESSAGE slot is the
-typed view.  A decoded event keeps the source plist, so ENCODE-EVENT answers it
+The envelope's DATA slot still holds the wire message, so every wire-shape
+reader (and the durable log) sees exactly what it saw before; the MESSAGE slot is
+the typed view.  A decoded event keeps the source plist, so ENCODE-EVENT answers it
 unchanged."))
 
 (defmethod user-message-event-message ((event cons))
@@ -409,8 +409,8 @@ message, so a caller may ask before its own boundary decodes."))
    "A message-bearing event whose DATA wraps the message beside turn metadata.
 
 The DATA slot keeps the wire plist (message included), so ENCODE-EVENT answers a
-decoded event unchanged and every pre-P3 reader still sees the wire shape; the
-MESSAGE, TURN, STEP, and STREAM slots are typed views of the same payload.
+decoded event unchanged and every wire-shape reader still sees it; the MESSAGE,
+TURN, STEP, and STREAM slots are typed views of the same payload.
 USER-MESSAGE-EVENT is separate because its data is the message itself, not an
 envelope around it."))
 

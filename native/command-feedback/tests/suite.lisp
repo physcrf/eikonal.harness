@@ -42,7 +42,7 @@
 ;;;;   `snapshotEvents' is SESSION-EVENTS, and Loader exports are not checked
 ;;;;     A case reads the log through SESSION-EVENTS.  The original's
 ;;;;     `loader.unwrapExports' and `default' export checks belong to
-;;;;     `cordis-loader', which this checkout tests at its own level; the module
+;;;;     the upstream Cordis loader, which this checkout tests at its own level; the module
 ;;;;     here publishes one package and no default.
 
 (in-package #:eikonal.harness.native.command-feedback/tests)

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-fs"
   :description "The model-facing filesystem tool suite as a native service"
   :long-description
-  "P3 migration of fs/tool-fs.  The `read', `read_image', `write', `edit', and
+  "Port of fs/tool-fs.  The `read', `read_image', `write', `edit', and
 `apply_patch' tool definitions, their schemas, argument validation, bounded read
 windows, the line-numbered read envelope, the result-time contextual diff, the
 observation events, and the guarded-mutation diagnostics are unchanged; the tool

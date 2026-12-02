@@ -49,7 +49,7 @@ it rendered before.")
 The original's `abstract' erases at runtime, so a concrete registry that omits a
 member fails at the call; nothing is abstract here, so the base method signals
 this instead, naming the class and the operation.  A second implementation
-registering under the same context is cordis' own duplicate-service refusal and
+registering under the same context is the host's duplicate-service refusal and
 not this one.")
   (:report (lambda (condition stream)
              (format stream "~a does not implement ~(~a~)"

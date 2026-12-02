@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; P3 migration of EIKONAL.HARNESS.CORE.AGENT-DEFAULT-MODEL.  The selection the
-;;;; agent reads is still built by EIKONAL.HARNESS.CORE.AGENT's constructor, and the
+;;;; The selection the agent reads is built by EIKONAL.HARNESS.NATIVE.AGENT's
+;;;; constructor, and the
 ;;;; settings section is still installed through
 ;;;; EIKONAL.HARNESS.NATIVE.SETTINGS' own entry points; both are imported rather
 ;;;; than qualified, because what this file reaches for is a handful of entry
@@ -10,7 +10,7 @@
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The settings service key
 ;;;; is imported only as the injection dependency symbol; the provider itself is a
-;;;; constructor argument, so no body resolves it from a context.  CORDIS stays
+;;;; constructor argument, so no body resolves it from a context.  HOST stays
 ;;;; qualified at the one injection site, as the sibling native packages keep it —
 ;;;; the section lives on an injection fiber because that is what makes the
 ;;;; composition entry come back when the provider detaches.

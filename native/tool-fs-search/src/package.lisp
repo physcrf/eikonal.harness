@@ -17,7 +17,7 @@
 ;;;; session id; and the shared harness.error base the refusal family extends.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS stays qualified: the
+;;;; whose ACTIVATE/DEACTIVATE are specializations.  HOST stays qualified: the
 ;;;; service still owns a registration context, and the `fs/observed' /
 ;;;; `fs/*-intent' event channels are the surrounding tree's, not a service
 ;;;; lookup.

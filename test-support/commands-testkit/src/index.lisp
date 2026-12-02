@@ -6,7 +6,7 @@
   "Mount the native command registry over CTX and answer its fiber.
 
 The service is provided under the consumer-visible name, so protocol calls and
-`context-get' meet the same object the tree gives production code.  A test that
+`host-service' read meet the same object the tree gives production code.  A test that
 previously mounted the ported `command-runtime' plugin calls this instead."
   (host:context-mount-bundle ctx (list (eikonal.harness.native.commands:make-command-runtime-service
                 :context ctx

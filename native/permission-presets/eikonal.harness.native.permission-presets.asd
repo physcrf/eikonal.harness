@@ -1,14 +1,14 @@
 (defsystem "eikonal.harness.native.permission-presets"
   :description "The user-facing permission presets as a native service"
   :long-description
-  "P3 migration of interaction/permission-presets.  The preset fold, the durable
+  "Port of interaction/permission-presets.  The preset fold, the durable
 `permission/preset' intent, the two canonical knob setters, the `permissions'
 session projection, the process-level catalog, the Auto integration hook, and the
-`/permission' command are unchanged; the Cordis DEFSERVICE tail becomes a plain
+`/permission' command are unchanged; the upstream DEFSERVICE tail becomes a plain
 DEFINE-SERVICE class whose shell, approval, sessions, projection registry,
 settings provider, command registry, registration context, and configuration are
 constructor arguments, so no body resolves a service through
-`cordis:context-get'.  ACTIVATE registers the settings section, the projection,
+a context lookup.  ACTIVATE registers the settings section, the projection,
 the `agent/created' listener, and the command, keeping every disposer;
 DEACTIVATE runs them in reverse.
 

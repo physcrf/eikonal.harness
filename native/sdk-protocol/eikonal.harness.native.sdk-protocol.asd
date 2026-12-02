@@ -11,10 +11,10 @@ because no reader here would have an owner yet.
 
 The package is the native port's own.  The transport class, its readers, and the
 two condition families (JSON-RPC-RESPONSE-ERROR and JSON-RPC-TRANSPORT-ERROR)
-are authored here rather than imported from a legacy package.  The module has no
-Cordis plugin and no service: JSON-RPC-LINE-TRANSPORT is a plain class whose
+are authored here rather than imported from a neighbour.  The module has no
+plugin and no service: JSON-RPC-LINE-TRANSPORT is a plain class whose
 constructor takes the two caller-owned streams, so there is no
-`cordis:context-get', no define-service class, and no disposable effect here.
+a context lookup, no define-service class, and no disposable effect here.
 The transport's own reader thread is the only lifecycle, and CLOSE reports it.
 
 One port-local difference is recorded in the transport file header: a request

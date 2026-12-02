@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-working-directory"
   :description "The working-directory tool as a native service"
   :long-description
-  "P3 migration of session/tool-working-directory.  Registration moves to a native
+  "Port of session/tool-working-directory.  Registration moves to a native
 service (registry, registration context, and the working-directory service injected);
 the tool body and its wire contract are unchanged."
   :version "0.1.0"

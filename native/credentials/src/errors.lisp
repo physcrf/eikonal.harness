@@ -10,7 +10,7 @@
 ;;;;
 ;;;; The original throws a bare `Error' at it, which carries no type, so the
 ;;;; class is new information rather than a ported shape: the base inherits the
-;;;; bare `error' rather than a Cordis class, because the original matches
+;;;; bare `error' rather than a framework class, because the original matches
 ;;;; failures with `instanceof HarnessError' and an `error' that is not one
 ;;;; answers `undefined' there.
 ;;;;

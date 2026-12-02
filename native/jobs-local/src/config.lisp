@@ -11,8 +11,7 @@
 ;;;;     (the `:CONFIG' spelling is accepted too, so the tree's existing hosted
 ;;;;     rule needs only its class and package renamed).  INITIALIZE-INSTANCE runs
 ;;;;     RESOLVE-CONFIGURATION once and the instance reads its own resolved slot;
-;;;;     nothing here calls `cordis:service-config' and no body resolves a service
-;;;;     through `cordis:context-get'.
+;;;;     nothing here does a runtime service lookup.
 ;;;;   The bounds are a schema plus one integer test
 ;;;;     `z.number().step(1).min(1).max(MAX_SAFE_INTEGER).default(10)' is a
 ;;;;     schema number with the same step, bounds, and default, plus an

@@ -73,12 +73,11 @@
 ;;;;     by this package: it is handed to listeners, which is all this port does
 ;;;;     with it too.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' becomes SYSTEM-PROMPT, a plain DEFINE-SERVICE class
-;;;;     that does NOT inherit `cordis:service': the adapter provides the instance
-;;;;     under the consumer-visible key, and a framework service would be
-;;;;     activated a second time by that provide.  The registration context, the
+;;;;     upstream's `defservice' becomes SYSTEM-PROMPT, a plain DEFINE-SERVICE
+;;;;     class; the composition provides the instance under the consumer-visible
+;;;;     key.  The registration context, the
 ;;;;     configuration, and the change emitter are constructor arguments; no body
-;;;;     resolves a service through `cordis:context-get'.  ACTIVATE registers the
+;;;;     resolves a service through a context lookup.  ACTIVATE registers the
 ;;;;     built-ins and keeps every disposer, and DEACTIVATE runs them in reverse.
 ;;;;   The registration store belongs to this package
 ;;;;     The layer struct and its accessors are internal, not published, but they
@@ -529,7 +528,7 @@ CONTEXT is the registration context that owns the layer effects and the change
 notification; EMIT is the host emitter capability (omitted, the notification is
 emitted through CONTEXT, which is the source's behavior); CONFIGURATION is the
 row's own configuration plist, resolved and validated at construction.  No body
-resolves a service through `cordis:context-get'.
+resolves a service through a context lookup.
 
 ACTIVATE registers the built-ins and keeps every disposer; DEACTIVATE runs them
 in reverse.")

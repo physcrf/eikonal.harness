@@ -1,11 +1,10 @@
 ;;;; index.lisp --- mount the native agent registry inside a test tree
 ;;;;
-;;;; The legacy seam was a Cordis service a fixture plugged by class name.  The
-;;;; native seam is a plain service whose projection registry and status-listener
-;;;; capability are constructor arguments.  This helper resolves the projection
+;;;; The seam is a plain native service whose projection registry and
+;;;; status-listener capability are constructor arguments.  This helper resolves the projection
 ;;;; registry from the tree the caller already mounted, constructs the registry,
-;;;; and provides it through the native host under the legacy consumer-visible
-;;;; key, so a fixture's `context-get' and protocol calls meet the same object
+;;;; and provides it through the native host under the consumer-visible key, so
+;;;; a fixture's `host-service' read and protocol calls meet the same object
 ;;;; production code would.
 
 (in-package #:eikonal.harness.test-support.agent-testkit)

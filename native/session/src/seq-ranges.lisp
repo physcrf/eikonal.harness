@@ -30,6 +30,21 @@
 
 (in-package #:eikonal.harness.native.session)
 
+;;; ---------------------------------------------------------------------------
+;;; Declarations (P5; see docs/type-conventions.md)
+;;; ---------------------------------------------------------------------------
+;;; The in-memory form is a vector of EVENT-SEQ positions; the stored form is a
+;;; vector of numbers and `#(start end)' pairs, so only the reader's argument
+;;; spells the general vector.  DECODE-SEQ-RANGES keeps its documented domain
+;;; errors (SEQ-RANGES-*-ERROR) instead of a boundary CHECK-TYPE: a malformed
+;;; stored array is the condition this module promises, not a TYPE-ERROR.
+
+(declaim
+ (ftype (function (vector) boolean) %strictly-increasing-p)
+ (ftype (function (vector) (vector t)) encode-seq-ranges)
+ (ftype (function (t) (or null event-seq)) %stored-seq)
+ (ftype (function (t &optional integer) (vector t)) decode-seq-ranges))
+
 (defun %strictly-increasing-p (values)
   "Whether VALUES is strictly increasing, which is the only order this encoding keeps.
 

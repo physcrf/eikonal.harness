@@ -7,10 +7,10 @@
 ;;;; exports, so everything the module publishes is exported from here.
 ;;;;
 ;;;; Neighbour vocabularies are imported rather than used, the way
-;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: `use' would also adopt the whole of
-;;;; CORDIS (which EIKONAL.HARNESS.CORE.SCOPE re-exports) and of every neighbour.
+;;;; EIKONAL.HARNESS.NATIVE.AGENT imports what it reads: `use' would also adopt the
+;;;; whole of the host package and of every neighbour.
 ;;;;
-;;;; `CORDIS' stays qualified: what the files that use it reach for is the
+;;;; `HOST' stays qualified: what the files that use it reach for is the
 ;;;; framework itself, which reads better spelled out at the few sites than
 ;;;; imported wholesale.
 
@@ -232,7 +232,7 @@
                 ;; Likewise for the durable projection cache.  Its READER is not
                 ;; imported: this package's own seam generic carries that name,
                 ;; so the forwarding method below spells it in full.  The NAME is
-                ;; the cordis key the cache is provided under, which the native
+                ;; the host key the cache is provided under, which the native
                 ;; row maps from its service keyword.
                 #:+session-projection-cache-service-name+
                 #:session-projection-cache-service)

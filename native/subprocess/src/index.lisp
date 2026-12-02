@@ -119,10 +119,10 @@ imports this constant rather than writing the spelling a second time.")
      "Abstract subprocess service, provided to the surrounding tree as `subprocess'.
 
 Subclass it, implement SUBPROCESS-SPAWN, and mount the subclass as one native
-service.  One implementation per tree key: the adapter's `:provide' step fails on
+service.  One implementation per tree key: the row's `:provide' step fails on
 a duplicate, which is the same one-provider-per-context rule the source got from
-Cordis' duplicate-service guard.  A native provider's own service name is what the
-native context knows it by, so the adapter's `:provide' entry maps that name onto
+host's duplicate-service guard.  A native provider's own service name is what the
+native context knows it by, so the row's `:provide' entry maps that name onto
 +SUBPROCESS-SERVICE-NAME+.
 
 DISPOSERS is what ACTIVATE recorded and DEACTIVATE runs in reverse.  The abstract

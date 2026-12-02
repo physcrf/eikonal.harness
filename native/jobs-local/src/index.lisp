@@ -10,11 +10,10 @@
 ;;;;
 ;;;; Differences from the source port:
 ;;;;
-;;;;   The class is a native service, not a `cordis:defservice'
+;;;;   The class is a native service, not a upstream's `defservice'
 ;;;;     It subclasses EIKONAL.HARNESS.NATIVE.JOBS:JOB-REGISTRY, the seam's plain
 ;;;;     DEFINE-SERVICE class, so it inherits the seam's ACTIVATE/DEACTIVATE
-;;;;     protocol without any class being a `cordis:service' (the adapter's
-;;;;     provide would otherwise activate it a second time).  The automatic
+;;;;     protocol without any class being a framework service.  The automatic
 ;;;;     constructor name is kept explicit as MAKE-LOCAL-JOB-REGISTRY.
 ;;;;   The configuration, the agent registry, and the warning sink are
 ;;;;     constructor arguments
@@ -23,8 +22,8 @@
 ;;;;     renamed).  INITIALIZE-INSTANCE runs RESOLVE-CONFIGURATION once and the
 ;;;;     admission reads use the instance's own slot.  The agent registry a live
 ;;;;     owner is validated against and the host warning sink are injected for
-;;;;     the same reason; no body resolves a service through `cordis:context-get'
-;;;;     and no body reads `cordis:service-config'.
+;;;;     the same reason; no body resolves a service through a context lookup
+;;;;     and no body reads a container slot.
 ;;;;   The service teardown effect is DEACTIVATE
 ;;;;     The source installs an effect in INITIALIZE-INSTANCE so unloading the
 ;;;;     fiber drains the registry.  A native service is stopped by its context,
@@ -161,7 +160,7 @@ disposer, never by a name a second registrant could shadow."
    "The in-memory `jobs' registry as a native service.
 
 It subclasses the seam's JOB-REGISTRY, and the native host provides the
-instance under +JOBS-SERVICE-NAME+ without either side being a `cordis:service'.
+instance under +JOBS-SERVICE-NAME+ without either side being a framework service.
 See the Service Definition contract in EIKONAL.HARNESS.NATIVE.JOBS for the
 ownership, isolation, and lifecycle semantics this implementation honors.
 

@@ -1,8 +1,8 @@
 ;;;; index.lisp --- mount the native settings seam inside a test tree
 ;;;;
-;;;; The legacy seam was a Cordis service a test mounted by plugin name.  The
+;;;; The seam is a plain native service the test mounts through the host.  The
 ;;;; native seam is a plain service the adapter mounts, provided under the same
-;;;; consumer-visible key, so a test's `context-get' and protocol calls meet the
+;;;; consumer-visible key, so a test's `host-service' read and protocol calls meet the
 ;;;; same object the tree gives production code.
 ;;;;
 ;;;; The in-memory provider is the shared fixture the migrated consumer suites
@@ -65,7 +65,7 @@ true and only an explicit NIL constructs a read-only fixture.  PROVIDER mounts a
 caller-supplied native instance instead, which is how a suite with its own
 provider keeps its own behaviour.  The instance is provided under
 EIKONAL.HARNESS.NATIVE.SETTINGS:SETTINGS — the legacy symbol both the adapter's
-mapping and every consumer import name — so a test's `context-get' and protocol
+mapping and every consumer import name — so a test's `host-service' read and protocol
 calls meet the same object the tree gives production code.  A test that
 previously mounted a `settings-file' or memory `settings' plugin calls this
 instead."

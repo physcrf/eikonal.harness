@@ -10,11 +10,11 @@
 ;;;; Differences from the source port:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with its `:config' validator, its `:provide' key,
-;;;;     and the `cordis:context-get' in its operations becomes
+;;;;     upstream's `defservice' with its `:config' validator, its `:provide' key,
+;;;;     and the a context lookup in its operations becomes
 ;;;;     AGENT-DEFAULT-MODEL-SERVICE: the registration context, the optional
 ;;;;     settings provider, and the row's composition entry are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE validates the entry, seeds the fallback source, installs the
 ;;;;     settings section when a provider was supplied, and keeps every
 ;;;;     disposer; DEACTIVATE runs them in reverse and re-seeds the entry.

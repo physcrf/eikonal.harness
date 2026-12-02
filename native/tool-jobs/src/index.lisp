@@ -135,7 +135,7 @@ Common Lisp number's infinity and fraction can be refused by name.")
 (defun resolve-tool-jobs-config (config)
   "Validate CONFIG and answer `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)'.
 
-ISSUES is the list Cordis' configuration channel consumes, so the schema's own
+ISSUES is the list the configuration channel consumes, so the schema's own
 refusals and the two cross-field refusals `apply' throws upstream reach a
 deployment the same way.  A bare `()' materializes the schema's defaults."
   (multiple-value-bind (value issues)

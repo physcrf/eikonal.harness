@@ -9,13 +9,13 @@
 ;;;;
 ;;;; Ported from EIKONAL.HARNESS.CORE.TOOL-EXECUTOR-PTC with the registration
 ;;;; changed: the tool registry and the row's overlap cap arrive as constructor
-;;;; arguments, no `cordis:context-get' resolves a service, and the disposer
+;;;; arguments, no a context lookup resolves a service, and the disposer
 ;;;; TOOL-RUNTIME-SET-EXECUTOR answered is what DEACTIVATE calls.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The row is a native service, not a Cordis plugin
-;;;;     The plugin class and its `cordis:activate' tail become
+;;;;     The plugin class and its activation tail become
 ;;;;     PTC-TOOL-EXECUTOR-SERVICE: ACTIVATE applies the cap and selects the
 ;;;;     executor, keeping the disposer; DEACTIVATE runs it.  A service that is
 ;;;;     unloaded leaves the registry with no executor, which is the same

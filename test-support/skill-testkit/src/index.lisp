@@ -1,9 +1,8 @@
 ;;;; index.lisp --- mount the native skill registry seam inside a test tree
 ;;;;
-;;;; The old seam was a Cordis service loaded by name.  The native seam is a plain
-;;;; service the adapter mounts, provided under the same consumer-visible key, so
-;;;; a test's `context-get' and the seam's entry points meet the same object
-;;;; production code would.
+;;;; The seam is a plain native service mounted through the host and provided
+;;;; under the consumer-visible key, so a test's `host-service' read and the
+;;;; seam's entry points meet the same object production code would.
 
 (in-package #:eikonal.harness.test-support.skill-testkit)
 

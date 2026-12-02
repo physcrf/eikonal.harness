@@ -1,9 +1,8 @@
 ;;;; index.lisp --- mount the native LLM seam inside a test tree
 ;;;;
-;;;; The legacy seam was a Cordis service a test constructed as a plugin.  The
-;;;; native seam is a plain service the adapter mounts, provided under the same
-;;;; consumer-visible key, so a test's `context-get' and the seam's entry points
-;;;; meet the same object production code would.
+;;;; The seam is a plain native service mounted through the host and provided
+;;;; under the consumer-visible key, so a test's `host-service' read and the
+;;;; seam's entry points meet the same object production code would.
 
 (in-package #:eikonal.harness.test-support.llm-testkit)
 
@@ -15,11 +14,11 @@
 ATTACHMENTS and FILESYSTEM are the service's two structural capabilities; each
 is optional, as the source's `ctx.get' checks were.  KEY is the consumer-visible
 key the runtime is provided under, the imported LLM symbol by default, which is
-what the legacy plugin and every consumer import name.
+what the service and every consumer import name.
 
 The native runtime's own service name is what its constructor context knows it
 by; the adapter's `:provide' entry maps that name onto KEY.  A fixture that used
-to mount the legacy plugin calls this instead."
+to mount the service calls this instead."
   (let* ((service (eikonal.harness.native.llm:make-llm-runtime
                    :context ctx
                    :attachments attachments

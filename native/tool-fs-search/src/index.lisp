@@ -13,7 +13,7 @@
 ;;;;     TOOL-FS-SEARCH-SERVICE: the tool registry, the prompt registry, the
 ;;;;     subprocess provider, and the optional spill store are constructor
 ;;;;     arguments, and the registration context is the instance's own slot, so no
-;;;;     tool body resolves a service through `cordis:context-get'.  ACTIVATE
+;;;;     tool body resolves a service through a context lookup.  ACTIVATE
 ;;;;     resolves the configuration, registers the enabled tools and their
 ;;;;     guidance, and keeps every disposer; DEACTIVATE withdraws them in reverse.
 ;;;;     `sampleOverCapGlobResults' is required; the rest declare their defaults.

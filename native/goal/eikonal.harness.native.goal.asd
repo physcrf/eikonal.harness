@@ -1,10 +1,10 @@
 (defsystem "eikonal.harness.native.goal"
   :description "The goal service seam as a native service"
   :long-description
-  "P3 migration of goal/goal.  The strict decoder, the pure replay fold, the
+  "Port of goal/goal.  The strict decoder, the pure replay fold, the
 projection unit, the schemas, and the deployment defaults are copied unchanged;
-the `cordis:defservice' tail becomes GOAL-SERVICE, a plain DEFINE-SERVICE class
-that is not a `cordis:service'.  The agent registry, the projection registry, the
+the upstream's `defservice' tail becomes GOAL-SERVICE, a plain DEFINE-SERVICE class
+that is not a framework service.  The agent registry, the projection registry, the
 registration context, the listener capability, and the emitter capability are
 constructor arguments, so no body resolves a service out of the surrounding
 context; ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse.

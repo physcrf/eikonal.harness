@@ -65,10 +65,10 @@
 ;;;;     The original reads `this.ctx`, which Cordis' traceable proxy rebinds to
 ;;;;     the caller, so a registration's effect belongs to the caller's fiber.
 ;;;;     There is no proxy here, so the reading context is an explicit first
-;;;;     argument and the service is resolved from it through NATIVE.COMPAT's
-;;;;     HOST-SERVICE — the one adapter that knows both containers.  A native
-;;;;     consumer may also hand the service instance itself, which is how the
-;;;;     composition-constructed object travels without a lookup.
+;;;;;     argument and the service is resolved from it through the host's
+;;;;     HOST-SERVICE.  A consumer may also hand the service instance itself,
+;;;;     which is how the composition-constructed object travels without a
+;;;;     lookup.
 
 (in-package #:eikonal.harness.native.deepseek-llm-api-extensions)
 
@@ -96,8 +96,8 @@ least two.  See the file header for why it is not CORDIS:AGGREGATE-ERROR.")
     (:documentation
      "Registry of independently owned top-level fields for official DeepSeek requests.
 
-CONTEXT is the registration context a consumer reached through the adapter, kept
-for the entry points that are handed the service instance directly.  PROVIDERS
+CONTEXT is the registration context a consumer passes, kept for the entry
+points that are handed the service instance directly.  PROVIDERS
 maps a wire field name to its one provider function, and PROVIDER-ORDER keeps the
 registration order, which the original gets from a JavaScript Map and a hash table
 does not; both the prepared fields and the failures of a joint acceptance follow
@@ -107,7 +107,7 @@ A registration is not owned here: API-EXTENSION-REGISTER files it as an effect o
 the registering caller's context, so the caller's fiber withdrawing releases the
 field, exactly as the original's traceable `this.ctx' did.  ACTIVATE therefore
 starts with an empty disposer list, and the class is a plain CLOS object rather
-than a Cordis service because the adapter provides the instance under the
+than a Cordis service because the composition provides the instance under the
 consumer-visible key and Cordis would otherwise try to activate it a second
 time.")
   ((context :initarg :context :initform nil
@@ -147,9 +147,8 @@ The provider table is left in place for the same reason."
 ;;; Every entry point keeps the source's context-first shape, because that is what
 ;;; its consumers call.  A native consumer may also hand the service instance
 ;;; itself, which is how the composition-constructed object travels without a
-;;; lookup.  A context is resolved through NATIVE.COMPAT's HOST-SERVICE — the one
-;;; adapter that knows both containers — and never through a `cordis:context-get'
-;;; written here.
+;;; lookup.  A context is resolved through the host's HOST-SERVICE, never through
+;;; a context lookup written here.
 
 (defun %resolve-registry (source)
   "The request-field registry SOURCE names, or NIL when it names none.

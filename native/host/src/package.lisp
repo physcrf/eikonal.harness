@@ -1,16 +1,14 @@
 ;;;; package.lisp --- the native host runtime
 ;;;;
-;;;; This system is the native replacement for Cordis' context: a host object
-;;;; that owns a service registry, a parent/root chain, scoped disposal, an
-;;;; event bus, a logger, and a loader that mounts Lisp-data trees.  It depends
-;;;; on the native service protocol (objects, constructor injection, lifecycle)
-;;;; and on nothing else: no cordis, no cordis-loader, no schema framework.
+;;;; The host object owns a service registry, a parent/root chain, scoped
+;;;; disposal, an event bus, a logger, and a loader that mounts Lisp-data trees.
+;;;; It depends on the native service protocol (objects, constructor injection,
+;;;; lifecycle) and on nothing else.
 ;;;;
-;;;; The vocabulary is deliberately the one native services already call, so
-;;;; moving a service from the Cordis adapter to this host is a package change:
+;;;; The vocabulary is the one native services call:
 ;;;
 ;;;;   context-service  native protocol lookup by name (walks parent scopes)
-;;;;   context-get      Cordis-shaped read; a child context signals on absence,
+;;;;   context-get      compatible read; a child context signals on absence,
 ;;;;                    the root answers NIL, :STRICT NIL answers NIL everywhere
 ;;;;   context-provide  register a value for dependents
 ;;;;   context-fiber    the disposal boundary of a scope

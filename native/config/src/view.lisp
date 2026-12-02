@@ -11,7 +11,7 @@
 ;;;;   native schema object, the other projects a wire object into a resolved
 ;;;;   view — and their slot tables are not interchangeable, so they keep
 ;;;;   distinct names.  The source package exported the view macro as DEFCONFIG;
-;;;;   every consumer is updated to the new name rather than keeping a bridge.
+;;;;   every consumer was renamed in the same pass.
 ;;;;
 ;;;; The generated schema is native
 ;;;;   This macro builds its DEFPARAMETER through SCHEMA-OBJECT in this same

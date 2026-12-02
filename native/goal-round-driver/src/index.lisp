@@ -6,10 +6,10 @@
 ;;;; competing prompt, a host pause, a cancellation, or a durability checkpoint
 ;;;; can open.
 ;;;;
-;;;; The P3 migration moved the composition out of the body: the agent registry,
-;;;; the goal service, the session store, the listener capability, and the logger
-;;;; are constructor arguments, and ACTIVATE retains every disposer so DEACTIVATE
-;;;; can withdraw them in reverse.
+;;;; The composition lives outside the body: the agent registry, the goal
+;;;; service, the session store, the listener capability, and the logger are
+;;;; constructor arguments, and ACTIVATE retains every disposer so DEACTIVATE can
+;;;; withdraw them in reverse.
 ;;;;
 ;;;; Differences from the original:
 ;;;;

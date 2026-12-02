@@ -1,17 +1,17 @@
 (defsystem "eikonal.harness.native.sandbox-policy"
   :description "The sandbox policy home as a native service"
   :long-description
-  "P3 migration of sandbox/sandbox-policy, completed by retiring the source
+  "Port of sandbox/sandbox-policy, completed by retiring the source
 system.  The module is the single owner of the deployment's sandbox fallbacks
 plus per-session resolution: the file-effect mode, the `workspace-write' root, and
 the override kit (the `sandbox/mode' event, its fold, and its write path).  Before
 each agent request it also contributes the resolved policy to the cache-safe
 runtime-context snapshot.
 
-The Cordis DEFSERVICE becomes a plain EIKONAL.HARNESS.NATIVE.SERVICE service.
+The upstream DEFSERVICE becomes a plain EIKONAL.HARNESS.NATIVE.SERVICE service.
 The projection registry, the optional prompt registry, the row's configuration,
 and the registration context are CONSTRUCTOR ARGUMENTS, so no body resolves a
-service through `cordis:context-get'; ACTIVATE registers the mode fold and the
+service through a context lookup; ACTIVATE registers the mode fold and the
 request-time context and keeps every disposer, and DEACTIVATE runs them in
 reverse.
 

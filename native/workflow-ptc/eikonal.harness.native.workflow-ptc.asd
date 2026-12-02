@@ -1,14 +1,14 @@
 (defsystem "eikonal.harness.native.workflow-ptc"
   :description "The plan-executing workflow engine as a native service"
   :long-description
-  "P3 migration of workflow/workflow-ptc: the agent() options bag, the default
+  "Port of workflow/workflow-ptc. the agent() options bag, the default
 label, the child-output text, the two caps, the fatality rule the combinators
 branch on, the agent-slot pool, and — in place of the JavaScript VM realm — a
 PLAN INTERPRETER that executes the same orchestration expressed as JSON data
 (agent, parallel, pipeline, phase, log).
 
 The engine is WORKFLOW-PTC, a plain native subclass of the native workflow seam's
-WORKFLOW-ENGINE-BASE (not a `cordis:service').  Its row configuration, subagent
+WORKFLOW-ENGINE-BASE (not a framework service).  Its row configuration, subagent
 runtime, event emitter, and warning sink are constructor arguments; ACTIVATE
 resolves the configuration and keeps the inherited disposer stack, and DEACTIVATE
 runs it in reverse.  The composition maps the class's native service name onto

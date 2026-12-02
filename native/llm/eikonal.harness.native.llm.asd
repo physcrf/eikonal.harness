@@ -17,8 +17,8 @@ LLM-ERROR.  Adapters alone translate provider wire messages; nothing here knows
 a provider or performs I/O, and the attachment store and filesystem are
 constructor capabilities rather than services this package resolves.
 
-This is the P3 port: LLM-RUNTIME is a plain DEFINE-SERVICE class, not a
-`cordis:service'.  The host context and the two structural capabilities arrive
+This is the native port: LLM-RUNTIME is a plain DEFINE-SERVICE class, not a
+framework service.  The host context and the two structural capabilities arrive
 as constructor arguments, ACTIVATE keeps every disposer and DEACTIVATE runs them
 in reverse, and the public entry points keep the source's context-first shapes.
 The service key LLM, the adapter protocol, the harness error base, and the typed

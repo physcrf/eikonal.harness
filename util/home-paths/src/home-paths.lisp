@@ -15,7 +15,7 @@
 ;;;;   `canonicalizeWatchPath`
 ;;;;     Gives a native filesystem watcher one canonical spelling of a path
 ;;;;     through `realpath`, including for a suffix that does not exist yet.  The
-;;;;     port has no file watcher -- `cordis-include` states the same, and
+;;;;     port has no file watcher -- the upstream include layer states the same, and
 ;;;;     nothing calls its `refresh` -- so there is nothing to canonicalize for.
 ;;;;
 ;;;;   Windows drive letters and UNC paths

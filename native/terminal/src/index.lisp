@@ -48,7 +48,7 @@
 ;;;;     the service by +TERMINALS-SERVICE-NAME+.
 ;;;;   Owner cleanup failures are logged rather than rethrown
 ;;;;     The owner-cleanup effect runs on the owner's own scope, and the
-;;;;     original's rejection reaches whoever disposed that scope.  CORDIS:FIBER-
+;;;;     original's rejection reaches whoever disposed that scope.  HOST:FIBER-
 ;;;;     UNLOAD contains every disposer error and logs it, so a failure found while
 ;;;;     an owner's scope unwinds is recorded rather than propagated; the service's
 ;;;;     own disposal path still reports it, and that is the path the original's

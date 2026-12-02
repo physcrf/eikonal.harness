@@ -1,15 +1,7 @@
 (defsystem "eikonal.harness.test-support.shell-testkit"
   :description "Mount helper for the native bash execution capability seam"
   :long-description
-  "A suite that used to mount a Cordis service implementing the bash execution
-seam mounts a native executor through the adapter instead, provided under the same
-consumer-visible service key.  The helper is shared by the seam's own suite and by
-consumer suites whose fixture implements the seam in memory, so the wiring of the
-provide mapping lives in one place.
-
-The concrete providers (BASH-LOCAL, BASH-SANDBOX) are native services and mount
-through this same helper; the one-way adapter mapping is all that is left of the
-old bridge."
+  "Mount helper for the native shell execution seam: mounts a native executor through the host and provides it under the consumer-visible service key.  Shared by the seam's own suite and by consumer fixtures that implement the seam in memory."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

@@ -12,12 +12,12 @@
 ;;;; Differences from the original (besides the native lifecycle):
 ;;;;
 ;;;;   The dependencies are constructor arguments
-;;;;     The source's `cordis:defservice' injected `sessionProjections' (mandatory)
-;;;;     and depended on the prompt registry through `cordis:context-inject'
+;;;;     The source's plugin injected `sessionProjections' (mandatory)
+;;;;     and depended on the prompt registry through an optional injection
 ;;;;     (optional), while reading both from the context in
 ;;;;     INITIALIZE-INSTANCE.  Here PROJECTIONS and SYSTEM-PROMPT are `:initarg's
 ;;;;     and CONTEXT is the registration context that owns the two effects.  No
-;;;;     body resolves a service through `cordis:context-get'.  A deployment may
+;;;;     body resolves a service through a context lookup.  A deployment may
 ;;;;     answer approval requests without ever rendering the policy, so
 ;;;;     SYSTEM-PROMPT is optional; when it is stated, ACTIVATE contributes the
 ;;;;     request-time context.
@@ -30,11 +30,11 @@
 ;;;;     disposer second.  Construction still validates the configuration, so an
 ;;;;     unusable deployment fails before any registration exists.
 ;;;;
-;;;;   The protocol reads the registration context through CORDIS
+;;;;   The protocol reads the registration context through HOST
 ;;;;     APPROVAL-SERVICE-REQUEST, -OVERRIDE-OF, and -SET-POLICY are ordinary
 ;;;;     functions, not generic functions, so they cannot be specialized.  The
 ;;;;     native class holds the retained %STATE-HANDLE and specializes
-;;;;     CORDIS:SERVICE-CTX and CORDIS:SERVICE-CONFIG on itself, so the waterfall
+;;;;     HOST:SERVICE-CTX and HOST:SERVICE-CONFIG on itself, so the waterfall
 ;;;;     dispatches from the constructor's context and the configured default
 ;;;;     answers like a framework service's.
 ;;;;
@@ -311,8 +311,7 @@ CONFIGURATION is the row's own configuration plist (`:CONFIG' is the same
 argument).  PROJECTIONS is the mandatory projection registry the `approvalState'
 unit registers with; SYSTEM-PROMPT is the optional prompt registry the
 request-time context is contributed to; CONTEXT is the registration context that
-owns both effects.  No body resolves a service through `cordis:context-get'.
-
+owns both effects.
 Construction validates the configuration first, so an unusable deployment leaves
 no half-mounted service.  ACTIVATE registers the fold and the prompt context,
 keeping every disposer; DEACTIVATE runs them in reverse.")
@@ -426,7 +425,7 @@ which is also how this port spells an absent member."
 
 The schema already defaulted an omitted policy to `:ASK'; the fallback here only
 narrows an optional CONFIGURATION slot, which a direct construction can leave
-unset.  CONFIGURATION is read through CORDIS:SERVICE-CONFIG, which this class
+unset.  CONFIGURATION is read through HOST:SERVICE-CONFIG, which this class
 specializes onto its constructor argument."
   (or (approval-service-override-of service session)
       (getf (host:service-config service) :policy)
@@ -454,7 +453,7 @@ previously visible policy to change."
 
 A missing or throwing answerer answers `:UNAVAILABLE' (fail closed), and a rogue
 non-vocabulary return value is normalized the same way rather than leaking into
-callers' closed-union switches.  The context is read through CORDIS:SERVICE-CTX,
+callers' closed-union switches.  The context is read through HOST:SERVICE-CTX,
 which this class specializes onto its constructor argument."
   (let* ((ctx (host:service-ctx service))
          (agent (getf request :agent)))
@@ -503,7 +502,7 @@ failures, so an authoritative append cannot reject the request or suppress its
 matching audit event.
 
 Answers the closed outcome; `:ALLOWED-ONCE' is the only grant.
-Every service read goes through the two CORDIS accessors or the retained
+Every service read goes through the two HOST accessors or the retained
 %STATE-HANDLE."
   (let* ((agent (getf request :agent))
          (session (agent-session agent)))
@@ -541,6 +540,6 @@ argument instead of a framework slot."
 (defmethod host:service-config ((service approval-service))
   "The configuration the effective-policy read answers.
 
-Reads the constructor argument the same way CORDIS:SERVICE-CONFIG reads a
+Reads the constructor argument the same way HOST:SERVICE-CONFIG reads a
 framework service's slot."
   (approval-service-configuration service))

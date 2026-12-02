@@ -31,7 +31,7 @@
 (defun level-admitted-p (threshold level)
   "Whether a logger at THRESHOLD admits LEVEL.
 
-The Cordis level numbers are not ordered by severity — error 0, info 1, warn 2,
+The level numbers are not ordered by severity — error 0, info 1, warn 2,
 debug 3 — so a threshold is read as the *name* it denotes: +LOG-WARN+ admits
 errors and warnings, +LOG-INFO+ additionally admits info, +LOG-DEBUG+ admits
 everything, and +LOG-ERROR+ only errors.  A non-standard numeric threshold falls

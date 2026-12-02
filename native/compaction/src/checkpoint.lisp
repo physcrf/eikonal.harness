@@ -7,7 +7,7 @@
 ;;;; correlated with the transaction, not a message the backend authors twice:
 ;;;; COMPACT-CHECKPOINT-SOURCE builds it and IS-COMPACT-CHECKPOINT-SOURCE
 ;;;; recognizes it after a log round-trip, both without this root's Context merge,
-;;;; which is why upstream keeps them on a cordis-free leaf.
+;;;; which is why upstream keeps them on a framework-free leaf.
 ;;;;
 ;;;; Three differences from the original:
 ;;;;

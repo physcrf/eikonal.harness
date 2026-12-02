@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.persona"
   :description "The persona row as a native service"
   :long-description
-  "P3 migration of preset/persona.  The two prompt sections and the runtime-context
+  "Port of preset/persona.  The two prompt sections and the runtime-context
 suppression are unchanged; the prompt registry is injected and the sections'
 disposers are withdrawn on deactivate."
   :version "0.1.0"

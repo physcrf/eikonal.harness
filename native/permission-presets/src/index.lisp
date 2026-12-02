@@ -21,7 +21,7 @@
 ;;;;     `sessionProjections' and reached `settings' and `commands' through two
 ;;;;     optional CONTEXT-INJECT children.  Here SHELL, APPROVAL, SESSIONS,
 ;;;;     PROJECTIONS, SETTINGS, and COMMANDS are `:initarg's, so no body resolves
-;;;;     a service through `cordis:context-get'.  CONTEXT is the registration
+;;;;     a service through a context lookup.  CONTEXT is the registration
 ;;;;     context that owns the event listeners, the settings section, and the
 ;;;;     command registration.  SETTINGS and COMMANDS are optional, exactly as
 ;;;;     their injection children were.
@@ -41,7 +41,7 @@
 ;;;;     The source functions are plain functions.  Every native protocol member
 ;;;;     is a generic function with one method on this class, so a consumer can
 ;;;;     dispatch the service it holds without a package-specific entry point.
-;;;;     The class specializes CORDIS:SERVICE-CTX, which is the registration
+;;;;     The class specializes HOST:SERVICE-CTX, which is the registration
 ;;;;     context the optional children and the catalog event are owned by.
 ;;;;
 ;;;;   The optional children install through an injection fiber
@@ -55,7 +55,7 @@
 ;;;;     The original reaches into the event bus, walks `emit' listeners by hand,
 ;;;;     and contains each failure so one bad observer cannot silence the rest.
 ;;;;     This port's public bus offers per-listener containment as
-;;;;     CORDIS:CONTEXT-PARALLEL, which runs every listener and aggregates the
+;;;;     HOST:CONTEXT-PARALLEL, which runs every listener and aggregates the
 ;;;;     failures; the aggregation is then logged one warning per failure.  The
 ;;;;     event name and every listener's invocation are unchanged; only the
 ;;;;     `internal/dispatch' diagnostic mode differs (`:PARALLEL' rather than
@@ -336,7 +336,7 @@ default section is installed on, and COMMANDS the optional command registry the
 owns the listener, the section, and the command; CONFIGURATION is the row's own
 config plist.
 
-No body resolves a service through `cordis:context-get'.  ACTIVATE keeps every
+ACTIVATE keeps every
 disposer and DEACTIVATE runs them in reverse.  The four retained slots
 (PRESETS, AUTO-ADMIT, DEFAULT-SETTINGS, PROJECTION-HANDLE) are internal readers
 the protocol below uses; no consumer reads them directly.")
@@ -400,7 +400,7 @@ this plugin a misconfiguration rather than a control that changes nothing."
 (defun %approval-policy (service)
   "The approval service's configured default policy, or `:ASK'.
 
-Read through CORDIS:SERVICE-CONFIG, which the native approval service answers.
+Read through HOST:SERVICE-CONFIG, which the native approval service answers.
 The `:ASK' fallback covers a plainer plist stand-in (whose `:CONFIG' member holds
 the policy) and a provider whose config states none."
   (let ((approval (permission-preset-service-approval service)))

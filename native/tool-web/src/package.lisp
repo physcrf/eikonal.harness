@@ -13,7 +13,7 @@
 ;;;; error base is imported for the same reason: the refusals here extend it and
 ;;;; read its code and message through the same readers.
 ;;;;
-;;;; CORDIS and PLUMP stay qualified in the source files, as the sibling service
+;;;; HOST and PLUMP stay qualified in the source files, as the sibling service
 ;;;; packages keep the first, so the framework's shadowed names never reach this
 ;;;; namespace; the schema operators are imported from
 ;;;; EIKONAL.HARNESS.NATIVE.CONFIG.  The native service protocol is USEd because

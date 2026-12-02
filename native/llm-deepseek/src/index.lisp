@@ -9,12 +9,12 @@
 ;;;; Differences from the source port:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defplugin-class' with its `:inject' list and `CONFIG' validator
+;;;;     upstream's `defplugin-class' with its `:inject' list and `CONFIG' validator
 ;;;;     becomes LLM-DEEPSEEK-SERVICE.  The registration context, the row's
 ;;;;     configuration, the transport capability, the optional settings,
 ;;;;     credentials, extension-registry, attachment-store, and filesystem
 ;;;;     instances are constructor arguments, so no body resolves a service
-;;;;     through `cordis:context-get'.  ACTIVATE validates the configuration,
+;;;;     through a context lookup.  ACTIVATE validates the configuration,
 ;;;;     builds the adapter, declares the configurable-provider directory,
 ;;;;     registers the route, installs the settings section when a settings
 ;;;;     instance was supplied, and keeps every disposer; DEACTIVATE runs them in
@@ -24,7 +24,7 @@
 ;;;;     `settingsCtx.settings.installSection(ctx, …)' keeps its section while the
 ;;;;     settings service is present and falls back to the composition entry when
 ;;;;     it goes away.  The native service reproduces that lifetime with
-;;;;     CORDIS:CONTEXT-INJECT over `settings': the section is installed on the
+;;;;     HOST:CONTEXT-INJECT over `settings': the section is installed on the
 ;;;;     child context, which is disposed when the settings provider goes away or
 ;;;;     when this service is torn down.  The provider instance itself is the
 ;;;;     constructor argument, so the callback never resolves a service.

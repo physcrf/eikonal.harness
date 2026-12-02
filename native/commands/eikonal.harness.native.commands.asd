@@ -10,7 +10,7 @@ disposer and whose deactivate runs them in reverse.
 
 The service-name constant, the definitions, the failure family, and the registry
 state live in this system.  The `commands/change' notification still dispatches
-through the host's Cordis event bus, because that is where consumers register
+through the host's event bus, because that is where consumers register
 their observers.
 
 The components load in the order PACKAGE, ERRORS, INDEX."

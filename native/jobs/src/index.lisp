@@ -4,7 +4,7 @@
 ;;;; service, registered as the `jobs' service: subclass it, implement the
 ;;;; abstract members, and mount the subclass as a native service.  One
 ;;;; implementation per tree key: the host's provide step refuses a
-;;;; second one, which is the tree-level form of cordis' duplicate-service
+;;;; second one, which is the tree-level form of the host's duplicate-service
 ;;;; behavior.  The process-local registry lives in `@deepseek-ai/dsh-jobs-local' /
 ;;;; EIKONAL.HARNESS.NATIVE.JOBS-LOCAL and is still mounted from the tree row.
 ;;;;
@@ -72,10 +72,9 @@
 ;;;;     with no runtime counterpart; a consumer resolves the service by
 ;;;;     +JOBS-SERVICE-NAME+.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with `:provide' becomes JOB-REGISTRY, a plain
-;;;;     DEFINE-SERVICE class that does NOT inherit `cordis:service': the adapter
-;;;;     provides the instance under the consumer-visible key, and a framework
-;;;;     service would be activated a second time by that provide.  The seam has no
+;;;;     upstream's `defservice' with `:provide' becomes JOB-REGISTRY, a plain
+;;;;     DEFINE-SERVICE class; the composition provides the instance under the
+;;;;     consumer-visible key.  The seam has no
 ;;;;     service dependency of its own — the registering context is an explicit
 ;;;;     argument to the three registration entries — so the native service's own
 ;;;;     name is its only constructor default.  ACTIVATE resets the disposer list
@@ -113,8 +112,8 @@ service.  One implementation per tree key: the host's provide of
 (see ABSTRACT-JOB-REGISTRY-ERROR), which is the guard the original's abstract-erasure
 check buys.
 
-The class is a plain native service, not a Cordis service: a composition constructs
-a registry and the adapter provides it to the surrounding tree under
+The class is a plain native service, a plain native service: a composition constructs a registry and the
+composition provides it to the surrounding tree under
 +JOBS-SERVICE-NAME+, which is why the seam also pins no framework service name.
 The service has no dependency of its own; the registering context arrives as an
 explicit argument to ON-JOB-DONE, ON-JOBS-CHANGED, and ATTACH-CONTROLLER.")
@@ -127,7 +126,7 @@ explicit argument to ON-JOB-DONE, ON-JOBS-CHANGED, and ATTACH-CONTROLLER.")
 An instance of exactly this class is the abstract seam mounted as a composition
 row, which the original refuses in its constructor.  A subclass is a real
 implementation, so it passes.  The name is the DEFINE-SERVICE default of a
-subclass, `:JOB-REGISTRY', which is the name the adapter's `:provide' mapping
+subclass, `:JOB-REGISTRY', which is the name the row's `:provide' mapping
 resolves before mapping it onto +JOBS-SERVICE-NAME+."
   (declare (ignore name))
   (when (eq (class-of registry) (find-class 'job-registry))

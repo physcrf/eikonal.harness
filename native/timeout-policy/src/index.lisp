@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Ported from EIKONAL.HARNESS.GUARD.TIMEOUT-POLICY with the registration
 ;;;; changed: the wrapper is a native service whose REGISTRY and listener
-;;;; capability arrive as constructor arguments, so this system names no cordis
+;;;; capability arrive as constructor arguments, so the system uses no container
 ;;;; symbol.  The enforcement itself is unchanged, including the cooperative
 ;;;; contract: the timer notifies, the body is expected to reach quiescence on its
 ;;;; own, and only a deadline that fired first replaces the result.

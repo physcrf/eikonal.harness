@@ -17,7 +17,7 @@
 ;;;; service class with the two generics this package implements.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE and DEACTIVATE are specializations.  CORDIS is not imported:
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  HOST is not imported:
 ;;;; the registration context and the projection registry are constructor
 ;;;; arguments, so the service resolves no service through a context.
 

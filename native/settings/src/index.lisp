@@ -13,14 +13,13 @@
 ;;;; Eight differences from the original:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice settings (cordis:service)' becomes SETTINGS-SERVICE.
+;;;;     upstream's `defservice settings (cordis:service)' becomes SETTINGS-SERVICE.
 ;;;;     CONTEXT is a constructor argument, so no body resolves a service through
-;;;;     `cordis:context-get'; ACTIVATE records the write-refusal teardown before
+;;;;     a context lookup; ACTIVATE records the write-refusal teardown before
 ;;;;     loading and publishing, keeping every disposer, and DEACTIVATE runs them
-;;;;     in reverse.  The class does not inherit `cordis:service', because the
-;;;;     adapter provides the instance under the consumer-visible key and the
-;;;;     framework would otherwise activate it a second time.  The two commit
-;;;;     events still dispatch through the host's Cordis event bus, because that
+;;;;     in reverse.  The composition provides the instance under the
+;;;;     consumer-visible key.  The two commit events dispatch through the host's
+;;;;     event bus, because that
 ;;;;     is where consumers register their observers.
 ;;;;
 ;;;;   Every entry point takes the reading context
@@ -111,9 +110,8 @@ order, which a JavaScript Map has and a Common Lisp hash table does not.  The
 `stopped` slot is set at teardown so a write arriving after the service is gone
 is reported as disposed rather than as unregistered.
 
-The class is a plain EIKONAL.HARNESS.NATIVE.SERVICE service, not a Cordis
-service: the adapter provides the instance under the consumer-visible key, and a
-framework service would be activated a second time by that provide.")
+The class is a plain EIKONAL.HARNESS.NATIVE.SERVICE service; the composition
+provides the instance under the consumer-visible key.")
   ((registrations :initform (make-hash-table :test #'equal)
                   :accessor settings-registrations)
    (registration-order :initform '() :accessor settings-registration-order)

@@ -22,16 +22,16 @@
 ;;;;
 ;;;;   The plugin tail is a native service
 ;;;;
-;;;;     `cordis:defservice' with `:provide' becomes COMMAND-RUNTIME-SERVICE.
+;;;;     upstream's `defservice' with `:provide' becomes COMMAND-RUNTIME-SERVICE.
 ;;;;     The registration context, the optional attachment store, and the host's
 ;;;;     warning sink are constructor arguments, so no body resolves a service
-;;;;     through `cordis:context-get'.  The layer store is built once the
+;;;;     through a context lookup.  The layer store is built once the
 ;;;;     instance exists, because its change notification is bound to it.
 ;;;;     ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse; this
 ;;;;     registry owns no registration of its own, so the list is empty today —
 ;;;;     the same contract every native service keeps for the effects it does
 ;;;;     own.  The `commands/change' notification still dispatches through the
-;;;;     host's Cordis event bus, because that is where consumers register their
+;;;;     host's event bus, because that is where consumers register their
 ;;;;     observers.
 ;;;;
 ;;;;   `brand.ts' is two identity functions
@@ -353,7 +353,7 @@ CONTEXT is the registration context the registry notifies `commands/change'
 observers through.  ATTACHMENTS is the optional attachment store instance the
 composition supplies; NIL means none is composed, which is a deployment the
 executor answers with an error result.  WARN is the host's warning sink, taken as
-a function so this class names no Cordis logger.")
+a function so this class names no framework logger.")
   ((layers :initform nil :accessor command-runtime-service-layers)
    (command-seq :initform 0 :accessor command-runtime-service-command-seq)
    (instance-token :initform (subseq (random-uuid) 0 8)
@@ -412,12 +412,12 @@ caller at the per-agent plugin seam, a scoped one names its own scope."
 (defun %notify-change (runtime)
   "Notify every `commands/change' observer, containing each failure on its own.
 
-Cordis' own emit lets one synchronous throw starve the listeners registered after
+the host's own emit lets one synchronous throw starve the listeners registered after
 it, and a registry notification is non-vetoing, so each callback is contained
 independently.  The original's rejected-promise arm has no counterpart: a Common
 Lisp listener returns a value with no rejection channel.
 
-The event bus stays the host's: observers register through Cordis, so the
+The event bus stays the host's: observers register through the host, so the
 dispatch reads the constructor's registration context rather than a service
 lookup."
   (let* ((ctx (command-runtime-service-context runtime))

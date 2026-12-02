@@ -12,7 +12,7 @@
 ;;;; The key a consumer resolves the service by is +FS-SERVICE-NAME+.  The source
 ;;;; spells it as a string, not a symbol: EIKONAL.HARNESS.LLM.LLM resolves the
 ;;;; string "fs" through its reflection store, which matches by EQUAL, so the
-;;;; adapter's `:provide' alist maps a native backend's own service name onto this
+;;;; row's `:provide' alist maps a native backend's own service name onto this
 ;;;; exact object.
 ;;;;
 ;;;; A backend in another package imports these names rather than writing a

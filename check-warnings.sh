@@ -6,8 +6,8 @@
 #
 # A project WARNING (or a load-time WARNING) fails; project STYLE-WARNINGs are
 # printed but never fail, because the style budget was retired with the static
-# gates on 2026-12-01.  Vendored third-party systems (`cordis', `schemastery',
-# and companions) are reported and ignored.  The report ends with a
+# gates on 2026-12-01.  A third-party system is reported and ignored.  The
+# report ends with a
 # `WARNINGS-OK' or `WARNINGS-FAILED' line and the exit status.
 set -uo pipefail
 

@@ -12,8 +12,8 @@ EIKONAL.HARNESS.NATIVE.SUBPROCESS-LOCAL:LOCAL-SUBPROCESS-RUNTIME or a subclass o
 it — whose own service name is what the native context knows it by.  The adapter's
 `:provide' entry maps that name onto KEY, the symbol +SUBPROCESS-SERVICE-NAME+ by
 default, which is the key a consumer resolves and the one the source base class
-pinned itself to.  A fixture that used to mount the Cordis plugin directly calls
-this instead; its `context-get' and protocol calls meet the same object production
+pinned itself to.  A fixture that mounted the native service calls this instead;
+its `host-service' read and protocol calls meet the same object production
 code would.
 
 KEY is an argument rather than a constant read here so a case can mount the seam

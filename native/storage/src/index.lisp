@@ -14,7 +14,7 @@
      "The storage hub: a named-backend registry and the mounted data forms.
 
 Registered by the composition under the consumer-visible `storage' symbol through
-the adapter's provide mapping.")
+the row's provide mapping.")
   ((backend :initform (make-backend-registry) :reader storage-hub-backend)
    (forms :initform (make-hash-table :test #'eq) :accessor storage-hub-forms)))
 

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.session-log-deepseek"
   :description "The incremental DeepSeek session log as a native service"
   :long-description
-  "P3 migration of session/session-log-deepseek.  The wire translation, the
+  "Port of session/session-log-deepseek.  The wire translation, the
 acceptance fold, and the request-field contribution are unchanged; the plugin
 class becomes SESSION-LOG-DEEPSEEK-SERVICE, the session store is a constructor
 argument, and the registration context is the instance's own slot.  ACTIVATE

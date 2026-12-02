@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.web-fetch-http"
   :description "The anonymous public HTTP(S) fetch provider as a native service"
   :long-description
-  "P3 migration of web/web-fetch-http.  The URL and content-type policy, the
+  "Port of web/web-fetch-http.  The URL and content-type policy, the
 provider's capped read, and its defaults are unchanged; the provider is still an
 anonymous public HTTP(S) fetcher that refuses a non-public destination only
 through the transport's own bounds, sends no credentials, and answers a non-2xx

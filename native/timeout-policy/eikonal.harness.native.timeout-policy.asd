@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.timeout-policy"
   :description "The cooperative tool-call timeout enforcer as a native service"
   :long-description
-  "P3 migration of guard/timeout-policy.  The enforcement is unchanged: a tool's
+  "Port of guard/timeout-policy.  The enforcement is unchanged: a tool's
 declared `timeout-ms' arms a deadline on the execution signal, the body is expected
 to stop cooperatively, and only a deadline that fired first replaces the result
 with the structured TOOL_TIMEOUT.  What changed is registration: the registry and

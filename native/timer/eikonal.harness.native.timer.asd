@@ -1,10 +1,10 @@
 (defsystem "eikonal.harness.native.timer"
   :description "The disposable timer helpers as a native service"
   :long-description
-  "P3 migration of cordis-timer.  The six helpers, the blocking wait and ticker
+  "Port of cordis-timer.  The six helpers, the blocking wait and ticker
 forms, the throttle/debounce SCHEDULED, and the disposed-context refusal are
-unchanged in behavior.  What changed is ownership: the `cordis:defservice' tail,
-the root-context mixin, and the per-caller `cordis:context-effect' registrations
+unchanged in behavior.  What changed is ownership: the upstream's `defservice' tail,
+the root-context mixin, and the per-caller effect registrations
 become TIMER-SERVICE, a plain DEFINE-SERVICE class.  The registration context is a
 constructor argument, every helper records its disposer on the service instead of
 on a calling fiber, and ACTIVATE resets the lifetime while DEACTIVATE aborts it and

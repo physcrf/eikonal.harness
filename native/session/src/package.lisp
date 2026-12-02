@@ -12,13 +12,12 @@
 ;;;; The native service protocol is USEd because SESSION-STORE is a
 ;;;; DEFINE-SERVICE class whose ACTIVATE and DEACTIVATE are specializations.  The
 ;;;; package is the native port's own: the condition family, the event structures
-;;;; and their readers, the keys, and the format constants all live here rather
-;;;; than being imported from a legacy package, so no consumer reaches through
-;;;; EIKONAL.HARNESS.CORE.SESSION.
+;;;; and their readers, the keys, and the format constants all live here, so no
+;;;; consumer reaches through an older session package.
 ;;;;
-;;;; CORDIS supplies the event bus, the logger, and CONTEXT-EFFECT alone.  The
-;;;; store is not a `cordis:service' and no service is resolved through
-;;;; `cordis:context-get': the one host capability a caller's registration needs
+;;;; HOST supplies the event bus, the logger, and CONTEXT-EFFECT alone.  The
+;;;; store is a plain native service and no service is resolved through a runtime
+;;;; name lookup: the one host capability a caller's registration needs
 ;;;; is the caller's own context, which arrives as an explicit argument, and the
 ;;;; scope carrier is built by EIKONAL.HARNESS.CORE.SCOPE.
 

@@ -1,11 +1,10 @@
 ;;;; index.lisp --- mount the native goal service inside a test tree
 ;;;;
-;;;; The old seam was a Cordis service a fixture plugged by class name; the native
-;;;; seam is a plain service whose dependencies and capabilities are constructor
-;;;; arguments.  This helper resolves the two services from the tree the caller
+;;;; The seam is a plain native service whose dependencies and capabilities are
+;;;; constructor arguments.  This helper resolves the two services from the tree the caller
 ;;;; already mounted, constructs the goal service, and provides it through the
-;;;; native host under the consumer-visible key, so a fixture's `context-get'
-;;;; and protocol calls meet the same object production code would.
+;;;; native host under the consumer-visible key, so a fixture's `host-service'
+;;;; read and protocol calls meet the same object production code would.
 
 (in-package #:eikonal.harness.test-support.goal-testkit)
 

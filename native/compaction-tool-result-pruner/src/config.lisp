@@ -33,10 +33,10 @@
 ;;;;     reached through it to mutate in place, which is what the original's deep
 ;;;;     freeze is for; EIKONAL.HARNESS.UTIL.VALUES's deep freeze exists for structures it can.
 ;;;;
-;;;; The native service resolves its budgets in ACTIVATE rather than in a Cordis
-;;;; config validator, so `%RESOLVE-CONFIG' is kept only as the adapter from a
-;;;; schema issue list to the framework's validation condition, which the
-;;;; legacy plugin path used.  The native path calls RESOLVE-CONFIG directly.
+;;;; The native service resolves its budgets in ACTIVATE rather than in a config
+;;;; validator, so `%RESOLVE-CONFIG' is kept only as the wrapper from a schema
+;;;; issue list to the native validation condition.  The service path calls
+;;;; RESOLVE-CONFIG directly.
 
 (in-package #:eikonal.harness.native.compaction-tool-result-pruner)
 
@@ -155,12 +155,11 @@ for every refusal, carrying the text the original threw."
     (list :threshold-chars threshold :head-chars head :tail-chars tail)))
 
 (defun %resolve-config (config)
-  "Validate CONFIG, re-signalling every issue as the framework's config refusal.
+  "Validate CONFIG, re-signalling every issue as VALIDATION-ERROR.
 
-The legacy Cordis plugin path validated through +CONFIG-SCHEMA+ and threw this
-condition; the native service calls RESOLVE-CONFIG in ACTIVATE instead.  Kept as
-the adapter between the declared schema and the framework's condition, so a
-composition that still validates through the schema reports the same way."
+The native service calls RESOLVE-CONFIG in ACTIVATE; this function is kept as the
+wrapper between the declared schema and the native condition, so a caller that
+validates through the schema reports the same way."
   (multiple-value-bind (value issues) (schema-validate +config-schema+ config)
     (when issues
       (error 'validation-error :issues issues))

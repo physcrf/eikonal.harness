@@ -144,7 +144,7 @@ cannot read as a number), holds only safe characters, and is not a reserved word
     (nreverse lines)))
 
 (defun entry-list-yaml (rows)
-  "ROWS — a parsed Cordis entry list — as the entry-list YAML dialect.
+  "ROWS — a parsed loader entry list — as the entry-list YAML dialect.
 
 Answers a string, one line per row entry, with a trailing newline.  Rows are
 emitted in the order they were written and values stay where they occur: no

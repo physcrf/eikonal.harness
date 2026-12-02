@@ -66,7 +66,7 @@
 ;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
 ;;;;     SESSION-LOG-DEEPSEEK-SERVICE: the session store is a constructor
 ;;;;     argument and the registration context is the instance's own slot, so no
-;;;;     body resolves a service through `cordis:context-get'.  ACTIVATE
+;;;;     body resolves a service through a context lookup.  ACTIVATE
 ;;;;     registers the field and keeps its disposer; DEACTIVATE withdraws it.
 ;;;;
 ;;;;   The configuration is resolved by the service, not by the plugin channel
@@ -123,7 +123,7 @@ because API-EXTENSION-REGISTER reaches it through the registration context.  Bot
 names have to be the very symbols their services were provided under: a context
 resolves a service by symbol identity, and two packages spelling
 `deepseek-llm-api-extensions' intern two different symbols.  The key is the native
-registry package's own symbol, so the adapter's `:provide' mapping and this list
+registry package's own symbol, so the row's `:provide' mapping and this list
 must name it.")
 
 (defparameter +config-schema+

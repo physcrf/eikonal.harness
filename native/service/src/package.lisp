@@ -1,9 +1,8 @@
 ;;;; package.lisp --- the native service protocol
 ;;;;
-;;;; Part of the native runtime that replaces cordis in the migration described
-;;;; by docs/native-roadmap.md (P1).  The vocabulary is small on purpose: a
-;;;; service is an object, its dependencies are named services, and the context
-;;;; owns the start/stop order.  There is no registry lookup by string and no
+;;;; The native service protocol of docs/native-architecture.md (I3/I5).  The
+;;;; vocabulary is small on purpose: a service is an object, its dependencies
+;;;; are named services, and the context owns the start/stop order.  There is no registry lookup by string and no
 ;;;; lifecycle hook beyond the four generic functions below.
 
 (defpackage #:eikonal.harness.native.service

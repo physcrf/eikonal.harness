@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.bash-sandbox"
   :description "The sandbox-consuming bash executor as a native service"
   :long-description
-  "P3 migration of shell/bash-sandbox.  SANDBOX-BASH-EXECUTOR is still the
+  "Port of shell/bash-sandbox.  SANDBOX-BASH-EXECUTOR is still the
 executor that wraps the exact local `bash -c' argv through the sandbox seam and
 reports the selected mode, enforcement, and denial facts; a broken confinement
 runner is still fail-closed (foreground calls throw SANDBOX_UNAVAILABLE, background
@@ -20,7 +20,7 @@ compat adapter's `:provide' alist, and a second service activation would follow
 from inheriting a service class.
 
 The source executor extended `eikonal.harness.shell.bash-local' and inherited its
-Cordis class.  A native service may not inherit that class, so the local mechanics
+framework class.  A native service may not inherit that class, so the local mechanics
 the sandbox wrap needs — the configuration schema, the resolved configuration, the
 spawn spec, the foreground/background lifecycle, and the background process handle
 — are carried here in CONFIG.LISP, PROCESS.LISP, and INDEX.LISP.  The sandbox

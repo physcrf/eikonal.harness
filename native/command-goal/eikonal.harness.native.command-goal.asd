@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.command-goal"
   :description "The /goal command as a native service"
   :long-description
-  "P3 migration of goal/command-goal.  The grammar, renderers, and executor are
+  "Port of goal/command-goal.  The grammar, renderers, and executor are
 unchanged; registration moves to a native service whose command registry is
 injected and whose context is the lookup base the executor closes over."
   :version "0.1.0"

@@ -35,15 +35,15 @@
 ;;;;     Both the root and every per-record directory are created private,
 ;;;;     matching the original's `mode: 0o700'.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defplugin-class' with `:inject '(storage)' and a `CONFIG'
+;;;;     upstream's `defplugin-class' with `:inject '(storage)' and a `CONFIG'
 ;;;;     validator becomes STORAGE-JSON-SERVICE, a plain
 ;;;;     EIKONAL.HARNESS.NATIVE.SERVICE service.  The hub instance, the row's
 ;;;;     configuration, and the host's provide capability are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE validates the configuration, constructs the backend, registers
 ;;;;     it as `json', and provides the lifecycle-only service key, keeping every
 ;;;;     disposer; DEACTIVATE runs them in reverse.  The provide capability is a
-;;;;     function, not a context, so this module names no Cordis lookup.
+;;;;     function, not a context, so this module does no context lookup.
 
 (in-package #:eikonal.harness.native.storage-json)
 

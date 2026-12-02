@@ -30,7 +30,7 @@
 ;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
 ;;;;     SUBAGENT-FORK-IN-PROCESS-SERVICE: the subagent runtime is a constructor
 ;;;;     argument, so no body or lifecycle method resolves a service through
-;;;;     `cordis:context-get'.  ACTIVATE validates the configuration, registers
+;;;;     a context lookup.  ACTIVATE validates the configuration, registers
 ;;;;     the provider, and keeps the registration's disposer; DEACTIVATE
 ;;;;     withdraws it in reverse order.
 

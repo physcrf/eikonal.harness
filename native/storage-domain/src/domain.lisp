@@ -50,7 +50,8 @@
 ;;;;     The original emits through `ctx.emit' and warns through `ctx.logger'.
 ;;;;     A native service takes functions instead: EMIT is `(NAME PAYLOAD)' and
 ;;;;     WARN is `(CONTROL &REST ARGS)', both handed down by the facility, so this
-;;;;     module names no Cordis symbol and cannot resolve a service from a scope.
+;;;;     module names no framework symbol and cannot resolve a service from a
+;;;;     scope.
 
 (in-package #:eikonal.harness.native.storage-domain)
 

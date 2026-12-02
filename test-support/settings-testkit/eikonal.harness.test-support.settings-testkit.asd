@@ -1,11 +1,7 @@
 (defsystem "eikonal.harness.test-support.settings-testkit"
   :description "Mount helper for the native user-settings seam"
   :long-description
-  "A suite that used to mount a settings provider as a Cordis plugin mounts the
-native settings service through the adapter instead, provided under the legacy
-service key every consumer already resolves.  The helper also carries the
-in-memory provider the migrated consumer suites share, so the wiring of the
-service's constructor arguments and its provide mapping lives in one place."
+  "Mount helper for the native settings service: mounts it through the host and provides the consumer-visible key every consumer already resolves.  The helper also carries the in-memory provider the consumer suites share, so the service's constructor arguments and provide mapping live in one place."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

@@ -4,7 +4,7 @@
   "P2's first slice (docs/native-roadmap.md): one capability written on the
 native kernel.  The configuration is a DEFCONFIG object, the tool body lives in
 a service, and registration goes through an injected registry and an opaque
-registration context, so this system names no cordis symbol.
+registration context, so this system uses no container symbol.
 
 The session projection the ported todo tool also contributes is out of scope for
 this slice; the slice proves the native path (config -> service -> registered

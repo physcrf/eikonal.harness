@@ -169,6 +169,7 @@ The original also freezes the result; Common Lisp cannot, so this returns a copy
 whose structure is shared with nothing.  A caller that mutates the plist it
 passed in cannot reach the returned message.  A typed message is already detached
 by its constructor, so it answers itself."
+  (check-type message message)
   (if (message-p message) message (%detached message)))
 
 (defun create-message (role content source)
@@ -261,6 +262,24 @@ The failure member is spelled `:IS-ERROR', the released session format's own
 field.  The Lisp-flavoured `:ERROR-P' this function used to write made the encoder
 refuse every event that carried one, which ended the turn that produced it."
   (decode-message (create-tool-message call-id content is-error)))
+
+(declaim
+ (ftype (function (message) message) freeze-message)
+ (ftype (function (keyword t t) list) create-message)
+ (ftype (function (t t t) list) create-tool-message)
+ ;; The four typed constructors answer a TYPED-MESSAGE; the result is spelled
+ ;; the way SBCL normalizes a FUNCTION proclamation, which is what §4 rule 2 of
+ ;; docs/type-conventions.md asks for.
+ (ftype (function (t t) (values &optional typed-message &rest t))
+        create-developer-message)
+ (ftype (function (t t) (values &optional typed-message &rest t))
+        create-user-message)
+ (ftype (function (t t t &optional t) (values &optional typed-message &rest t))
+        create-assistant-message)
+ (ftype (function (string &optional t) (values &optional typed-message &rest t))
+        create-system-message)
+ (ftype (function (t t t) (values &optional typed-message &rest t))
+        create-tool-result-message))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request-only user input

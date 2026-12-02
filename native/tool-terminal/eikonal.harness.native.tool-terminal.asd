@@ -1,14 +1,14 @@
 (defsystem "eikonal.harness.native.tool-terminal"
   :description "The six persistent terminal tools as a native service"
   :long-description
-  "P3 migration of experimental/tool-terminal.  The bounded UTF-8 renderers are
+  "Port of experimental/tool-terminal.  The bounded UTF-8 renderers are
 unchanged; the six tools, their configuration, and the `tool:pty' prompt
 guidance are registered by a plain DEFINE-SERVICE class.
 
 TOOL-TERMINAL-SERVICE takes the registration context, the terminals seam, the
 tool registry, the optional working-directory seam, the optional prompt registry,
 and the row configuration as constructor arguments, so no tool body resolves a
-service through `cordis:context-get' or the reflection store.  ACTIVATE resolves
+service through a context lookup or the reflection store.  ACTIVATE resolves
 the configuration, registers the six tools and the guidance, and keeps every
 disposer; DEACTIVATE withdraws them in reverse.
 

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.compaction-basic"
   :description "The replay-aware basic compaction backend as a native service"
   :long-description
-  "P3 migration of compaction/compaction-basic.  The replay-aware selection, the
+  "Port of compaction/compaction-basic.  The replay-aware selection, the
 default one-shot summarizer and its checkpoint framing, the log-recorded
 transaction, and the routed-model policy are unchanged; the plugin tail becomes a
 plain native service whose dependencies arrive as constructor arguments, whose

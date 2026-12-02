@@ -45,7 +45,7 @@
 ;;;;     settled-promise no-op does.
 ;;;;
 ;;;;   The waterfall's `next' has no arguments upstream
-;;;;     A Common Lisp listener has no `this', and CORDIS:CONTEXT-WATERFALL hands
+;;;;     A Common Lisp listener has no `this', and HOST:CONTEXT-WATERFALL hands
 ;;;;     its listener the request arguments plus the continuation, so the request
 ;;;;     is not re-spread here: for an agent the dispatch goes through
 ;;;;     `(SCOPE-TARGET ctx agent agent)'.  The innermost continuation is the
@@ -73,9 +73,9 @@
 ;;;;     quotes, which %JSON-STRING writes; no structured value is ever a label.
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with `:provide' becomes USER-QUESTION-SERVICE.
+;;;;     upstream's `defservice' with `:provide' becomes USER-QUESTION-SERVICE.
 ;;;;     The registration context and the live agent registry are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     The service owns no registration of its own — answerers are registered
 ;;;;     by consumers on `user-questions/request' — so ACTIVATE stores the empty
 ;;;;     disposer list that DEACTIVATE runs in reverse, the same contract every

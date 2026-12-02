@@ -16,8 +16,7 @@
 ;;;;     constructor arguments rather than an inject list, and the row's `:provide'
 ;;;;     entry maps the instance onto the consumer-visible key.  ACTIVATE owns every
 ;;;;     registration and keeps every disposer; DEACTIVATE runs them in reverse.
-;;;;     Nothing in the module resolves a service through `cordis:context-get'.
-;;;;   PERSISTENCE and SETTINGS are constructor arguments
+;;;;     ;;;;   PERSISTENCE and SETTINGS are constructor arguments
 ;;;;     Both were opportunistic injections in the source.  Here the composition
 ;;;;     states whether it mounts them, so a configured resume runs when the loop
 ;;;;     is constructed and a deployment without a backend fails loud instead of
@@ -81,7 +80,7 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-;; The consumer-visible key lives here now: the adapter's `:provide' alist maps
+;; The consumer-visible key lives here now: the row's `:provide' alist maps
 ;; the service's own name, :AGENT-LOOP-SERVICE, onto this symbol, and every
 ;; consumer imports it from this package.  The window and the launcher's property
 ;; key are this module's own for the same reason — it is their only definition,
@@ -104,7 +103,7 @@ apart.")
 (defconstant +configured-agent-identities-key+ 'configured-agent-identities
   "The context property a launcher sets to fix configured agents' identities.
 
-Set before any loader entry mounts, with `cordis:context-provide`.  A launcher owns
+Set before any loader entry mounts, with `context-provide'.  A launcher owns
 identity because only it knows whether a session already exists, while a
 configuration row keeps the model route as ordinary patchable config.")
 
@@ -370,7 +369,6 @@ built on is a constructor argument — CONTEXT is the registration context, AGEN
 the agent registry the factory is published to, SESSIONS the session store,
 TOOL-RUNTIME the tool registry, SYSTEM-PROMPT the prompt registry, PROJECTIONS the
 session-projection registry, and SETTINGS, PERSISTENCE the two optional services —
-so no body resolves a service through `cordis:context-get'.
 
 CONFIGURATION is the row's own composition entry, validated here at construction.
 ACTIVATE registers the inbox projection, the factory, the two route prompt

@@ -6,8 +6,8 @@
 ;;;; whose entries are the preset's declared child plugins.
 ;;;;
 ;;;; The native host is the only mounting path.  The earlier port kept a second
-;;;; path for a Cordis entry tree while the registry's own suite still built
-;;;; Cordis contexts; the host migration removed that branch together with the
+;;;; path for an entry tree while the registry's own suite still built
+;;;; host contexts; the host migration removed that branch together with the
 ;;;; reflected-store leak detector it needed, because a host group realm is opaque
 ;;;; and a preset's provisions stay inside its scope by construction.
 ;;;;

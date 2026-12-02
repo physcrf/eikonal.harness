@@ -29,6 +29,13 @@ if [ "$status" -eq 0 ]; then
         echo "CI-TESTS-FAILED wire fixtures"
         exit 1
     fi
+    # The P5 hot paths carry per-case budgets (relative to the recorded
+    # baseline); a revert or an accidental quadratic fails here, not silently in
+    # a benchmark document nobody reruns.
+    if ! sbcl --non-interactive --load "$checkout/tools/bench-native.lisp"; then
+        echo "CI-TESTS-FAILED benchmarks"
+        exit 1
+    fi
     echo "CI-TESTS-OK"
     exit 0
 fi

@@ -49,7 +49,7 @@
 ;;;;     the listener capability, and the warning sink are constructor arguments,
 ;;;;     and the registration context is the instance's own slot.  The provider
 ;;;;     reads the filesystem and the warning sink from its own slots, so no body
-;;;;     or listener resolves a service through `cordis:context-get'.  ACTIVATE
+;;;;     or listener resolves a service through a context lookup.  ACTIVATE
 ;;;;     resolves the configuration and keeps every registration's disposer;
 ;;;;     DEACTIVATE withdraws them in reverse.
 

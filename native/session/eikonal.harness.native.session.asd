@@ -12,10 +12,10 @@ keys (+SESSIONS-SERVICE-NAME+), and the format constants
 (+SESSION-FORMAT-VERSION+ and the known event vocabulary) are authored here; no
 legacy package is imported and no name is re-exported from one.
 
-The `cordis:defservice' tail becomes SESSION-STORE, a plain DEFINE-SERVICE class
-that is not a `cordis:service': the compat adapter provides the instance under the
+The upstream's `defservice' tail becomes SESSION-STORE, a plain DEFINE-SERVICE class
+that is not a framework service: the compat adapter provides the instance under the
 consumer-visible key, and a framework service would be activated a second time by
-that provide.  The store resolves no service through `cordis:context-get' — the
+that provide.  The store resolves no service through a context lookup — the
 context that owns a session, a fork, or a projection registration arrives as an
 explicit argument — so its constructor takes only the DEFINE-SERVICE default.
 ACTIVATE resets the disposer list, DEACTIVATE runs it reversed, and a projection

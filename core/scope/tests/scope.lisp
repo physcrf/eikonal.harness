@@ -137,7 +137,7 @@ original's `baseFilter.call(base, ctx)' establishes."))
     (is (null heard))
     (scope-dispose scope)))
 
-(test a-global-listener-keeps-cordis-global-semantics
+(test a-global-listener-keeps-global-semantics
   (let* ((ctx (make-context))
          (scope (mint-scope ctx (fresh-key :name "A")))
          (heard '()))

@@ -10,7 +10,7 @@
 ;;;; of the live agent registry, of the scope chain, of the harness failure
 ;;;; base, and of the abort signal, and `use' would adopt the whole of each.
 ;;;; The native service protocol is USEd because this module defines one
-;;;; service whose ACTIVATE and DEACTIVATE are specializations.  CORDIS stays
+;;;; service whose ACTIVATE and DEACTIVATE are specializations.  HOST stays
 ;;;; qualified at the dispatch sites, as the sibling native packages keep it,
 ;;;; because the answerer waterfall is still the host's event bus.
 

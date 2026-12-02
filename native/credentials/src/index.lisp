@@ -22,15 +22,13 @@
 ;;;;     called.  A native service is registered under the name its class gives
 ;;;;     it, and the driver's `:provide' alist maps that native name onto
 ;;;;     +CREDENTIALS-SERVICE-NAME+ — the symbol a consumer imports.  There is no
-;;;;     INITIALIZE-INSTANCE name pinning, which was a Cordis registration trick.
-;;;;   The service is a plain native service, not a `cordis:service'
-;;;;     `cordis:defservice credentials (cordis:service)' becomes a DEFINE-SERVICE
-;;;;     class.  The class does not inherit `cordis:service', because the adapter
-;;;;     provides the instance under +CREDENTIALS-SERVICE-NAME+ and a framework
-;;;;     service would be activated a second time by that provide (see
-;;;;     docs/migration-playbook.md §2.8).  The registration context arrives as a
+;;;;     INITIALIZE-INSTANCE name pinning, which was a framework registration trick.
+;;;;   The service is a plain native service, not a framework service
+;;;;     upstream's `defservice credentials (cordis:service)' becomes a DEFINE-SERVICE
+;;;;     class.  The composition provides the instance under
+;;;;     +CREDENTIALS-SERVICE-NAME+.  The registration context arrives as a
 ;;;;     constructor argument, so the committed-change fan-out keeps dispatching
-;;;;     through the host's Cordis event bus with no `cordis:context-get'.
+;;;;     through the host's event bus with no context lookup.
 ;;;;   There is no asynchrony
 ;;;;     Every method that answered a promise answers its value.  What that
 ;;;;     removes is the machinery around it: a listener's returned thenable, and
@@ -65,7 +63,7 @@
 
 The source passes the string `'credentials'` to the Service constructor, which is
 the property a consumer reaches; this port's service names are symbols a consumer
-imports, so the key is the class's own symbol — one spelling both the adapter's
+imports, so the key is the class's own symbol — one spelling both the row's
 `:provide' alist and a consumer's read meet.")
 
 ;;; ---------------------------------------------------------------------------
@@ -77,15 +75,15 @@ imports, so the key is the class's own symbol — one spelling both the adapter'
      "Abstract credential service, provided to the surrounding tree as `credentials'.
 
 Subclass it, implement the nine operations, and mount the subclass as one native
-service.  One implementation per tree key: the adapter's provide fails on a
+service.  One implementation per tree key: the row's provide fails on a
 duplicate, which is the same one-provider-per-context rule the source got from
-Cordis' duplicate-service guard.
+host's duplicate-service guard.
 
 A native provider's own service name is what the native context knows it by, so
-the adapter's `:provide' entry maps that name onto +CREDENTIALS-SERVICE-NAME+.
+the row's `:provide' entry maps that name onto +CREDENTIALS-SERVICE-NAME+.
 
 CONTEXT is the registration context the committed-change notification fans out
-through — the host's Cordis event bus, because that is where a consumer registers
+through — the host's event bus, because that is where a consumer registers
 its observer.  DISPOSERS is what ACTIVATE recorded and DEACTIVATE runs in reverse;
 the abstract seam owns no registration of its own, so the list is normally empty.
 It exists so a subclass that registers its own effects has one place to record

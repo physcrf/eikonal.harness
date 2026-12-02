@@ -8,13 +8,13 @@
 ;;;; `compaction/prune' shadow-price event pricing the shadowed node through the
 ;;;; injected estimator, so pure consumers can subtract it without per-node state.
 ;;;;
-;;;; Differences from the original, and from the legacy Cordis port:
+;;;; Differences from the original:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with a `CONFIG' validator becomes TOOL-RESULT-PRUNER,
+;;;;     upstream's `defservice' with a `CONFIG' validator becomes TOOL-RESULT-PRUNER,
 ;;;;     a plain native service: the pruning budgets and the estimator are
 ;;;;     constructor arguments, so no body resolves a service through
-;;;;     `cordis:context-get'.  ACTIVATE resolves the configuration and keeps
+;;;;     a context lookup.  ACTIVATE resolves the configuration and keeps
 ;;;;     every disposer; DEACTIVATE runs them in reverse.  The service registers
 ;;;;     nothing, so the disposer list is empty today, but the lifetime contract is
 ;;;;     the same one every native service states.
@@ -62,7 +62,7 @@
 (defconstant +tool-result-pruner-service-name+ 'tool-result-pruner
   "The name the pruner registers under, as a context key.
 
-The adapter's `:provide' alist maps this service onto the symbol, so a consumer
+The row's `:provide' alist maps this service onto the symbol, so a consumer
 resolves whichever provider the tree mounts under one key.  See
 EIKONAL.HARNESS.NATIVE.SHELL's +SHELL-SERVICE-NAME+ for why this port's service
 names are symbols a consumer imports rather than strings it spells.")

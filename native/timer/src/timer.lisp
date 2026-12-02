@@ -12,7 +12,7 @@
 ;;;; service: each helper pushes the disposer for the timer it started, the
 ;;;; timeout and ticker dispose themselves when they end, and DEACTIVATE aborts
 ;;;; the service's lifetime and runs the remaining list in reverse.  There is no
-;;;; context lookup and no `cordis:service' inheritance.
+;;;; context lookup and no the framework service inheritance.
 ;;;;
 ;;;; The helpers keep the source's two overloads.  Its promise and async
 ;;;; iterator forms have no counterpart in a synchronous port, so `timeout' and
@@ -78,7 +78,7 @@
 
 The source provided the service under the symbol `timer'; the native class is
 TIMER-SERVICE (whose DEFINE-SERVICE key is the keyword `:timer-service'), so the
-adapter's `:provide' alist maps the class key onto this symbol.  One exported
+row's `:provide' alist maps the class key onto this symbol.  One exported
 symbol is what lets every consumer and the tree's row name the same key.")
 
 ;;; ---------------------------------------------------------------------------
@@ -166,7 +166,7 @@ this schedule promises not to do."
 ;;; The registration list
 ;;; ---------------------------------------------------------------------------
 ;;; Every timer a helper starts is recorded here, which is what the source's
-;;; `cordis:context-effect' did with the calling fiber.  The list is the service's,
+;;; the host's effect frame does with the calling fiber.  The list is the service's,
 ;;; so DEACTIVATE owns the whole lifetime and a consumer needs no context.
 
 (defun %register (service cancel)
@@ -416,7 +416,7 @@ stops callbacks that fire afterwards.  DISPOSERS is the list every helper record
 its registration in; ACTIVATE resets it and DEACTIVATE drains it in reverse.
 
 The helpers take this instance as their first argument, so no body resolves a
-service through `cordis:context-get'.")
+service through a context lookup.")
   ((context :initarg :context :reader timer-service-context)
    (lifetime :initform (make-abort-signal) :accessor timer-service-lifetime)
    (disposers :initform '() :accessor timer-service-disposers)))

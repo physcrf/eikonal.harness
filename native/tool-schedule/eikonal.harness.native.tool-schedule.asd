@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-schedule"
   :description "The four host-task Schedule tools as a native service"
   :long-description
-  "P3 migration of schedule/tool-schedule: `schedule_create', `schedule_list',
+  "Port of schedule/tool-schedule. `schedule_create', `schedule_list',
 `schedule_view', and `schedule_edit' over the host task store, plus the shared
 `tool:schedule' authorization section.
 

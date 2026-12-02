@@ -10,7 +10,7 @@
 ;;;;   Time is measured in seconds
 ;;;;     `MAX_TIMER_DELAY_MS`, `timeoutMs`, and the rest count milliseconds, and
 ;;;;     SBCL's timers count seconds.  This port keeps one unit throughout rather
-;;;;     than converting at the boundary, as cordis-timer does.
+;;;;     than converting at the boundary, as the upstream timer does.
 ;;;;
 ;;;;   There is no maximum delay
 ;;;;     `MAX_TIMER_DELAY_MS` is 2^31-1 because Node's `setTimeout` silently clamps
@@ -41,7 +41,7 @@
 ;;;;     `idleWatchdog.next(iterator)` awaits one iterator demand.  A synchronous
 ;;;;     read is already blocking, so IDLE-WATCHDOG-NEXT runs the read as a thunk
 ;;;;     with the timer armed around it.  The error-injection half of the original's
-;;;;     iterator protocol has no counterpart, for the reason cordis-timer records:
+;;;;     iterator protocol has no counterpart, for the reason the upstream timer records:
 ;;;;     a loop here signals its own errors.
 
 (in-package #:eikonal.harness.util.timeout)

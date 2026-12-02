@@ -68,7 +68,7 @@ context rule the source got from Cordis' own guard."
             (host:host-service ctx +subprocess-service-name+)))))
 
 (test the-native-service-implements-the-seam-without-the-cordis-base
-  "The native class is a plain native service, not a `cordis:service' subclass.
+  "The native class is a plain native service, not a framework-service subclass.
 
 Inheriting the seam's SUBPROCESS-RUNTIME would activate the instance a second time
 once the adapter provides it under the seam's key, so this backend implements the

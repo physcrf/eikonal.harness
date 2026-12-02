@@ -38,7 +38,7 @@ host face + preset 行，回答一个 driver plist。
 (getf *driver* :ctx)        ; root context
 ```
 
-`:inactive` 为空表示整棵树激活。进程宿主（minimal-driver 的 socket/terminal）
+`:inactive` 为空表示整棵树激活。进程入口（`boot/delivery` 或调用方的 image）
 不在这棵树里；标准树只证明组合本身能起。
 
 ## 2. 看进去：session / agent / execution

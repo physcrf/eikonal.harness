@@ -65,9 +65,10 @@ BENCH tool-result-codec iterations=2500000 total-ms=506.03 per-call-us=0.202
 
 ## 6. P5 类型/性能切片（2026-12-03）
 
-P5 起四条路径进入可失败的门禁。脚本是
-[`tools/bench-native.lisp`](../tools/bench-native.lisp)，方法、类型约定与剩余
-清单见 [`type-conventions.md`](type-conventions.md)。
+P5 起九条路径进入可失败的门禁（P5 pilot 六条，剩余三条），它是
+`tools/ci-test.sh` 在 wire fixtures 之后的最后一步，失败即 `CI-TESTS-FAILED
+benchmarks`。脚本是 [`tools/bench-native.lisp`](../tools/bench-native.lisp)，
+方法、类型约定与清单见 [`type-conventions.md`](type-conventions.md)。
 
 ```sh
 HOME=$PWD/.scratch-home sbcl --non-interactive --load tools/bench-native.lisp
@@ -102,6 +103,50 @@ BENCH_BUDGETS="session-append+seq=3.0;tool-lookup=20" \
 `BENCH-FAILED over-budget=event-dispatch-100,session-append+seq`，即门禁阻止
 这次改动被无声回退。`session-next-seq` 不单列：它是 7 ns 的投影，单独的
 type check 比工作本身还贵，而 seq 赋值已经在 `session-append+seq` 内。
+
+### 6.1 P5 剩余（2026-12-03）
+
+新增三个用例：`tool-call-conversion`（`execution-from-plist` /
+`execution-to-plist` 往返）、`message-conversion`（`decode-message` /
+`encode-message` 往返）、`tool-runtime-get`（100 个全局工具 + 一个遮蔽同名工具
+的子 scope）。方法同上；“before” 是 `git archive HEAD` 解出的 `../p5b-before`
+（把新脚本拷进去，两边跑同一组用例），“after” 是工作树；每个 cell 是三次调用
+（每次三 run）median 的 median。日志 `_p5b-before-{1,2,3}.log` 与
+`_p5b-after-{1,2,3}.log`。
+
+| 用例 | Before (µs/op) | After (µs/op) | 变化 | 预算 |
+|---|---:|---:|---:|---:|
+| `event-dispatch-1` | 0.1597 | 0.1622 | +1.6%（噪声） | 0.22 |
+| `event-dispatch-10` | 0.2183 | 0.2166 | −0.8%（噪声） | 0.28 |
+| `event-dispatch-100` | 0.6560 | 0.6560 | 0.0% | 0.84 |
+| `session-append+seq` | 1.6667 | 1.6420 | −1.5% | 2.35 |
+| `tool-lookup` | 8.8749 | 2.0642 | **−76.7%** | 2.9 |
+| `tool-runtime-get` | 13.4417 | 6.0509 | **−55.0%** | 8.5 |
+| `jsonl-encode`（未改动的对照） | 3.6142 | 3.5885 | −0.7%（噪声） | 4.5 |
+| `tool-call-conversion`（新） | 0.5876 | 0.5938 | +1.1%（噪声） | 3.0 |
+| `message-conversion`（新） | 0.0873 | 0.0919 | +5.3%（boundary check） | 2.0 |
+
+`jsonl-encode` 仍是唯一未改动的对照；`tool-lookup` 不再是：它是 lookup 修复的
+全局一半，`tool-runtime-get` 是 scoped 一半。两者预算都低于 before median，
+在干净 `HEAD` 上重跑会得到
+`BENCH-FAILED over-budget=tool-lookup,tool-runtime-get`。
+`message-conversion` 的 +4.6 ns 是 `DECODE-MESSAGE` 的边界 `check-type`，不是
+回归。
+
+`sb-sprof` 归因（300k 次 scoped lookup、2M 次 message、1M 次 tool-call 往返，
+`:sample-interval 0.0001`；日志 `_p5b-profile-head.log` /
+`_p5b-profile-after.log`）：lookup 在 `HEAD` 上 91.3% 的 total samples 落在
+`view`，其中 `restrictable-names` 的 `equal` 哈希表（`puthash/equal` 44.7%、
+`grow-hash-table` 17.6%、`%sxhash-string` 5.8%、`insert-at` 24.0%）、
+`known-names` 列表和 conditions alist 合并是主项；拆分出 `%visible-entries`
+后哈希表构造消失，剩余是 shadow 合并（`%alist-set` 38.7% total、
+`%assoc-test` 46.2%）和逐名 restriction 检查（`%map-for-effect-arity-1`
+25.1%）。message 两边都由 `decode-message` 主导（71.9% / 72.7%）：
+六次 `%message-field` 线性扫描加一次 `make-instance`，`encode-message` 对
+decode 出来的对象直接还源 plist。tool-call conversion 未改：十四次
+`json-object-field` 线性扫描占 72.7% total，`equal` 占 53.0%；一次性读完整
+plist 能削掉大部分，但这是 observer 边界路径，没有测得的生产热调用者，留给
+后续切片。
 
 ## 7. P6 image 基线（2026-12-03）
 

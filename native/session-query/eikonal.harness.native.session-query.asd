@@ -12,9 +12,9 @@ package; the session vocabulary this module folds is
 EIKONAL.HARNESS.NATIVE.SESSION's, and the fold, the surface accessors and the
 session constructors are that package's protocol generic functions.
 
-The module has no Cordis plugin and no service: it is a library of pure
+The module has no plugin and no service: it is a library of pure
 decisions over session snapshots and event plists, so there is no
-`cordis:context-get', no define-service class, and no disposable effect here.
+a context lookup, no define-service class, and no disposable effect here.
 A caller supplies the live and persisted snapshots as values.
 
 Not ported: the SQLite provider's query-rule half is the sibling

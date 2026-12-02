@@ -6,7 +6,7 @@
 ;;;; disposer CONTEXT-ON returns removes it, and disposing that scope removes it
 ;;;; too, without touching listeners another scope owns.
 ;;;
-;;;; Ordering is Cordis' ordering, because the dispatch modes depend on it:
+;;;; Ordering is fixed, because the dispatch modes depend on it:
 ;;;; appended listeners run in registration order, a prepended listener runs
 ;;;; before every appended one, and among prepended listeners the newest runs
 ;;;; first.
@@ -148,7 +148,7 @@ and each disposer must take back the one it created."
   "Whether NAME is one of the framework's own diagnostic events.
 
 The test is the `internal/' prefix, matched case-insensitively on the canonical
-key, which is what Cordis does before it emits `internal/dispatch'.  KEY is the
+key; the bus checks it before it emits `internal/dispatch'.  KEY is the
 already-normalized name when the caller has one."
   (declare (optimize (speed 3) (safety 1))
            (type event-name name)
@@ -237,7 +237,7 @@ Answers NIL, as CONTEXT-EMIT does; a listener's error propagates."
 Before resolving a non-internal event, the bus emits `internal/dispatch' with
 `(MODE NAME ARGS CONTEXT)', the framework diagnostic every dispatch carries; an
 `internal/' event does not recurse.  MODE and ARGS are otherwise accepted for
-parity with the Cordis dispatch signature.
+compatibility with the published dispatch signature.
 
 A caller that wants to run the listeners itself (an event interceptor, for
 example) uses this rather than CONTEXT-EMIT."

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.subagent-spawn-in-process"
   :description "The in-process spawn subagent backend as a native service"
   :long-description
-  "P3 migration of subagent/subagent-spawn-in-process.  The provider and the
+  "Port of subagent/subagent-spawn-in-process.  The provider and the
 shared in-process driver are unchanged; the subagent runtime is a constructor
 argument instead of a context lookup, and the plugin tail becomes a native
 service whose activate keeps the registration's disposer and whose deactivate

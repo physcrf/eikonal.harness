@@ -14,8 +14,8 @@
 ;;;; acknowledgement reports; and the JSON model's empty-object sentinel, which
 ;;;; is what a submission carrying neither text nor category records.
 ;;;;
-;;;; The Host Remote's consumer key is defined here rather than imported from the
-;;;; legacy package: a consumer resolves the service by the symbol it imports,
+;;;; The Host Remote's consumer key is defined here rather than imported from a
+;;;; neighbour: a consumer resolves the service by the symbol it imports,
 ;;;; the provider and the consumer must share the exact symbol, and the row's
 ;;;; `:provide' alist maps this module's native key to it.  Keeping the key here
 ;;;; is also what lets the source system be retired without leaving a dependency

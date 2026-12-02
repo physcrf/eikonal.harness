@@ -24,7 +24,7 @@
 ;;;;     `throw new Error("…")' carries no type, so the class is new information
 ;;;;     rather than a ported shape.  TIMER-ERROR-CODE is the programmatic tag, on
 ;;;;     the pattern SESSION-ERROR-CODE already set; no caller parses a report.
-;;;;     The base inherits the bare `error' rather than any CORDIS condition,
+;;;;     The base inherits the bare `error' rather than a framework condition,
 ;;;;     because the refusal is this helper's own and the base is named for the
 ;;;;     module, as every sibling module's base is.
 ;;;;   The report is the original's sentence, which names no value

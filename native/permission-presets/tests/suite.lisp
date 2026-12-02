@@ -9,9 +9,8 @@
 ;;;; The source fixture mounted the Cordis plugin `permission-preset-service' and
 ;;;; read it back with `context-get'.  The native service is constructed from the
 ;;;; shell, approval, session-store, projection-registry, settings, and command
-;;;; instances and mounted through EIKONAL.HARNESS.NATIVE.COMPAT's
-;;;; NATIVE-CONTEXT-PLUGIN; its `:provide' mapping publishes it under the
-;;;; consumer-visible key.  A case that used to load the plugin now calls
+;;;; instances and mounted through the host's service-bundle row; its `:provide'
+;;;; mapping publishes it under the consumer-visible key.  A case that used to load the plugin now calls
 ;;;; MOUNT-NATIVE-PERMISSION-PRESETS; the rest of the assertions are the source
 ;;;; suite's, unchanged.
 ;;;;

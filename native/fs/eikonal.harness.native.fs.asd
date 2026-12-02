@@ -1,10 +1,10 @@
 (defsystem "eikonal.harness.native.fs"
   :description "The filesystem capability seam as a native service"
   :long-description
-  "P3 migration of fs/fs.  The target and metadata vocabulary, the observation
+  "Port of fs/fs.  The target and metadata vocabulary, the observation
 owner seam, the typed error and its closed code set, and every provider primitive
-are unchanged; the Cordis service tail becomes FILE-SYSTEM, a plain
-DEFINE-SERVICE class that is not a `cordis:service'.  The seam has no service
+are unchanged; the upstream service tail becomes FILE-SYSTEM, a plain
+DEFINE-SERVICE class that is not a framework service.  The seam has no service
 dependencies of its own, so the constructor takes only the native service's own
 name and the class keeps the disposer list its ACTIVATE resets and its DEACTIVATE
 runs in reverse.

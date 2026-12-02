@@ -1,14 +1,14 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; The native home of the credential-reference seam, and the retirement of the
-;;;; legacy package.  The abstract service is named after the key it is provided
+;;;; The native home of the credential-reference seam.  The abstract service is
+;;;; named after the key it is provided
 ;;;; under, as the port's spill backend and loader are, so `credentials` is both
 ;;;; the class and the symbol a consumer resolves.  The service-name constant is
 ;;;; authored here: a tree matches a service by the caller's own symbol, and the
-;;;; adapter's `:provide' alist maps the native service's keyword name onto it.
+;;;; row's `:provide' alist maps the native service's keyword name onto it.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines the seam's
-;;;; abstract service and its lifecycle.  CORDIS stays a system dependency, not a
+;;;; abstract service and its lifecycle.  HOST stays a system dependency, not a
 ;;;; USE: the committed-change notification still dispatches through the host's
 ;;;; Cordis event bus, because that is where consumers register their observers.
 

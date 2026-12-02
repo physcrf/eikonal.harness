@@ -3,7 +3,7 @@
 ;;;; Port of `packages/attachment/attachment/src/index.ts'.  ATTACHMENT-STORE is
 ;;;; the seam's one service, provided to the surrounding tree as the `attachments'
 ;;;; service: subclass it, implement the abstract members, and mount the subclass
-;;;; as one native service.  One implementation per tree key is the adapter's
+;;;; as one native service.  One implementation per tree key is the row's
 ;;;; `:provide' step, which is what makes a second implementation fail on the key.
 ;;;; A provider validates bytes before publishing a reference; the default members
 ;;;; below refuse the operations a provider that implements nothing for them
@@ -22,15 +22,14 @@
 ;;;;     sibling LLM seam resolves the attachment store under that same key, so
 ;;;;     the constant stays the string "attachments".  Authored here: the tree's
 ;;;;     `:provide' alist maps the native service's keyword name onto it.
-;;;;   The service is a plain native service, not a `cordis:service'
-;;;;     `cordis:defservice attachment-store (cordis:service)' becomes a
-;;;;     DEFINE-SERVICE class.  The adapter provides the instance under
+;;;;   The service is a plain native service, not a framework service
+;;;;     upstream's `defservice attachment-store (cordis:service)' becomes a
+;;;;     DEFINE-SERVICE class.  The composition provides the instance under
 ;;;;     +ATTACHMENTS-SERVICE-NAME+, and a framework service would be activated a
 ;;;;     second time by that provide (see docs/migration-playbook.md §2.8).
 ;;;;     ACTIVATE resets the disposer list and DEACTIVATE runs it in reverse; the
 ;;;;     abstract seam owns no registration of its own, so the list is normally
-;;;;     empty.  No body resolves a service through `cordis:context-get'.
-;;;;   An abstract member is a generic function whose base method signals
+;;;;     empty.  ;;;;   An abstract member is a generic function whose base method signals
 ;;;;     `imageLimits', `validateImage', `saveImage', and `readImage' are
 ;;;;     TypeScript `abstract'; nothing is abstract here, so each is a generic
 ;;;;     function whose method on the base class refuses through
@@ -78,12 +77,12 @@ EQUALP test avoids that, which is why the sibling service-name constants use it.
 
 Subclass it, implement the abstract members, and mount the subclass as one native
 service.  A provider validates bytes before publishing a reference.  One
-implementation per tree key: the adapter's provide fails on a duplicate, which is
+implementation per tree key: the row's provide fails on a duplicate, which is
 the same one-provider-per-context rule the source got from Cordis' duplicate-
 service guard.
 
 A native provider's own service name is what the native context knows it by, so
-the adapter's `:provide' entry maps that name onto +ATTACHMENTS-SERVICE-NAME+;
+the row's `:provide' entry maps that name onto +ATTACHMENTS-SERVICE-NAME+;
 two native providers may coexist in one native context, and only the tree key is
 shared.
 

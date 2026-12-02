@@ -19,7 +19,7 @@ registry read a wire object through a generated class, predicate, constructor,
 and schema.  The macro builds its generated schema through SCHEMA-OBJECT, so the
 view and the schema cannot drift apart.  It keeps a distinct name because
 DEFCONFIG above is the typed composition macro; both are definition-surface
-macros and neither bridges to the retired package."
+macros."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("closer-mop"

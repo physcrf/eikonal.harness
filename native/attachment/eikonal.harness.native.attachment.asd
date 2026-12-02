@@ -1,11 +1,10 @@
 (defsystem "eikonal.harness.native.attachment"
   :description "The durable attachment storage seam as a native service"
   :long-description
-  "P3 migration of attachment/attachment, and the retirement of the legacy
-package.  The durable and wire vocabulary, the two closed error-code sets, the
+  "Port of attachment/attachment,   The durable and wire vocabulary, the two closed error-code sets, the
 pure request-image geometry, and the wire-form base64 admission are unchanged;
-the abstract Cordis service becomes ATTACHMENT-STORE, a plain DEFINE-SERVICE class
-that does NOT inherit `cordis:service': the adapter provides the instance under
+the abstract service becomes ATTACHMENT-STORE, a plain DEFINE-SERVICE class
+that does not inherit a framework service base: the composition provides the instance under
 +ATTACHMENTS-SERVICE-NAME+, and a framework service would be activated a second
 time by that provide.  ACTIVATE resets the disposer list and DEACTIVATE runs it in
 reverse; the abstract seam owns no registration of its own, so the list is

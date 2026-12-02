@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.web-search-deepseek"
   :description "The DeepSeek-backed web search provider as a native service"
   :long-description
-  "P3 migration of web/web-search-deepseek.  The Anthropic-compatible Messages
+  "Port of web/web-search-deepseek.  The Anthropic-compatible Messages
 request, the credential resolution, the response mapping, and the endpoint
 guidance are unchanged; the provider is still a WEB-SEARCH-PROVIDER subclass, so
 the seam's protocol functions are unchanged and a consumer keeps importing

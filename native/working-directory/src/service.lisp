@@ -41,11 +41,11 @@
 ;;;;     configuration.
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with an `:inject' list and a `CONFIG' validator
+;;;;     upstream's `defservice' with an `:inject' list and a `CONFIG' validator
 ;;;;     becomes WORKING-DIRECTORY-SERVICE.  The filesystem, the projection
 ;;;;     registry, the prompt registry, the registration context, and the host's
 ;;;;     warning sink are constructor arguments, so no body resolves a service
-;;;;     through `cordis:context-get'.  ACTIVATE resolves the configuration first,
+;;;;     through a context lookup.  ACTIVATE resolves the configuration first,
 ;;;;     then registers the projection unit and the runtime-context contribution,
 ;;;;     keeping every disposer; DEACTIVATE runs them in reverse.  The plugin's
 ;;;;     two registrations were effects on its own fiber; storing the same
@@ -53,9 +53,8 @@
 ;;;;
 ;;;;   Every name the seam publishes is owned here
 ;;;;     The service key, the projection key, the accessors, the operations, and
-;;;;     the refusal family were the legacy package's; that package is gone, so a
-;;;;     consumer imports them from this one and there is no second package
-;;;;     spelling the same object.
+;;;;     the refusal family are this package's, so a consumer imports them from
+;;;;     here and there is no second package spelling the same object.
 
 (in-package #:eikonal.harness.native.working-directory)
 
@@ -68,7 +67,7 @@
 
 A symbol, per this port's convention: a consumer imports the name instead of each
 spelling it with a string, and the tree row maps the native service to this exact
-symbol through the adapter's `:provide' alist.")
+symbol through the row's `:provide' alist.")
 
 (alexandria:define-constant +working-directory-context-name+ "working-directory:current"
   :test #'equalp
@@ -321,7 +320,7 @@ caller's spelling."
   "Report CONTROL through SERVICE's injected warning sink.
 
 The original logs through its plugin context's logger; the native service takes
-the host's sink as a required constructor argument so it names no cordis symbol."
+the host's sink as a required constructor argument, so it uses no container symbol."
   (apply (working-directory-service-warn service) control arguments))
 
 (defun %commit (service agent directory recovered signal)

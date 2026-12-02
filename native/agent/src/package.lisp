@@ -36,10 +36,10 @@
 ;;;;     `%TURN-BOUNDARY-HANDLE', and `%INITIATOR-STATE'; AGENT-ENTRY and
 ;;;;     *INITIATOR-SCOPE* complete the aggregate.
 ;;;;
-;;;; CORDIS supplies the event bus and the service bridge.  The registry itself
-;;;; takes the projection registry and the status-listener capability as
-;;;; constructor arguments; only the loadable `agent-registry' plugin reads the
-;;;; surrounding tree, to build the same instance from a row that names a plugin.
+;;;; The native host supplies the event bus.  The registry itself takes the
+;;;; projection registry and the status-listener capability as constructor
+;;;; arguments; only the hosted rule reads the surrounding tree, to build the
+;;;; same instance from a row.
 
 (defpackage #:eikonal.harness.native.agent
   (:use #:cl #:eikonal.harness.native.service)

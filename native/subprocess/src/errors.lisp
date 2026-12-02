@@ -15,7 +15,7 @@
 ;;;;   A class and a code, on a root of its own
 ;;;;     SUBPROCESS-ERROR-CODE is the programmatic tag on the pattern
 ;;;;     SETTINGS-ERROR-CODE set; no caller parses a report.  The base inherits
-;;;;     the bare `error' rather than a Cordis class, because the original's
+;;;;     the bare `error' rather than a framework class, because the original's
 ;;;;     `SubprocessExecutableNotFoundError' extends the platform's `Error' and
 ;;;;     not `HarnessError' — a lookup miss never travels the tool-result channel
 ;;;;     — and the base is named for the module, as every sibling module's base

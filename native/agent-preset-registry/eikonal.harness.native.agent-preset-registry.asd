@@ -1,16 +1,15 @@
 (defsystem "eikonal.harness.native.agent-preset-registry"
   :description "The declared agent-preset registry as a native service"
   :long-description
-  "P3 migration of preset/agent-preset-registry.  The client payloads, the
+  "Port of preset/agent-preset-registry.  The client payloads, the
 entry-list validator, the display resolution, the composition inventory, the
 entry-list YAML writer, the mount machinery, the revision lifecycle, the durable
 `agent-preset/selected' projection, and the blank-session selection are
-unchanged.  The `cordis:defservice agent-presets-service (agent-preset-registry
-cordis:service)' tail becomes AGENT-PRESETS-SERVICE, a plain subclass of the
+unchanged.  The `defservice agent-presets-service' tail becomes AGENT-PRESETS-SERVICE, a plain subclass of the
 DEFINE-SERVICE registry; the registration context, the row's configuration, the
 session-projection registry, and the optional agent registry are constructor
 arguments, so no body resolves the registry's own neighbours through
-`cordis:context-get'.  ACTIVATE registers the `agentPreset' projection and the
+a context lookup.  ACTIVATE registers the `agentPreset' projection and the
 `session/event' announcement, keeping every disposer; DEACTIVATE runs them in
 reverse.
 
@@ -19,7 +18,7 @@ key, the shared wire vocabulary, the refusal family, the registry state
 accessors, and the revision/definition/mount/audit structures.  Every registry
 operation is a generic function over this class.
 
-No `cordis:service' is inherited: the adapter provides the instance under the
+No a framework service is inherited: the composition provides the instance under the
 consumer-visible key, and a framework service would be activated a second time by
 that provide.  `typert' Remote and the invariant companion are not ported
 throughout this repository, so the source's remote decorators and invariant spec
@@ -32,8 +31,7 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
   :depends-on ("alexandria"
 
 
-               ;; The tree a preset's rows mount into is the native host's; the
-               ;; Cordis entry tree stays only for a Cordis caller.
+               ;; The tree a preset's rows mount into is the native host's.
                "eikonal.harness.native.host"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"

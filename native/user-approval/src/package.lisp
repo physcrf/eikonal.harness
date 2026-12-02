@@ -7,15 +7,15 @@
 ;;;;
 ;;;; This module owns the whole vocabulary a consumer reads: the service key,
 ;;;; the two closed unions, the policy write path, the service protocol, and the
-;;;; refusal family.  The legacy module those names were once imported from has
-;;;; retired, so an import bridge is no longer part of the surface.
+;;;; refusal family.  The module owns every name it publishes, so no re-export
+;;;; shim is part of the surface.
 ;;;;
 ;;;; Four neighbour vocabularies are imported rather than used, the way
 ;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module is a consumer of
 ;;;; the session log, of the live agent, of the scope chain, of the prompt
 ;;;; registry, and of three utilities, and `use' would adopt the whole of each.
 ;;;; The native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE and DEACTIVATE are specializations.  CORDIS stays qualified
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  HOST stays qualified
 ;;;; at the dispatch sites, as the sibling native packages keep it, because the
 ;;;; answerer waterfall is still the host's event bus.
 

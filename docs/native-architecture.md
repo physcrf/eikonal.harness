@@ -1,8 +1,9 @@
 # 原生架构：Lisp 化的终态
 
-> 状态：草案（2026-12-01）。本文定义「Lisp 化完成」的判据，不描述迁移步骤——
-> 步骤见 [`migration-playbook.md`](migration-playbook.md)，阶段见
-> [`native-roadmap.md`](native-roadmap.md)。
+> 状态：P7 刷新（2026-12-03）。本文定义「Lisp 化完成」的判据，不描述迁移步骤——
+> 当前形态见 [`architecture.md`](architecture.md) §1，配方见
+> [`migration-playbook.md`](migration-playbook.md)，阶段与审计证据见
+> [`native-roadmap.md`](native-roadmap.md) §5。
 >
 > 定位：2026-11-16 的「停止全局 Lisp 化」是**按收益**收口；本文是**按终态**
 > 重开。两者不矛盾：前者说“现在做不值”，后者说“如果要做，做到什么算完”。
@@ -71,6 +72,20 @@
 - 三条热路径（turn step、tool dispatch、JSONL append）有 benchmark。
 - benchmark 有基线并进门禁（相对阈值，不追绝对数）。
 
+### 1.1 当前实现对照
+
+七个不变量在今天的代码里各自由谁承担：
+
+| 不变量 | 系统 / 文件 | 观察面 |
+|---|---|---|
+| I1 wire | `native/wire`，`fixtures/wire/` | 四个出口注册为对象；冻结 fixture 回放 |
+| I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；restart 表 19 行；fault-injection 套件 |
+| I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；host context 的服务表；代码零 `context-get` |
+| I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图；零 `schemastery:` |
+| I5 lifecycle | `native/service` 四泛函、`native/host` loader/lifecycle | `activate`/`deactivate`/`migrate-state`/`reload-service`；reload smoke |
+| I6 image | `boot/delivery`、`tools/build-image.sh`、`tools/smoke-image.sh` | `save-lisp-and-die`；启动不读 ASDF；229 ms |
+| I7 perf | `tools/bench.lisp`、`tools/bench-native.lisp`、`docs/type-conventions.md` | 12 个用例；`bench-native` 预算门禁在 `tools/ci-test.sh` |
+
 ## 2. 分层
 
 依赖方向自上而下，禁止反向：
@@ -79,16 +94,16 @@
         ┌──────────────────────────────────────────────┐
   boot  │ 组合根：数据树 + image 入口                   │
         ├──────────────────────────────────────────────┤
-  core  │ agent-loop / session / tools（对象 + condition）│
-        ├──────────────────────────────────────────────┤
- native │ service / lifecycle / config / wire（CLOS+MOP）│
+ native │ host：context / loader / events / fiber        │
+        │ service / config / wire（CLOS+MOP）            │
         ├──────────────────────────────────────────────┤
   caps  │ fs / shell / terminal / llm wire / storage     │
         └──────────────────────────────────────────────┘
               ↑ 只有这里允许 plist（codec 内部）
 ```
 
-- `native` 是替代 cordis/schemastery 的运行时，不是又一层 DSL。
+- `native/host` 是替代 cordis + cordis-loader 的运行时，不是又一层 DSL；
+  `native/service`、`native/config`、`native/wire` 是它挂载的协议层。
 - `caps` 是能力实现，它们本来就说外部协议的语言（POSIX、HTTP、JSON），
   不需要对象化内部形状。
 - `core` 只依赖 `native` 的对象协议，不依赖具体服务。
@@ -129,11 +144,11 @@
 
 1. 四个出口之外，生产代码的 `getf` 只出现在 codec 与显式标注的协议里；
 2. 协议层 `handler-case` 为 0，restart 覆盖表里每个可恢复失败都有测试；
-3. 零 `context-get`（除 `native` 兼容层，且兼容层在删除计划里）；
+3. 代码零 `context-get`（协议读取用 `context-service`/`host-service`；`native.compat` 已删除）；
 4. 配置视图全是 CLOS 实例，`schemastery:` 引用为 0；
 5. 插件类零 `cordis:` 引用，reload 测试通过；
 6. `save-lisp-and-die` 入口存在，冷启动不编译；
-7. 三条热路径有基线，benchmark 门禁在 CI 脚本里。
+7. 三条热路径有基线，`bench-native` 预算门禁在 `tools/ci-test.sh` 里。
 
 这七条以 [`tools/audit-native.py`](../tools/audit-native.py)一次
 跑完并打印，不设预算——只报告，作为迁移进度的唯一口径。

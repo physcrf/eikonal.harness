@@ -1,16 +1,7 @@
 (defsystem "eikonal.harness.test-support.fs-testkit"
   :description "Mount helper for the native filesystem capability seam"
   :long-description
-  "A suite that used to mount a Cordis plugin implementing the filesystem seam
-mounts a native provider through the adapter instead, provided under the same
-consumer-visible service key.  The helper is shared by the seam's own suite and by
-consumer suites whose fixture implements the seam in memory, so the wiring of the
-provide mapping lives in one place.
-
-The concrete local backend (FS-LOCAL) is still a legacy Cordis service and is
-mounted as before; only providers that are native services go through this
-helper.  The native-to-legacy method bridge in NATIVE.FS is what keeps the
-generic calls working in either direction."
+  "Mount helper for the native filesystem capability seam.  A suite mounts a native provider through the host and provides it under the consumer-visible service key; the helper is shared by the seam's own suite and by consumer fixtures that implement the seam in memory."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

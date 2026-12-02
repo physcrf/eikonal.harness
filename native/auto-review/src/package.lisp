@@ -10,9 +10,9 @@
 ;;;; sibling native modules import what they read: the module consumes the tool
 ;;;; execution vocabulary, the LLM stream seam, the approval and permission
 ;;;; preset services, the working-directory seam, the Session log, and the live
-;;;; agent registry.  CORDIS stays qualified at the three lifecycle sites
+;;;; agent registry.  HOST stays qualified at the three lifecycle sites
 ;;;; (listener, effect, root/fiber reads), and no body resolves a service through
-;;;; `cordis:context-get'.
+;;;; a context lookup.
 
 (defpackage #:eikonal.harness.native.auto-review
   (:use #:cl #:eikonal.harness.native.service)

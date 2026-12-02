@@ -13,7 +13,7 @@
 ;;;;     TOOL-WEB-SERVICE: the tool registry, the web seam, and the prompt
 ;;;;     registry are constructor arguments, and the registration context is the
 ;;;;     instance's own slot, so no tool body, condition, or prompt projection
-;;;;     resolves a service through `cordis:context-get'.  ACTIVATE registers the
+;;;;     resolves a service through a context lookup.  ACTIVATE registers the
 ;;;;     enabled tools, their guidance, and the fetch admission condition and
 ;;;;     keeps every disposer; DEACTIVATE withdraws them in reverse.
 ;;;;   The configuration is resolved by the service, not by the plugin channel

@@ -185,7 +185,7 @@ itself is malformed."
   "Plugin rows of one live native host composition, in mount order.
 
 A native host entry states enablement directly, and its fiber state is the host
-fiber's; the entry id is already the row's own id, with none of the Cordis
+fiber's; the entry id is already the row's own id, with none of the framework's
 loader's owner prefix."
   (let ((found (make-array 0 :adjustable t :fill-pointer 0)))
     (dolist (entry (eikonal.harness.native.host:tree-entries tree))

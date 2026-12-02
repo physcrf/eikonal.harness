@@ -44,13 +44,12 @@
 ;;;;     members are generic functions and REMOTE-EXPORT-CREATE stays as the one
 ;;;;     wired-shaped call.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' becomes GOAL-SERVICE, a plain DEFINE-SERVICE class
-;;;;     that does NOT inherit `cordis:service': the adapter provides the instance
-;;;;     under the consumer-visible key, and a framework service would be
-;;;;     activated a second time by that provide.  The agent registry, the
+;;;;     upstream's `defservice' becomes GOAL-SERVICE, a plain DEFINE-SERVICE
+;;;;     class; the composition provides the instance under the consumer-visible
+;;;;     key.  The agent registry, the
 ;;;;     projection registry, the registration context, the listener capability,
 ;;;;     and the emitter capability are constructor arguments; ACTIVATE keeps every
-;;;;     disposer and DEACTIVATE runs them in reverse.  CORDIS:SERVICE-CTX
+;;;;     disposer and DEACTIVATE runs them in reverse.  HOST:SERVICE-CTX
 ;;;;     answers the constructor's context; no body resolves a service out of the
 ;;;;     surrounding context.
 
@@ -468,7 +467,7 @@ constructor argument, so this reads no service out of the surrounding context."
 The announcement is emitted only when the value moves and only while the
 projection holds a valid state, which is what keeps a failure channel from
 publishing a goal it cannot trust.  EMIT is the host emitter capability, so the
-service names no Cordis context for this event."
+service names no container context for this event."
   (let ((runtime (%runtime-state service session)))
     (when (eq (getf runtime :activation) activation)
       (return-from %set-activation nil))
@@ -759,9 +758,9 @@ Answers the tombstone ref, whose revision is one past the cleared snapshot."))
 ;;; ---------------------------------------------------------------------------
 ;;; The framework's context accessor
 ;;; ---------------------------------------------------------------------------
-;;; This class is not a framework service, so CORDIS:SERVICE-CTX answers the
+;;; This class is not a framework service, so HOST:SERVICE-CTX answers the
 ;;; constructor argument instead of a framework slot.  No body resolves a
-;;; service through `cordis:context-get'.
+;;; service through a context lookup.
 
 (defmethod service-ctx ((service goal-service))
   "The registration context the service was constructed with."

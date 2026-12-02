@@ -1,11 +1,11 @@
 (defsystem "eikonal.harness.native.session-persistence-jsonl"
   :description "The JSONL durable Session-persistence backend as a native service"
   :long-description
-  "P3 migration of session/session-persistence-jsonl.  The on-disk format, the
+  "Port of session/session-persistence-jsonl.  The on-disk format, the
 single-writer lease, the JSONL storage runtime, the whole-generation publication
 layer, and the migration verifier are unchanged.  The plugin tail becomes
 JSONL-SESSION-PERSISTENCE-SERVICE, a plain EIKONAL.HARNESS.NATIVE.SERVICE service
-rather than a `cordis:service': the row's configuration and the host context the
+rather than a a framework service: the row's configuration and the host context the
 persistence listeners file into are constructor arguments, ACTIVATE installs the
 live session routing and keeps every disposer, and DEACTIVATE withdraws them in
 reverse.  The class implements the seam's five operations directly, so a consumer

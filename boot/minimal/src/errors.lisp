@@ -1,22 +1,19 @@
 ;;;; errors.lisp --- the refusals the minimal profile authors on its own behalf
 ;;;;
-;;;; The profile's configuration is read by a host that may be a socket server, a
-;;;; terminal, or an editor in the same image.  The one refusal all of them share
-;;;; is a configuration value that is not the shape the rows need, so it is
-;;;; defined here rather than in each host.
+;;;; The profile's configuration is read by the embedding host (the image entry,
+;;;; or an editor in the same image).  The one refusal they share is a
+;;;; configuration value that is not the shape the rows need, so it is defined
+;;;; here rather than in each host.
 ;;;;
-;;;; Two differences from the original:
+;;;; One difference from the original:
 ;;;;
 ;;;;   A class and a code per refusal, on a root of its own
 ;;;;     `throw new Error("…")' carries no type, so the classes are new
 ;;;;     information rather than a ported shape.  MINIMAL-DRIVER-ERROR-CODE is
 ;;;;     the programmatic tag — currently `:driver-config' — and nothing parses
-;;;;     the report.
+;;;;     the report; the name is historical.
 ;;;;
-;;;;   The wire's refusals stay with the wire
-;;;;     JSON-RPC's unknown-method / invalid-params / server-stopped refusals are
-;;;;     facts about the socket host, so they live in BOOT/MINIMAL-DRIVER's
-;;;;     ERRORS.LISP and subclass this base.
+
 
 (in-package #:eikonal.harness.boot.minimal)
 

@@ -8,7 +8,7 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice settings-file (settings)' becomes SETTINGS-FILE-SERVICE, a
+;;;;     upstream's `defservice settings-file (settings)' becomes SETTINGS-FILE-SERVICE, a
 ;;;;     plain subclass of SETTINGS-SERVICE.  The row's configuration is a constructor
 ;;;;     argument, validated before a document path is resolved; ACTIVATE inherits the
 ;;;;     base method, which loads and publishes the document after the path is known.
@@ -114,7 +114,7 @@ four provider hooks and the document storage are its own."))
 (defun %resolve-file-configuration (configuration)
   "Validate CONFIGURATION against the provider's schema and answer the resolved plist.
 
-The legacy plugin's `:config' validator ran before construction; here the schema
+The upstream plugin's `:config' validator ran before construction; here the schema
 runs before a path is resolved, so a row outside the shape is refused rather than
 given a document path the caller never named."
   (multiple-value-bind (resolved issues)

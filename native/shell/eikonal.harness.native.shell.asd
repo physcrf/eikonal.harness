@@ -1,11 +1,11 @@
 (defsystem "eikonal.harness.native.shell"
   :description "The bash execution capability seam as a native service"
   :long-description
-  "P3 migration of shell/shell, and the retirement of the legacy package.  The
+  "Port of shell/shell,   The
 request, spec, result, process, and captured output vocabulary, the exit-status
 marker parser, the refusal family, and the three execution generic functions are
-authored here; the Cordis service tail becomes SHELL-EXECUTOR, a plain
-DEFINE-SERVICE class that is not a `cordis:service'.  The seam has no service
+authored here; the upstream service tail becomes SHELL-EXECUTOR, a plain
+DEFINE-SERVICE class that is not a framework service.  The seam has no service
 dependencies of its own, so the constructor takes only the native service's own
 name and the class keeps the disposer list its ACTIVATE resets and its
 DEACTIVATE runs in reverse.
@@ -16,7 +16,7 @@ vocabulary readers, the exit-status parser, the process class and accessors, and
 the four protocol generics.  The retired EIKONAL.HARNESS.SHELL.SHELL package is
 no longer a dependency, so there is one spelling of the key a consumer resolves,
 the condition a provider signals, and the operations every provider implements.
-The two-way bridge is gone with the legacy package.
+
 
 The components load in the order PACKAGE, ERRORS, VOCABULARY, RENDER, INDEX."
   :version "0.1.0"

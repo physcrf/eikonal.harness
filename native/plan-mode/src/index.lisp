@@ -32,7 +32,7 @@
 ;;;;     inject' is the plugin's declared dependencies, so a deployment without
 ;;;;     the projection registry never activates it.  Here CONTEXT, TOOLS,
 ;;;;     PROMPTS, PROJECTIONS, and the optional AGENTS registry are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE registers the pre-step listener, the prompt section, the
 ;;;;     projection unit, and the exit tool and keeps every disposer; DEACTIVATE
 ;;;;     runs them in reverse.  A missing mandatory argument refuses activation,

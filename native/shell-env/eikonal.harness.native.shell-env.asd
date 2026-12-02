@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.shell-env"
   :description "The trusted per-execution shell environment registry as a native service"
   :long-description
-  "P3 migration of shell/shell-env.  The built-in `DSH_HOME', `DSH_SHELL', and
+  "Port of shell/shell-env.  The built-in `DSH_HOME', `DSH_SHELL', and
 `DSH_SESSION_ID' facts, the contributor vocabulary and its registration checks,
 the name-and-key ownership tables, the collection ordering, and the enumerable
 listing are unchanged; the row's configuration becomes a constructor argument,

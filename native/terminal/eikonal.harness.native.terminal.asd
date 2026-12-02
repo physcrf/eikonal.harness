@@ -1,11 +1,11 @@
 (defsystem "eikonal.harness.native.terminal"
   :description "The owner-scoped persistent PTY session seam as a native service"
   :long-description
-  "P3 migration of terminal/terminal.  TERMINAL-SESSION-SERVICE is the seam's one
+  "Port of terminal/terminal.  TERMINAL-SESSION-SERVICE is the seam's one
 implementation: an in-process registry for replaceable PTY backends and
 exact-Agent sessions, where a backend owns terminal mechanics while the service
-owns ids, publication, authorization, and awaited cleanup.  The `cordis:defservice'
-tail becomes a plain DEFINE-SERVICE class that is not a `cordis:service': the
+owns ids, publication, authorization, and awaited cleanup.  The upstream's `defservice'
+tail becomes a plain DEFINE-SERVICE class that is not a framework service: the
 agent registry is a constructor argument, and ACTIVATE resets the registry while
 DEACTIVATE disposes every session and owner cleanup in reverse.
 

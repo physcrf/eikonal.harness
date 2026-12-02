@@ -2,9 +2,9 @@
 ;;;;
 ;;;; The minimal profile is the tree plus the configuration its rows are built
 ;;;; from, mounted into EIKONAL.HARNESS.NATIVE.HOST's context.  It is deliberately
-;;;; free of the process host: no socket, no terminal, and no SBCL POSIX layer.
-;;;; A host that wants to serve the profile over a socket or a terminal loads
-;;;; BOOT/MINIMAL-DRIVER, which depends on this system.
+;;;; free of any process host: no socket, no terminal, and no SBCL POSIX layer.
+;;;; A caller that wants to serve the profile from a process supplies its own
+;;;; entry.
 
 (defpackage #:eikonal.harness.boot.minimal
   (:use #:cl)

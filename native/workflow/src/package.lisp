@@ -13,7 +13,7 @@
 ;;;;
 ;;;; The key a consumer resolves the engine by is +WORKFLOW-ENGINE-SERVICE-NAME+,
 ;;;; whose value is this package's own WORKFLOW-ENGINE symbol.  The compat
-;;;; adapter's `:provide' alist maps an engine's native service name onto that
+;;;; row's `:provide' alist maps an engine's native service name onto that
 ;;;; exact object.
 
 (defpackage #:eikonal.harness.native.workflow

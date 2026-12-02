@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; The original is a zero-dependency module, and this port keeps that.  It
-;;;; needs nothing from cordis, and its only outside help is SBCL's POSIX layer,
+;;;; needs nothing from a framework, and its only outside help is SBCL's POSIX layer,
 ;;;; which is loaded here rather than assumed: the standard cannot create a file
 ;;;; exclusively and state its permission bits in the same call, and a CHMOD
 ;;;; afterwards is the race the original exists to avoid.

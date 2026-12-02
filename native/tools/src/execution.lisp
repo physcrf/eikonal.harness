@@ -57,8 +57,26 @@ stale snapshot."
   (conclude-turn nil)
   (raw nil))
 
+;;; ---------------------------------------------------------------------------
+;;; Domain type (P5; see docs/type-conventions.md)
+;;; ---------------------------------------------------------------------------
+;;; The scheduler, the policy waterfalls, and the observer waterfalls all call
+;;; the same thing a tool call: the typed EXECUTION object inside the pipeline and
+;;; the wire plist at a boundary (an observer listener, a hand-built fixture).
+;;; TOOL-CALL is that union, the same shape EVENT is for the session log, so a
+;;; signature can say "one call" without picking a representation.
+
+(deftype tool-call ()
+  "One tool call: the typed EXECUTION or the wire plist an observer carries."
+  '(or execution list))
+
+(declaim
+ (ftype (function (tool-call) execution) execution-from-plist)
+ (ftype (function (tool-call) list) execution-to-plist))
+
 (defun execution-from-plist (value)
   "Read VALUE (an EXECUTION or a wire plist) into an EXECUTION."
+  (check-type value tool-call)
   (if (execution-p value)
       value
       (flet ((field (key) (json-object-field value key)))
@@ -121,6 +139,7 @@ stale snapshot."
 
 The member order is the order CREATE-EXECUTION builds, because a durable test
 compares the encoder's answer with the scheduler's own spelling."
+  (check-type execution tool-call)
   (if (not (execution-p execution))
       execution
       (append (list :token (execution-token execution)

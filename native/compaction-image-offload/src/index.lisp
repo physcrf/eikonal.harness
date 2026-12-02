@@ -13,16 +13,16 @@
 ;;;; surface change, not a provider retry: it spends no retry budget and logs no
 ;;;; retry event.
 ;;;;
-;;;; Differences from the original, and from the legacy Cordis port:
+;;;; Differences from the original:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defplugin-class' with `:inject' and a fiber-scoped ACTIVATE
+;;;;     upstream's `defplugin-class' with `:inject' and a fiber-scoped ACTIVATE
 ;;;;     becomes COMPACTION-IMAGE-OFFLOAD-SERVICE, a plain native service.  The
 ;;;;     session store, the agent registry, the registration context, and the
 ;;;;     host's listener capability are constructor arguments, so no body resolves
-;;;;     a service through `cordis:context-get'.  ACTIVATE keeps every disposer;
-;;;;     DEACTIVATE runs them in reverse.  The class is not a `cordis:service'
-;;;;     subclass, and the package therefore names no Cordis symbol at all.
+;;;;     a service through a context lookup.  ACTIVATE keeps every disposer;
+;;;;     DEACTIVATE runs them in reverse.  The class is not a framework service
+;;;;     subclass, and the package therefore names no framework symbol at all.
 ;;;;   `ctx.sessions.registerMessageProjection' is
 ;;;;     SESSION-STORE-REGISTER-MESSAGE-PROJECTION
 ;;;;     The same registration; the store arrives as the SESSIONS constructor

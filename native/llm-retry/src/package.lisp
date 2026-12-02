@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The retry policy's own two files read four neighbours: the policy vocabulary
 ;;;; EIKONAL.HARNESS.LLM.LLM resolved from each provider registration, the plugin protocol and
-;;;; logger of CORDIS, the session log and agent accessor the listener writes
+;;;; logger of the host, the session log and agent accessor the listener writes
 ;;;; through, and the projection registry the retry count is kept in.  A handful of
 ;;;; names is not a vocabulary to adopt wholesale, so each is imported rather than
 ;;;; `:use'd — the reading EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD and

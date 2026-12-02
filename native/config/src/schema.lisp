@@ -20,7 +20,7 @@
 ;;;;
 ;;;;   RESOLVE signals VALIDATION-ERROR on the first refusal; VALIDATE catches
 ;;;;   that one condition and answers (VALUES NIL ISSUES), where an issue is
-;;;;   (MESSAGE PATH), which is the Cordis config seam's shape.  SCHEMA-PARSE is
+;;;;   (MESSAGE PATH), the configuration seam's shape.  SCHEMA-PARSE is
 ;;;;   the throwing spelling.  A caller that owns a configuration channel should
 ;;;;   turn the issues into VALIDATION-ERROR itself:
 ;;;;
@@ -48,10 +48,9 @@ is a list of (MESSAGE PATH) pairs, the aggregate a configuration channel reports
 it is what a service passes when it turns SCHEMA-VALIDATE's answer into a
 condition.  A condition may carry either spelling.
 
-This condition is the native host's own.  It is not CORDIS:VALIDATION-ERROR and
-does not descend from it; the host that replaces Cordis should either use this
-condition directly or define its own condition and make the schema seam signal
-that one.  The migration report spells the intended raising rule.")
+This condition is the native host's own; the schema seam signals it directly,
+and a consumer with its own condition wraps it rather than inheriting from a
+framework class.")
   (:report (lambda (condition stream)
              (write-string (validation-error-text condition) stream))))
 
@@ -800,8 +799,8 @@ order (data first) for the callers that already write it."
   "Validate VALUE against SCHEMA for the configuration seam.
 
 Returns (VALUES OUTPUT NIL) on success, or (VALUES NIL ISSUES) where ISSUES is a
-list of (MESSAGE PATH) pairs.  That is the shape a Cordis config validator
-expects, so a schema drops into a service's configuration slot unchanged.
+list of (MESSAGE PATH) pairs, the shape the configuration seam expects, so a
+schema drops into a service's configuration slot unchanged.
 Failures that are not validation errors propagate."
   (handler-case (values (schema-resolve value schema '()) nil)
     (validation-error (condition)

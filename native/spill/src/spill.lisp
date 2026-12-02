@@ -30,7 +30,7 @@
 ;;;;     forgets to implement it fails at the call rather than at compile time,
 ;;;;     which is as close as a dynamically typed language comes.
 ;;;;
-;;;;   The class is a plain native service, not a `cordis:service'
+;;;;   The class is a plain native service, not a framework service
 ;;;;     The source's abstract constructor passes the string `'spillStore'` to the
 ;;;;     Service constructor and every backend subclasses it.  Here SPILL-STORE is
 ;;;;     a DEFINE-SERVICE class: a backend implements the SAVE-TEXT generic
@@ -137,10 +137,10 @@ It is a hint, never a path: the backend sanitizes it to one safe segment."
 Subclass it, implement SAVE-TEXT, and mount the subclass as one native service.
 One implementation per tree key: the host's provide fails on a
 duplicate, which is the same one-implementation-per-context rule the source got
-from Cordis' duplicate-service guard.
+from host's duplicate-service guard.
 
 A native backend's own service name is what the native context knows it by, so
-the adapter's `:provide' entry maps that name onto +SPILL-STORE-SERVICE-NAME+;
+the row's `:provide' entry maps that name onto +SPILL-STORE-SERVICE-NAME+;
 two native backends may coexist in one native context, and only the tree key is
 shared.
 

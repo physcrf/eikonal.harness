@@ -1,16 +1,16 @@
 (defsystem "eikonal.harness.native.workflow"
   :description "The workflow engine's event and run lifecycle as a native seam"
   :long-description
-  "P3 migration of workflow/workflow: the seam's vocabulary and lifecycle — the
+  "Port of workflow/workflow. the seam's vocabulary and lifecycle — the
 `workflow/*' events, a listener whose failure is contained, a run that settles
 once with a status and text instead of a rejection, and disposal that stops
 further events — plus the identity block, the typed failure every engine shares,
 and the abstract engine class an implementation subclasses.
 
-The Cordis abstract service becomes WORKFLOW-ENGINE-BASE, a plain DEFINE-SERVICE
-class that is not a `cordis:service'.  Event delivery is an injected EMITTER
+The upstream abstract service becomes WORKFLOW-ENGINE-BASE, a plain DEFINE-SERVICE
+class that is not a framework service.  Event delivery is an injected EMITTER
 capability rather than `ctx.emit', and a contained listener failure reports
-through an injected WARN sink, so the native seam names no Cordis symbol at all.
+through an injected WARN sink, so the native seam uses no container symbol at all.
 The service key +WORKFLOW-ENGINE-SERVICE-NAME+ is authored here, and the class
 keeps the disposer list ACTIVATE resets and DEACTIVATE runs in reverse.
 

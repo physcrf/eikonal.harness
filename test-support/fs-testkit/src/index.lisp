@@ -11,8 +11,8 @@ FILESYSTEM is a native service instance — normally a subclass of
 EIKONAL.HARNESS.NATIVE.FS:FILE-SYSTEM — whose own service name is what the native
 context knows it by.  The adapter's `:provide' entry maps that name onto KEY, the
 string +FS-SERVICE-NAME+ by default, which is the key a consumer resolves and the
-one the legacy providers register under.  A fixture that used to mount a Cordis
-plugin directly calls this instead; its `context-get' and protocol calls meet the
+one the native providers register under.  A fixture that mounts the service calls
+this instead; its `host-service' read and protocol calls meet the
 same object production code would.
 
 KEY is an argument rather than a constant read here so a case can mount the seam

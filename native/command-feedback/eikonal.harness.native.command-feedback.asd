@@ -1,14 +1,14 @@
 (defsystem "eikonal.harness.native.command-feedback"
   :description "The /feedback command and Host Remote as native services"
   :long-description
-  "P3 migration of feedback/command-feedback.  The log-only `feedback/record'
+  "Port of feedback/command-feedback.  The log-only `feedback/record'
 event, its command-independent producer RECORD-FEEDBACK, the `/feedback' command
 definition, and the `sessionFeedback' Host Remote's recording rules are unchanged;
 the command registry, the registration context, and the live session store become
 constructor arguments, and the plugin tail becomes two native services: the
 command service registers the definition and keeps its disposer, while the Host
 Remote's store is injected directly.  No body resolves a service through
-`cordis:context-get'.
+a context lookup.
 
 The Host Remote's consumer key is defined here rather than imported from the
 legacy package, so the source system can be retired without leaving a dependency
@@ -18,8 +18,8 @@ class key to that exact symbol.
 The components load in the order PACKAGE, INDEX, which is upstream's own: the
 package is one module of two source files, and `types.ts' has no runtime content.
 The original's `loader-composition.spec.ts' drives the whole cordis Loader over a
-written YAML config and an injected module map; that machinery belongs to
-`cordis-loader', which this checkout tests at its own level, and the same
+written YAML config and an injected module map; that machinery belongs to the
+native host's loader, which this checkout tests at its own level, and the same
 assembled command plane is exercised here by mounting the native services
 in-context."
   :version "0.1.0"

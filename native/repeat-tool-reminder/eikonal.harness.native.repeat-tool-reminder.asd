@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.repeat-tool-reminder"
   :description "The advisory repeat-call guard as a native service"
   :long-description
-  "P3 migration of guard/repeat-tool-reminder.  The chain table, canonicalization,
+  "Port of guard/repeat-tool-reminder.  The chain table, canonicalization,
 wildcard tracking, and the two reminders are unchanged; the wiring is a native
 service whose listener capability arrives as a constructor argument."
   :version "0.1.0"

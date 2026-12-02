@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.skill-filesystem"
   :description "The local filesystem skill provider as a native service"
   :long-description
-  "P3 migration of skill/skill-filesystem.  The provider's root precedence,
+  "Port of skill/skill-filesystem.  The provider's root precedence,
 frontmatter subset, host and filesystem reads, symbolic-link handling, and
 first-party `fs/observed' invalidation are unchanged; the skill registry, the
 optional filesystem, the listener capability, and the warning sink are

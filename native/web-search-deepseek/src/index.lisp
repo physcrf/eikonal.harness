@@ -9,11 +9,11 @@
 ;;;; Differences from the source port:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defplugin-class' with its `:inject' list and `CONFIG' validator
+;;;;     upstream's `defplugin-class' with its `:inject' list and `CONFIG' validator
 ;;;;     becomes WEB-SEARCH-DEEPSEEK-SERVICE.  The registration context, the web
 ;;;;     seam instance, the HTTP transport capability, the optional credentials
 ;;;;     store and agent registry, and the row's configuration are constructor
-;;;;     arguments, so no field resolves a service through `cordis:context-get'.
+;;;;     arguments, so no field resolves a service through a context lookup.
 ;;;;     ACTIVATE validates the configuration, builds the provider, registers it
 ;;;;     with the seam, and keeps the registration's disposer; DEACTIVATE
 ;;;;     withdraws it in reverse.

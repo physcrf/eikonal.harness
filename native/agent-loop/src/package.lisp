@@ -5,7 +5,7 @@
 ;;;; ported).  Everything the module publishes is exported, plus the internals the
 ;;;; test suite drives by name, the way EIKONAL.HARNESS.NATIVE.TOOLS exports its own layers.
 ;;;;
-;;;; CORDIS stays qualified: what this file reaches for is the framework, and the
+;;;; HOST stays qualified: what this file reaches for is the framework, and the
 ;;;; few names below are the neighbour vocabularies the driver reads — the message
 ;;;; model, the session log's surface readers, the projection seam, and the agent
 ;;;; contract this module implements.

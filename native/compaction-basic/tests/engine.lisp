@@ -22,7 +22,7 @@
 ;;;;   * the `agent/status' and `session/event' overflow-reset cases need a live
 ;;;;     agent whose status transitions; the same state is cleared here by the
 ;;;;     request-error and session-event listeners exercised directly;
-;;;;   * the loader-composition spec needs `cordis-loader', the YAML composition,
+;;;;   * the loader-composition spec needs the upstream Cordis loader, the YAML composition,
 ;;;;     and four unported services, so it has no counterpart.
 
 (in-package #:eikonal.harness.native.compaction-basic/tests)

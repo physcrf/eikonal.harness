@@ -54,13 +54,10 @@ HOST_SYSTEMS = {
     "eikonal.harness.native.workspace",
 }
 
-VENDOR_AREAS = {
-    "cordis", "cordis-include", "cordis-loader", "cordis-logger-console",
-    "cordis-timer", "cosmokit", "schemastery",
-}
+VENDOR_AREAS = {"cosmokit"}
 
 AREA_TITLES = {
-    "vendor": "vendor: cordis and its companions",
+    "vendor": "vendor: cosmokit",
     "acp": "agent client protocol",
     "api": "host HTTP controllers",
     "apps": "process entry points",
@@ -69,12 +66,7 @@ AREA_TITLES = {
     "compaction": "compaction",
     "computer-use": "computer use",
     "context": "context injection",
-    "cordis": "vendor: cordis and its companions",
-    "cordis-include": "vendor: cordis and its companions",
-    "cordis-loader": "vendor: cordis and its companions",
-    "cordis-logger-console": "vendor: cordis and its companions",
-    "cordis-timer": "vendor: cordis and its companions",
-    "cosmokit": "vendor: cordis and its companions",
+    "cosmokit": "vendor: cosmokit",
     "credentials": "credentials and identity",
     "deliverables": "deliverables",
     "experimental": "experimental",
@@ -94,7 +86,6 @@ AREA_TITLES = {
     "preset": "agent presets",
     "ptc-runtime": "PTC runtimes",
     "sandbox": "sandbox",
-    "schemastery": "vendor: cordis and its companions",
     "schedule": "schedule",
     "sdk": "SDK wire protocol",
     "session": "sessions",

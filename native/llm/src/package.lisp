@@ -59,6 +59,8 @@
    #:message-source-summary
 
    ;; typed messages
+   #:message
+   #:typed-message
    #:message-p
    #:raw-message
    #:user-message

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of @deepseek-ai/dsh-spill-local (src/store.ts).
 ;;;;
-;;;; Nothing in this file knows about cordis.  It is private session-scoped
+;;;; Nothing in this file knows about a container.  It is private session-scoped
 ;;;; directory selection, safe-name derivation, path-traversal protection, and the
 ;;;; exclusive owner-only write, so the backend's policy and its storage mechanics
 ;;;; can be read apart.

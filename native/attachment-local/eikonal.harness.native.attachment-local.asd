@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.attachment-local"
   :description "The local content-addressed attachment backend as a native service"
   :long-description
-  "P3 migration of attachment/attachment-local.  One content-addressed tree below
+  "Port of attachment/attachment-local.  One content-addressed tree below
 `$DSH_HOME/attachments/v1' holds immutable normalized images and verbatim files,
 published by staged write, fsync, hard link, digest-verified deduplication,
 read-only mode, and directory fsync; request-image variants live in a cache beside

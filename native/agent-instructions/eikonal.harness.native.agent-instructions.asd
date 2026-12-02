@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.agent-instructions"
   :description "The workspace instruction loader as a native service"
   :long-description
-  "P3 migration of context/agent-instructions.  Discovery, bounded reads,
+  "Port of context/agent-instructions.  Discovery, bounded reads,
 rendering, session-visible state, reconciliation, inbox synchronization, and the
 `session/event', `agent/pre-step', and `tools/result' projections are unchanged;
 the agent registry, the optional filesystem, the listener capability, the warning

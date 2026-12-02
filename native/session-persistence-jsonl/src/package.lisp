@@ -48,6 +48,7 @@
                 #:expand-assistant-stream)
   (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
+                #:event
                 #:session-log-offset
                 #:session-id
                 #:session-header-id

@@ -3,17 +3,21 @@
 ;;;;   HOME=$PWD/.scratch-home sbcl --non-interactive --load tools/bench-native.lisp
 ;;;;
 ;;;; The P5 exit needs numbers for the paths the type declarations touch, and a
-;;;; gate that refuses a regression.  Four deterministic, in-process cases:
+;;;; gate that refuses a regression.  Nine deterministic, in-process cases:
 ;;;;
 ;;;;   event-dispatch-1/10/100  host context-emit with 1, 10, 100 listeners
 ;;;;   session-append+seq       session-append on a detached session; the seq
 ;;;;                            assignment is part of the measured call
-;;;;   tool-lookup              tool-runtime-get over a 100-tool registry
+;;;;   tool-lookup              tool-runtime-get over a 100-tool global registry
+;;;;   tool-runtime-get         the same lookup through a child scope, which is
+;;;;                            the layer-chain path VIEW rebuilds per call
 ;;;;   jsonl-encode             event-line on a committed user/message event
+;;;;   tool-call-conversion     execution-from-plist / execution-to-plist
+;;;;   message-conversion       decode-message / encode-message round trip
 ;;;;
 ;;;; Method: wall-clock loops, not sampling.  Each case is warmed once, probed
 ;;;; with a doubling loop until the clock measures something, then run for about
-;;;; 0.25 s; the iteration count is sized from the probe.  The case runs three
+;;;; 0.5 s; the iteration count is sized from the probe.  The case runs three
 ;;;; times from a fresh fixture and the report keeps the median (plus min/max and
 ;;;; every run), so one noisy run cannot decide the gate.  sb-sprof was rejected
 ;;;; for the gate because its sampling interval cannot price a sub-microsecond
@@ -51,14 +55,17 @@
     ("event-dispatch-10" . 0.28)
     ("event-dispatch-100" . 0.84)
     ("session-append+seq" . 2.35)
-    ("tool-lookup" . 11.2)
-    ("jsonl-encode" . 4.5))
+    ("tool-lookup" . 2.9)
+    ("tool-runtime-get" . 8.5)
+    ("jsonl-encode" . 4.5)
+    ("tool-call-conversion" . 3.0)
+    ("message-conversion" . 2.0))
   "Default per-case budgets in microseconds per operation.
 
-Each is about 1.1-1.4x the P5 after-median on the reference machine.  The two
-cases the tranche actually improved (dispatch-100 and append+seq) are budgeted
-below their P5 before-median, so reverting the improvement fails the gate rather
-than merely slowing it down.  BENCH_BUDGETS overrides individual entries and
+Each is about 1.2-1.4x the P5 after-median on the reference machine.  The four
+cases the tranche actually improved (dispatch-100, append+seq, tool-lookup, and
+tool-runtime-get) are budgeted below their P5 before-median, so reverting the
+improvement fails the gate rather than merely slowing it down.  BENCH_BUDGETS overrides individual entries and
 BENCH_BUDGET_SCALE pads all of them for a slower machine.")
 
 (defun %env (name)
@@ -214,6 +221,63 @@ probe cap is reached); the measured rate sizes the real run to TARGET-SECONDS."
       (lambda ()
         (eikonal.harness.native.session-persistence-jsonl:event-line event)))))
 
+(defun %scoped-tool-lookup-factory ()
+  "A fresh 100-tool global registry plus a child scope that shadows one name.
+
+The lookup names the shadowed global through the child scope's key, so VIEW
+walks the global layer and the child layer on every call.  This is the
+tool-runtime-get path the P5 checklist expects a measured fix on."
+  (lambda ()
+    (let* ((ctx (host:make-context))
+           (prompts
+             (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx))
+           (registry
+             (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime
+              ctx)))
+      (declare (ignore prompts))
+      (dotimes (index 100)
+        (eikonal.harness.native.tools:tool-runtime-register
+         registry ctx (%make-bench-tool index)))
+      (let ((scope (eikonal.harness.core.scope:create-scope ctx :bench-scope)))
+        (eikonal.harness.native.tools:tool-runtime-register
+         registry (eikonal.harness.core.scope:scope-ctx scope) (%make-bench-tool 50))
+        (eikonal.harness.native.tools:tool-runtime-register
+         registry (eikonal.harness.core.scope:scope-ctx scope) (%make-bench-tool 100)))
+      (lambda ()
+        (eikonal.harness.native.tools:tool-runtime-get
+         registry "bench_50" :bench-scope)))))
+
+(defun %tool-call-factory ()
+  "One wire tool-call plist; each call decodes it and re-encodes the execution."
+  (lambda ()
+    (let ((plist (list :token :bench-token
+                       :call-id "bench-call"
+                       :root-call-id "bench-call"
+                       :name "bench_0"
+                       :retryable nil
+                       :signal nil
+                       :arguments (list :note "x")
+                       :defer-context (lambda () nil)
+                       :conclude-turn (lambda () nil))))
+      (lambda ()
+        (eikonal.harness.native.tools:execution-to-plist
+         (eikonal.harness.native.tools:execution-from-plist plist))))))
+
+(defun %message-factory ()
+  "One assistant wire message; each call reads it into the typed view and back."
+  (lambda ()
+    (let ((plist (list :id "bench-message"
+                       :role :assistant
+                       :content (vector (list :type :text :text "benchmark event")
+                                        (list :type :tool-call :id "bench-call"
+                                              :name "bench_0" :arguments "{}"))
+                       :source (list :kind :model
+                                     :provider "deepseek"
+                                     :model "chat"))))
+      (lambda ()
+        (eikonal.harness.native.llm:encode-message
+         (eikonal.harness.native.llm:decode-message plist))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Report
 ;;; ---------------------------------------------------------------------------
@@ -239,7 +303,10 @@ probe cap is reached); the measured rate sizes the real run to TARGET-SECONDS."
                       (cons "event-dispatch-100" (%dispatch-factory 100))
                       (cons "session-append+seq" (%append-factory))
                       (cons "tool-lookup" (%tool-lookup-factory))
-                      (cons "jsonl-encode" (%jsonl-factory))))
+                      (cons "tool-runtime-get" (%scoped-tool-lookup-factory))
+                      (cons "jsonl-encode" (%jsonl-factory))
+                      (cons "tool-call-conversion" (%tool-call-factory))
+                      (cons "message-conversion" (%message-factory))))
          (failures '()))
     (dolist (case cases)
       (let* ((name (car case))

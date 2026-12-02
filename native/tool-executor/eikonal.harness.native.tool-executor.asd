@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-executor"
   :description "Native execution selection as a native service"
   :long-description
-  "P3 migration of core/tool-executor-native.  The row's whole job is stating that
+  "Port of core/tool-executor-native.  The row's whole job is stating that
 the deployment runs native function calling; the service states it in ACTIVATE and
 withdraws it in DEACTIVATE."
   :version "0.1.0"

@@ -12,7 +12,7 @@
 ;;;;     to the node its event names.
 ;;;;   * `loader-composition.spec.ts' drives the whole cordis Loader over a written
 ;;;;     YAML config and an injected module map; that machinery belongs to
-;;;;     `cordis-loader', and the same service is what the fixture here builds.
+;;;;     the upstream Cordis loader, and the same service is what the fixture here builds.
 ;;;;   * `not.toContain(\'\\uFFFD')' has no counterpart: a Common Lisp string is a
 ;;;;     sequence of code points, so a surrogate pair — the thing that replacement
 ;;;;     character comes from — cannot exist in one.

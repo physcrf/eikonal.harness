@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; P3 migration of EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS-LOCAL.  The names of the
-;;;; seam this backend implements are imported rather than package-prefixed,
+;;;; The names of the seam this backend implements are imported rather than
+;;;; package-prefixed,
 ;;;; because a method's generic function and a condition's class are written far
 ;;;; more often than a reader is; everything else is reached with its own package
 ;;;; prefix, the way EIKONAL.HARNESS.NATIVE.SUBPROCESS reaches its dependencies.

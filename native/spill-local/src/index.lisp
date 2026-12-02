@@ -28,25 +28,25 @@
 ;;;;     The original's protected `gatherRoots' and `defaultRootsBase` are
 ;;;;     overridden by test subclasses.  They are generic functions here, named
 ;;;;     for the class, so a test can write a method on either one instead of
-;;;;     subclassing — which is also the only way to reach them with the cordis
-;;;;     plugin, since a subclass inherits the service name and would register as
+;;;;     subclassing — which is also the only way to reach them through the
+;;;;     loader, since a subclass inherits the service name and would register as
 ;;;;     the same service.  The native class can be subclassed freely, but the
 ;;;;     methods are kept because consumers and suites already spell this seam.
 ;;;;
 ;;;;   A sweep failure goes to the host's warning sink
 ;;;;     `this.ctx.logger.warn(message)` becomes a WARN constructor argument: a
 ;;;;     function of `(CONTROL &REST ARGUMENTS)` the composition may point at
-;;;;     `cordis:logger-warn` on the host's logger.  The message is passed as an
+;;;;     `host:logger-warn' on the host's logger.  The message is passed as an
 ;;;;     argument rather than as the control string, so a path holding a tilde
 ;;;;     cannot be read as format syntax.
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice local-spill-store (spill-store)' with `:config'
+;;;;     upstream's `defservice local-spill-store (spill-store)' with `:config'
 ;;;;     becomes LOCAL-SPILL-STORE, a plain EIKONAL.HARNESS.NATIVE.SERVICE
-;;;;     service (NOT a `cordis:service`, and not a subclass of the seam's
+;;;;     service (not a framework service, and not a subclass of the seam's
 ;;;;     abstract SPILL-STORE class).  The row's configuration and the host's
 ;;;;     warning sink are constructor arguments, and the store implements the
-;;;;     seam's SAVE-TEXT generic directly, so `cordis:context-get' appears
+;;;;     seam's SAVE-TEXT generic directly, so a context lookup appears
 ;;;;     nowhere.  ACTIVATE resolves the configuration, fixes the root, runs the
 ;;;;     startup sweep, and stores the disposer stack; DEACTIVATE runs it in
 ;;;;     reverse.
@@ -91,7 +91,7 @@ age is refused rather than leaving a half-initialized store."
 (defun %default-warn (control &rest arguments)
   "Report a sweep failure to `*ERROR-OUTPUT*' when no host sink was supplied.
 
-The composition normally passes `cordis:logger-warn' over the host's logger; a
+The composition normally passes `logger-warn' over the host's logger; a
 programmatic construction with no sink still leaves the failure observable
 instead of discarding it."
   (apply #'format *error-output* control arguments)

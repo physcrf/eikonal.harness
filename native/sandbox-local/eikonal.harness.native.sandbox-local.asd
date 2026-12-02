@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.sandbox-local"
   :description "The local per-platform process-sandbox backend as a native service"
   :long-description
-  "P3 migration of sandbox/sandbox-local.  LOCAL-SANDBOX-PROVIDER is still the
+  "Port of sandbox/sandbox-local.  LOCAL-SANDBOX-PROVIDER is still the
 Linux bubblewrap backend that confines commands and their descendants on the host
 while sharing its kernel and filesystem: it selects this platform's runner once,
 wraps an exact argv under the mode's file policy, and reports the selected
@@ -15,7 +15,7 @@ plus the custom-runner/signature pairing and the probe bound) and fixes the
 provider's settings; DEACTIVATE releases nothing because the bubblewrap rung owns
 no registration.  The class implements the sandbox seam's SANDBOX-CONFINE generic
 directly instead of subclassing the seam's SANDBOX-PROVIDER, which is a
-`cordis:service': the composition provides this instance under
+a framework service: the composition provides this instance under
 EIKONAL.HARNESS.NATIVE.SANDBOX:+SANDBOX-SERVICE-NAME+ through the compat
 adapter's `:provide' alist.  The native EIKONAL.HARNESS.NATIVE.SANDBOX system owns
 the protocol anchor — the generic and the fail-closed condition — and every

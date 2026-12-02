@@ -1,11 +1,11 @@
 (defsystem "eikonal.harness.native.jobs"
   :description "The background-job registry seam as a native service"
   :long-description
-  "P3 migration of jobs/jobs, and the retirement of the legacy package.  The
+  "Port of jobs/jobs,   The
 lifecycle vocabulary, the snapshot and producer declarations, the bounded event
 stream, and the archive-admission helpers are authored here; the
-`cordis:defservice' tail becomes JOB-REGISTRY, a plain DEFINE-SERVICE class that
-is not a `cordis:service'.  The seam has no service dependency of its own — the
+upstream's `defservice' tail becomes JOB-REGISTRY, a plain DEFINE-SERVICE class that
+is not a framework service.  The seam has no service dependency of its own — the
 registering context is an explicit argument to ON-JOB-DONE, ON-JOBS-CHANGED, and
 ATTACH-CONTROLLER — so the class keeps only the disposer list its ACTIVATE resets
 and its DEACTIVATE runs in reverse.  The native service's own name (its class

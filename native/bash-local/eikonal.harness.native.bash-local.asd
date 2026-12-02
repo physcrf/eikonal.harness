@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.bash-local"
   :description "The unconfined local bash executor as a native service"
   :long-description
-  "P3 migration of shell/bash-local.  LOCAL-BASH-EXECUTOR is still the provider
+  "Port of shell/bash-local.  LOCAL-BASH-EXECUTOR is still the provider
 that runs public commands as `bash -c' over the subprocess seam, and the
 mechanics are unchanged: command defaulting, deadlines and cause classification,
 the model-friendly terminal environment, managed SIGTERM→SIGKILL escalation, and
@@ -21,7 +21,7 @@ The resolved configuration is the sourced one, as before: the composition entry
 is validated once at construction and the optional `bash' settings section is
 layered over it when a settings provider is injected.  The section is registered
 on the registration context at ACTIVATE and withdrawn at DEACTIVATE, so the
-executor owns the namespace's lifetime rather than leaving it to a Cordis
+executor owns the namespace's lifetime rather than leaving it to an
 injection fiber.  Configuration keys are hyphenated, and the schema is a plain
 schema object rather than the source's DEFCONFIG view.
 

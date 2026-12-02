@@ -11,13 +11,14 @@ resolves the start options and the environment into the values those rows need
 refusal they all share.
 
 The loader, the scope chain, the event bus, the logger, and the startup audit
-are the native host's.  A row still names the `native-context-plugin` bundle the
-Cordis adapter used, because the host mounts that shape natively; a hosted rule
-is HOST:DEFINE-HOSTED-SERVICE and reads its dependencies with HOST:HOST-SERVICE.
+are the native host's.  A row names `native-context-plugin`, the service-bundle
+shape the host mounts; a hosted rule is HOST:DEFINE-HOSTED-SERVICE and reads its
+dependencies with HOST:HOST-SERVICE.
 
 This system opens no socket, reads no terminal, and does not load the SBCL POSIX
-layer.  BOOT/MINIMAL-DRIVER is the host that serves the profile from a process;
-an editor in the same image depends on this system and on BOOT/TURN only."
+layer.  A process entry is a separate system (BOOT/DELIVERY is the standard
+profile's); an editor in the same image depends on this system and on BOOT/TURN
+only."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"

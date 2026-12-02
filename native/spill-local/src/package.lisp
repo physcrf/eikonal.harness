@@ -12,7 +12,7 @@
 ;;;; native service too, but this backend implements the generic directly rather
 ;;;; than subclassing it.  The row's configuration and the host's warning sink
 ;;;; arrive as constructor arguments, so no body resolves a service through
-;;;; `cordis:context-get'.
+;;;; a context lookup.
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix)

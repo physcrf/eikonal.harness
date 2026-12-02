@@ -8,7 +8,7 @@
 ;;;; invocation policy, the resource base, the summary/candidate/definition
 ;;;; structures, the provider control/observation/catalog records, the provider
 ;;;; protocol, the rendering helpers, the registry, and the whole refusal family.
-;;;; No legacy skill package is named.
+;;;; No other skill package is named.
 ;;;;
 ;;;; The framework is not referenced at all: the seam reads the logger and the
 ;;;; `skills/change' event bus from the context it was constructed with, and its

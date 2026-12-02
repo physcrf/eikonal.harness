@@ -6,9 +6,9 @@
 ;;;; builds those cases with, so importing one without the other would mean
 ;;;; writing the same name twice in every test.
 ;;;;
-;;;; The backend is a native service, so a fixture mounts it through the compat
-;;;; adapter and reads it back with NATIVE.COMPAT:HOST-SERVICE, the route a
-;;;; production consumer takes.  The seam's abstract SUBPROCESS-RUNTIME class is
+;;;; The backend is a native service, so a fixture mounts it through the host and
+;;;; reads it back with HOST:HOST-SERVICE, the route a production consumer
+;;;; takes.  The seam's abstract SUBPROCESS-RUNTIME class is
 ;;;; still USEd in from EIKONAL.HARNESS.NATIVE.SUBPROCESS: its protocol
 ;;;; generics are what the backend implements.
 ;;;;

@@ -1,15 +1,15 @@
 (defsystem "eikonal.harness.native.fs-sandbox"
   :description "The sandbox-enforcing filesystem backend as a native service"
   :long-description
-  "P3 migration of fs/fs-sandbox.  The per-call policy fence, the containment
-predicate, and the structured FS_SANDBOX_DENIED are unchanged; the Cordis
+  "Port of fs/fs-sandbox.  The per-call policy fence, the containment
+predicate, and the structured FS_SANDBOX_DENIED are unchanged; the upstream
 DEFSERVICE subclass of the local backend becomes SANDBOXED-FILE-SYSTEM, a plain
 EIKONAL.HARNESS.NATIVE.SERVICE service.  The native class decorates a base
 filesystem instead of inheriting the local implementation: every read, metadata
 query, listing, and resolution is forwarded to the base backend, and only the
 three mutations are intercepted by the fence.  The base backend, the sandbox
 policy instance, and the row's configuration are constructor arguments, so no
-body resolves a service through `cordis:context-get'.
+body resolves a service through a context lookup.
 
 The service implements the EIKONAL.HARNESS.NATIVE.FS protocol directly, so a
 native consumer calls the same generics it calls on any provider; the seam owns

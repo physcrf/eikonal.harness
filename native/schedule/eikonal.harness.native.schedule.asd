@@ -1,14 +1,14 @@
 (defsystem "eikonal.harness.native.schedule"
   :description "Schedule input validation, the host-task model, and the durable fold, native"
   :long-description
-  "P3 migration of schedule/schedule.  The input taxonomy, the durable fold, the
+  "Port of schedule/schedule.  The input taxonomy, the durable fold, the
 record decoders, the wall-clock and range rules, the cron dialect, the host-task
 model and its stores, the delivery history, the update rules, the model-facing
 view, and the timer driver are authored here under the native package.
 
 The module is a library, not a service: upstream's schedule package is the
 domain half a runtime and a tool layer consume, and nothing in it registers a
-Cordis plugin, so there is no ACTIVATE/DEACTIVATE to state.  The runtime and the
+plugin, so there is no ACTIVATE/DEACTIVATE to state.  The runtime and the
 tools that consume it are native services in their own systems.
 
 The components load in the order PACKAGE, INPUT, FOLD, DECODE, WALL, RRULE,

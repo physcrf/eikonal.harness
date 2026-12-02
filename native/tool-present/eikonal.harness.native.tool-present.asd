@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-present"
   :description "The present tool as a native service"
   :long-description
-  "P3 migration of deliverables/tool-present.  The tool definition, its validation,
+  "Port of deliverables/tool-present.  The tool definition, its validation,
 and the staged-delivery recorder are unchanged; the tool registry, filesystem, and
 agent registry are constructor-injected, and the staging table is per service
 instance."

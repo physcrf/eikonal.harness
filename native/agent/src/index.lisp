@@ -14,12 +14,12 @@
 ;;;; boundaries.
 ;;;;
 ;;;; The plugin tail is a native service
-;;;;   `cordis:defservice' becomes AGENT-REGISTRY, a plain DEFINE-SERVICE class
-;;;;   that does NOT inherit `cordis:service': the adapter provides the instance
+;;;;   upstream's `defservice' becomes AGENT-REGISTRY, a plain DEFINE-SERVICE class
+;;;;   that does NOT inherit the framework service: the composition provides the instance
 ;;;;   under the consumer-visible key, and a framework service would be activated
 ;;;;   a second time by that provide.  The registration context, the projection
 ;;;;   registry, and the `internal/status' listener capability are constructor
-;;;;   arguments; no body resolves a service through `cordis:context-get'.
+;;;;   arguments; no body resolves a service through a context lookup.
 ;;;;   ACTIVATE registers the turn-boundary unit and the initiator lifecycle,
 ;;;;   keeping every disposer, and DEACTIVATE runs them in reverse.
 ;;;;
@@ -558,7 +558,7 @@ root."
 ;;; ---------------------------------------------------------------------------
 ;;; Framework accessors and the loadable plugin
 ;;; ---------------------------------------------------------------------------
-;;; The registry is a plain DEFINE-SERVICE class rather than a `cordis:service',
+;;; The registry is a plain DEFINE-SERVICE class rather than a framework service,
 ;;; so the composition constructs it with explicit constructor arguments.  A
 ;;; composition that loads the row by plugin name (`agent-registry', as the
 ;;; minimal tree and the test harnesses do) reaches the `agent-registry' plugin

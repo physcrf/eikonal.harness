@@ -1,8 +1,8 @@
 ;;;; index.lisp --- mount the native tool registry inside a test tree
 ;;;;
-;;;; The legacy seam was a Cordis service a fixture loaded by plugin name.  The
+;;;; The seam is a plain native service the fixture mounts through the host.  The
 ;;;; native seam is a plain service the adapter mounts, provided under the same
-;;;; consumer-visible key, so a fixture's `context-get' and protocol calls meet
+;;;; consumer-visible key, so a fixture's `host-service' read and protocol calls meet
 ;;;; the same object production code would.
 
 (in-package #:eikonal.harness.test-support.tools-testkit)
@@ -10,7 +10,7 @@
 (defun warn-capability (ctx)
   "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger.
 
-The registry names no Cordis logger: this is the host's warning sink, taken as a
+The registry names no framework logger: this is the host's warning sink, taken as a
 constructor argument, exactly as the tree's hosted rule supplies it."
   (let ((logger (host:context-logger ctx)))
     (lambda (control &rest arguments)

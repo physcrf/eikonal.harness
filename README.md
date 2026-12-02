@@ -1,9 +1,13 @@
 # eikonal.harness
 
 DeepSeek Harness 无宿主核心的 Common Lisp 重写：agent loop、工具注册与执行、会话与
-JSONL 持久化、LLM 适配、cordis 插件、schemastery 配置、沙箱与权限。它是 eikonal
-编辑器的 agent 内核；上游是 TypeScript 的 `deepseek-harness`（分叉点
-`dsh-0.2.2-alpha.2-351`）。
+JSONL 持久化、LLM 适配、原生 host 运行时（context / loader / 生命周期）、原生配置
+schema、沙箱与权限，以及 prod/dev image。它是 eikonal 编辑器的 agent 内核；上游是
+TypeScript 的 `deepseek-harness`（分叉点 `dsh-0.2.2-alpha.2-351`）。
+
+**当前没有 Cordis、Cordis-loader、Schemastery 或 `native.compat`。** 服务、配置、
+loader 与事件都跑在本仓的 `native/host` 上；下面一节是当前结构，迁移史见
+[`docs/native-roadmap.md`](docs/native-roadmap.md)。
 
 ## 平台支持
 
@@ -15,6 +19,26 @@ JSONL 持久化、LLM 适配、cordis 插件、schemastery 配置、沙箱与权
   seatbelt / landlock / Windows 路径；`MULTI-OS-SHELL.md` 是可行性设计，不是支持声明。
 - 依赖面同样钉在 Linux：`/proc`、PTY、`bwrap`、`setsid`。
 
+## 当前架构
+
+| 层 | 位置 | 职责 |
+|---|---|---|
+| 部署 | `boot/delivery/` | CLI 与配置文件、`save-lisp-and-die` 入口、debug policy 选择 |
+| 组合根 | `boot/standard-driver/`、`boot/minimal/` | 标准 76 行树 / 最小 17 行树；树是 Lisp 数据，由 host loader 挂载 |
+| 回合 | `boot/turn/` | 两档驱动共用的 `run-turn` |
+| 运行时 | `native/host/` | host context：服务注册表、parent/root 链、Lisp 数据 loader、事件总线、fiber/effect、logger、启动诊断 |
+| 服务协议 | `native/service/` | `define-service`、`activate` / `deactivate` / `migrate-state` / `reload-service`、失败与 recovery restart |
+| 配置 | `native/config/` | `defconfig`、schema 对象、CLOS 配置视图与校验 |
+| wire | `native/wire/` | 四个出口（tool-result、event/JSONL、LLM、config）的具名对象与 codec |
+| 业务 | `native/*/` | 127 个原生模块：agent、session、tools、fs、shell、terminal、llm、subagent、web、skill、schedule、goal、workflow、mcp 等 |
+| 测试支撑 | `util/test-support/`、`test-support/*/` | `mount-test-plugin`、fixture 与测试 kit |
+
+读代码的顺序：本表 → [`docs/architecture.md`](docs/architecture.md)（一页纸）→
+[`docs/native-architecture.md`](docs/native-architecture.md)（七不变量）→
+[`docs/image-deployment.md`](docs/image-deployment.md)（部署）。
+`core/` 现在只剩 `scope`；`session/`、`util/`、`fs/` 等目录里是格式转换或原生工具，
+不再是并行运行时。
+
 ## 加载与验证
 
 ```lisp
@@ -23,25 +47,25 @@ JSONL 持久化、LLM 适配、cordis 插件、schemastery 配置、沙箱与权
 ```
 
 ```sh
-./run-tests.sh                              # 168 个 /tests 套件；先跑 asd coverage 预检
-./check-warnings.sh                         # 空缓存构建两把伞，生产 WARNING 必须为 0
+HOME=/home/crf ./tools/ci-test.sh           # 168 个 /tests 套件 + wire fixtures + bench-native 预算
+HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞，生产 WARNING 必须为 0
+python3 tools/check-asd-coverage.py         # 每个 src 文件都在某个 system 里
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
+python3 tools/audit-native.py               # 七不变量的可数观察面（只报告）
 python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文件（只是打印）
-sbcl --non-interactive --load tools/wire-fixtures.lisp   # 四个 wire 出口的冻结字节（需 HOME 有 Quicklisp）
 ```
 
-2026-12-01 起本仓没有静态门禁：不设预算、不跑 12 个守卫。验证就是上面四条，
-不依赖托管 CI。本地可复跑的全量包装器是
-[`tools/ci-test.sh`](tools/ci-test.sh)：先跑全量，只对已知的 `terminal-bash` PTY
-flake 重试一次，不掩盖其它失败；`tools/ci-install-quicklisp.sh`、
+本地可复跑的全量包装器是 [`tools/ci-test.sh`](tools/ci-test.sh)：先跑全量，只对
+已知的 `terminal-bash` PTY flake 重试一次，不掩盖其它失败；全绿后回放
+`fixtures/wire/` 并跑 `tools/bench-native.lisp`（超预算 exit 1）。没有托管 CI，
+也不设行数预算；`tools/ci-install-quicklisp.sh`、
 [`tools/quicklisp-dist.txt`](tools/quicklisp-dist.txt) 与
-[`tools/ci-setup.lisp`](tools/ci-setup.lisp) 固定本地 Quicklisp 与依赖。决定与理由见
-[`docs/lispification-status.md`](docs/lispification-status.md) §11。
+[`tools/ci-setup.lisp`](tools/ci-setup.lisp) 固定本地 Quicklisp 与依赖。
 
 ## 非目标
 
 - **流式**：没有事件循环、没有 SSE 增量。provider 请求是一次同步往返，
-  `llm/llm-deepseek/src/sse.lisp` 只做分帧。界面若要逐字输出，需要在
+  `native/llm-deepseek/src/sse.lisp` 只做分帧。界面若要逐字输出，需要在
   `llm-deepseek` 增加 chunk 回调并单独开一个 slice——当前不在计划内。
 - **跨 Lisp 实现 / 跨操作系统**：见上。
 - **兼容上游**：不追 dsh 的会话/工具结果格式，也不拿它做 golden fixture；
@@ -49,33 +73,37 @@ flake 重试一次，不掩盖其它失败；`tools/ci-install-quicklisp.sh`、
 
 ## 结构
 
-`core/`（agent、agent-loop、session、tools）、`session/`、`llm/`、`fs/`、
-`shell/`、`terminal/`、`subagent/`、`boot/` 等；每个 ASDF system 一个目录，
-自带 `.asd`、`package.lisp` 与 FiveAM 套件。两把伞由
+主体在 `native/`：每个 ASDF system 一个目录（`native/<name>/`），自带 `.asd`、
+`package.lisp`、`src/` 与 FiveAM 套件。`boot/` 只有四个组合根（delivery、
+standard-driver、minimal、turn）；`util/` 是原生工具库；`session/` 是 wire 格式
+迁移 codec；`core/` 只剩 `scope`；`test-support/` 是跨系统的测试 kit。两把伞由
 `tools/generate-umbrellas.py` 生成，不要手改。
 
 ## 文档
 
 - [`docs/architecture.md`](docs/architecture.md)：一页纸架构与阅读路径
-- [`docs/hotspots.md`](docs/hotspots.md)：19 个 >800 行文件与拆分候选
+- [`docs/native-architecture.md`](docs/native-architecture.md)：Lisp 化的终态（七个不变量）
+- [`docs/image-deployment.md`](docs/image-deployment.md)：prod/dev image、CLI、配置文件与热更新
+- [`docs/migration-playbook.md`](docs/migration-playbook.md)：当前形态下的纵切/加行配方
+- [`docs/native-roadmap.md`](docs/native-roadmap.md)：七阶段路线、P7 审计与完成证据
+- [`docs/bench-baseline.md`](docs/bench-baseline.md)：热路径基线；`tools/bench-native.lisp` 门禁
+- [`docs/condition-protocol.md`](docs/condition-protocol.md)：condition / restart 的边界约定
+- [`docs/recovery-policies.md`](docs/recovery-policies.md)：restart 的生产用户与策略表
+- [`docs/type-conventions.md`](docs/type-conventions.md)：`deftype` / `ftype` / 热循环声明
+- [`docs/hotspots.md`](docs/hotspots.md)：>800 行文件与拆分候选
 - [`docs/decision-protocols.md`](docs/decision-protocols.md)：三套 decision 的边界决定
 - [`log.md`](log.md)：当前状态、已知边界、未修缺陷
 - [`docs/condition-outcome.md`](docs/condition-outcome.md)：condition / outcome / recovery 词汇
 - [`docs/error-projection.md`](docs/error-projection.md)：错误投影与重试边界
 - [`docs/plist-boundary.md`](docs/plist-boundary.md)：四个 plist 出口的边界
-- [`docs/recovery-policies.md`](docs/recovery-policies.md)：重启/重试/跳过与审批策略（D3）
-- [`docs/native-architecture.md`](docs/native-architecture.md)：Lisp 化的终态（七个不变量）
-- [`docs/native-roadmap.md`](docs/native-roadmap.md)：七阶段迁移路线与出口
-- [`docs/migration-playbook.md`](docs/migration-playbook.md)：一条纵切的做法
-- [`docs/bench-baseline.md`](docs/bench-baseline.md)：三条热路径的耗时基线
-- [`docs/handler-case-inventory.md`](docs/handler-case-inventory.md)：557 个 handler 站点的分桶清单
+- [`docs/handler-case-inventory.md`](docs/handler-case-inventory.md)：handler 站点的分桶清单
 - [`docs/wire-fixtures.md`](docs/wire-fixtures.md)：四个 wire 出口的冻结字节与回放
-- [`docs/lispification-status.md`](docs/lispification-status.md)：迁移终态与门禁撤销决定
-- [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)：协议对象化 → 框架探针 → 恢复 → REPL
 - [`docs/concurrency-contract.md`](docs/concurrency-contract.md)：单写者与锁规则
 - [`docs/upstream-strategy.md`](docs/upstream-strategy.md)：与上游的关系
 - [`docs/repl-workflow.md`](docs/repl-workflow.md)：起树、inspect、用 restart 恢复
-- [`docs/native-probe.md`](docs/native-probe.md)：D2 探针与决策门
+- [`docs/lispification-status.md`](docs/lispification-status.md)、
+  [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)、
+  [`docs/native-probe.md`](docs/native-probe.md)：迁移历史与决策记录
 - 其它切片计划多数已是历史，顶部有 banner。
 
 ## License

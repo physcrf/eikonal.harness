@@ -17,7 +17,7 @@
 The native package's own WORKFLOW-ENGINE symbol, authored here rather than by an
 implementation, because a context resolves a service by identity: a spelling
 interned in another package would never reach the registration.  The compat
-adapter's `:provide' entry maps an engine's native name onto this object.")
+row's `:provide' entry maps an engine's native name onto this object.")
 
 (alexandria:define-constant +workflow-error-codes+ '("SCRIPT_PARSE" "META_INVALID" "INVALID_ARGUMENT" "UNSUPPORTED_OPTION"
     "UNSUPPORTED_SCHEMA" "AGENT_CAP" "ITEM_CAP" "AGENT_START" "AGENT_RESULT"

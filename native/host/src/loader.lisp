@@ -1,8 +1,7 @@
 ;;;; loader.lisp --- mounting a Lisp-data entry tree
 ;;;;
-;;;; The rows are the same entry option plists the Cordis loader reads, so the
-;;;; drivers can keep writing `(:id ... :name ... :config ... :inject ...)` and
-;;;; switch the loader underneath them:
+;;;; A row is an entry option plist the driver writes:
+;;;; `(:id ... :name ... :config ... :inject ...)`:
 ;;;
 ;;;;   (:id "timer" :name :timer-service :config (:tick 100) :inject (:clock))
 ;;;;   (:id "planning" :group t :config ((:id "plan-mode" ...) ...))
@@ -11,9 +10,9 @@
 ;;;
 ;;;;   * a hosted service rule (DEFINE-HOSTED-SERVICE), which constructs the
 ;;;;     native service from the row's config and the surrounding host;
-;;;;   * `native-context-plugin', the shape the Cordis adapter's rows already
-;;;;     use: `:services' names rules to construct and `:provide' maps their
-;;;;     keys onto the surrounding realm;
+;;;;   * `native-context-plugin', the service-bundle row: `:services' names
+;;;;     rules to construct and `:provide' maps their keys onto the surrounding
+;;;;     realm;
 ;;;;   * a group (`:group t'), whose `:config' is a list of child rows and whose
 ;;;;     child scope is an isolation realm.
 ;;;
@@ -36,7 +35,7 @@
 
 NAME is the row's `:name' normalized to a keyword; CONFIG is the row's own
 configuration plist.  An implementation is stated once, next to the composition
-that mounts it, because the adapter cannot know how a service wants its
+that mounts it, because the host cannot know how a service wants its
 dependencies wired:
 
     (define-hosted-service timer-service (host config)
@@ -344,9 +343,9 @@ kind of quiet failure the inactive report exists to prevent."
 (defun %instantiate-bundle (entry host config)
   "Construct the `:services' of a `native-context-plugin' row.
 
-The rule for each service receives the bundle's own `:config', which is the same
-shape the Cordis adapter passed; this is what lets a tree written for the
-adapter mount unchanged once its rules move to DEFINE-HOSTED-SERVICE."
+The rule for each service receives the bundle's own `:config', the payload a
+row has always carried; a tree written against this shape mounts unchanged once
+its rules move to DEFINE-HOSTED-SERVICE."
   (let ((services (getf config :services))
         (rule-config (getf config :config)))
     (unless (and (typep services 'sequence) (plusp (length services)))

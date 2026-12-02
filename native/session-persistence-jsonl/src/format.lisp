@@ -417,6 +417,14 @@ CWD is the session's project directory; NIL selects `_no-cwd'."
 ;;; ---------------------------------------------------------------------------
 ;;; Event lines
 ;;; ---------------------------------------------------------------------------
+;;; The wire contract is a string per event, and the input is the session
+;;; module's EVENT domain type (a typed SESSION-EVENT or the wire plist), which
+;;; is why the package imports it.  EVENT-LINES keeps one row per VECTOR element,
+;;; so its batch type is a VECTOR, not any sequence.
+
+(declaim
+ (ftype (function (event) string) event-line)
+ (ftype (function (vector) string) event-lines))
 
 (defun event-line (event)
   "Serialize one current event as one JSONL record without its trailing newline."

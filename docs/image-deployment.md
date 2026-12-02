@@ -1,9 +1,13 @@
 # Image 部署与热更新（P6）
 
-> 状态：进行中（2026-12-03）。本文对应
+> 状态：P6 已交付（2026-12-03），P7 收尾中。本文对应
 > [`native-architecture.md`](native-architecture.md) 的 I6「部署是 image」与
 > [`native-roadmap.md`](native-roadmap.md) 的 P6，记录 prod/dev image 的构建与
 > 启动、命令行、配置文件和热更新契约。
+>
+> 先读 [`architecture.md`](architecture.md) §1 的当前结构：host（`native/host`）、
+> service（`native/service`）、config（`native/config`）、loader（host 的
+> `mount-tree`）与 image（`boot/delivery`）各是什么，再回到本文看部署细节。
 >
 > 目标：prod image 用 `save-lisp-and-die` 生成，启动不读 ASDF、不编译；dev
 > image 带 Slynk（构建机有时）；插件 `reload-service` 时显式状态迁移，live
@@ -251,20 +255,22 @@ agent、追加一个 session event，reload `:sessions`，断言：
 ## 6. 验证
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh
+HOME=/home/crf ./tools/ci-test.sh           # suites + wire fixtures + bench-native
 python3 tools/check-asd-coverage.py
-python3 tools/generate-umbrellas.py
+python3 tools/generate-umbrellas.py --check
 HOME=/home/crf ./check-warnings.sh          # project=0
+python3 tools/audit-native.py               # I6 的 save-lisp-and-die 计数
 
 tools/build-image.sh --prod
-tools/smoke-image.sh --no-build
+tools/smoke-image.sh --no-build             # 断言 inactive=0 且不读 .asd/.fasl
 HOME=/home/crf sbcl --non-interactive --load tools/smoke-reload.lisp
 ```
 
-P6 剩余（本切片之外）：
+P6/P7 尚未进自动门禁的项（仍在 `native-roadmap.md` 的 P6/P7 清单里）：
 
 - Slynk 在 CI 构建机上的安装/冒烟（本机没有 Slynk，dev image 已按“不存在则
   跳过”路径验证）；
-- P4 policy 已由 `util/debug-policy` + profile driver 接入；剩余是在 `:debug`
-  策略下跑一次故障注入的端到端用例；
-- image 体积/启动数字进 CI 门禁（目前只是 `bench-baseline.md` 的记录项）。
+- `:debug` 策略下的故障注入端到端用例（P4 policy 本体已由
+  `util/debug-policy` + profile driver 接入）；
+- image 体积/启动数字进 CI 门禁（目前是本文与 `bench-baseline.md` 的记录项，
+  `tools/smoke-image.sh` 在本地断言行为，不设时间预算）。

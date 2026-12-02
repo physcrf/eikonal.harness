@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.service"
   :description "Native service protocol: objects, constructor injection, lifecycle"
   :long-description
-  "P1 of docs/native-roadmap.md.  The cordis replacement starts here, with the
+  "P1 of docs/native-roadmap.md.  The native service protocol starts here, with the
 smallest piece that everything else composes on: a service is a CLOS object, its
 dependencies are names it declares, and the context owns the start order.
 

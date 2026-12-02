@@ -20,7 +20,7 @@
   (:documentation
    "A deterministic backend: records the last request, answers a fixed ref.
 
-The source declared the same subclass with `cordis:defservice'.  A native backend
+The source declared the same subclass with `defservice'.  A native backend
 is a plain CLOS class, so it is constructed with an explicit :NAME and mounted by
 the fixture; the class inherits the seam's ACTIVATE/DEACTIVATE contract."))
 

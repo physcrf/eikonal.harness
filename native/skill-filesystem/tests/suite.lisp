@@ -298,7 +298,7 @@ discovery reads it, and turns it off again without remounting the plugin.
 
 The class is a native service through its FILE-SYSTEM parent: a fixture
 constructs it with :NAME and mounts it through the host's testkit,
-which provides it under +FS-SERVICE-NAME+.  The source's `cordis:defservice' is
+which provides it under +FS-SERVICE-NAME+.  The source's `defservice' is
 what that adapter replaces."))
 
 (defmethod file-system-resolve ((filesystem test-file-system) path &key cwd signal)

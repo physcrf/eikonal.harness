@@ -1,13 +1,12 @@
 (defsystem "eikonal.harness.native.subprocess"
   :description "The subprocess capability seam as a native service"
   :long-description
-  "P3 migration of subprocess/subprocess, and the retirement of the legacy
-package.  The same-world subprocess capability seam is authored here: an
+  "Port of subprocess/subprocess,   The same-world subprocess capability seam is authored here: an
 execution-world executable lookup, fully specified provider-managed process
 ranges with raw or collected stdio, one terminal-process primitive, the
-credential scrub, and the inherited control channel.  The `cordis:defservice'
+credential scrub, and the inherited control channel.  The upstream's `defservice'
 tail becomes SUBPROCESS-RUNTIME, a plain DEFINE-SERVICE class that is not a
-`cordis:service'.  The seam has no service dependencies of its own, so the
+a framework service.  The seam has no service dependencies of its own, so the
 constructor takes only the native service's own name and the class keeps the
 disposer list its ACTIVATE resets and its DEACTIVATE runs in reverse.
 

@@ -23,7 +23,7 @@ mounted on CTX when there is one, and is optional: a deployment may enforce a
 policy without rendering it.
 
 The instance is constructed from those services (never resolved through
-`cordis:context-get') and mounted through the host's
+`host:host-service') and mounted through the host's
 NATIVE-CONTEXT-PLUGIN, whose `:provide' alist publishes it under
 EIKONAL.HARNESS.NATIVE.SANDBOX-POLICY:+SANDBOX-POLICY-SERVICE-NAME+ — the exact
 symbol a consumer resolves.  Disposing the answered fiber stops the native

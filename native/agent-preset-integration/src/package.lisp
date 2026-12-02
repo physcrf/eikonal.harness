@@ -10,7 +10,7 @@
 ;;;;   The subagent composition seam
 ;;;;     AGENT-PRESETS-COMPOSED-PRESET, AGENT-PRESETS-COMPOSE-FROM, and
 ;;;;     AGENT-PRESETS-MOUNT are this package's generics, specialized on the
-;;;;     native registry.  No method touches a legacy package.
+;;;;     native registry.  No method touches another container.
 ;;;;
 ;;;;   The declarative row
 ;;;;     AGENT-PRESET-INTEGRATION-SERVICE is the native service the
@@ -20,7 +20,7 @@
 ;;;; The service name and the registry are imported from the native registry:
 ;;;; both packages must name the same symbol, because a context resolves a service
 ;;;; by key identity.  The registry instance itself arrives as a constructor
-;;;; argument, never through `cordis:context-get'.
+;;;; argument, never through a context lookup.
 
 (defpackage #:eikonal.harness.native.agent-preset-integration
   (:use #:cl #:eikonal.harness.native.service)

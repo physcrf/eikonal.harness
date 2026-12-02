@@ -4,14 +4,13 @@
 ;;;; below are what a reader uses in place of the original's property reads.
 ;;;; See the source file header for the shapes.
 ;;;;
-;;;; This is the P3 port of the legacy DeepSeek request-field registry.  One
-;;;; package for the module, and the native service protocol is USEd because the
-;;;; registry is a DEFINE-SERVICE class whose ACTIVATE and DEACTIVATE are
-;;;; specializations.
+;;;; One package for the DeepSeek request-field registry, and the native service
+;;;; protocol is USEd because the registry is a DEFINE-SERVICE class whose
+;;;; ACTIVATE and DEACTIVATE are specializations.
 ;;;;
 ;;;; DEEPSEEK-LLM-API-EXTENSIONS is the key the tree provides the service under
 ;;;; and every provider resolves it by.  It is a symbol of this package now; the
-;;;; adapter's `:provide' mapping names it, so a second package spelling the same
+;;;; row's `:provide' mapping names it, so a second package spelling the same
 ;;;; name would intern a second key.  DEEPSEEK-LLM-API-EXTENSIONS-SERVICE is the
 ;;;; class and its own native name, which is why the two differ.
 

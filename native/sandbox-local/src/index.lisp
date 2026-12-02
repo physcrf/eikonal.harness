@@ -50,16 +50,16 @@
 ;;;;     server-lifetime state, so the provider registers no disposer.
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with a `:config' validator becomes a plain
+;;;;     upstream's `defservice' with a `:config' validator becomes a plain
 ;;;;     EIKONAL.HARNESS.NATIVE.SERVICE service: the row's configuration is a
 ;;;;     constructor argument, ACTIVATE resolves it and fixes the provider's
 ;;;;     settings, and the provider implements the seam's SANDBOX-CONFINE generic
 ;;;;     directly.  The class deliberately does NOT inherit the seam's
-;;;;     SANDBOX-PROVIDER, which is a `cordis:service'; the composition provides
+;;;;     SANDBOX-PROVIDER, which is a framework service; the composition provides
 ;;;;     this instance under EIKONAL.HARNESS.SANDBOX.SANDBOX:+SANDBOX-SERVICE-NAME+
 ;;;;     through the host's `:provide' alist, the counterpart of the base
 ;;;;     class's pinned service name.  No body resolves a service through
-;;;;     `cordis:context-get'.
+;;;;     a context lookup.
 
 (in-package #:eikonal.harness.native.sandbox-local)
 
@@ -290,7 +290,7 @@ recognised by the configured `:RUNNER-FAILURE-SIGNATURES' rather than by a probe
 ACTIVATE resolves the configuration before any wrap, so an unusable pair fails the
 mount rather than the first command.  The class implements the seam's
 SANDBOX-CONFINE generic directly; it does not inherit SANDBOX-PROVIDER because
-that class is a `cordis:service', and the composition provides this instance under
+that class is a framework service, and the composition provides this instance under
 EIKONAL.HARNESS.SANDBOX.SANDBOX:+SANDBOX-SERVICE-NAME+ instead.")
   ((configuration :initarg :configuration :initform nil
                   :reader local-sandbox-provider-configuration)

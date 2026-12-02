@@ -21,14 +21,14 @@
 ;;;;
 ;;;;   The plugin tail is two native services
 ;;;;
-;;;;     `cordis:defplugin-class command-feedback' with `:inject' and a
+;;;;     upstream's `defplugin-class command-feedback' with `:inject' and a
 ;;;;     fiber-scoped ACTIVATE becomes COMMAND-FEEDBACK-SERVICE, a plain native
 ;;;;     service whose command registry and registration context are constructor
 ;;;;     arguments.  The `sessionFeedback' sub-plugin its ACTIVATE mounted becomes
 ;;;;     SESSION-FEEDBACK-SERVICE, whose live session store is a constructor
 ;;;;     argument.  Both are composed by the row's `native-context-plugin', so
 ;;;;     ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse, and
-;;;;     no body resolves a service through `cordis:context-get'.
+;;;;     no body resolves a service through a context lookup.
 ;;;;
 ;;;;   A promise is its value, so every path is synchronous
 ;;;;

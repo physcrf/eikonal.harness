@@ -280,7 +280,7 @@ scripted failure, and the spec's abort signal marks it terminated."))
    "A scriptable subprocess provider: SPAWN records every spec and answers a handle
 scripted by the armed HANDLER, and executable resolution answers RESOLVED.
 
-The source declared this with `cordis:defservice'; the native seam is a plain
+The source declared this with `defservice'; the native seam is a plain
 native service, so the class is an ordinary defclass over it and a fixture mounts
 an instance through the native host, provided under the `subprocess' key."))
 
@@ -329,7 +329,7 @@ an instance through the native host, provided under the `subprocess' key."))
    (fail-with :initform nil :accessor fake-spill-fail-with))
   (:documentation "A recording spill backend; arm FAIL-WITH to script a storage failure.
 
-The source declared the same subclass with `cordis:defservice'.  A native backend
+The source declared the same subclass with `defservice'.  A native backend
 is a plain class, so MOUNT-FAKE-SPILL-STORE constructs it and publishes it through
 the native host under the seam's key."))
 

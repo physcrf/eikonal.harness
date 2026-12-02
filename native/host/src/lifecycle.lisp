@@ -186,8 +186,8 @@ service must not keep claiming to be active."
 ;;; The accessors a native service may specialize
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; Cordis' service base class carries the registration context and the raw
-;;; configuration as slots, and a few native classes specialize the accessors to
+;;; The service protocol carries the registration context and the raw
+;;; configuration as accessors, and a few native classes specialize them to
 ;;; answer a constructor argument instead.  The host states the two generics
 ;;; without the slot: OWNER is what mounting assigns, and a service that keeps
 ;;; configuration in a slot specializes SERVICE-CONFIG.

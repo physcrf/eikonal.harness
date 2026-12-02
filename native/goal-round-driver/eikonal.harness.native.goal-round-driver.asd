@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.goal-round-driver"
   :description "The same-session goal-round lifecycle driver as a native service"
   :long-description
-  "P3 migration of goal/goal-round-driver.  The scheduling, the race fences, and
+  "Port of goal/goal-round-driver.  The scheduling, the race fences, and
 the model-visible continuation prompt are unchanged; the agent registry, the goal
 service, the session store, the listener capability, and the logger are injected,
 and the listeners plus the teardown are the service instance's retained

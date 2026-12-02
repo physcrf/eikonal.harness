@@ -405,19 +405,21 @@ and the other public entry points still answer definitions and names."
   (conditions nil :read-only t)
   (restrictable-names nil :read-only t))
 
-(defun view (registry &optional scope)
-  "Resolve every registry fact one scope needs in one layer traversal.
-
-The visible alist applies restrictions to the INHERITED surface, then the scope's
-own registrations and the reserved transport; the other two answers retain the
-pre-restriction facts the restriction and prompt-order checks need.
+(defun %visible-entries (registry scope)
+  "The visible name-to-definition alist for SCOPE, and the facts VIEW reuses.
 
 A restriction filters what a scope inherits — the global layer and every ancestor
 layer on its chain — and never what its OWN layer registers.  That exemption is
 what a per-child capability filter has to keep intact: the delegation runtime
 registers a child's structured-output tool into the child's own layer, and a
 filter naming the capabilities the child may use must not strip the machinery it
-answers through."
+answers through.
+
+Answers `(VALUES visible inherited chain own)'.  INHERITED is the merged
+pre-restriction surface, CHAIN the scope's existing overlays farthest first, and
+OWN the scope's own layer or NIL.  A lookup needs only VISIBLE; VIEW needs the
+other three to state the pre-restriction facts, and computing them in one place
+keeps the two readers from drifting apart."
   (let* ((layers (%layers registry))
          (chain (scoped-layers-chain-layers layers scope))
          (own (scoped-layers-peek layers scope))
@@ -428,13 +430,48 @@ answers through."
       (unless (eq layer own)
         (dolist (cell (named-entries-entries (%tool-layer-tools layer)))
           (setf inherited (%alist-set inherited (car cell) (cdr cell))))))
-    (let ((visible '())
-          (known '())
-          (conditions (loop for name being the hash-keys
-                              of (%tool-layer-conditions (scoped-layers-global layers))
-                              using (hash-value when)
-                            collect (cons name when)))
-          (restrictable (make-hash-table :test #'equal)))
+    (let ((visible '()))
+      (dolist (cell inherited)
+        ;; Restrictions intersect across the whole chain: any scope on it may
+        ;; mask an inherited name for everything nested inside it.
+        (when (every (lambda (layer) (%layer-admits-p layer (car cell))) chain)
+          (push cell visible)))
+      (setf visible (nreverse visible))
+      ;; The scope's own registrations last, shadowing an inherited name and
+      ;; outside the filter above.
+      (when own
+        (dolist (cell (named-entries-entries (%tool-layer-tools own)))
+          (setf visible (%alist-set visible (car cell) (cdr cell)))))
+      ;; Presentation infrastructure is resolved last and outside capability
+      ;; filtering.  Per scope: a native agent must not find `run_code' in its
+      ;; dispatch table because some other agent presents it.
+      (unless (eq (mode-for registry scope) :native)
+        (setf visible (%alist-set visible +run-code-name+ (require-ptc-transport registry))))
+      (values visible inherited chain own))))
+
+(defun view (registry &optional scope)
+  "Resolve every registry fact one scope needs in one layer traversal.
+
+The visible alist applies restrictions to the INHERITED surface, then the scope's
+own registrations and the reserved transport; the other two answers retain the
+pre-restriction facts the restriction and prompt-order checks need.
+
+The visible half is %VISIBLE-ENTRIES, shared with TOOL-RUNTIME-GET, so a lookup
+computes only what it reads.  A restriction filters what a scope inherits — the
+global layer and every ancestor layer on its chain — and never what its OWN layer
+registers.  That exemption is what a per-child capability filter has to keep
+intact: the delegation runtime registers a child's structured-output tool into the
+child's own layer, and a filter naming the capabilities the child may use must not
+strip the machinery it answers through."
+  (multiple-value-bind (visible inherited chain own)
+      (%visible-entries registry scope)
+    (let* ((layers (%layers registry))
+           (known '())
+           (conditions (loop for name being the hash-keys
+                               of (%tool-layer-conditions (scoped-layers-global layers))
+                               using (hash-value when)
+                             collect (cons name when)))
+           (restrictable (make-hash-table :test #'equal)))
       ;; Merged with the same shadowing rule as the definitions: a nearer layer's
       ;; registration decides whether the name is conditional, so re-registering a
       ;; name without `when' clears an inherited gate instead of inheriting it.
@@ -445,36 +482,42 @@ answers through."
                                          (gethash (car cell) (%tool-layer-conditions layer)))))))
       (dolist (cell inherited)
         (push (car cell) known)
-        (setf (gethash (car cell) restrictable) t)
-        ;; Restrictions intersect across the whole chain: any scope on it may
-        ;; mask an inherited name for everything nested inside it.
-        (when (every (lambda (layer) (%layer-admits-p layer (car cell))) chain)
-          (push cell visible)))
-      (setf visible (nreverse visible))
-      ;; The scope's own registrations last, shadowing an inherited name and
-      ;; outside the filter above.
+        (setf (gethash (car cell) restrictable) t))
       (when own
         (dolist (cell (named-entries-entries (%tool-layer-tools own)))
           (push (car cell) known)
-          (setf visible (%alist-set visible (car cell) (cdr cell)))
           (setf conditions (%alist-set conditions (car cell)
                                        (gethash (car cell) (%tool-layer-conditions own))))))
-      ;; Presentation infrastructure is resolved last and outside capability
-      ;; filtering.  Per scope: a native agent must not find `run_code' in its
-      ;; dispatch table because some other agent presents it.
-      (unless (eq (mode-for registry scope) :native)
-        (setf visible (%alist-set visible +run-code-name+ (require-ptc-transport registry))))
       (%make-tool-view :visible visible
                        :known-names (nreverse known)
                        :conditions conditions
                        :restrictable-names restrictable))))
+
+;;; ---------------------------------------------------------------------------
+;;; Lookup entry points (P5; see docs/type-conventions.md)
+;;; ---------------------------------------------------------------------------
+;;; A definition is the wire plist the registry stores, so every lookup answers a
+;;; list (NIL for "not visible").  The name is the model-facing string; a caller
+;;; that resolves an EXECUTION supplies the name its own accessor answered.
+
+(declaim
+ (ftype (function (tool-runtime-service string &optional t) list)
+        tool-runtime-get)
+ (ftype (function (tool-runtime-service string &optional t t) list)
+        tool-runtime-executable)
+ (ftype (function (tool-runtime-service string t t &optional t) list)
+        resolve-execution))
 
 (defun tool-runtime-get (registry name &optional scope)
   "The definition NAME resolves to for SCOPE, or NIL when none is visible.
 
 Presenters pass the calling agent so the rendered card matches the definition
 that actually executed; an omitted scope is the global view."
-  (cdr (assoc name (tool-view-visible (view registry scope)) :test #'equal)))
+  (check-type registry tool-runtime-service)
+  (check-type name string)
+  ;; A lookup reads only the visible alist, so it skips the known/conditions/
+  ;; restrictable facts VIEW builds for restriction and prompt-order checks.
+  (cdr (assoc name (nth-value 0 (%visible-entries registry scope)) :test #'equal)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Step admission
@@ -511,8 +554,9 @@ The port's cancellation is a polled signal rather than a thrown one, so this
 evaluates every condition; a step that observes an abort afterwards discards the set
 without dispatching.  Conditions are expected to be cheap synchronous predicates."
   (let* ((agent (getf context :agent))
-         (cells (tool-view-visible (view registry agent)))
-         (conditions (tool-view-conditions (view registry agent)))
+         (resolved (view registry agent))
+         (cells (tool-view-visible resolved))
+         (conditions (tool-view-conditions resolved))
          (admitted '()))
     (dolist (cell cells)
       (let* ((name (car cell))
@@ -551,11 +595,16 @@ resolved for — admission is per-step and per-agent, never inherited."
 With a step's admitted SET, the set decides.  Without one, only an unconditional
 registration is executable: a conditional tool called outside a model step has no
 admission to run under, which is the original's `UNKNOWN_TOOL' answer."
+  (check-type registry tool-runtime-service)
+  (check-type name string)
   (if (and tool-set (not (resolved-tool-set-closed-p tool-set)))
       (cdr (assoc name (resolved-tool-set-view tool-set scope) :test #'equal))
-      (let ((conditions (tool-view-conditions (view registry scope))))
+      ;; One view answers both the condition test and the visible entry; the
+      ;; second VIEW this used to build per call repeated the whole traversal.
+      (let* ((resolved (view registry scope))
+             (conditions (tool-view-conditions resolved)))
         (unless (cdr (assoc name conditions :test #'equal))
-          (tool-runtime-get registry name scope)))))
+          (cdr (assoc name (tool-view-visible resolved) :test #'equal))))))
 
 (defun %collapses-p (registry name scope nested)
   "Whether the `ptc' collapse denies a MODEL-DIRECT call naming NAME.
@@ -578,6 +627,8 @@ The registry view is presentation-agnostic; here a model-direct call under `ptc'
 may only name the reserved transport, while a nested sub-dispatch may call any
 visible tool.  Denial surfaces as UNKNOWN_TOOL through the executor, which is what
 an absent definition does."
+  (check-type registry tool-runtime-service)
+  (check-type name string)
   (let ((tool (tool-runtime-executable registry name scope tool-set)))
     (when (and tool (not (%collapses-p registry name scope nested)))
       tool)))

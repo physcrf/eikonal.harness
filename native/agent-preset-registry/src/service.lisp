@@ -25,14 +25,12 @@
 ;;;;     caller passes that state (or NIL) so the service stays readable without
 ;;;;     a projection registry.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice agent-presets-service (agent-preset-registry
-;;;;     cordis:service)' becomes AGENT-PRESETS-SERVICE, a plain subclass of the
-;;;;     DEFINE-SERVICE registry that is not a `cordis:service'.  The registration
-;;;;     context, the row's configuration, the session-projection registry, and
-;;;;     the optional agent registry are constructor arguments, so no body
-;;;;     resolves a service through `cordis:context-get'.  ACTIVATE registers the
-;;;;     `agentPreset' projection and the `session/event' bridge, keeping every
-;;;;     disposer; DEACTIVATE runs them in reverse.
+;;;;     AGENT-PRESETS-SERVICE is a plain subclass of the DEFINE-SERVICE
+;;;;     registry.  The registration context, the row's configuration, the
+;;;;     session-projection registry, and the optional agent registry are
+;;;;     constructor arguments.  ACTIVATE registers the `agentPreset' projection
+;;;;     and the `session/event' forwarding, keeping every disposer; DEACTIVATE
+;;;;     runs them in reverse.
 ;;;;   The state types are authored here
 ;;;;     GENERATION and AGENT-PRESET-DEFINITION live in this file; ROW-AUDIT and
 ;;;;     PRESET-MOUNT live beside the mount that builds them.
@@ -87,10 +85,10 @@ through.
 
 The class is the domain registry and the base of the mounted service, so the
 service IS a registry: a consumer method specialized on AGENT-PRESET-REGISTRY
-also matches the object the adapter provides under
+also matches the object the composition provides under
 +AGENT-PRESETS-SERVICE-NAME+.
 
-A plain DEFINE-SERVICE class, not a `cordis:service': the composition hands it
+A plain DEFINE-SERVICE class, not a framework service: the composition hands it
 the registration context, the projections, and the optional agent registry.")
   ((registry-owner :initarg :owner :initform nil
                    :accessor agent-preset-registry-owner)

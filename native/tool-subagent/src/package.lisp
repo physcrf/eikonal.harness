@@ -16,7 +16,7 @@
 ;;;; load.  The policy plumbing — the durable projection, the request resolution,
 ;;;; and the route preflight — is what both halves share.
 ;;;;
-;;;; `CORDIS' stays qualified: what the files reach for is the framework itself,
+;;;; `HOST' stays qualified: what the files reach for is the framework itself,
 ;;;; which reads better spelled out at the few sites that use it than imported
 ;;;; wholesale.
 

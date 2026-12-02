@@ -19,12 +19,12 @@
 ;;;;   Every service is a constructor argument
 ;;;;     `ctx.spillStore', `ctx.llm', `ctx.attachments', and `ctx.fs' were
 ;;;;     root-context optional reads; here they travel in the constructor's
-;;;;     SERVICES plist, so no body calls `cordis:context-get'.  The tool registry
+;;;;     SERVICES plist, so no body calls a context lookup.  The tool registry
 ;;;;     the plugin injected is kept in that plist as the composition's ordering
 ;;;;     dependency, exactly as the source injected it, though the hook itself
 ;;;;     only needs the waterfall.  The listener capability and the warning sink
-;;;;     are constructor arguments too: `cordis:context-on' and
-;;;;     `cordis:context-logger' do not appear here.
+;;;;     are constructor arguments too: no container event or logger accessor
+;;;;     appears here.
 ;;;;   The listener is prepended through the supplied capability
 ;;;;     The source registered with `:prepend t'.  ON-PREPEND is that capability
 ;;;;     when the composition supplies one, and ON is the fallback, the shape

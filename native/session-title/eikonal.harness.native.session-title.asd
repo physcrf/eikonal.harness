@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.session-title"
   :description "The log-backed session-title service as a native service"
   :long-description
-  "P3 migration of session/session-title.  The normalization, the pure fold, the
+  "Port of session/session-title.  The normalization, the pure fold, the
 provider vocabulary, the two projection units, and the scheduling/supersession
 semantics are unchanged; the session store, the projection registry, the optional
 agent registry, the registration context, the two listener capabilities, and the

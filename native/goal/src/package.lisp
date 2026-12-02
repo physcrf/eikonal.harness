@@ -15,7 +15,7 @@
 ;;;; Everything the module publishes is defined here: the service key
 ;;;; +GOAL-SERVICE-NAME+, the durable constants, the deployment default, and the
 ;;;; whole refusal family.  Nothing is imported from a second goal package; the
-;;;; only framework symbol imported is CORDIS:SERVICE-CTX, which the service
+;;;; only framework symbol imported is HOST:SERVICE-CTX, which the service
 ;;;; answers from its constructor argument.
 
 (defpackage #:eikonal.harness.native.goal

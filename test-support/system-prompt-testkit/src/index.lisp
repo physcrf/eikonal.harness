@@ -1,8 +1,8 @@
 ;;;; index.lisp --- mount the native system-prompt registry inside a test tree
 ;;;;
-;;;; The legacy seam was a Cordis service a fixture loaded by plugin name.  The
+;;;; The seam is a plain native service the fixture mounts through the host.  The
 ;;;; native seam is a plain service the adapter mounts, provided under the same
-;;;; consumer-visible key, so a fixture's `context-get' and protocol calls meet
+;;;; consumer-visible key, so a fixture's `host-service' read and protocol calls meet
 ;;;; the same object production code would.
 
 (in-package #:eikonal.harness.test-support.system-prompt-testkit)

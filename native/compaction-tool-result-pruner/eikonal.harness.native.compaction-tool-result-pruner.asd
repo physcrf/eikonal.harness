@@ -1,14 +1,14 @@
 (defsystem "eikonal.harness.native.compaction-tool-result-pruner"
   :description "The model-free tool-result pruner as a native service"
   :long-description
-  "P3 migration of compaction/compaction-tool-result-pruner.  The fixed marker, the
+  "Port of compaction/compaction-tool-result-pruner.  The fixed marker, the
 low-friction budgets, the code-point measure, the content transform, the stable
 snapshot pass, the shadow-price event, and the replay contract are unchanged; the
 plugin tail becomes a plain native service whose budget and estimator arrive as
 constructor arguments, whose activate resolves the budgets and keeps every
 disposer, and whose deactivate runs them in reverse.
 
-The native class deliberately does not subclass `cordis:service'.  The service key
+The native class deliberately does not subclass a framework service.  The service key
 +TOOL-RESULT-PRUNER-SERVICE-NAME+ and the whole protocol are owned here, so every
 consumer calls the same function names.
 

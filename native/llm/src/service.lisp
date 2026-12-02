@@ -421,9 +421,9 @@ summarizer take — keeps working against the native instance."
 ;;; Every entry point keeps the source's context-first shape, because that is
 ;;; what its consumers call.  A consumer may also hand the service instance
 ;;; itself, which is how the composition-constructed object travels without a
-;;; lookup.  A context is resolved through NATIVE.COMPAT's HOST-SERVICE — the
-;;; one adapter that knows the container — and never through a
-;;; `cordis:context-get' written here.
+;;; lookup.  A context is resolved through the host's HOST-SERVICE — the one
+;;; adapter that knows the container — and never through a context lookup
+;;; written here.
 
 (defun %optional-llm (ctx key)
   "The LLM seam CTX provides under KEY, or NIL when it provides none.

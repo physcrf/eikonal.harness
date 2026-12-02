@@ -2,15 +2,15 @@
   :description "The one-turn embedding surface: preset, agent, turn, transcript"
   :long-description
   "The operations a host in the same image uses to drive one agent turn, split
-out of BOOT/MINIMAL-DRIVER so neither the profile's tree nor the process host
-is required to run a turn.
+out of the profile drivers so neither a tree nor a process entry is required to
+run a turn.
 
 NORMALIZE-AGENT-PRESET validates the main agent's preset; CREATE-AGENT and
 RESUME-AGENT answer an agent, its durable id, and the function that disposes it;
 RUN-TURN drives one synchronous turn; TURN-TRANSCRIPT and SESSION-ANSWER read
-the settled history back.  BOOT/MINIMAL-DRIVER's socket and terminal, and
-BOOT/STANDARD-DRIVER, all call these same functions, so a surface and the wire
-cannot disagree about what one turn means.
+the settled history back.  BOOT/STANDARD-DRIVER and the embedding caller all use
+these same functions, so a surface and the wire cannot disagree about what one
+turn means.
 
 A caller needs a booted tree to pass as CTX; this system neither builds one nor
 knows which profile built it."

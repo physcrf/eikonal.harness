@@ -25,7 +25,7 @@ what the registration test pins.
 
 The class is a native service through its FILE-SYSTEM parent, so a fixture
 constructs it with :NAME and mounts it through the host's testkit; the
-source's `cordis:defservice' is what that adapter replaces."))
+source's `defservice' is what that row replaces."))
 
 (defun %fake-content (fs key)
   "The content FS holds for KEY, or NIL when it holds none.

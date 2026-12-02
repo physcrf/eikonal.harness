@@ -14,8 +14,8 @@
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The service takes the
 ;;;; session store, the projection registry, and the domain facility as
 ;;;; constructor arguments, plus the host's listener and warning capabilities, so
-;;;; no body resolves a service through `cordis:context-get' and this package
-;;;; needs no CORDIS import at all.
+;;;; no body resolves a service through a context lookup and this package
+;;;; needs no HOST import at all.
 
 (defpackage #:eikonal.harness.native.session-projection-cache
   (:use #:cl #:eikonal.harness.native.service)

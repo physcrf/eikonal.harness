@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.session-persistence"
   :description "The durable session-persistence seam as a native service"
   :long-description
-  "P3 migration of session/session-persistence.  The Service Definition of the
+  "Port of session/session-persistence.  The Service Definition of the
 durable session-storage seam and everything every backend shares: the error
 vocabulary, the per-session handle contract, the backend-shared storage
 validation, and the format refusals.  A backend stores events as an append-only

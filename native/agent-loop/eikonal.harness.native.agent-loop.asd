@@ -1,16 +1,16 @@
 (defsystem "eikonal.harness.native.agent-loop"
   :description "The concrete agent loop as a native service"
   :long-description
-  "P3 migration of core/agent-loop.  The projections, the durable inbox, the
+  "Port of core/agent-loop.  The projections, the durable inbox, the
 assistant-stream attempt, the tool-call entry point, and the default driver are
-copied; the `cordis:defservice' tail becomes AGENT-LOOP-SERVICE, a plain
-DEFINE-SERVICE class that is not a `cordis:service'.
+copied; the upstream's `defservice' tail becomes AGENT-LOOP-SERVICE, a plain
+DEFINE-SERVICE class that is not a framework service.
 
 Every deployment the loop is built on is a constructor argument — the
 registration context, the agent registry, the session store, the tool registry,
 the prompt registry, the projection registry, and the optional settings and
 persistence services — so no driver body resolves a service through
-`cordis:context-get'.  ACTIVATE registers the inbox projection, the agent factory,
+a context lookup.  ACTIVATE registers the inbox projection, the agent factory,
 the two route prompt variables, and the settings section, keeping every disposer;
 DEACTIVATE runs them in reverse, so unloading the providing fiber withdraws the
 agents, the factory effect, the projection, and the settings section together.

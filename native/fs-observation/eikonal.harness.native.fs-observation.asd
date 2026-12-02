@@ -1,9 +1,9 @@
 (defsystem "eikonal.harness.native.fs-observation"
   :description "The observed-state filesystem gate as a native service"
   :long-description
-  "P3 migration of fs-observation-policy.  The gate, the owner seam, and the four
+  "Port of fs-observation-policy.  The gate, the owner seam, and the four
 fs/* decisions are the policy's substance and are unchanged; what replaces the
-cordis plugin is the service shape: the listener capability arrives as a
+service shape is native: the listener capability arrives as a
 constructor argument, ACTIVATE registers the four decisions, DEACTIVATE calls
 every disposer and clears the state.
 

@@ -13,10 +13,10 @@
 ;;;; would be worse than one more exported name.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service
-;;;; whose ACTIVATE and DEACTIVATE are specializations.  CORDIS is imported for
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  HOST is imported for
 ;;;; CONTEXT-EFFECT alone: a registration belongs to the fiber of the context the
 ;;;; caller hands REGISTER, and that is the one Cordis facility this seam still
-;;;; needs.  No service is ever resolved through `cordis:context-get'.
+;;;; needs.  No service is ever resolved through a context lookup.
 
 (defpackage #:eikonal.harness.native.session-projection
   (:use #:cl #:eikonal.harness.native.service)

@@ -13,7 +13,7 @@
 ;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module consumes the tool
 ;;;; registry, the live agent, the session log and its surface, the message
 ;;;; constructors, and the skill registry, and `use' would adopt the whole of
-;;;; each.  CORDIS stays qualified at each listener site, as the sibling native
+;;;; each.  HOST stays qualified at each listener site, as the sibling native
 ;;;; packages keep it, and the native service protocol is USEd because this
 ;;;; module defines one service whose ACTIVATE/DEACTIVATE are specializations.
 

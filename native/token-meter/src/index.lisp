@@ -14,13 +14,13 @@
 ;;;;     generics live in EIKONAL.HARNESS.NATIVE.COMPACTION-BASIC.  The native class
 ;;;;     is a plain NATIVE.SERVICE:SERVICE that specializes those two generics, so a
 ;;;;     composition provides the instance under the seam's key through the
-;;;;     adapter's `:provide' mapping; it is deliberately not a subclass of the
+;;;;     row's `:provide' mapping; it is deliberately not a subclass of the
 ;;;;     seam's Cordis service class.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with an `:inject' list and a `CONFIG' validator
+;;;;     upstream's `defservice' with an `:inject' list and a `CONFIG' validator
 ;;;;     becomes TOKEN-METER-SERVICE.  The registration context, the projection
 ;;;;     registry, the optional llm runtime, and the configuration are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE validates the configuration before anything is registered, then
 ;;;;     installs the three units and the catch-up listener, keeping every
 ;;;;     disposer; DEACTIVATE runs them in reverse.

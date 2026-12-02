@@ -11,22 +11,22 @@
 ;;;;
 ;;;; Seven differences from the original:
 ;;;;
-;;;;   The class is a plain native service, not a Cordis service
-;;;;     `cordis:defservice local-bash-executor (shell-executor)' becomes an
+;;;;   The class is a plain native service, not a framework service
+;;;;     upstream's `defservice local-bash-executor (shell-executor)' becomes an
 ;;;;     EIKONAL.HARNESS.NATIVE.SERVICE:DEFINE-SERVICE class.  The source
-;;;;     inherited the shell seam's service class, which is a `cordis:service';
+;;;;     inherited the shell seam's service class, which is a framework service;
 ;;;;     a native service may not inherit it, so this class implements the native
 ;;;;     shell seam's SHELL-RESOLVE, SHELL-RUN, and SHELL-START generics directly.
 ;;;;     The composition provides the instance under
 ;;;;     EIKONAL.HARNESS.NATIVE.SHELL:+SHELL-SERVICE-NAME+ through the compat
-;;;;     adapter's `:provide' alist, the counterpart of the inherited base class
+;;;;     row's `:provide' alist, the counterpart of the inherited base class
 ;;;;     pinning its service name.
 ;;;;   The dependencies are constructor arguments
 ;;;;     `ctx.subprocess' was resolved from the service's context and the
 ;;;;     `settings' section from an injected context.  SUBPROCESS, SETTINGS, and
 ;;;;     the registration CONTEXT arrive as constructor arguments instead, and
 ;;;;     the row's configuration as CONFIGURATION.  No body resolves a service
-;;;;     through `cordis:context-get'.
+;;;;     through a context lookup.
 ;;;;   Configuration is resolved once, and the live section is layered over it
 ;;;;     `static override Config' is inherited verbatim upstream, and
 ;;;;     `ctx.inject([\"settings\"])' installs a section that outranks it.  The
@@ -51,8 +51,8 @@
 ;;;;     PROCESS.LISP's header.
 ;;;;   `process.cwd()' is the working directory without its trailing separator
 ;;;;     UIOP hands back a directory pathname whose namestring ends in a
-;;;;     separator, where `process.cwd()' returns none; BOOT.APP-BOOT and
-;;;;     CORDIS-LOADER trim it the same way.
+;;;;     separator, where `process.cwd()' returns none; the driver and the host
+;;;;     loader trim it the same way.
 
 (in-package #:eikonal.harness.native.bash-local)
 

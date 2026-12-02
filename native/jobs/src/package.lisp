@@ -19,8 +19,8 @@
 ;;;;
 ;;;; The framework is not referenced at all: the seam's registrations take the
 ;;;; caller's context explicitly, so the one framework symbol this module used —
-;;;; `cordis:defservice' — is replaced by DEFINE-SERVICE and nothing else here
-;;;; spells `cordis:'.
+;;;; upstream's `defservice' — is replaced by DEFINE-SERVICE and nothing else
+;;;; here names a framework package.
 
 (defpackage #:eikonal.harness.native.jobs
   (:use #:cl #:eikonal.harness.native.service)

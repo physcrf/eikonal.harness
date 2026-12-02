@@ -8,15 +8,15 @@
 ;;;; `summarize' is the sole subclass customization hook; the replay and durable
 ;;;; mutation strategy stays fixed so every pricing decision uses one meter.
 ;;;;
-;;;; Differences from the original, and from the legacy Cordis port:
+;;;; Differences from the original:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with `:inject' and a `CONFIG' validator becomes
+;;;;     upstream's `defservice' with `:inject' and a `CONFIG' validator becomes
 ;;;;     BASIC-COMPACTION-ENGINE, a plain native service: the LLM runtime, the
 ;;;;     conversation meter, the session store, the optional tool-result pruner,
 ;;;;     the host's listener capability, its logging sinks, and the
 ;;;;     `compaction/summary-error' recovery capability are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE resolves the configuration and keeps every listener disposer;
 ;;;;     DEACTIVATE runs them in reverse.  The engine is not a subclass of the
 ;;;;     seam's `compaction-engine'; instead the compatibility methods in this file

@@ -9,7 +9,7 @@
 ;;;; The scoped-layer tables, the prompt registry, and the tool registry are
 ;;;; imported rather than `:use'd — a handful of names is not a vocabulary to
 ;;;; adopt wholesale — the reading EIKONAL.HARNESS.NATIVE.TOOLS and EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
-;;;; already take.  `CORDIS' stays qualified: what the service reaches for is the
+;;;; already take.  `HOST' stays qualified: what the service reaches for is the
 ;;;; framework's registration and effect primitives, never a service lookup.
 ;;;;
 ;;;; EIKONAL.HARNESS.NATIVE.SERVICE is used because this module defines one native

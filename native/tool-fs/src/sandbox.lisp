@@ -10,7 +10,7 @@
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The controller is an instance of one class
-;;;;     `FsSandboxController' is a Cordis-free product of the injected instances;
+;;;;     `FsSandboxController' is a framework-free product of the injected instances;
 ;;;;     a Common Lisp class with a constructor is what carries the resolved facts
 ;;;;     without re-reading the context per call.
 ;;;;   `ctx.get("approval")' is an injected instance

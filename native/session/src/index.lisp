@@ -140,12 +140,32 @@ through the surface."))
  (ftype (function (session) event-seq) session-next-seq)
  ;; SESSION-AT accepts any integer and answers NIL outside the log (the seeded
  ;; path relies on (SESSION-AT session -1) answering NIL), so its position type is
- ;; INTEGER, not the non-negative EVENT-SEQ.  SESSION-EVENTS clamps both ends and
- ;; is deliberately left unproclaimed: its own &OPTIONAL-plus-&KEY lambda list
- ;; already draws SBCL's style note, and a second one here would only duplicate it.
+ ;; INTEGER, not the non-negative EVENT-SEQ.
  (ftype (function (session integer &key (:decode t))
                   (or null list session-event))
          session-at)
+ ;; SESSION-EVENTS keeps its &OPTIONAL-plus-&KEY lambda list (the range plus the
+ ;; decode switch), which SBCL notes at the definition; the declaration adds no
+ ;; second note and states that either range end may be NIL ("to the current
+ ;; end").  Its answer is always a vector.
+ (ftype (function (session &optional t t &key (:decode t)) vector)
+         session-events)
+ ;; SESSION-CREATE takes the identity as a SESSION-ID and a seed/header of any
+ ;; storage shape the validators accept; SESSION-FROM-RESTORE additionally names
+ ;; the aliasing state the restoring operation reported.
+ ;; The id argument is the SESSION-ID domain type; the proclamation spells it the
+ ;; way SBCL normalizes the definition, and states the result as SBCL's values
+ ;; form, per §4 rules 2-3.
+ (ftype (function (string
+                   &key (:seed t) (:header t) (:inherited-event-count t)
+                        (:seed-supplied-p t) (:inherited-supplied-p t)
+                        (:projections t))
+                  (values &optional session &rest t))
+         session-create)
+ (ftype (function (string t t t (member :shared-frozen :detached)
+                   &key (:projections t))
+                  (values &optional session &rest t))
+         session-from-restore)
  (ftype (function (session) vector) session-own-events)
  (ftype (function (session event-seq) boolean) session-is-own-seq)
  (ftype (function (session list) list) %log-push)
@@ -301,6 +321,7 @@ SEED-SUPPLIED-P and INHERITED-SUPPLIED-P exist because an empty seed and a zero
 inherited count are meaningful: a seeded session with neither is a different
 error from an unseeded one, and a Common Lisp default cannot tell a supplied NIL
 from an absent keyword."
+  (check-type id session-id)
   (%make-session id
                  :seed seed :seed-supplied-p seed-supplied-p
                  :header header
@@ -322,6 +343,8 @@ carry one — a seeded header then refuses for want of it, and an unseeded one
 proceeds with 0, which is what the original's `?? 0' plus its
 `suppliedInheritedEventCount === undefined' check amount to.  Embedded assistant
 streams stay opaque until a stream consumer or a storage verifier reads them."
+  (check-type id session-id)
+  (check-type event-state (member :detached :shared-frozen))
   (%make-session id
                  :seed seed :seed-supplied-p t
                  :header header

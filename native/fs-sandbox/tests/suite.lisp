@@ -15,7 +15,7 @@
 ;;;;     EIKONAL.HARNESS.TEST-SUPPORT.FS-TESTKIT, whose `:provide' mapping puts the
 ;;;;     native service's own name onto EIKONAL.HARNESS.NATIVE.FS:+FS-SERVICE-NAME+
 ;;;;     — the string key every consumer resolves — and the fixture reads it back
-;;;;     with NATIVE.COMPAT:HOST-SERVICE, the same route production code takes.
+;;;;     with HOST:HOST-SERVICE, the same route production code takes.
 ;;;;     The base backend and the policy are injected into the native
 ;;;;     constructor, so the fixture builds them first: the local backend is a
 ;;;;     native service mounted in its own context (it is the base's mechanics, not

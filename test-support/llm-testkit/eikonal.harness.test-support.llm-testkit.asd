@@ -1,16 +1,7 @@
 (defsystem "eikonal.harness.test-support.llm-testkit"
   :description "Mount helper for the native LLM seam"
   :long-description
-  "A suite that used to mount EIKONAL.HARNESS.LLM.LLM:LLM-RUNTIME as a Cordis
-plugin mounts a native EIKONAL.HARNESS.NATIVE.LLM:LLM-RUNTIME through the adapter
-instead, provided under the same consumer-visible LLM key.  The helper is shared
-by the seam's own suite and by consumer suites whose fixtures register adapters
-against a context, so the wiring of the provide mapping lives in one place.
-
-The legacy service is still a Cordis plugin and is mounted as before; only
-instances that are native services go through this helper.  The native-to-legacy
-method bridge in NATIVE.LLM is what keeps the adapter protocol calls working in
-either direction."
+  "Mount helper for the native LLM seam: mounts LLM-RUNTIME through the host and provides it under the consumer-visible LLM key.  Shared by the seam's own suite and by consumer suites whose fixtures register adapters against a context, so the provide mapping lives in one place."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"

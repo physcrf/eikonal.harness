@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.session-title-first-prompt-llm"
   :description "The first-prompt title provider as a native service"
   :long-description
-  "P3 migration of session/session-title-first-prompt-llm.  The provider and its
+  "Port of session/session-title-first-prompt-llm.  The provider and its
 message selector are unchanged; the shared registration's disposer is retained by
 the service and withdrawn on deactivate.
 

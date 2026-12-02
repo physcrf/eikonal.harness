@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.command-compact"
   :description "The /compact command as a native service"
   :long-description
-  "P3 migration of compaction/command-compact.  The command definition and its error
+  "Port of compaction/command-compact.  The command definition and its error
 mapping are unchanged; the command registry and the compaction engine are injected."
   :version "0.1.0"
   :license "MIT"

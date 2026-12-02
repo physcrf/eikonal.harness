@@ -9,8 +9,8 @@
 ;;;;
 ;;;; Seven differences from the original:
 ;;;;
-;;;;   The class is a plain native service, not a Cordis service
-;;;;     `cordis:defservice sandbox-bash-executor (local-bash-executor)' becomes an
+;;;;   The class is a plain native service, not a framework service
+;;;;     upstream's `defservice sandbox-bash-executor (local-bash-executor)' becomes an
 ;;;;     EIKONAL.HARNESS.NATIVE.SERVICE:DEFINE-SERVICE class.  The source extended
 ;;;;     the local executor and inherited its CONFIG schema, resolution, spawn
 ;;;;     mechanics, and process handle; a native service may not inherit that
@@ -18,14 +18,13 @@
 ;;;;     PROCESS.LISP, and the helper section below) and implements the native shell
 ;;;;     seam's generics directly.  The composition provides the instance under
 ;;;;     EIKONAL.HARNESS.NATIVE.SHELL:+SHELL-SERVICE-NAME+ through the compat
-;;;;     adapter's `:provide' alist, the counterpart of the inherited base class
+;;;;     row's `:provide' alist, the counterpart of the inherited base class
 ;;;;     pinning its service name.
 ;;;;   The dependencies are constructor arguments
 ;;;;     `ctx.subprocess', `ctx.sandbox', and `ctx.sandboxPolicy' were resolved
 ;;;;     from the service's context; they arrive as `:SUBPROCESS', `:SANDBOX', and
 ;;;;     `:SANDBOX-POLICY' instead, and the row's configuration as `:CONFIGURATION'.
-;;;;     No body resolves a service through `cordis:context-get'.
-;;;;   Configuration is the source's schema, read once at construction
+;;;;     ;;;;   Configuration is the source's schema, read once at construction
 ;;;;     `static override Config' is inherited verbatim upstream.  A native service
 ;;;;     takes the same validator as a constructor argument and resolves it before
 ;;;;     the first command; the schema itself is the local executor's, re-declared

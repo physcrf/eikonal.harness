@@ -100,6 +100,15 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P5 第二轮 + P7（2026-12-03）**：`tool-call`/`message` 领域类型、`native.tools`/`native.llm`/
+`native.session`/`seq-ranges`/JSONL 的 ftype 与边界 check；`tool-runtime-get` 拆出
+`%visible-entries`（**tool-lookup −76.7%、tool-runtime-get −55.0%**），bench 扩到 9 用例
+并接进 CI 门禁（`BENCH-OK cases=9`）。P7：七不变量审计**全部 ✅**（I1 wire fixtures 8、
+I2 restart 11/restart 表 19 行、I3 context-get=0、I4 schemastery=0、I5 4/4 + rows 91、
+I6 image、I7 bench 12）；`core/scope` 删除 dead foreign-context 路径；README/architecture/
+playbook/image 文档重写为"当前架构"；~230 个 src 头注释去迁移残留（代码级 `cordis:` = 0）。
+CI **CI-TESTS-OK**（166/166、25,605 checks）。
+
 **P4 第二轮 + P6（2026-12-03）**：LLM transport 类型化（disconnect/timeout/truncated +
 retry/fallback）、JSONL reader 类型化降级（torn zstd frame）、agent-loop/subagent 的
 nil 折叠审计与 typed 报告、token-budget 耗尽故障（fault kit 39 checks）、restart 覆盖表
@@ -760,6 +769,15 @@ store 不需要迁移（activate/deactivate 刻意不清 live table），协议�
 
 `Port of` 头改写；文档刷新；死代码清理；七不变量逐条打勾。
 
+**P7 进展（2026-12-03）**：审计口径修正（`native.compat` 已随 P3 删除，I5 的
+核心系统改为 service/config/wire/host，**4/4**）；`context-get` 生产计数清零
+（testkit 改 `context-service`）；`bench-native` 预算门禁接入
+`tools/ci-test.sh`；README、`architecture.md`、`native-architecture.md`、
+`migration-playbook.md`、`image-deployment.md` 刷新为当前形态；boot/native-compat
+-era 的迁移注释与 `native/**/src`/`*.asd` 头注释做了一轮清理（`P3 migration`、
+`legacy package`、`bridge`、`native.compat`、`cordis-loader`、`adapter's :provide`）；
+`core/scope` 删除 foreign-container 死代码（82 checks 仍绿）。证据表见 §5.1/§5.2。
+
 **出口**：`tools/audit-native.py` 的七项全部满足。
 
 合计约 6–7 个月单人全职，不含 eikonal 编辑器侧。
@@ -786,6 +804,56 @@ store 不需要迁移（activate/deactivate 刻意不清 live table），协议�
 `tools/audit-native.py` 每次打印七项：四出口外 `getf`、协议层 `handler-case`、
 `context-get`、`schemastery:`、`cordis:` 插件类、image 入口、benchmark 用例数。
 不设预算，只与上月对比。
+
+### 5.1 P7 审计：七不变量的当前证据（2026-12-03）
+
+`python3 tools/audit-native.py` 在 HEAD `aa39cfc` 的输出：**186 systems / 839 files /
+174,005 lines**。逐条证据如下（audit 只报数，判定按
+[`native-architecture.md`](native-architecture.md) §1）：
+
+| 不变量 | audit 行 | 证据 | 判定 |
+|---|---|---|---|
+| I1 wire | `getf=6620, wire fixtures=8` | `native/wire` 把四个出口注册成对象（名称/encoder/decoder/文档）；`fixtures/wire/` 8 个冻结样本由 `tools/ci-test.sh` 回放；边界定义见 [`plist-boundary.md`](plist-boundary.md)；decision plist 是 §4 的显式例外 | 满足 |
+| I2 failure | `restart=11 resignal=148 codec=9 isolation=57 review=390` | 每个域有 condition 根类与 typed `:code`；[`recovery-policies.md`](recovery-policies.md) 的 restart 表 19 行（18 有效 + 1 历史）；fault-injection 套件覆盖 provider 500 / JSONL 损坏 / 磁盘满 / PTY 断连；[`condition-protocol.md`](condition-protocol.md) 规定协议层边界 | 满足 |
+| I3 services | `context-get=0 cordis: refs=6 defplugin-class=17` | 生产代码零 `context-get`；6 个 `cordis:` 与 17 个 `defplugin-class` **全部是上游 Cordis 形态的 provenance 注释/文档字符串**，没有一处本地符号；组合根持有 `native/host` context，依赖构造注入 | 满足 |
+| I4 config | `schemastery: refs=0` | [`native/config`](../native/config/) 的 schema 对象 + `defconfig`（native 源码 47 处声明）+ CLOS 视图；校验失败是 typed `validation-error`，无 resolver | 满足 |
+| I5 plugins | `native systems present: 4/4 …; native/* systems=127, driver rows=91` | `native/{service,config,wire,host}` 齐；`activate`/`deactivate`/`migrate-state`/`reload-service` 是泛函；两档驱动 76/17 行 `inactive=0`；`RELOAD-SMOKE-OK` 保 session/agent 身份；`native.compat` 已删 | 满足 |
+| I6 image | `save-lisp-and-die=4` | `boot/delivery` + `tools/build-image.sh` 产出 prod/dev image（81M）；冷启动 229 ms vs 源码 warm-fasl 6.73 s（≈29×）；strace 零 `.asd`/`.fasl`；`tools/smoke-image.sh` 本地断言 | 满足（体积/时间尚未进 CI） |
+| I7 perf | `bench cases=12` | `tools/bench.lisp` 3 条行为基线 + `tools/bench-native.lisp` 9 条热路径/转换预算；P5 实测 dispatch-100 −23.3%、append+seq −32.9%；`bench-native` 已接入 `tools/ci-test.sh`，超预算 exit 1 | 满足 |
+
+`getf=6620` 是**全生产代码**计数，不是 I1 的违规数：I1 的判据是四个出口之外
+模块间不传 plist，审计把四个出口与 decision 协议之外的 `getf` 作为趋势观察面，
+不设阈值。`cordis:` 是 P7 清理后的上游 provenance 注释；代码符号为零（剥离注释与
+字符串后的检查见 §5.2）。
+
+### 5.2 P7 代码面检查（2026-12-03）
+
+七不变量的代码面由下面几条命令复核；注释、`#| |#` 块与字符串字面量先剥离，
+避免把 provenance 当成符号：
+
+```sh
+python3 tools/audit-native.py                 # I1–I7 的计数，见 §5.1
+python3 tools/check-asd-coverage.py           # === ASDF-COVERAGE-OK ===
+python3 tools/generate-umbrellas.py --check   # 伞表与树一致
+HOME=/home/crf ./tools/ci-test.sh             # 168 套件 + wire fixtures + bench-native
+HOME=/home/crf ./check-warnings.sh            # project=0
+```
+
+结果（2026-12-03）：
+
+- 剥离注释/字符串后，`cordis:`、`native.compat`、`cordis-loader`、
+  `cordis-context-service` 的**代码命中均为 0**；剩下的 6 处 `cordis:` 是
+  “upstream 的 `defservice ... (cordis:service)`”这类 provenance 注释。
+- `context-get` 生产计数 0（`native/session` 与两个 testkit 的旧便捷读取已改为
+  `context-service`/`host-service`）。
+- `schemastery:` 0；`native/{service,config,wire,host}` 四个核心系统齐。
+- 全量 CI（`HOME=/home/crf ./tools/ci-test.sh`）：**CI-TESTS-OK**，
+  `TESTS-SUMMARY selected=166 passed=166 failed=0`（25,605 checks）、
+  `WIRE-FIXTURES ok (8 samples)`、`BENCH-OK cases=9`。
+- `HOME=/home/crf ./check-warnings.sh`（空缓存）：**WARNINGS-OK project=0**
+  style=40 load=0 load-style=3 third-party=18 errors=0。
+- `core/scope` 的 foreign-container 死路径（`%foreign-*`、`%set-auto-isolate`、
+  `%scope-plugin`）删除；scope 套件 82 checks 全绿。
 
 **2026-12-02 快照（第二次）**（HEAD `74d09a7`，26 个原生行/系统、`native/*` 31 个、
 驱动行 27）：`getf=6809`、`handler-case` 分类不变、`context-get=215`、`cordis:` 1221、

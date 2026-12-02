@@ -1,8 +1,8 @@
 (defsystem "eikonal.harness.native.subprocess-ssh"
   :description "Native port of the remote subprocess provider's decisions"
   :long-description
-  "P3 migration of ssh/subprocess-ssh.  The package is renamed to
-eikonal.harness.native.subprocess-ssh and the legacy system is retired; the decision surface and
+  "Port of ssh/subprocess-ssh.  The package is renamed to
+eikonal.harness.native.subprocess-ssh and the source system is retired; the decision surface and
 its checks are unchanged.  The ported sources had no plugin tail, so no
 service class or context lookup is introduced.
 

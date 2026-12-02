@@ -7,8 +7,8 @@
 ;;;;     CONTEXT-PLUGIN and read it back with CONTEXT-GET.  Here
 ;;;;     MOUNT-NATIVE-APPROVAL constructs APPROVAL-SERVICE from the projection
 ;;;;     registry, the optional prompt registry, and the row's configuration, and
-;;;;     mounts it through EIKONAL.HARNESS.NATIVE.COMPAT:NATIVE-CONTEXT-PLUGIN with
-;;;;     a `:provide' mapping onto this module's service key.  A case reads the
+;;;;     mounts it through the host's service-bundle row with a `:provide' mapping
+;;;;     onto this module's service key.  A case reads the
 ;;;;     instance back with HOST-SERVICE, which is the production read a
 ;;;;     deployment row performs; no body in the service resolves a sibling.
 ;;;;

@@ -1,12 +1,17 @@
 # Type and performance conventions (P5)
 
-> Status: P5 pilot (2026-12-03).  Implements invariant I7 of
+> Status: P5 complete (2026-12-03).  Implements invariant I7 of
 > [`native-architecture.md`](native-architecture.md) — domain types, boundary
 > checks, public `ftype`s, typed hot loops, and a benchmark that can fail — for
-> two modules: `native/host` event dispatch and `native/session` append/seq.
+> the pilot modules (`native/host` event dispatch, `native/session` append/seq)
+> and the remainder (`native/tools`, `native/llm`, session log readers, JSONL
+> event encoding, seq ranges).
 >
 > The benchmark is [`tools/bench-native.lisp`](../tools/bench-native.lisp); the
 > numbers and method are in §7 and in [`bench-baseline.md`](bench-baseline.md) §6.
+> It runs as the last step of `tools/ci-test.sh`; the budgets are per case and
+> configurable, and the four cases this tranche improved are budgeted below their
+> pre-tranche medians so a revert fails the gate.
 >
 > This file is normative for new P5 work.  A declaration that does not follow it
 > is a review comment, not a style preference.
@@ -36,8 +41,8 @@ declared exactly once, in the owning package, and exported.
 | `event-seq` | `eikonal.harness.native.session` | `(integer 0 9007199254740991)` | **P5 pilot** |
 | `session-id` | `eikonal.harness.native.session` | `string` | **P5 pilot** |
 | `json-value` | `eikonal.harness.util.values` | `(satisfies is-json-value)`, recursive via a predicate | already existed; imported by session |
-| `tool-call` | `eikonal.harness.native.tools` | the `:tool/call` payload | remaining (see §8) |
-| `message` | `eikonal.harness.native.llm` | the wire/typed message | remaining (see §8) |
+| `tool-call` | `eikonal.harness.native.tools` | `(or execution list)` — typed execution or wire call plist | **P5 remainder** |
+| `message` | `eikonal.harness.native.llm` | `(or typed-message list)` — typed message or wire plist | **P5 remainder** |
 | `event-name` | `eikonal.harness.native.host` | `(or symbol string)` | **P5 pilot** |
 | `event-listener` | `eikonal.harness.native.host` | `(or function symbol)` | **P5 pilot** |
 
@@ -60,9 +65,18 @@ Rules:
 4. **A class type is a domain type when the object *is* the domain.**  A `deftype`
    that is only `(or` of a class and its wire form is fine; a `deftype` that
    restates an implementation detail (`(vector t 7)`, an internal struct) is not.
+   The domain type cannot share the class's name: SBCL permits a `deftype` over
+   a class name but then warns when a subclass is redefined and can no longer
+   find the specializer type, so `native/llm`'s class is `typed-message` and
+   `message` is the union — exactly the `session-event`/`event` split in
+   `native/session`.  `native/tools` keeps the class name `execution` and names
+   the union `tool-call`, the concept the pipeline and the observer boundary both
+   carry.
 5. **Export it.** A domain type a consumer may use in its own `ftype` must be
    external in the owning package.  `event`, `event-seq`, `session-id`,
-   `event-name`, and `event-listener` are exported for that reason.
+   `event-name`, and `event-listener` are exported for that reason; so are
+   `tool-call` and `message`, and `native/session-persistence-jsonl` imports
+   `event` for `EVENT-LINE`'s declaration.
 
 ## 3. Boundary `check-type`
 
@@ -87,12 +101,31 @@ Pilot declarations:
 | `session-append` | session is `session`; `type-or-event` is `(or session-event symbol string)` |
 | `session-at` | session is `session` (its position is `integer`: `-1` answers NIL and the seeded path relies on it) |
 | `session-id` | session is `session` |
+| `session-create`, `session-from-restore` | id is `session-id`; restore's `event-state` is `(member :detached :shared-frozen)` |
+| `tool-runtime-get`, `tool-runtime-executable`, `resolve-execution` | registry is `tool-runtime-service`; name is `string` |
+| `execution-from-plist`, `execution-to-plist` | value/execution is `tool-call` |
+| `decode-message`, `freeze-message` | value/message is `message` |
 
 **Documented exception.**  `SESSION-NEXT-SEQ` has an `ftype` but no `check-type`.
 It is on `SESSION-APPEND`'s hot path and only reads a fill pointer; a check
 measured **7.3 → 12.1 ns per call**, a 66% tax on the whole call.  Every caller
 reaches it through a boundary that already admitted the session.  The exception is
 allowed only with a benchmark number and a note at the definition, which is there.
+
+**Three more omissions, each for a stated reason.**
+
+- `ENCODE-MESSAGE` is a generic with a compatibility method that passes a
+  non-message value through untouched (the inbox and the request waterfall splice
+  context plists at the same point), so a `check-type` would change that
+  documented pass-through.  `DECODE-MESSAGE`, the wire-to-object boundary, is
+  checked instead; the check costs about **4.6 ns per conversion**, the
+  `message-conversion` case's 0.0873 → 0.0919 µs in §7.
+- `ENCODE-SEQ-RANGES` / `DECODE-SEQ-RANGES` already promise
+  `SEQ-RANGES-*-ERROR` for a malformed stored array, so a boundary `check-type`
+  would replace a domain condition with `TYPE-ERROR`.
+- `EVENT-LINE` hands its argument to the format catalog, whose encoder already
+  refuses an event it cannot encode with its own `SESSION-FORMAT-ERROR`; the
+  `ftype` states the contract without changing that error.
 
 `check-type` may change the error a *previously undefined* call reports.  That is
 the point, and it is why step 3 of a patch that adds one runs the affected suites
@@ -116,6 +149,24 @@ Pilot declarations:
 - `native/session/src/types.lisp`: `%safe-integer-p`, `%vector-push-extending`,
   `session-seq`, `session-log-offset`.
 - `native/session/src/event.lisp`: `decode-event`.
+- `native/session/src/index.lisp` (remainder): `session-events` (its
+  `&OPTIONAL`-plus-`&KEY` lambda list is one declaration, not two),
+  `session-create`, `session-from-restore`.
+- `native/session/src/seq-ranges.lisp`: `%strictly-increasing-p`,
+  `encode-seq-ranges`, `%stored-seq`, `decode-seq-ranges`.
+- `native/session-persistence-jsonl/src/format.lisp`: `event-line`,
+  `event-lines`.
+- `native/tools/src/execution.lisp`: `execution-from-plist`,
+  `execution-to-plist`.
+- `native/tools/src/registry.lisp`: `tool-runtime-get`,
+  `tool-runtime-executable`, `resolve-execution`.
+- `native/llm/src/typed-message.lisp`: `message-p`, `decode-message`,
+  `make-user-message`, `make-developer-message`,
+  `make-assistant-message`, `make-system-message`, `make-tool-result-message`.
+- `native/llm/src/message.lisp`: `freeze-message`, `create-message`,
+  `create-tool-message`, `create-developer-message`, `create-user-message`,
+  `create-assistant-message`, `create-system-message`,
+  `create-tool-result-message`.
 
 Rules:
 
@@ -124,7 +175,9 @@ Rules:
    methods disagree, and a narrower proclamation is a style warning that the
    project warning gate reports.  The event accessors therefore keep
    `(declare (type session-event event))` in their hot methods instead of an
-   `ftype`.  Do not "fix" that by widening the methods.
+   `ftype`.  Do not "fix" that by widening the methods.  `ENCODE-MESSAGE` is the
+   same case: its pass-through method admits any value, so the generic keeps its
+   derived `(FUNCTION (T) *)` and the typed method is the contract.
 2. **State the values list the way SBCL normalizes it.**  `decode-event`'s
    declaration is `(values &optional session-event &rest t)`, not
    `(values session-event &optional)`; the two spellings are the same type and
@@ -182,7 +235,18 @@ Measured (`sb-sprof`, see §7) and applied:
    handed a freshly `format`ted `"session event X at seq N"` on every append, used
    only by an error message.  It now accepts a string or a thunk and calls
    `%subject-text` when a condition is signalled; the message text is unchanged.
-4. **No snapshot of empty surface metadata.**  `session-append` used to call
+4. **`tool-runtime-get` computes only the visible alist.**  The P5 profile of
+   the 100-tool scoped lookup put 91.3% of the call inside `view`, and most of
+   that was the `restrictable-names` `equal` hash table (`puthash`/`sxhash`/
+   `grow-hash-table`), the `known-names` list, and the conditions-alist merge —
+   three facts a lookup never reads.  The visible half moved to
+   `%visible-entries`, which `view` and `tool-runtime-get` share; `view` still
+   builds the other facts for restriction and prompt-order checks.  The same
+   patch stops `tool-runtime-executable` and `tool-runtime-resolve` building
+   `view` twice per call.  No `optimize` declaration was added: this was a
+   computed-facts fix, measured at 8.87 → 2.06 µs (`tool-lookup`) and
+   13.44 → 6.05 µs (`tool-runtime-get`).
+5. **No snapshot of empty surface metadata.**  `session-append` used to call
    `snapshot-json-value` on a NIL metadata plist, allocating a visited table to
    walk NIL.  The answer is `(values nil t)` by definition.
 
@@ -259,34 +323,114 @@ Budgets are per case and configurable:
 
 ```sh
 BENCH_BUDGET_SCALE=2.0 sbcl --non-interactive --load tools/bench-native.lisp
-BENCH_BUDGETS="session-append+seq=3.0;tool-lookup=20" \
+BENCH_BUDGETS="session-append+seq=3.0;tool-lookup=4.0" \
   sbcl --non-interactive --load tools/bench-native.lisp
 ```
+
+### P5 remainder (2026-12-03)
+
+The same harness now carries nine cases; the three new ones cover the typed
+`tool-call`, the typed `message`, and the scoped registry lookup the remainder
+fixed.  "Before" is again pristine `HEAD` (`git archive HEAD` into
+`../p5b-before`, with the new script copied in so both sides run the same
+cases); "after" is the working tree.  Each invocation prints one median per
+case, and the table below is the median of three invocations.  Logs:
+`_p5b-before-{1,2,3}.log` and `_p5b-after-{1,2,3}.log`; profiles:
+`_p5b-profile-head.log` and `_p5b-profile-after.log`.
+
+| Case | Before (µs/op) | After (µs/op) | Delta | Budget |
+|---|---:|---:|---:|---:|
+| `event-dispatch-1` | 0.1597 | 0.1622 | +1.6% (noise) | 0.22 |
+| `event-dispatch-10` | 0.2183 | 0.2166 | −0.8% (noise) | 0.28 |
+| `event-dispatch-100` | 0.6560 | 0.6560 | 0.0% | 0.84 |
+| `session-append+seq` | 1.6667 | 1.6420 | −1.5% | 2.35 |
+| `tool-lookup` | 8.8749 | 2.0642 | **−76.7%** | 2.9 |
+| `tool-runtime-get` | 13.4417 | 6.0509 | **−55.0%** | 8.5 |
+| `jsonl-encode` (control) | 3.6142 | 3.5885 | −0.7% (noise) | 4.5 |
+| `tool-call-conversion` (new) | 0.5876 | 0.5938 | +1.1% (noise) | 3.0 |
+| `message-conversion` (new) | 0.0873 | 0.0919 | +5.3% (check-type) | 2.0 |
+
+`jsonl-encode` stays the untouched control.  `tool-lookup` is no longer one: it
+is the global half of the lookup fix, and the new `tool-runtime-get` case is the
+scoped half (100 global tools plus a child scope that shadows one name).  Both
+improved cases are budgeted **below their before median**, so a revert now
+fails with `BENCH-FAILED over-budget=tool-lookup,tool-runtime-get`.
+`tool-call-conversion` and `message-conversion` sit inside the noise band; the
+latter's +4.6 ns is the `DECODE-MESSAGE` boundary `check-type` (§3), measured
+rather than assumed.
+
+### Profile attribution
+
+The profiles are `sb-sprof:with-profiling` (`:report :flat :loop nil
+:sample-interval 0.0001`) over 300,000 scoped `tool-runtime-get` calls, 2,000,000
+message round trips, and 1,000,000 tool-call conversions, run once against
+`HEAD` and once against the working tree.
+
+**`tool-runtime-get` (100 global tools + one scoped layer).**  On `HEAD`, 91.3%
+of the call's total samples are inside `VIEW`.  The largest self/total entries are
+the `restrictable-names` `equal` hash table — `puthash/equal` 44.7%,
+`grow-hash-table` 17.6%, `%sxhash-string/truncating` 5.8%, `insert-at` 24.0% —
+plus the `known-names` `push`/`nreverse`, the conditions
+alist merge (`%alist-set`), and the per-name restriction check (`every` →
+`%map-for-effect-arity-1` 13.1%, `%layer-admits-p` 6.8%).  A lookup reads none of
+those facts.  After the split, `%visible-entries` accounts for 90.9% of the call
+and the hash-table construction is gone; the remaining cost is the shadow merge
+into the visible alist (`%alist-set` 38.7% total, `%assoc-test` 46.2%,
+`string=` 19.5%) and the restriction check (`%map-for-effect-arity-1` 25.1%).
+
+**`message-conversion`.**  Both sides are dominated by `DECODE-MESSAGE`
+(71.9% total on `HEAD`, 72.7% after): seven linear `%message-field` pair walks
+(33.8% self) and one `make-instance` (PCL constructor lookup plus `ensure-cached-ctor`
+about a quarter of the call).  `ENCODE-MESSAGE` on a decoded object answers the
+stored source plist, so it is two samples in a 175-sample profile.  No fix was
+applied: at 0.087 µs the whole case is one allocation and seven scans, and the only
+change is the deliberate boundary check.
+
+**`tool-call-conversion`.**  Unchanged and dominated by `EXECUTION-FROM-PLIST`'s
+fourteen `JSON-OBJECT-FIELD` reads: 72.7% total, with `equal` at 53.0% of
+samples, each read walking the fourteen-member plist.  A one-pass reader would
+remove most of it, but the conversion is an observer-boundary path, not a
+measured production hot loop, so the tranche records the attribution and leaves
+the fix for a slice with a caller that needs it.
 
 ## 8. Remaining P5 checklist
 
 - [x] Convention (this file).
-- [x] `tools/bench-native.lisp` with six cases, three-run median, budget gate.
+- [x] `tools/bench-native.lisp`: nine cases, three-run median, per-case budgets,
+      non-zero exit on an over-budget median; it is now the last step of
+      `tools/ci-test.sh`.
 - [x] `native/host` event dispatch typed; measured fix (`events-emit`, persistent
       hook lists).
 - [x] `native/session` append/seq typed; three measured fixes.
-- [x] Before/after recorded; controls unchanged.
-- [ ] `tool-call` domain type in `native.tools`, `ftype`s on
-      `tool-runtime-get` / `tool-runtime-executable` / `resolve-execution`.
-      `tool-lookup` is already measured (8.8 µs at 100 tools); `view` rebuilds the
-      whole per-scope alist on every lookup, which is the likely next fix.
-- [ ] `message` domain type in `native.llm`, with `ftype`s on the message
-      conversion entry points (`decode-message`, `encode-message`, the
-      constructor/reader family).
-- [ ] JSONL event encoding: `ftype`s on `event-line` / `event-lines` and the
-      format-catalog encode path; type `seq-ranges` (`encode-seq-ranges`,
-      `decode-seq-ranges`) for compact source sequences.
-- [ ] Finish `ftype` coverage in the two pilot modules themselves:
-      `session-events` (blocked by its `&optional`+`&key` lambda list, which
-      SBCL style-warns), `session-create`/`session-from-restore`.
-- [ ] Wire `tools/bench-native.lisp` into `tools/ci-test.sh` (or a CI job) once
-      the budget is stable across the CI machine; today it is a manual gate.
-- [x] Extend `tools/audit-native.py`'s I7 counter to include the native benchmark
-      script (now 9 cases: 3 P0 + 6 P5).
-- [ ] Re-run `sb-sprof` on the tool and LLM slices, where the next measured fix is
-      likely `tool-runtime-get`'s `view` call and message conversion allocation.
+- [x] `tool-call` domain type in `native/tools` (`(or execution list)`), `ftype`s
+      and boundary checks on `tool-runtime-get` / `tool-runtime-executable` /
+      `resolve-execution` / `execution-from-plist` / `execution-to-plist`; the
+      measured fix split `view` into `%visible-entries` and made a lookup compute
+      only what it reads (−76.7% / −55.0%).
+- [x] `message` domain type in `native/llm` (`(or typed-message list)`; the class
+      was renamed from `message` to `typed-message` so the type name can name the
+      union), with `ftype`s on `decode-message`, the `make-*` constructors,
+      `freeze-message`, and the `create-*` constructors.  `encode-message` is a
+      generic with a pass-through method, so it carries no `ftype` (§4 rule 1).
+- [x] `ftype`s in the two pilot modules themselves: `session-events` (its
+      `&OPTIONAL`-plus-`&KEY` lambda list now carries one declaration instead of
+      none), `session-create`, `session-from-restore`.
+- [x] JSONL event encoding: `ftype`s on `event-line` / `event-lines`, with the
+      `EVENT` domain type imported from `native/session`; `seq-ranges` typed
+      (`encode-seq-ranges`, `decode-seq-ranges`, and the two helpers).
+- [x] Before/after recorded for all nine cases; the untouched control
+      (`jsonl-encode`) is inside the noise band.
+- [x] `sb-sprof` re-run on the tool and LLM slices; attribution and the one
+      applied fix are in §7.
+- [x] `tools/audit-native.py`'s I7 counter counts the new cases: 12 total
+      (3 P0 + 9 P5), verified with `python3 tools/audit-native.py`.
+- [x] Boundary tests and the full gate: affected suites green, `CI-TESTS-OK`,
+      `check-warnings` project=0, ASD coverage and umbrellas unchanged.
+- [ ] **Deferred, with reasons.**  (1) The `format-catalog` encode path
+      (`session-format-catalog-encode-current-event`) is in the pure
+      `eikonal.harness.session.session-format` system, which does not depend on
+      `native/session`; declaring its event argument as the `EVENT` domain type
+      would add a dependency cycle, so its contract stays `event-line`'s.
+      (2) `tool-call-conversion` is attributed but not rewritten: `EXECUTION-FROM-PLIST`
+      does fourteen linear field scans (72.7% of the case), and a one-pass reader
+      needs a caller that measures a hot path.

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.llm-retry"
   :description "Provider-routed model-request recovery as a native service"
   :long-description
-  "P3 migration of llm/llm-retry.  The retry policy, projection unit, and recovery
+  "Port of llm/llm-retry.  The retry policy, projection unit, and recovery
 environment are unchanged; the projection registry and the logger are injected, and
 the projection handle plus the abort lifetime belong to the service instance."
   :version "0.1.0"

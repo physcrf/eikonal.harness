@@ -12,9 +12,9 @@ package.  The closed availability vocabulary is declared with
 EIKONAL.HARNESS.UTIL.CLOSED-SET, and the condition family is the module's own so
 the service code the legacy provider reported is still what a caller routes on.
 
-The module has no Cordis plugin and no service: it is a library of pure
+The module has no plugin and no service: it is a library of pure
 decisions that compile filters into parameterized SQL fragments and normalize
-search text, so there is no `cordis:context-get', no define-service class, and
+search text, so there is no a context lookup, no define-service class, and
 no disposable effect here.
 
 Not ported: the schema, the connection, the query builders, the snippet

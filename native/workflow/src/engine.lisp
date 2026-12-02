@@ -16,7 +16,7 @@
 ;;;;     `(:status :completed|:failed|:cancelled :value … :error TEXT)' is the
 ;;;;     port's answer to the original's promise that resolves with either outcome.
 ;;;;   The engine base is a plain native service
-;;;;     WORKFLOW-ENGINE-BASE is a DEFINE-SERVICE class, not a `cordis:service'.
+;;;;     WORKFLOW-ENGINE-BASE is a DEFINE-SERVICE class, not a framework service.
 ;;;;     It owns the disposer stack ACTIVATE resets and DEACTIVATE runs in reverse;
 ;;;;     an implementation subclasses it and implements WORKFLOW-ENGINE-START.
 ;;;;   Event delivery is an injected capability

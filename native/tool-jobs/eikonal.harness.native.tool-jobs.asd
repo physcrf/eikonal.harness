@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-jobs"
   :description "The model-facing background-job tools as a native service"
   :long-description
-  "P3 migration of jobs/tool-jobs.  The three tool definitions, the completion
+  "Port of jobs/tool-jobs.  The three tool definitions, the completion
 notice delivery, the prompt section, and the deployment policy are unchanged; the
 job registry, the prompt registry, and the tool registry are constructor-injected
 instead of resolved from the context, and the plugin tail becomes a native service

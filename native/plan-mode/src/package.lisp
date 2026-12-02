@@ -18,7 +18,7 @@
 ;;;;
 ;;;; The native service protocol is USEd because PLAN-MODE-CONTROLLER is a
 ;;;; DEFINE-SERVICE class whose ACTIVATE and DEACTIVATE are specializations.
-;;;; CORDIS stays qualified at the listener and logger sites, as the sibling
+;;;; HOST stays qualified at the listener and logger sites, as the sibling
 ;;;; native packages keep it.
 
 (defpackage #:eikonal.harness.native.plan-mode

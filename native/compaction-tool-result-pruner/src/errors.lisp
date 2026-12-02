@@ -3,7 +3,7 @@
 ;;;; Port of the refusal sites of `compaction-tool-result-pruner/src'.  Upstream
 ;;;; writes two bare `Error's in `index.ts' — both guarding a state the budgets
 ;;;; make impossible — and nothing at all in `config.ts', whose refusals are
-;;;; reported through Cordis' configuration channel as issues (see CONFIG.LISP).
+;;;; reported through the configuration channel as issues (see CONFIG.LISP).
 ;;;; The native service has no configuration channel of its own, so its ACTIVATE
 ;;;; resolves the budgets directly and a refusal is this module's own condition.
 ;;;; Three differences from the original:

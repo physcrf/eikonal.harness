@@ -6,7 +6,7 @@
 ;;;; SHELL-EXECUTOR is the seam's one abstract service, provided to the
 ;;;; surrounding tree under the `shell' key: subclass it, implement the three
 ;;;; abstract members, and mount the subclass as one native service.  One
-;;;; implementation per context is a property of the adapter's `:provide' step,
+;;;; implementation per context is a property of the row's `:provide' step,
 ;;;; which is what makes a second implementation fail on the tree key.
 ;;;;
 ;;;; Differences from the original:
@@ -31,10 +31,10 @@
 ;;;;     `interface Context { shell: ShellExecutor }' is a compile-time declaration
 ;;;;     with no runtime counterpart; a consumer resolves the service by
 ;;;;     +SHELL-SERVICE-NAME+.
-;;;;   The class is a plain native service, not a `cordis:service'
-;;;;     The adapter maps this class onto +SHELL-SERVICE-NAME+; a framework
-;;;;     service would be activated a second time by that provide (see
-;;;;     docs/migration-playbook.md §2.8).  ACTIVATE keeps every disposer and
+;;;;   The class is a plain native service, not a framework service
+;;;;     The row maps this class onto +SHELL-SERVICE-NAME+; a framework
+;;;;     service would be activated a second time by that provide.  ACTIVATE keeps
+;;;;     every disposer and
 ;;;;     DEACTIVATE runs them in reverse, which is the same contract the sibling
 ;;;;     native seams keep even when the list is empty.
 
@@ -69,12 +69,12 @@ between platforms keeps resolving.")
      "Abstract bash execution service, provided to the surrounding tree as `shell'.
 
 Subclass it, implement the abstract members, and mount the subclass as one native
-service.  One implementation per tree key: the adapter's provide fails on a
+service.  One implementation per tree key: the row's provide fails on a
 duplicate, which is the same one-provider-per-context rule the source got from
-Cordis' duplicate-service guard.
+host's duplicate-service guard.
 
 A native provider's own service name is what the native context knows it by, so
-the adapter's `:provide' entry maps that name onto +SHELL-SERVICE-NAME+; two
+the row's `:provide' entry maps that name onto +SHELL-SERVICE-NAME+; two
 native providers may coexist in one native context, and only the tree key is
 shared.
 

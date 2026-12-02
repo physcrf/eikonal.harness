@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-fs-search"
   :description "The model-facing glob and grep discovery tools as a native service"
   :long-description
-  "P3 migration of fs/tool-fs-search.  The `glob' and `grep' tool definitions,
+  "Port of fs/tool-fs-search.  The `glob' and `grep' tool definitions,
 their schemas, argument validation, fixed argv construction, `rg --json' parsing,
 result retention, cross-top-level sampling, formatted-result spill, and the search
 card presentation are unchanged; the tool registry, the prompt registry, the

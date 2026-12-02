@@ -27,7 +27,7 @@
 ;;;;     TOOL-SKILL-SERVICE: the tool registry, the skill registry, and the agent
 ;;;;     registry are constructor arguments, and the registration context is the
 ;;;;     instance's own slot, so no body or listener resolves a service through
-;;;;     `cordis:context-get'.  ACTIVATE resolves the configuration and keeps every
+;;;;     a context lookup.  ACTIVATE resolves the configuration and keeps every
 ;;;;     disposer; DEACTIVATE withdraws them in reverse.
 ;;;;   The configuration is resolved by the service, not by the plugin channel
 ;;;;     `defplugin-class :config' ran VALIDATE-CONFIG before activation.  Here

@@ -48,13 +48,12 @@
 ;;;;     which an EQUAL hash table does not preserve.  The set of ids is the
 ;;;;     same; the sentence's order is made deterministic by sorting.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with `:config' and `:provide' becomes WEB-RUNTIME, a
-;;;;     plain DEFINE-SERVICE class that does NOT inherit `cordis:service': the
-;;;;     adapter provides the instance under the consumer-visible key, and a
-;;;;     framework service would be activated a second time by that provide.
+;;;;     upstream's `defservice' with `:config' and `:provide' becomes WEB-RUNTIME, a
+;;;;     plain DEFINE-SERVICE class; the composition provides the instance under
+;;;;     the consumer-visible key.
 ;;;;     CONTEXT (the registration context), CONFIGURATION (the row's own plist),
 ;;;;     and ENVIRONMENT (the launch environment capability) are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE validates the configuration and resolves the two provider pins;
 ;;;;     the registries exist from construction, so a provider that activates
 ;;;;     before this service still lands in the same table.  The service owns no
@@ -281,8 +280,8 @@ own configuration plist; ACTIVATE validates it and resolves the two pins.
 ENVIRONMENT is the launch environment capability the operational overrides are
 read from, NIL when the composition supplies none — the inherited process
 environment then fills it, as `process.env' would upstream.  The class is a plain
-CLOS object, not a Cordis service, because the adapter provides the instance under
-the consumer-visible key and Cordis would otherwise try to activate it twice.")
+CLOS object; the composition provides the instance under the consumer-visible
+key.")
   ((search-providers :initform (make-hash-table :test #'equal)
                      :accessor %search-providers)
    (fetch-providers :initform (make-hash-table :test #'equal)

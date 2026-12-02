@@ -6,16 +6,16 @@ author-facing schema DSL and its two SDK projections, the tool definition reader
 the scoped registry, the execution pipeline, the staged scheduler, the batch
 dispatcher, the executor protocol, and the reserved `run_code' transport.
 
-The `cordis:defservice' tail becomes TOOL-RUNTIME-SERVICE, a plain
-DEFINE-SERVICE class that is not a `cordis:service'.  Its registration context,
+The upstream's `defservice' tail becomes TOOL-RUNTIME-SERVICE, a plain
+DEFINE-SERVICE class that is not a framework service.  Its registration context,
 the prompt registry, and the four optional capability seams — the PTC runtime,
 the approval channel, the sandbox policy, and the working directory — are
 constructor arguments, so no body resolves a service through
-`cordis:context-get'.  ACTIVATE registers the tool-schema provider and keeps its
+a context lookup.  ACTIVATE registers the tool-schema provider and keeps its
 disposer; DEACTIVATE runs every disposer in reverse.  The `tools/change',
 `tools/pre-execute', `tools/execute', `tools/post-execute', `tools/result',
 `tools/outcome' and `tools/ptc-dispatch-log' notifications still dispatch through
-the host's Cordis event bus, because that is where consumers register their
+the host's event bus, because that is where consumers register their
 listeners.
 
 The service lookups the old helpers performed are explicit arguments now:

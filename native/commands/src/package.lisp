@@ -8,7 +8,7 @@
 ;;;; Six neighbour vocabularies are imported rather than used, the way
 ;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module consumes the
 ;;;; session log, the live agent, the scope chain, the attachment seam, and two
-;;;; utilities, and `use' would adopt the whole of each.  CORDIS stays qualified
+;;;; utilities, and `use' would adopt the whole of each.  HOST stays qualified
 ;;;; at the notify site, as the sibling native packages keep it, because the
 ;;;; event bus is still the host's.
 

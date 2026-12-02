@@ -15,7 +15,7 @@
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations, and the service's
 ;;;; constructor and readers are exported for the composition root that states
-;;;; the hosted rule.  CORDIS stays qualified in index.lisp, as
+;;;; the hosted rule.  HOST stays qualified in index.lisp, as
 ;;;; the sibling service packages keep it, so the framework's shadowed names
 ;;;; never reach this namespace; the schema operators are imported from
 ;;;; EIKONAL.HARNESS.NATIVE.CONFIG.

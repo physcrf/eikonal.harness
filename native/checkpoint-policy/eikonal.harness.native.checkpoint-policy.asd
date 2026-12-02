@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.checkpoint-policy"
   :description "Semantic durability checkpoints as a native service"
   :long-description
-  "P3 migration of session/session-checkpoint-policy.  The three boundaries, the
+  "Port of session/session-checkpoint-policy.  The three boundaries, the
 fail-closed order, and the retry-checkpoint/skip-checkpoint restarts are unchanged;
 the store and the listener capability arrive as constructor arguments, and the
 services the ported plugin injected become the row's :inject declaration."

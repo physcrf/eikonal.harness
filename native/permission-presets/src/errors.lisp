@@ -1,7 +1,7 @@
 ;;;; errors.lisp --- the refusals this module authors itself
 ;;;;
-;;;; The definitions live here now that the legacy anchor has retired; no
-;;;; consumer resolves them through another package.
+;;;; The definitions live here; no consumer resolves them through another
+;;;; package.
 ;;;;
 ;;;; Port of the plain throws in
 ;;;; `packages/interaction/permission-presets/src/index.ts'.  The original throws

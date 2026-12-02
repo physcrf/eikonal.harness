@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of packages/preset/agent-preset-registry/src/definition.ts.
 ;;;;
-;;;; A preset's composition is a Cordis entry list: a list of plugin rows, each
+;;;; A preset's composition is a loader entry list: a list of plugin rows, each
 ;;;; naming a plugin and optionally carrying its config, with a `group' row whose
 ;;;; config is itself a nested entry list.  The structure is validated before any
 ;;;; plugin activates, so a malformed preset is refused as a whole rather than
@@ -35,7 +35,7 @@
       (and (vectorp rows) (not (stringp rows)))))
 
 (defun entry-list-problem (rows &optional (at ""))
-  "Validate a parsed Cordis entry list, including nested groups.
+  "Validate a parsed loader entry list, including nested groups.
 
 ROWS is the parsed YAML value (or an equivalent composition built in Lisp) and
 AT the diagnostic prefix naming the enclosing group.  Answers the first invalid

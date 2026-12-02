@@ -11,8 +11,8 @@
 ;;;; and conditions this package owns.  No other package has to be loaded to name
 ;;;; the seam, which is what makes this system the one the tree provides.
 ;;;;
-;;;; `CORDIS' is not referenced at all: the service is a plain CLOS object and
-;;;; the seam reaches no framework symbol.
+;;;; The service is a plain CLOS object and the seam reaches no framework
+;;;; symbol.
 
 (defpackage #:eikonal.harness.native.compaction
   (:use #:cl #:eikonal.harness.native.service)

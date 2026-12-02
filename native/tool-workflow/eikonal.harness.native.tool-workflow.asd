@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-workflow"
   :description "The model-facing workflow tool as a native service"
   :long-description
-  "P3 migration of workflow/tool-workflow.  The parent-facing result text with its
+  "Port of workflow/tool-workflow.  The parent-facing result text with its
 character cap and truncation footer, the failure text of a non-completed run, the
 job outcome a background run maps to, and the model-facing `workflow' tool itself
 — its parameter schema, its explicit-ask guidance section, and its presentation

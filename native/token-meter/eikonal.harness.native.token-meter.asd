@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.token-meter"
   :description "The replay-aware token meter as a native service"
   :long-description
-  "P3 migration of llm/token-meter.  The fixed estimator, the positional
+  "Port of llm/token-meter.  The fixed estimator, the positional
 surface plan/commit, the request-time route pricing, the three projection units,
 and the per-turn accounting are unchanged; the plugin tail becomes TOKEN-METER-SERVICE,
 whose registration context, projection registry, optional llm runtime, and
@@ -9,8 +9,8 @@ configuration arrive as constructor arguments, whose ACTIVATE validates the
 configuration and keeps every registration's disposer, and whose DEACTIVATE runs
 them in reverse.
 
-The native class deliberately does not subclass the compaction seam's Cordis
-service class, and is not itself a `cordis:service'.  It is a plain
+The native class deliberately does not subclass the compaction seam's service
+base, and is not itself a a framework service.  It is a plain
 NATIVE.SERVICE:SERVICE that specializes the seam's two generics, so the adapter's
 `:provide' mapping is what makes the instance visible to a compaction injection
 under the shared `token-meter' key.

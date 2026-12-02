@@ -220,6 +220,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.values"
                "eikonal.harness.util.workspace-path"
-               ;; vendor: cordis and its companions
+               ;; vendor: cosmokit
                "cosmokit"
                ))

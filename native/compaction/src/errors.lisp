@@ -18,8 +18,8 @@
 ;;;;     A refusal that names a value the caller needs keeps that value in a slot
 ;;;;     and computes the report from it: one place a message can be wrong.
 ;;;;
-;;;; The family is re-homed here from the retired legacy package.  Every provider
-;;;; and consumer now names one class, so a handler around COMPACTION-ERROR catches
+;;;; The family lives here.  Every provider and consumer names one class, so a
+;;;; handler around COMPACTION-ERROR catches
 ;;;; every refusal whichever side signals it.
 
 (in-package #:eikonal.harness.native.compaction)
@@ -70,7 +70,7 @@ Not a COMPACTION-ERROR: upstream this is a declared class of its own, and its
 The original's `abstract' erases at runtime, so a concrete engine that omits a
 member fails at the call; nothing is abstract here, so the base method signals
 this instead, naming the class and the operation.  A second implementation
-registering under the same context is cordis' own duplicate-service refusal and
+registering under the same context is the host's duplicate-service refusal and
 not this one.")
   (:report (lambda (condition stream)
              (format stream "~a does not implement ~(~a~)"

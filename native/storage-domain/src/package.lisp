@@ -10,7 +10,7 @@
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The service takes the
 ;;;; storage hub instance, the row's configuration, and the host's provide and
 ;;;; diagnostic capabilities as constructor arguments, so no body resolves a
-;;;; service through `cordis:context-get' and this package needs no CORDIS import
+;;;; service through a context lookup and this package needs no HOST import
 ;;;; at all.
 ;;;;
 ;;;; The schema library is not :USEd.  Every schema in this system is built

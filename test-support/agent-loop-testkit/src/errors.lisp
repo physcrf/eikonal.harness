@@ -11,7 +11,7 @@
 ;;;;   A class and a code per refusal
 ;;;;     `throw new Error("…")' carries no type, so the class and its `code' slot
 ;;;;     are new information rather than a ported shape: the programmatic tag is
-;;;;     the analogue of CORDIS-ERROR-CODE and AGENT-LOOP-ERROR-CODE.
+;;;;     the analogue of HARNESS.ERROR.CODE and AGENT-LOOP-ERROR-CODE.
 ;;;;
 ;;;;   The text is the original's
 ;;;;     The report reproduces the message `rejectMutation' threw verbatim,

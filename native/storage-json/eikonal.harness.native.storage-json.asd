@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.storage-json"
   :description "The JSON storage backend as a native service"
   :long-description
-  "P3 migration of storage/storage-json.  The file-tree medium, both layouts, the
+  "Port of storage/storage-json.  The file-tree medium, both layouts, the
 legacy bootstrap, the durable atomic publication, and the shared KV conformance
 behaviour are unchanged.  The plugin tail becomes STORAGE-JSON-SERVICE, a plain
 EIKONAL.HARNESS.NATIVE.SERVICE service: the storage hub instance, the row's

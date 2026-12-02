@@ -8,8 +8,8 @@
 ;;;; file that BOOT-TREE reads and mounts through EIKONAL.HARNESS.NATIVE.HOST.
 ;;;;
 ;;;; `llm-retry' is carried.  The port of @deepseek-ai/dsh-llm-retry now includes
-;;;; the Cordis plugin that injects `agents' and `sessionProjections' and listens
-;;;; on `agent/request-error', which is what the row names; an earlier reading of
+;;;; the service that injects `agents' and `sessionProjections' and listens on
+;;;; `agent/request-error', which is what the row names; an earlier reading of
 ;;;; this file left the row out because only the retry decision core was ported.
 ;;;; It sits after `session-projection' rather than at upstream's own position —
 ;;;; after `agent' and before a `jobs-local' row this tree does not carry —
@@ -279,9 +279,9 @@ agent-loop injects all precede it."
            :config (list :services (vector :agent-registry)
                          :provide (list (cons :agent-registry
                                               eikonal.harness.native.agent:+agents-service-name+))))
-     ;; The native session store through the bridge.  The row states the native
-     ;; keyword the hosted rule above constructs and maps it to the key consumers
-     ;; resolve, +SESSIONS-SERVICE-NAME+.
+     ;; The native session store through the service-bundle row.  The row states
+     ;; the native keyword the hosted rule above constructs and maps it to the
+     ;; key consumers resolve, +SESSIONS-SERVICE-NAME+.
      (list :id "session-store" :name "native-context-plugin"
            :config (list :services (vector :session-store)
                          :provide (list (cons :session-store
@@ -348,7 +348,7 @@ agent-loop injects all precede it."
      ;; optional capability seams are constructor arguments the hosted rule
      ;; resolves; this profile mounts the prompt and sandbox-policy rows only, so
      ;; the row injects those two and the rule degrades the rest to NIL.  The
-     ;; adapter's `:provide' entry maps the service's own name
+     ;; row's `:provide' entry maps the service's own name
      ;; (`:TOOL-RUNTIME-SERVICE') onto +TOOL-RUNTIME-SERVICE-NAME+.
      (list :id "tool-runtime" :name "native-context-plugin"
            :config (list :services (vector :tool-runtime-service)

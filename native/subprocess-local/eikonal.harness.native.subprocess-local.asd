@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.subprocess-local"
   :description "The local subprocess backend as a native service"
   :long-description
-  "P3 migration of subprocess/subprocess-local.  LOCAL-SUBPROCESS-RUNTIME is
+  "Port of subprocess/subprocess-local.  LOCAL-SUBPROCESS-RUNTIME is
 still the provider that runs in the host's own execution world: POSIX executable
 lookup, process-group managed ranges with raw or collected stdio, credential-
 scrubbed child environments, and one termination ladder per range.
@@ -15,7 +15,7 @@ source's context effect has.  The class implements the seam's
 SUBPROCESS-RESOLVE-EXECUTABLE, SUBPROCESS-TERMINAL-ENVIRONMENT,
 SUBPROCESS-SPAWN, and SUBPROCESS-SPAWN-TERMINAL generics directly instead of
 subclassing the seam's SUBPROCESS-RUNTIME: the native seam is a plain
-DEFINE-SERVICE class rather than a `cordis:service', and implementing the protocol
+DEFINE-SERVICE class rather than a a framework service, and implementing the protocol
 directly keeps this backend independent of the abstract base's disposer slot.  The
 composition provides this instance under
 EIKONAL.HARNESS.NATIVE.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through the compat

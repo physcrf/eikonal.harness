@@ -3,8 +3,8 @@
 ;;;; The embedding surface both profile drivers share.  A host that lives in the
 ;;;; same image (an editor's chat panel, a notebook cell) owns a tree booted from
 ;;;; BOOT/MINIMAL or BOOT/STANDARD-DRIVER and drives turns through this system;
-;;;; the socket in BOOT/MINIMAL-DRIVER uses the same functions, so a surface and
-;;;; the wire cannot disagree about what "one turn" means.
+;;;; any process host uses the same functions, so a surface and the wire cannot
+;;;; disagree about what "one turn" means.
 ;;;;
 ;;;; Differently from the original:
 ;;;;

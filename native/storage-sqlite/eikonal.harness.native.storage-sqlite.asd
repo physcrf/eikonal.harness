@@ -10,13 +10,13 @@ The package is the native port's own.  The schema version, the journal-mode set,
 the identifier pattern, the condition family (STORAGE-SQLITE-ERROR,
 INVALID-UNIT-NAME-ERROR, INVALID-TABLE-NAME-ERROR,
 UNSUPPORTED-JOURNAL-MODE-ERROR, and SCHEMA-VERSION-ERROR), and the DDL helpers
-are authored here rather than imported from a legacy package.  The bare
+are authored here rather than imported from a neighbour.  The bare
 `Error` sites the original threw for a bad name or journal mode became classes
 with stable codes; each report keeps the wording the original interpolated,
 which is what the ported tests assert.
 
-The module has no Cordis plugin and no service: it is a library of schema
-decisions, so there is no `cordis:context-get', no define-service class, and no
+The module has no plugin and no service: it is a library of schema
+decisions, so there is no a context lookup, no define-service class, and no
 disposable effect here.  It does not depend on
 EIKONAL.HARNESS.NATIVE.STORAGE-PROTOCOL because it is the schema half of a
 backend that this checkout does not build (see below), and keeping the rules

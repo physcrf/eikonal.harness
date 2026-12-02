@@ -1,16 +1,16 @@
 (defsystem "eikonal.harness.native.compaction-image-offload"
   :description "The image-offload recovery service as a native service"
   :long-description
-  "P3 migration of compaction/compaction-image-offload.  The `image/offload'
+  "Port of compaction/compaction-image-offload.  The `image/offload'
 projection, the depth-first occurrence selectors, the immutable message
 application, and the two recovery decisions are unchanged; the plugin tail becomes
 a plain native service whose dependencies arrive as constructor arguments, whose
 activate keeps every disposer, and whose deactivate runs them in reverse.
 
-The native class deliberately does not subclass a Cordis plugin: it is a plain
+The native class deliberately does not subclass a plugin class: it is a plain
 DEFINE-SERVICE class.  It takes the session store, the agent registry, the
 registration context, and the host's listener capability as constructor arguments,
-so no body resolves a service through `cordis:context-get'.  The compatibility
+so no body resolves a service through a context lookup.  The compatibility
 question for consumers is different from the service-shaped ports: nobody calls a
 protocol function on the plugin object or specializes on its class.  Two packages
 import pure values instead — SESSION/SESSION-FORMAT-CATALOG imports
@@ -23,9 +23,8 @@ The legacy system's end-to-end spec cases drive a full agent-loop harness with
 `@deepseek-ai/dsh-compaction-basic' and `@deepseek-ai/dsh-token-meter', so they are
 not ported here; the two decisions are exercised directly instead, and the
 ported-compaction end-to-end cases follow the backends that make them runnable.
-The test fixture mounts the service through
-EIKONAL.HARNESS.NATIVE.COMPAT:NATIVE-CONTEXT-PLUGIN with `:provide nil' and resolves
-the store and registry instances with HOST-SERVICE.
+The test fixture mounts the service through the host's service-bundle row with
+`:provide nil' and resolves the store and registry instances with HOST-SERVICE.
 
 The components load in the order PACKAGE, ERRORS, PROJECT-MESSAGE, PROJECTION,
 IMAGE-OFFLOAD, INDEX, which is upstream's order: PROJECTION owns the value

@@ -18,12 +18,12 @@
 ;;;;     defaulting to the subagent runtime injected as SUBAGENTS; the engine's
 ;;;;     caps and event discipline are independent of it.
 ;;;;   The service is a plain native class
-;;;;     `cordis:defservice workflow-ptc (workflow-engine-base)' with `:config'
+;;;;     upstream's `defservice workflow-ptc (workflow-engine-base)' with `:config'
 ;;;;     and `:provide' becomes WORKFLOW-PTC, a plain subclass of the native
 ;;;;     WORKFLOW-ENGINE-BASE.  Its row configuration, subagent runtime, event
 ;;;;     emitter, and warning sink are constructor arguments; ACTIVATE resolves
 ;;;;     the configuration and DEACTIVATE runs the inherited disposer stack in
-;;;;     reverse.  No body calls `cordis:context-get'.
+;;;;     reverse.  No body calls a context lookup.
 
 (in-package #:eikonal.harness.native.workflow-ptc)
 

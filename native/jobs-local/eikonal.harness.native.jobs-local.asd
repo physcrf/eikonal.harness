@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.jobs-local"
   :description "The process-local background-job registry as a native service"
   :long-description
-  "P3 migration of jobs/jobs-local.  LOCAL-JOB-REGISTRY is still the in-memory
+  "Port of jobs/jobs-local.  LOCAL-JOB-REGISTRY is still the in-memory
 provider of the `jobs' capability: every record lives in a hash table beside its
 insertion order, snapshots are fresh copies, controllers and listeners are filed
 into the registering scope so admission and completion delivery are owner-
@@ -9,7 +9,7 @@ relative, and disposing an owner or the service cancels live work and awaits
 compliant producers.
 
 The provider is a plain native service: it subclasses the native seam's
-JOB-REGISTRY (itself a DEFINE-SERVICE class, not a `cordis:service'), so it
+JOB-REGISTRY (itself a DEFINE-SERVICE class, not a framework service), so it
 inherits the seam's lifecycle protocol while the compat adapter provides the
 instance under
 EIKONAL.HARNESS.NATIVE.JOBS:+JOBS-SERVICE-NAME+.  The row's configuration is a
@@ -18,8 +18,8 @@ existing hosted rule needs only the class and package renamed) and
 INITIALIZE-INSTANCE runs VALIDATE-CONFIG once, so an unusable admission limit
 fails the composition before the service is mounted.  The agent registry an owned
 registration is validated against and the host warning sink are constructor
-arguments too; no body resolves a service through `cordis:context-get' and no
-body reads `cordis:service-config'.  The source's `jobs teardown' effect becomes
+arguments too; no body resolves a service through a context lookup and no
+body reads a container slot.  The source's `jobs teardown' effect becomes
 DEACTIVATE, which drains the registry and then lets the seam run its disposers.
 
 The components load in the order PACKAGE, ERRORS, CONFIG, RING, INDEX."

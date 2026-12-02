@@ -16,7 +16,7 @@
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The service takes the
 ;;;; session store, the agent registry, the registration context, and the host's
 ;;;; listener capability as constructor arguments, so no body resolves a service
-;;;; through `cordis:context-get'.
+;;;; through a context lookup.
 
 (defpackage #:eikonal.harness.native.compaction-image-offload
   (:use #:cl #:eikonal.harness.native.service)

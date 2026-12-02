@@ -5,10 +5,10 @@
 interface, the creation factory, the registry's aggregate state, the refusal
 family, the fused dispatcher, the consumed-work fold, the model-selection
 installer, and the host turn-boundary unit are all authored here.  The
-`cordis:defservice' tail becomes AGENT-REGISTRY, a plain DEFINE-SERVICE class that
-is not a `cordis:service'.  The registration context, the session-projection
+upstream's `defservice' tail becomes AGENT-REGISTRY, a plain DEFINE-SERVICE class that
+is not a framework service.  The registration context, the session-projection
 registry, and the `internal/status' listener capability are constructor
-arguments, so no body resolves a service through `cordis:context-get'.  ACTIVATE
+arguments, so no body resolves a service through a context lookup.  ACTIVATE
 registers the turn-boundary unit and the initiator lifecycle and keeps every
 disposer; DEACTIVATE runs them in reverse, closing the initiator scope before
 disposing it.

@@ -1,8 +1,8 @@
 (defsystem "eikonal.harness.native.telemetry-otel"
   :description "Native port of the OTel telemetry decisions"
   :long-description
-  "P3 migration of telemetry/otel.  The package is renamed to
-eikonal.harness.native.telemetry-otel and the legacy system is retired; the decision surface and
+  "Port of telemetry/otel.  The package is renamed to
+eikonal.harness.native.telemetry-otel and the source system is retired; the decision surface and
 its checks are unchanged.  The ported sources had no plugin tail, so no
 service class or context lookup is introduced.
 

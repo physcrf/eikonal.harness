@@ -1,11 +1,11 @@
 (defsystem "eikonal.harness.native.skill"
   :description "The agent skill provider registry seam as a native service"
   :long-description
-  "P3 migration of skill/skill.  The name grammar, the invocation policy, the
+  "Port of skill/skill.  The name grammar, the invocation policy, the
 resource-base projections, provider admission, the scoped layer merge, the
 revision/retry catalog cache, cancellation, and the model-facing rendering are
-unchanged; the `cordis:defservice' tail becomes SKILL-REGISTRY, a plain
-DEFINE-SERVICE class that is not a `cordis:service'.  The registration context
+unchanged; the upstream's `defservice' tail becomes SKILL-REGISTRY, a plain
+DEFINE-SERVICE class that is not a framework service.  The registration context
 and the configuration arrive as constructor arguments, ACTIVATE resets the
 disposer list, and DEACTIVATE runs it in reverse.
 

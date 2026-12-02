@@ -3,11 +3,11 @@
   :long-description
   "Port of @deepseek-ai/dsh-system-prompt.  The registry, its interpolators, its
 renderers, its placements, and its tool-order fold are the module; the
-`cordis:defservice' tail became SYSTEM-PROMPT, a plain DEFINE-SERVICE class that
-is not a `cordis:service'.  The registration context and the configuration are
+upstream's `defservice' tail became SYSTEM-PROMPT, a plain DEFINE-SERVICE class that
+is not a framework service.  The registration context and the configuration are
 constructor arguments, and the change-notification emitter is an optional host
 capability that defaults to emitting through the registration context.  No body
-resolves a service through `cordis:context-get': the registry resolves no other
+resolves a service through a context lookup: the registry resolves no other
 service.
 
 ACTIVATE registers the built-ins and keeps every disposer; DEACTIVATE runs them

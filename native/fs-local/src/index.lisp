@@ -15,7 +15,7 @@
 ;;;;     INITIALIZE-INSTANCE runs VALIDATE-CONFIG once, applies the schema's
 ;;;;     defaults, and stores the result in the service's own slot.  Every entry
 ;;;;     point reads that slot, so no body resolves a service or a configuration
-;;;;     through `cordis:context-get'.
+;;;;     through a context lookup.
 ;;;;
 ;;;;   There is no per-target lock
 ;;;;     The original serializes mutating operations per target key with a
@@ -181,9 +181,9 @@ a version of nothing."
 
 The class subclasses the native seam's FILE-SYSTEM, so it inherits the seam's
 defaults — FILE-SYSTEM-SANDBOX-MODE answers NIL and
-FILE-SYSTEM-PROCESS-PATH-FROM-HOST-PATH has a base method — and the legacy-generic
-specializations NATIVE.FS plants on that class, which is what lets a legacy
-consumer call through the object with no second bridge here.  It is a plain CLOS
+FILE-SYSTEM-PROCESS-PATH-FROM-HOST-PATH has a base method — and the
+specializations NATIVE.FS plants on that class, which is what lets a consumer
+call through the object directly.  It is a plain CLOS
 class rather than a DEFINE-SERVICE form because DEFINE-SERVICE defines a direct
 SERVICE subclass and this provider's superclass is the seam; SETTINGS' file
 provider uses the same shape.
@@ -197,7 +197,7 @@ VALIDATE-CONFIG at construction so a bad `:DIFF-BASIS-MAX-BYTES' fails the
 composition before the service is mounted; `:CONFIG' is accepted as the same
 argument, which is the name the tree's hosted rules already spell.  The
 configuration is a constructor argument, not a context lookup: no body resolves
-a service through `cordis:context-get'.  INTERNALS carries the
+a service through a context lookup.  INTERNALS carries the
 atomic-publication test seams; see MAKE-FSIO-INTERNALS."))
 
 (defun make-local-file-system (&rest initargs)

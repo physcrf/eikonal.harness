@@ -19,7 +19,7 @@
 ;;;; `workspace-write', and the sandbox policy lends its two readers: the
 ;;;; deployment default captured at construction and the per-call resolver the
 ;;;; fence falls back to.  Both arrive as constructor arguments, so no body
-;;;; resolves a service through `cordis:context-get'.
+;;;; resolves a service through a context lookup.
 ;;;;
 ;;;; SBCL's POSIX layer is required here because the containment walk lstats and
 ;;;; stats ancestors, the same dependency the containment source states.

@@ -6,10 +6,8 @@
 ;;;; than a runtime refusal; nothing is abstract in a dynamically typed language,
 ;;;; so each is a generic function whose base method signals.
 ;;;;
-;;;; SHELL-ERROR and UNIMPLEMENTED-OPERATION-ERROR were the legacy package's,
-;;;; imported by this one while the transition ran.  They are authored here now:
-;;;; the legacy EIKONAL.HARNESS.SHELL.SHELL is gone, and one class means every
-;;;; provider and consumer shares the condition family.
+;;;; SHELL-ERROR and UNIMPLEMENTED-OPERATION-ERROR are authored here, and one
+;;;; class means every provider and consumer shares the condition family.
 ;;;;
 ;;;; Two differences from the original:
 ;;;;

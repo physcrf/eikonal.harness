@@ -15,10 +15,9 @@
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' becomes SESSION-PROJECTION-REGISTRY, a plain
-;;;;     DEFINE-SERVICE class that does NOT inherit `cordis:service': the adapter
-;;;;     provides the instance under the consumer-visible key, and a framework
-;;;;     service would be activated a second time by that provide.  The host's
+;;;;     upstream's `defservice' becomes SESSION-PROJECTION-REGISTRY, a plain
+;;;;     DEFINE-SERVICE class; the composition provides the instance under the
+;;;;     consumer-visible key.  The host's
 ;;;;     listener capability is a constructor argument; ACTIVATE subscribes to the
 ;;;;     two session events through it and keeps both disposers, and DEACTIVATE
 ;;;;     runs them in reverse.  The protocol functions are generic functions
@@ -99,7 +98,7 @@ exported symbol every consumer imports rather than one string each spells.
 The value is a symbol of this package, so the composition's row maps the native
 keyword to the consumer-visible
 EIKONAL.HARNESS.SESSION.SESSION-PROJECTION:+SESSION-PROJECTIONS-SERVICE-NAME+ through
-the adapter's `:provide' alist.  A ported build that has no old tree keeps this
+the row's `:provide' alist.  A ported build that has no old tree keeps this
 symbol instead, which is why the protocol names it.")
 
 (defvar *no-view* (list :no-view)
@@ -256,11 +255,10 @@ over the in-memory log on first touch, whether that touch is an event or a read.
 
 ON is the host's listener capability: ACTIVATE subscribes to `session/created' and
 `session/event' through it and keeps both disposers, and DEACTIVATE runs them in
-reverse.  The service is a plain CLOS class, not a Cordis service, because the
-adapter provides the instance under the consumer-visible key and Cordis would
-otherwise try to activate it a second time.  A registration still belongs to the
-fiber of the context its caller hands REGISTER; that is the one Cordis facility
-this seam keeps, because the protocol's CTX argument is the caller's own scope.")
+reverse.  The service is a plain CLOS class; the composition provides the
+instance under the consumer-visible key.  A registration belongs to the fiber of
+the context its caller hands REGISTER, because the protocol's CTX argument is the
+caller's own scope.")
   ((registrations :initform (make-hash-table :test #'equal)
                   :accessor %registrations)
    (order :initform '() :accessor %order)

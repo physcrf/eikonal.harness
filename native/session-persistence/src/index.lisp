@@ -36,7 +36,7 @@
 ;;;;     symbol: a backend names itself and the composition's `:provide' alist
 ;;;;     maps it onto that key, while a consumer resolves the same symbol.
 ;;;;   The seam is a native service
-;;;;     `cordis:defservice' becomes SESSION-PERSISTENCE, a plain DEFINE-SERVICE
+;;;;     upstream's `defservice' becomes SESSION-PERSISTENCE, a plain DEFINE-SERVICE
 ;;;;     class.  No backend has to subclass it — the JSONL backend specializes the
 ;;;;     five generic functions directly — and the base methods below answer a
 ;;;;     backend that implements nothing with the unimplemented refusal.

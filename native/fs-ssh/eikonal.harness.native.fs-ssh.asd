@@ -1,8 +1,8 @@
 (defsystem "eikonal.harness.native.fs-ssh"
   :description "Native port of the remote filesystem and sandbox decisions"
   :long-description
-  "P3 migration of ssh/fs-ssh.  The package is renamed to
-eikonal.harness.native.fs-ssh and the legacy system is retired; the decision surface and
+  "Port of ssh/fs-ssh.  The package is renamed to
+eikonal.harness.native.fs-ssh and the source system is retired; the decision surface and
 its checks are unchanged.  The ported sources had no plugin tail, so no
 service class or context lookup is introduced.
 

@@ -47,7 +47,7 @@
 ;;;;   `RemoteError' is CONTROL-REQUEST-ERROR or CONTROL-REFUSAL-ERROR
 ;;;;     A malformed payload is the first, an admission failure the second; both
 ;;;;     carry the code, message, and details the wire would have carried.
-;;;;   `ctx.inject' is CORDIS:CONTEXT-INJECT
+;;;;   `ctx.inject' is HOST:CONTEXT-INJECT
 ;;;;     The same construct, so the settings section, the continuation manager, and
 ;;;;     the three projection units mount and unmount with the services they read.
 ;;;;   The settings source is a thunk, not a field holding a config

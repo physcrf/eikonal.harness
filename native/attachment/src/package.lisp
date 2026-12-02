@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; The native home of the attachment storage seam, and the retirement of the
-;;;; legacy package.  One package for the module, because upstream is one npm
+;;;; The native home of the attachment storage seam.  One package for the module,
+;;;; because upstream is one npm
 ;;;; package with six source files: `brand.ts' carries the two phantom identifier
 ;;;; constructors, `error.ts' the failure class and its code sets, `types.ts' the
 ;;;; durable and wire vocabulary, `admission.ts' the base64 wire admission,

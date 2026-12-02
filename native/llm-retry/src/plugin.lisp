@@ -227,8 +227,8 @@ refusal already uses."
 The policy belongs to each provider's own registration, so a non-empty executor
 config names either `retryPolicy' — the field that must move under a provider — or
 an unknown key, and both are refused.  Answers (VALUES CONFIG NIL) for an absent
-one and (VALUES NIL ISSUES) otherwise, which is the validator contract CORDIS's
-RESOLVE-CONFIG runs."
+one and (VALUES NIL ISSUES) otherwise, which is the validator contract the
+host's RESOLVE-CONFIG runs."
   (let ((entries (and (listp config) config)))
     (cond
       ((null entries) (values config nil))

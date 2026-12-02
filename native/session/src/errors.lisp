@@ -13,7 +13,7 @@
 ;;;;   A class and a code per refusal
 ;;;;     `throw new Error("…")' carries no type, so the classes are new
 ;;;;     information rather than a ported shape.  SESSION-ERROR-CODE is the
-;;;;     programmatic tag, on the pattern CORDIS-ERROR-CODE and
+;;;;     programmatic tag, on the pattern HARNESS.ERROR.CODE and
 ;;;;     AGENT-LOOP-ERROR-CODE already set; no caller parses a report.
 ;;;;   A report is derived from the condition's own slots
 ;;;;     Most refusals name a value the caller needs — a field, an index, a

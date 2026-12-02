@@ -5,10 +5,9 @@
 ;;;; from; this service merges provider catalogs, resolves the winning skill for
 ;;;; a name, and exposes the winning summaries and definitions to consumers.
 ;;;;
-;;;; This is the P3 port.  SKILL-REGISTRY is a plain DEFINE-SERVICE class, not a
-;;;; `cordis:service'; the registration context arrives as a constructor
-;;;; argument, ACTIVATE resets the disposer list, and DEACTIVATE runs it in
-;;;; reverse.  The service owns no registration of its own — provider and runtime
+;;;; SKILL-REGISTRY is a plain DEFINE-SERVICE class; the registration context
+;;;; arrives as a constructor argument, ACTIVATE resets the disposer list, and
+;;;; DEACTIVATE runs it in reverse.  The service owns no registration of its own — provider and runtime
 ;;;; registrations are filed by the caller's context — so the list is empty today
 ;;;; and the empty case is still the contract that makes a partial ACTIVATE safe
 ;;;; to roll back.
@@ -30,10 +29,9 @@
 ;;;;   The context is a constructor argument, not a service lookup
 ;;;;     The source read `cordis:service-ctx registry' for its logger and for the
 ;;;;     `skills/change' dispatch.  CONTEXT is supplied by the composition and is
-;;;;     read through SKILL-REGISTRY-CONTEXT; no body calls `cordis:context-get'.
+;;;;     read through SKILL-REGISTRY-CONTEXT; no body calls a context lookup.
 ;;;;     The logging and event facilities themselves are still the host's, so
-;;;;     `cordis:context-logger' and `cordis:context-parallel' remain at those two
-;;;;     sites.
+;;;;     HOST:CONTEXT-LOGGER and HOST:CONTEXT-PARALLEL remain at those two sites.
 ;;;;
 ;;;;   The configuration is resolved by the service
 ;;;;     The source got its one bound from the Cordis configuration channel.  Here
@@ -667,7 +665,7 @@ through and the event bus `skills/change' is dispatched on.  CONFIGURATION is th
 row's own configuration; INITIALIZE-INSTANCE resolves its cache bound so a direct
 construction and a row mount refuse the same value.
 
-The class is a plain native service, not a `cordis:service': the native host
+The class is a plain native service, not a framework service: the native host
 provides the instance under the imported +SKILLS-SERVICE-NAME+ key, which is why
 it is not a framework service.  ACTIVATE resets DISPOSERS and DEACTIVATE runs
 them reversed; the seam owns no registration of its own, so the list is empty

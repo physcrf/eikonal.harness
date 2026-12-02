@@ -14,8 +14,8 @@ than imported from a legacy package.  The original threw bare platform errors at
 these sites; each report keeps the wording the original carried, so the ported
 tests search the same substrings, and the code slot is the stable machine tag.
 
-The module has no Cordis plugin and no service: it is a library of provider
-decisions, so there is no `cordis:context-get', no define-service class, and no
+The module has no plugin and no service: it is a library of provider
+decisions, so there is no a context lookup, no define-service class, and no
 disposable effect here.  The launch carriers, the persistent REPL, and the
 channel's stream stay composition.
 

@@ -39,17 +39,16 @@
 ;;;;     effect has.  See %REGISTER-EXIT-HOOK.
 ;;;;
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice local-subprocess-runtime (subprocess-runtime)' becomes
+;;;;     upstream's `defservice local-subprocess-runtime (subprocess-runtime)' becomes
 ;;;;     a plain EIKONAL.HARNESS.NATIVE.SERVICE service.  The source inherits the
 ;;;;     seam's abstract SUBPROCESS-RUNTIME; this class implements
 ;;;;     SUBPROCESS-RESOLVE-EXECUTABLE, SUBPROCESS-TERMINAL-ENVIRONMENT,
 ;;;;     SUBPROCESS-SPAWN, and SUBPROCESS-SPAWN-TERMINAL directly instead, so its
 ;;;;     disposer list belongs to it alone, and the composition provides it under
 ;;;;     EIKONAL.HARNESS.NATIVE.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through
-;;;;     the adapter's `:provide' alist.  There is no configuration to inject
+;;;;     the row's `:provide' alist.  There is no configuration to inject
 ;;;;     (the original has none); INTERNALS remains the one constructor argument,
-;;;;     and no body resolves a service through `cordis:context-get'.
-;;;;
+;;;;     ;;;;
 ;;;;   Disposal is synchronous and does not destroy control channels
 ;;;;     `disposeManagedProcesses' awaits each handle's direct result and range
 ;;;;     exit, then closes every caller-owned control channel and awaits its
@@ -150,7 +149,7 @@ The class implements the seam's four protocol generics directly rather than
 inheriting SUBPROCESS-RUNTIME, so its service shape and disposer list are its own;
 the composition provides this instance under
 EIKONAL.HARNESS.NATIVE.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through the compat
-adapter's `:provide' alist.
+row's `:provide' alist.
 
 ACTIVATE registers the host-exit hook.  DEACTIVATE terminates every live managed
 process, waits for its range to empty, and then removes the hook — the order the

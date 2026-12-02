@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.credentials-local"
   :description "The file-backed credentials provider as a native service"
   :long-description
-  "P3 migration of credentials/credentials-local.  One document under the user's
+  "Port of credentials/credentials-local.  One document under the user's
 harness home holds every provider-managed credential, layered against the
 launching environment by how much each layer is trusted: the inherited process
 environment wins read-only, the managed document loses to it and beats the

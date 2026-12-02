@@ -1,4 +1,4 @@
-;;;; fsio.lisp --- Cordis-free local filesystem mechanics
+;;;; fsio.lisp --- framework-free local filesystem mechanics
 ;;;;
 ;;;; Port of @deepseek-ai/dsh-fs-local (src/fsio.ts).
 ;;;;

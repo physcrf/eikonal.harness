@@ -36,12 +36,12 @@
 ;;;;     each row's state the same way.  Without it a restart's record would read
 ;;;;     as unrelated, and a stale-but-valid value could not seed a fold.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with an `:inject' list becomes
+;;;;     upstream's `defservice' with an `:inject' list becomes
 ;;;;     SESSION-PROJECTION-CACHE-SERVICE.  The session store, the projection
 ;;;;     registry, and the storage domain facility are constructor arguments, and
 ;;;;     the host's listener registration, warning sink, and (through the two
 ;;;;     disposers below) effect teardown arrive the same way, so no body resolves
-;;;;     a service through `cordis:context-get' and this module names no cordis
+;;;;     a service through a context lookup and this module uses no container
 ;;;;     symbol.  ACTIVATE resolves the configuration first, then opens the domain
 ;;;;     and keeps every listener's disposer; DEACTIVATE runs them in reverse.
 ;;;;
@@ -58,7 +58,7 @@
 (alexandria:define-constant +session-projection-cache-service-name+
     'session-projection-cache
   :test #'eq
-  :documentation "The cordis key the cache is provided under for its consumers.
+  :documentation "The host key the cache is provided under for its consumers.
 
 A symbol, not the native service's keyword: SESSION-QUERY's optional accelerator
 looks the cache up through this constant, so the provider and the consumer must

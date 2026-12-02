@@ -14,10 +14,9 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The service is a plain native service, not a `cordis:service'
-;;;;     The adapter maps this class onto +PTC-RUNTIME-SERVICE-NAME+; a framework
-;;;;     service would be activated a second time by that provide (see
-;;;;     docs/migration-playbook.md section 2.8).  ACTIVATE keeps every disposer
+;;;;   The service is a plain native service
+;;;;     The composition provides this class under +PTC-RUNTIME-SERVICE-NAME+.
+;;;;     ACTIVATE keeps every disposer
 ;;;;     and DEACTIVATE runs them in reverse, which is the same contract the
 ;;;;     sibling native seams keep even when the list is empty.
 ;;;;
@@ -162,7 +161,7 @@ design.")
      "One PTC execution backend, as a consumer and a deployment see it.
 
 Subclass it, implement RESOLVE and RUN plus the two abstract descriptors, and
-mount the subclass as a native service.  The adapter's `:provide' entry maps the
+mount the subclass as a native service.  The row's `:provide' entry maps the
 instance's own name onto +PTC-RUNTIME-SERVICE-NAME+, which is the key a consumer
 resolves, so a composition cannot mount two providers under one tree key.
 

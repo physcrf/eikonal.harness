@@ -1,8 +1,9 @@
 # Deepseek Harness 核心的 Common Lisp 移植
 
-> **2026-12-01 当前口径**：170 个生产系统 / 168 个测试系统 / 815 个生产文件 /
-> 168,028 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
-> 数字都是当时快照，不要再引用为现状。
+> **2026-12-03 当前口径**：186 个生产系统 / 168 个测试套件 / 839 个生产文件 /
+> 174,143 行；这些数字以 [`tools/audit-native.py`](tools/audit-native.py) 与
+> [`tools/stats.py`](tools/stats.py) 为准，下面带日期的数字都是当时快照，不要再
+> 引用为现状。
 >
 > **平台**：只支持 SBCL + Linux（见 [`README.md`](README.md)）。**上游**：不再
 > 考虑与 dsh 的 wire 兼容（[`docs/upstream-strategy.md`](docs/upstream-strategy.md) §6）。
@@ -259,6 +260,8 @@
 > host/session 试点 + bench-native（−23%/−33%），BENCH-OK。CI-TESTS-OK，164/164 绿。
 > P4 第二轮 + P6：transport/JSONL/agent-loop/subagent 类型化 + 预算故障 + debug policy；
 > prod/dev image（229ms 冷启动）+ 热 reload 冒烟。CI-TESTS-OK，166/166 绿。
+> P5 第二轮 + P7：tool/message 类型 + ftype（tool-lookup −76.7%、runtime-get −55%）；
+> 七不变量审计全 ✅，文档重写，scope dead path 删除。CI-TESTS-OK，166/166 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

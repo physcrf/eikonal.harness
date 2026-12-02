@@ -13,7 +13,7 @@
 ;;;;     registration case below.
 ;;;;   * `loader-composition.spec.ts' drives the whole cordis Loader over a written
 ;;;;     YAML config and an injected module map.  That machinery belongs to
-;;;;     `cordis-loader', which this checkout tests at its own level, and the same
+;;;;     the upstream Cordis loader, which this checkout tests at its own level, and the same
 ;;;;     assembled command plane is what the fixture here mounts; the file header
 ;;;;     of the `.asd' records the same reading.
 ;;;;   * the `it.each' failure table is written out here rather than read from the

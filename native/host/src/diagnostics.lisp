@@ -7,8 +7,8 @@
 ;;;;   :FAILED   the row or its activation signalled; the condition is kept
 ;;;;   :PENDING  the row is waiting for services its :INJECT names
 ;;;
-;;;; A :DISABLED row is not inactive: it was switched off on purpose, exactly as
-;;;; the Cordis boot treats it.  AUDIT-STARTUP-ENTRIES is the policy on top:
+;;;; A :DISABLED row is not inactive: it was switched off on purpose.
+;;;; AUDIT-STARTUP-ENTRIES is the policy on top:
 ;;;; an inactive required id fails the start, every other inactive row is a
 ;;;; warning that leaves its siblings running.
 
@@ -50,7 +50,7 @@ why the entry was never attempted)."
     "tool-executor-native" "tool-executor-ptc")
   "Entry ids whose presence defines a usable application.
 
-The list is the Cordis boot's startup policy; a host that wants a narrower or
+This is the standard boot's startup policy; a host that wants a narrower or
 wider policy passes :REQUIRED to AUDIT-STARTUP-ENTRIES.  A missing or disabled
 id does not affect startup, but an enabled listed entry must activate.")
 

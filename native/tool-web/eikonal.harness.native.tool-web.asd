@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-web"
   :description "The model-facing web_search and web_fetch tools as a native service"
   :long-description
-  "P3 migration of web/tool-web.  The two tool definitions, their argument
+  "Port of web/tool-web.  The two tool definitions, their argument
 validation, prompt guidance, limits, presentation, and the HTML-to-Markdown
 conversion are unchanged; the tool registry, the web seam, and the prompt
 registry are constructor-injected instead of resolved from the context, and the

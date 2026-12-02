@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.storage-domain"
   :description "The storage domain data form as a native service"
   :long-description
-  "P3 migration of the storage domain data form.  The domain declaration, its
+  "Port of the storage domain data form.  The domain declaration, its
 record schemas, the change event, the open-domain runtime, the routed facility,
 and the hub mount are unchanged; the plugin tail becomes STORAGE-DOMAIN-SERVICE,
 a plain EIKONAL.HARNESS.NATIVE.SERVICE service: the storage hub instance, the row's

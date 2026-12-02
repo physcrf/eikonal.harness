@@ -10,7 +10,7 @@
 ;;;;   a defconstant below interns it, and the class is SETTINGS-SERVICE.  The
 ;;;;   retired EIKONAL.HARNESS.SETTINGS.SETTINGS package is not a dependency, so
 ;;;;   there is one spelling of the key, one provider protocol, and one set of
-;;;;   accessors.  No bridge remains.
+;;;;   accessors.
 ;;;;
 ;;;; The provider protocol is native
 ;;;;   A provider implements the methods on the generic functions defined in this

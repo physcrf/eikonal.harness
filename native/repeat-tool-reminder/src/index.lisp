@@ -13,7 +13,7 @@
 ;;;;   The listeners are registered through CONTEXT-ON
 ;;;;     `apply(ctx)' calls `ctx.on("tools/post-execute", ...)' and
 ;;;;     `ctx.on("agent/pre-step", ...)'.  A DEFPLUGIN's body runs with its own
-;;;;     context, so CORDIS:CONTEXT-ON registers each listener as an effect on the
+;;;;     context, so HOST:CONTEXT-ON registers each listener as an effect on the
 ;;;;     plugin's fiber, and disposing that fiber removes both.
 ;;;;
 ;;;;   A wildcard pattern is matched directly, not compiled to a RegExp
@@ -158,7 +158,8 @@ vectors, and `:arguments-preview-chars'."
 
 Answers `(VALUES RESOLVED NIL)' on success, or `(VALUES NIL ISSUES)' with one
 `(MESSAGE PATH)' issue when this package's own validation refuses CONFIG — the
-shape cordis expects, so the plugin's config slot accepts it unchanged."
+shape the configuration seam expects, so the service's config slot accepts it
+unchanged."
   (handler-case (values (resolve-config config) nil)
     (repeat-tool-reminder-error (condition)
       (values nil (list (list (princ-to-string condition) nil))))))
@@ -369,7 +370,7 @@ context, and repetition across it is not a loop."
     (:documentation
      "The advisory repeat-call guard: two listeners over one per-agent chain table.
 
-ON is the host listener capability, so this system names no cordis symbol; the
+ON is the host listener capability, so this system uses no container symbol; the
 service withdraws both listeners in DEACTIVATE.")
   ((config :initarg :config :initform '() :reader repeat-tool-reminder-config)
    (on :initarg :on :reader repeat-tool-reminder-on)

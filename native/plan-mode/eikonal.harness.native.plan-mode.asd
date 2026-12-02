@@ -1,17 +1,17 @@
 (defsystem "eikonal.harness.native.plan-mode"
   :description "The plan-mode controller as a native service"
   :long-description
-  "P3 migration of plan/plan-mode.  Plan mode as logged per-agent collaboration
+  "Port of plan/plan-mode.  Plan mode as logged per-agent collaboration
 state is unchanged: while active a deployment-owned guidance section joins each
 model request, and `exit_plan_mode' presents the completed plan for user review.
 The `plan' session projection folds the log, so resume and fork restore the state.
 The exit tool stays registered while plan mode is inactive, so entering or leaving
 plan mode changes only the prompt section, never the request tool catalog.
 
-The Cordis DEFSERVICE tail becomes a plain DEFINE-SERVICE class whose registration
+The upstream DEFSERVICE tail becomes a plain DEFINE-SERVICE class whose registration
 context, tool registry, prompt registry, projection registry, optional agent
 registry, and configuration are constructor arguments, so no body resolves a
-service through `cordis:context-get'.  ACTIVATE registers the pre-step listener,
+service through a context lookup.  ACTIVATE registers the pre-step listener,
 the prompt section, the projection unit, and the exit tool, keeping every
 disposer; DEACTIVATE runs them in reverse.
 

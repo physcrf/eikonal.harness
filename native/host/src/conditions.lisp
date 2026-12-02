@@ -3,9 +3,9 @@
 ;;;; The service protocol already names a missing dependency, a duplicate
 ;;;; registration, a dependency cycle, an unknown service, a failed activation,
 ;;;; and an inactive service; those conditions are imported and re-exported so
-;;;; a service moving off Cordis keeps one vocabulary.  What is left are the
-;;;; failures only a runtime with effects, dispatch, a loader, and a startup
-;;;; audit can produce.
+;;;; the service protocol keeps one vocabulary.  What is left are the failures
+;;;; only a runtime with effects, dispatch, a loader, and a startup audit can
+;;;; produce.
 
 (in-package #:eikonal.harness.native.host)
 

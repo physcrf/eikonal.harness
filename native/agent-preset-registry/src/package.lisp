@@ -23,10 +23,9 @@
 ;;;;     GENERATION, AGENT-PRESET-DEFINITION, ROW-AUDIT, and PRESET-MOUNT, with
 ;;;;     their constructors and readers.
 ;;;;
-;;;; CORDIS supplies the hosting event bus and the framework accessors;
-;;;; CORDIS-LOADER supplies the entry tree the mount machinery drives.  The
-;;;; registry service's neighbours (the session-projection registry and the
-;;;; optional agent registry) are constructor arguments.
+;;;; The native host supplies the event bus and the entry tree the mount
+;;;; machinery drives.  The registry service's neighbours (the session-projection
+;;;; registry and the optional agent registry) are constructor arguments.
 
 (defpackage #:eikonal.harness.native.agent-preset-registry
   (:use #:cl #:eikonal.harness.native.service)

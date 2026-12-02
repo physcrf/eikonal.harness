@@ -1,11 +1,11 @@
 (defsystem "eikonal.harness.native.compaction"
   :description "The compaction capability seam as a native service"
   :long-description
-  "P3 migration of compaction/compaction.  The brand, the checkpoint source, the
+  "Port of compaction/compaction.  The brand, the checkpoint source, the
 closed trigger and manual-failure vocabularies, the result readers, and the
-tool-pairing balance fold are copied unchanged; the `cordis:defservice' tail
+tool-pairing balance fold are copied unchanged; the upstream's `defservice' tail
 becomes COMPACTION-ENGINE, a plain DEFINE-SERVICE class that is not a
-`cordis:service'.  The seam has no service dependency of its own, so the class
+a framework service.  The seam has no service dependency of its own, so the class
 keeps only the disposer list its ACTIVATE resets and its DEACTIVATE runs in
 reverse.  The native service's own name (its class keyword) is what the adapter's
 `:provide' alist maps onto the consumer-visible key.
@@ -15,7 +15,7 @@ is the symbol a consumer resolves and the condition classes are the ones every
 provider signals, so one handler catches every refusal without a second spelling.
 
 The components load in the order PACKAGE, ERRORS, BRAND, CHECKPOINT, VOCABULARY,
-TOOL-PAIRING, INDEX.  BRAND is `brand.ts', CHECKPOINT is the cordis-free leaf the
+TOOL-PAIRING, INDEX.  BRAND is `brand.ts', CHECKPOINT is the framework-free leaf the
 client and wire programs can name, and VOCABULARY is `types.ts' — a module of
 types upstream, so its closed unions and its result shape live on readers here.
 ERRORS is the refusal family the seam authors, including the tool-pairing fold's.

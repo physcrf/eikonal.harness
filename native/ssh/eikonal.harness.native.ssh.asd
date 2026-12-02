@@ -1,8 +1,8 @@
 (defsystem "eikonal.harness.native.ssh"
   :description "Native port of the SSH helper protocol's wire validation"
   :long-description
-  "P3 migration of ssh/ssh.  The package is renamed to
-eikonal.harness.native.ssh and the legacy system is retired; the decision surface and
+  "Port of ssh/ssh.  The package is renamed to
+eikonal.harness.native.ssh and the source system is retired; the decision surface and
 its checks are unchanged.  The ported sources had no plugin tail, so no
 service class or context lookup is introduced.
 

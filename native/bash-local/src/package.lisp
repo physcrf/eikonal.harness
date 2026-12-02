@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; P3 migration of EIKONAL.HARNESS.SHELL.BASH-LOCAL.  One package for the
-;;;; module, because upstream is one npm package with one source file.  Everything
+;;;; One package for the module, because upstream is one npm package with one
+;;;; source file.  Everything
 ;;;; this module consumes from another seam is imported rather than reached
 ;;;; through a package prefix — the reading the rest of this checkout settled on:
 ;;;; this is a consumer of those vocabularies and not an extension of them.

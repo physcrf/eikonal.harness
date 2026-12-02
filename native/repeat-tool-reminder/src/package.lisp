@@ -9,7 +9,7 @@
 ;;;; canonical arguments.  The third, +EMPTY-OBJECT+, is what an absent
 ;;;; configuration reads as on the wire, and the config resolver folds it away.
 ;;;;
-;;;; CORDIS stays qualified in index.lisp, as the sibling guard package keeps it,
+;;;; HOST stays qualified in index.lisp, as the sibling guard package keeps it,
 ;;;; so the framework's shadowed names never reach this namespace.
 
 (defpackage #:eikonal.harness.native.repeat-tool-reminder

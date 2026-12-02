@@ -1,8 +1,7 @@
 ;;;; index.lisp --- mount the native job-registry seam inside a test tree
 ;;;;
-;;;; The legacy seam was a Cordis service a test subclassed and constructed against
-;;;; a context.  The native seam is a plain service the adapter mounts, provided
-;;;; under the same consumer-visible key, so a test's `context-get' and protocol
+;;;; The seam is a plain native service mounted through the host and provided
+;;;; under the consumer-visible key, so a test's `host-service' read and protocol
 ;;;; calls meet the same object the tree gives production code.
 
 (in-package #:eikonal.harness.test-support.jobs-testkit)
@@ -16,7 +15,7 @@ implements the members a case drives.  The adapter's `:provide' entry maps the
 instance's own service name (its class keyword, `:JOB-REGISTRY' by default) onto
 KEY, the consumer-visible +JOBS-SERVICE-NAME+ by default, which is the key a
 consumer resolves and the one the tree's row provides.  A test that used to
-construct a Cordis registry against CTX calls this instead; its `context-get' and
+construct a registry against CTX calls this instead; its `host-service' read and
 protocol calls meet the same object production code would.
 
 KEY is an argument rather than a constant read here so a case can mount the seam

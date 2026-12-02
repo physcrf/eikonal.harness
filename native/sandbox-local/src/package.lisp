@@ -9,9 +9,9 @@
 ;;;; package prefix: the generic the provider implements, the fail-closed
 ;;;; constructor, and the root resolver `confine' canonicalizes with are the
 ;;;; members this module's whole seam is.  The seam's abstract SANDBOX-PROVIDER
-;;;; class is deliberately NOT imported: it is a `cordis:service', and a native
-;;;; service that inherited it would be activated a second time by the adapter
-;;;; that provides it under the seam's key (docs/migration-playbook.md §2.6).
+;;;; class is deliberately NOT imported: it is a framework service, and a native
+;;;; service that inherited it would be treated as a container service as well as
+;;;; the composition's value under the seam's key.
 ;;;; This module implements SANDBOX-CONFINE directly on its native class, which is
 ;;;; the same protocol a consumer calls.
 ;;;;

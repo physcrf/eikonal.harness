@@ -1,15 +1,15 @@
 (defsystem "eikonal.harness.native.session-projection"
   :description "The session-projection registry and its drive as a native service"
   :long-description
-  "P3 migration of session/session-projection.  The merge-extensible projection
+  "Port of session/session-projection.  The merge-extensible projection
 tables, the state-driven computation unit, and the `session-projections' registry
 are unchanged; the registry's plugin tail becomes
 SESSION-PROJECTION-REGISTRY, a plain DEFINE-SERVICE class that implements the same
-protocol functions as generic functions instead of a `cordis:service'.  The host's
+protocol functions as generic functions instead of a a framework service.  The host's
 listener capability is a constructor argument, ACTIVATE subscribes to the two
 session events and keeps both disposers, and DEACTIVATE runs them in reverse.
 A registration still belongs to the caller's context through CONTEXT-EFFECT; no
-service is resolved through `cordis:context-get'.  The composition's row provides
+service is resolved through a context lookup.  The composition's row provides
 the instance under the consumer-visible
 EIKONAL.HARNESS.SESSION.SESSION-PROJECTION:+SESSION-PROJECTIONS-SERVICE-NAME+ through the
 adapter's `:provide' alist.

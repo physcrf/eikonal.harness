@@ -6,7 +6,7 @@
 ;;;; subpath exports, so everything the module publishes is exported from here.
 ;;;;
 ;;;; The service key +TOOL-RESULT-PRUNER-SERVICE-NAME+ is owned here: the tree row
-;;;; maps the native service to this exact symbol through the adapter's `:provide'
+;;;; maps the native service to this exact symbol through the row's `:provide'
 ;;;; alist, so a consumer resolves whichever provider is mounted under one name.
 ;;;;
 ;;;; The native service protocol is USEd because this module defines one service

@@ -227,7 +227,7 @@ structural type."
    (dispatch-pool :initarg :dispatch-pool :initform nil :reader %agent-dispatch-pool)
    ;; The four services a driver reaches through its loop.  They are constructor
    ;; arguments of the loop service, carried here so a driver body resolves no
-   ;; service through `cordis:context-get'.
+   ;; service through a context lookup.
    (agents :initarg :agents :initform nil :reader %agent-registry)
    (tool-runtime :initarg :tool-runtime :initform nil :reader %agent-tool-runtime)
    (prompt-registry :initarg :prompt-registry :initform nil :reader %agent-prompt-registry)

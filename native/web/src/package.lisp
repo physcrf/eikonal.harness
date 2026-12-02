@@ -16,7 +16,7 @@
 ;;;; readers.  The launch-environment seam supplies the two operational
 ;;;; overrides the original reads from `process.env'.
 ;;;;
-;;;; CORDIS stays qualified at each site, as the sibling native service packages
+;;;; HOST stays qualified at each site, as the sibling native service packages
 ;;;; keep it, so the framework's shadowed `provide' never reaches this namespace.
 
 (defpackage #:eikonal.harness.native.web

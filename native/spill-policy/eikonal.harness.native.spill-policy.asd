@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.spill-policy"
   :description "Token-budgeted tool results with recoverable spill addresses as a native service"
   :long-description
-  "P3 migration of spill/spill-policy.  The notice spelling and scan, the exact
+  "Port of spill/spill-policy.  The notice spelling and scan, the exact
 omission forms, and the pure head/tail retention fold are unchanged; the plugin
 tail becomes a plain native service whose tool registry, optional spill store, llm
 runtime, attachment store, filesystem, listener capabilities, and warning sink are

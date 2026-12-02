@@ -18,7 +18,7 @@
 ;;;;     than a Promise of one.
 ;;;;
 ;;;;   A failed load is re-signalled with FIBER-AWAIT
-;;;;     Cordis records a startup failure on the fiber instead of signalling out
+;;;;     The host records a startup failure on the fiber instead of signalling out
 ;;;;     of `ctx.plugin', so each mount awaits its fiber and rethrows.  That is
 ;;;;     what the original's rejected promise does: services activated earlier
 ;;;;     stay context-owned and unwind with the context, and the caller sees the
@@ -137,7 +137,7 @@ loop's own inject-carrying context (see MOUNT-AGENT-LOOP-TEST-HARNESS)."
      :provide (list (cons (eikonal.harness.native.service:service-name service)
                           +agent-loop-service-name+))))
   (%make-agent-loop-test-harness
-   (context-get (host:context-root loop-ctx) +agent-loop-service-name+)))
+   (host:context-service (host:context-root loop-ctx) +agent-loop-service-name+)))
 
 (defun mount-agent-loop-test-harness (ctx)
   "Mount the production AgentLoop on CTX and answer its test-driver face.

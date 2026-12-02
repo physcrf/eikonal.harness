@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-goal"
   :description "The model-facing goal tools as a native service"
   :long-description
-  "P3 migration of goal/tool-goal.  The three tool definitions, their presentation,
+  "Port of goal/tool-goal.  The three tool definitions, their presentation,
 and the shared policy section are unchanged; the composition context is injected
 and the registration's disposers are withdrawn on deactivate."
   :version "0.1.0"

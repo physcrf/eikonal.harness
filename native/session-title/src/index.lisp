@@ -40,30 +40,28 @@
 ;;;;     `@deepseek-ai/dsh-invariants' companion is recorded as not ported
 ;;;;     throughout this checkout, so its checks have no counterpart here.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' with an `:inject' list and a `CONFIG' validator
+;;;;     upstream's `defservice' with an `:inject' list and a `CONFIG' validator
 ;;;;     becomes SESSION-TITLE-SERVICE.  The session store, the projection
 ;;;;     registry, the optional agent registry, the registration context, the two
 ;;;;     listener capabilities, and the host's warning sink are constructor
-;;;;     arguments, so no body resolves a service through `cordis:context-get'.
+;;;;     arguments.
 ;;;;     ACTIVATE resolves the configuration first, then registers the two units
 ;;;;     and the three listeners, keeping every disposer; DEACTIVATE runs them in
 ;;;;     reverse.  A provider registration is the one registration that happens
 ;;;;     after ACTIVATE, so SESSION-TITLE-REGISTER returns its disposer and also
 ;;;;     keeps it on the same stack.
 ;;;;   The operations are this package's own
-;;;;     The legacy `session/session-title' package is retired, so the service
-;;;;     key, the projection keys, the conditions, the configuration schema,
-;;;;     and GET/RENAME/REFRESH/REGISTER all live here; there is no bridge to
-;;;;     the legacy accessors.
+;;;;     The service key, the projection keys, the conditions, the configuration
+;;;;     schema, and GET/RENAME/REFRESH/REGISTER all live here; nothing is
+;;;;     forwarded to another accessor set.
 
 (in-package #:eikonal.harness.native.session-title)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
-;;; Every protocol name lives here, including the service key: the legacy
-;;; `session/session-title' package is gone, so nothing is imported and no
-;;; bridge is needed.  The adapter's `:provide' alist maps this class to
+;;; Every protocol name lives here, including the service key: nothing is
+;;; imported from another module.  The row's `:provide' alist maps this class to
 ;;; +SESSION-TITLE-SERVICE-NAME+.
 
 (alexandria:define-constant +session-title-service-name+ 'session-title
@@ -636,7 +634,7 @@ reason becomes this module's condition; anything else takes FALLBACK."
   "Record one contained automatic-work failure.
 
 The original logs through its plugin context's logger; the native service takes
-the host's warning sink as a constructor argument, so it names no cordis logger."
+the host's warning sink as a constructor argument, so it uses no container logger."
   (funcall (session-title-service-warn service)
            "session \"~a\": ~a"
            (session-id session)

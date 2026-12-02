@@ -1,15 +1,13 @@
 (defsystem "eikonal.harness.native.credentials"
   :description "The credential-reference seam as a native service"
   :long-description
-  "P3 migration of credentials/credentials, and the retirement of the legacy
-package.  The two key grammars, the resolved-value and record shapes, the
+  "Port of credentials/credentials,   The two key grammars, the resolved-value and record shapes, the
 configuration-surface views, the failure classes, and the committed-change
-fan-out are unchanged; the abstract Cordis service becomes CREDENTIALS, a plain
-DEFINE-SERVICE class that does NOT inherit `cordis:service': the adapter provides
+fan-out are unchanged; the abstract service becomes CREDENTIALS, a plain
+DEFINE-SERVICE class that does not inherit a framework service base: the composition provides
 the instance under +CREDENTIALS-SERVICE-NAME+, and a framework service would be
 activated a second time by that provide.  The registration context is a
-constructor argument, so the fan-out keeps dispatching through the host's Cordis
-event bus with no `cordis:context-get'; ACTIVATE resets the disposer list and
+constructor argument, so the fan-out keeps dispatching through the host's event bus with no a context lookup; ACTIVATE resets the disposer list and
 DEACTIVATE runs it in reverse.
 
 Every name in the seam is authored here: the service-name key, the two grammars,

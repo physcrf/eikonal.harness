@@ -1,6 +1,6 @@
 ;;;; package.lisp --- test package
 ;;;;
-;;;; CORDIS is used rather than qualified: every case mints a context, mounts the
+;;;; HOST is used rather than qualified: every case mints a context, mounts the
 ;;;; spine, and disposes it.  The neighbour vocabularies are imported by name,
 ;;;; because what these cases read from each is a handful of entry points: the
 ;;;; message model, the session log, the prompt assembly, and the projection

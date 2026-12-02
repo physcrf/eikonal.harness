@@ -3,7 +3,7 @@
 ;;;; Port of the host-task half of `packages/schedule/schedule/src/index.ts': the
 ;;;; pass that delivers due tasks and advances each to its next occurrence.  The
 ;;;; clock, the sleep, the Session lookups, and the append are injected seams, the
-;;;; same reading the legacy driver takes, so a test can run a schedule without
+;;;; same reading the driver takes, so a test can run a schedule without
 ;;;; waiting.
 ;;;;
 ;;;; Differences from the original:

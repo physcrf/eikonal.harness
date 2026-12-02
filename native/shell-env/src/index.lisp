@@ -48,8 +48,8 @@
 ;;;;     answers it, so calling it early withdraws exactly this contribution and
 ;;;;     DEACTIVATE withdraws every contribution still registered.
 ;;;;   The plugin tail is a native service
-;;;;     `cordis:defservice' becomes SHELL-ENV-SERVICE.  No body resolves a
-;;;;     service through `cordis:context-get'.  ACTIVATE keeps the disposer stack
+;;;;     upstream's `defservice' becomes SHELL-ENV-SERVICE.  No body resolves a
+;;;;     service through a context lookup.  ACTIVATE keeps the disposer stack
 ;;;;     and DEACTIVATE runs it in reverse.  The plugin's service registration is
 ;;;;     the adapter's job (`:provide' in the tree row).
 

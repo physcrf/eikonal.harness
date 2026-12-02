@@ -269,6 +269,7 @@
    #:execution-conclude-turn
    #:execution-from-plist
    #:execution-to-plist
+   #:tool-call
    #:tool-decision
    #:tool-decision-p
    #:tool-decision-kind
@@ -298,6 +299,7 @@
    #:execution-conclude-turn
    #:execution-from-plist
    #:execution-to-plist
+   #:tool-call
    #:tool-decision
    #:tool-decision-p
    #:tool-decision-kind

@@ -22,8 +22,12 @@ SKIP_TOP = {"docs", "tools", ".git", ".qlot", "vendor", "_reference",
             ".scratch-home", "_harness-fasl", "__pycache__", "node_modules"}
 DEFSYSTEM = re.compile(r'\(defsystem\s+"([^"]+)"', re.I)
 
+# The native framework itself, now that P3 retired the Cordis adapter: the
+# service protocol, typed config, the wire exit registry, and the host runtime
+# (context/registry/loader/events/fiber) that replaced the external Cordis
+# framework and its loader.
 NATIVE_SYSTEMS = ("native/service", "native/config", "native/wire",
-                  "native/compat")
+                  "native/host")
 
 
 def production_files() -> list[Path]:
@@ -60,16 +64,18 @@ def main() -> int:
     bench = ROOT / "tools" / "bench.lisp"
     if bench.exists():
         bench_cases = len(re.findall(r'\(%bench "', bench.read_text(encoding="utf-8")))
-    # P5 adds a second, gated suite: four native hot paths plus one control pair.
+    # P5 adds a second, gated suite: nine native hot-path/conversion cases.
     bench_native = ROOT / "tools" / "bench-native.lisp"
     if bench_native.exists():
         bench_cases += len(re.findall(
-            r'\(cons "(?:event-dispatch|session-append|tool-lookup|jsonl-encode)',
+            r'\(cons "(?:event-dispatch|session-append|tool-lookup|tool-runtime-get'
+            r'|jsonl-encode|tool-call-conversion|message-conversion)',
             bench_native.read_text(encoding="utf-8")))
 
-    # P3's row progress: how many rows the drivers mount through the native
-    # adapter.  The seven invariants are the judgement; this is a count that makes
-    # the Strangler's direction visible between milestones.
+    # How many rows the two drivers mount through the native host's service-bundle
+    # row ("native-context-plugin" is the row *kind* the loader still accepts; it
+    # no longer names a Cordis adapter).  The seven invariants are the judgement;
+    # this is a count that makes the completed migration visible.
     native_systems = sorted(p.parent.name
                             for p in ROOT.glob("native/*/eikonal.harness.native.*.asd"))
     native_rows = 0

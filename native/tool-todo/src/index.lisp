@@ -2,8 +2,8 @@
 ;;;;
 ;;;; P2's first slice: a capability written on the native kernel.  The tool is
 ;;;; registered through an injected registry and an opaque registration context,
-;;;; so this system names no cordis symbol; the composition root decides which
-;;;; container owns the registry.
+;;;; so this system uses no container symbol; the composition root decides which
+;;;; context owns the registry.
 ;;;;
 ;;;; Behavior is the whole-list replacement the existing todo tool states, minus
 ;;;; the session projection: this slice proves the native path (config object ->

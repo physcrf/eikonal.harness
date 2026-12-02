@@ -18,10 +18,10 @@
 ;;;; prompt-layer struct is internal, since it is the aggregate a scope contributes
 ;;;; to rather than part of the module's published surface.
 ;;;;
-;;;; CORDIS supplies the event bus
+;;;; HOST supplies the event bus
 ;;;;     `assemble' dispatches the `system-prompt/assemble' waterfall and the
 ;;;;     change notification through the context.  No service is ever resolved
-;;;;     through `cordis:context-get': the registry resolves no other service.
+;;;;     through a context lookup: the registry resolves no other service.
 
 (defpackage #:eikonal.harness.native.system-prompt
   (:use #:cl #:eikonal.harness.native.service)

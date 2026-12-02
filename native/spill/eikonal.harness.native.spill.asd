@@ -1,10 +1,10 @@
 (defsystem "eikonal.harness.native.spill"
   :description "The spill storage seam as a native service"
   :long-description
-  "P3 migration of spill/spill.  The locator and the four plain data shapes, the
+  "Port of spill/spill.  The locator and the four plain data shapes, the
 vocabulary readers, the SAVE-TEXT generic, and the two conditions are unchanged;
-the Cordis abstract service becomes SPILL-STORE, a plain DEFINE-SERVICE class
-that is not a `cordis:service'.  The seam has no service dependencies of its own,
+the upstream abstract service becomes SPILL-STORE, a plain DEFINE-SERVICE class
+that is not a framework service.  The seam has no service dependencies of its own,
 so the constructor takes only the native service's own name, and the class keeps
 the disposer list its ACTIVATE resets and its DEACTIVATE runs in reverse.
 

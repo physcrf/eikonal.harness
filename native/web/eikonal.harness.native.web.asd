@@ -1,12 +1,12 @@
 (defsystem "eikonal.harness.native.web"
   :description "The web capability seam as a native service"
   :long-description
-  "P3 migration of web/web.  The two provider registries, the provider-selecting
+  "Port of web/web.  The two provider registries, the provider-selecting
 execution rules, the source cap, the request/result vocabulary, and the provider
 protocol are unchanged; the plugin tail becomes WEB-RUNTIME, a plain
-DEFINE-SERVICE class that is not a `cordis:service'.  The registration context,
+DEFINE-SERVICE class that is not a framework service.  The registration context,
 the row's configuration, and the launch environment are constructor arguments,
-so no body resolves a service through `cordis:context-get'.  ACTIVATE validates
+so no body resolves a service through a context lookup.  ACTIVATE validates
 the configuration, resolves the two provider pins, and stores the (empty) list of
 disposers this service owns; DEACTIVATE runs them in reverse.  A provider
 registration still belongs to the caller's context through CONTEXT-EFFECT, which

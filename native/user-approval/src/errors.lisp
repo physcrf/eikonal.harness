@@ -22,8 +22,8 @@
 ;;;;     The refusal names no caller value — the accepted set is fixed — so the
 ;;;;     report writes the wording out and the condition carries nothing.
 ;;;;
-;;;; The definitions live here now that the legacy anchor has retired; no
-;;;; consumer resolves them through another package.
+;;;; The definitions live here; no consumer resolves them through another
+;;;; package.
 
 (in-package #:eikonal.harness.native.user-approval)
 
