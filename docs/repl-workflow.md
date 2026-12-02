@@ -7,6 +7,13 @@
 
 ## 0. 前置
 
+> dev image 里想让**未处理**条件自动进 debugger（而不是只在下面手动
+> `handler-bind`/`invoke-debugger`），用 `DSH_DEBUG=1` 或
+> `(setf eikonal.harness.util.debug-policy:*debug-policy* t)`；
+> 见 [`debug-policy.md`](debug-policy.md)。
+
+
+
 只支持 SBCL + Linux（[`README.md`](../README.md)）。在 checkout 根目录起 SBCL，
 先加载 Quicklisp 与本仓：
 

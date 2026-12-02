@@ -22,8 +22,8 @@
 - code 不是散落的字符串：**33 个 `defparameter` + 78 个 `:code` 字面量**（多数在
   `:default-initargs`），实测 **110 个唯一值**（`FS_*` 13 个、`GOAL_*` 16 个、`WEB_*` 13 个、
   `SESSION_*` 10 个…）。
-- `handler-case` 仍是边界投影的主力；2026-12-03 P4 起手之后生产代码有 **8 个
-  `restart-case` 形式、20 条 restart**（口径见本节末）：工具体重试三件套在
+- `handler-case` 仍是边界投影的主力；2026-12-03 P4 起手之后生产代码有 **10 个
+  `restart-case` 形式、22 条 restart**（口径见本节末）：工具体重试三件套在
   `native/tools/src/execution-pipeline.lisp`，审批三件套（`request-approval` /
   `retry-approval` / `deny-approval`）在同文件的 `service-ask`，
   `retry-compaction`/`skip-compaction` 在 `native/compaction-basic`，
@@ -33,7 +33,9 @@
   `native/session-persistence-jsonl/src/storage.lisp`、
   `retry-model-request`/`use-fallback-chunks` 在
   `native/llm/src/service.lisp`、host loader 的
-  `retry-service`/`skip-service`/`abort-start` 在 `native/host/src/loader.lisp`。
+  `retry-service`/`skip-service`/`abort-start` 在 `native/host/src/loader.lisp`，
+  新增的 `retry-transport-request`/`use-transport-fallback` 在
+  `native/llm-deepseek/src/chat-adapter.lisp` 与 `messages-adapter.lisp`。
   `tool-call-failed`、`tool-approval-refused`、`compaction-failed`、
   `checkpoint-failed`、`entry-mount-failed`、`provider-request-failed` 都用
   `signal` 而不是 `error` 抛出，正是为了让 restart 可见——这个先例要保住。
@@ -79,29 +81,34 @@ wire 形状是第四种**表示**但不是第四层：它由 `tool-result-to-pli
 
 `UNKNOWN` 是唯一允许的兜底；**不要**为兜底新造 `GENERIC_ERROR` 之类的同义词。
 
-## 5. restart → recovery 投影
+## 5. restart → recovery 投影（完整覆盖表）
 
-recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一张表钉死：
+recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一张表钉死。
+“谁 signal”列是建立 restart 并抛出可恢复条件的调用点；“生产 handler”列是仓库里
+真的会 `invoke-restart` 的策略；没有 handler 时按 fallback 列收尾，**不自动重试**。
+覆盖口径：22 条 restart 条目 / 10 个 `restart-case` 形式（P4，2026-12-03）。
 
-| restart（image 内） | recovery（跨界） | 语义 |
-|---|---|---|
-| `retry-tool-call` | `:retry` | 重跑本次调用（预算内） |
-| `continue-tool-call` | `:use-value` | 用给定值当作本次结果 |
-| `abort-tool-call` | `:cancel` | 以 `TOOL_RECOVERY_ABORTED` 收尾 |
-| `request-approval` | `:allow-once` | 宿主直接给出本次审批决定，不再往返通道 |
-| `retry-approval` | `:retry-approval` | 重新问一次审批通道 |
-| `deny-approval` | `:deny` | 不再问，按拒绝收尾 |
-| `retry-compaction` | `:retry` | 重跑一次压缩摘要 |
-| `skip-compaction` | `:cancel` | 跳过本次压缩，保留原历史 |
-| `retry-checkpoint` | `:retry` | 重跑一次 durable flush |
-| `skip-checkpoint` | `:cancel` | 跳过本次检查点 |
-| `retry-service` | `:retry` | 重新激活服务 / 重新挂载 loader entry |
-| `skip-service` | `:skip` | 跳过该服务或 entry，启动继续 |
-| `abort-start` | `:cancel` | 中止启动并重抛失败 |
-| `retry-append` | `:retry` | 重跑一次 durable append（同一批事件） |
-| `abort-append` | `:cancel` | 放弃本次 append，以 `APPEND_ABORTED` 收尾 |
-| `retry-model-request` | `:retry` | 从 `llm/stream` waterfall 顶部重发一次模型请求 |
-| `use-fallback-chunks` | `:use-value` | 用 handler 给出的 chunk 向量作为本次结果 |
+| restart（image 内） | recovery | 谁 signal（建立 restart） | 生产 handler | 无 handler 时 fallback |
+|---|---|---|---|---|
+| `retry-tool-call` | `:retry` | `native/tools/src/execution-pipeline.lisp` 的 `attempt`（`tool-call-failed`） | 同文件 `handler-bind` → `tool-runtime-recovery-policy`；默认只重试 `:retryable` 工具，预算 `*max-tool-retry-attempts*` | 产生 canonical `isError` tool-result；预算耗尽时 `TOOL_RETRY_EXHAUSTED` |
+| `continue-tool-call` | `:use-value` | 同上 | 无默认 policy；宿主用缓存/降级值 | 同 `retry-tool-call` 的失败结果，但保留 handler 给的值 |
+| `abort-tool-call` | `:cancel` | 同上 | 无默认 policy；宿主给结构化失败 | `TOOL_RECOVERY_ABORTED` tool-result |
+| `request-approval` | `:allow-once` | `native/tools/src/execution-pipeline.lisp` 的 `ask`（`tool-approval-refused`） | 同文件 `handler-bind` 记录拒绝并暴露 restart | 按 `:rejected`/`:cancelled`/`:unavailable` 收尾 |
+| `retry-approval` | `:retry-approval` | 同上 | eikonal `code/chat/harness/harness-interaction.lisp`，仅 `:unavailable` 时重问一次 | 最后一次 outcome，不再问 |
+| `deny-approval` | `:deny` | 同上 | 无默认 policy | 按拒绝收尾 |
+| `retry-compaction` | `:retry` | `native/compaction-basic/src/index.lisp` 的 `attempt`（`compaction-failed`） | 同文件 `handler-bind`，自动重试一次 | 重抛原 `compaction-failed` cause |
+| `skip-compaction` | `:cancel` | 同上 | 无默认 policy；宿主显式跳过 | 本次不压缩，继续原历史 |
+| `retry-checkpoint` | `:retry` | `native/checkpoint-policy/src/index.lisp` 的 `%flush-checkpoint`（`checkpoint-failed`） | 同文件 `handler-bind`，自动重试一次 | 重抛原 cause |
+| `skip-checkpoint` | `:cancel` | 同上 | 无默认 policy；宿主显式跳过 | 本次 checkpoint 未完成，继续 |
+| `retry-service` | `:retry` | `native/service/src/context.lisp` 的 `%activate-service`；`native/host/src/loader.lisp` 的 `%mount-service-entry`（`entry-mount-failed`，signal-only） | 宿主/composition；loader 的 `handler-bind` 可重挂 | service 启动失败重抛；loader entry 记 `:failed`（含 typed `entry-error`），兄弟继续 |
+| `skip-service` | `:skip` | 同上 | 宿主显式跳过 | service 保持 inactive；loader entry `:disabled` |
+| `abort-start` | `:cancel` | 同上 | 宿主显式中止 | service：回滚已启动项后重抛；loader：重抛 entry failure |
+| `retry-append` | `:retry` | `native/session-persistence-jsonl/src/storage.lisp` 的 `%persist-contiguous`（`jsonl-append-failed-error` / `jsonl-disk-full-error`） | 无默认 policy；`fault-injection` 演示宿主重试 | 先回滚部分写入，再重抛 typed append 失败 |
+| `abort-append` | `:cancel` | 同上 | 无默认 policy；宿主给终止结果 | `jsonl-append-aborted-error`（携带 classified cause），不提交字节 |
+| `retry-model-request` | `:retry` | `native/llm/src/service.lisp` 的 `%stream-with-registration`（`provider-request-failed`，signal-only） | 无默认 policy；durable 重试由 `native/llm-retry` 的 `agent/request-error` 负责 | terminal `:finish` error chunk（投影不变） |
+| `use-fallback-chunks` | `:use-value` | 同上 | 无默认 policy；宿主给降级 chunk | 同上 |
+| `retry-transport-request` | `:retry` | `native/llm-deepseek/src/chat-adapter.lisp`、`messages-adapter.lisp` 的 `%chat-dispatch` / `%messages-dispatch`（`transport-failure` 一族） | 无默认 policy；adapter 级重发（不经 waterfall） | 继续上抛 typed transport failure，由 `native.llm` 投影成 terminal `:finish` |
+| `use-transport-fallback` | `:use-value` | 同上 | 无默认 policy；宿主给 chunk 向量 | 同上 |
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
 `dev/audits/check-restarts.lisp`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /
@@ -144,7 +151,7 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
 - restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致（人工核对）；原
-  `check-restarts.py` 已随门禁撤销。当前 20 条 / 8 个 `restart-case`（P4，2026-12-03）。
+  `check-restarts.py` 已随门禁撤销。当前 22 条 / 10 个 `restart-case`（P4，2026-12-03）。
   新增 restart 必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试；三者缺一即视为未完成。
 

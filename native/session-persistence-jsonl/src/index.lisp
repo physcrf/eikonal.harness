@@ -520,6 +520,7 @@ the whole artifact, the same answer at the cost of the bytes."
                             :torn-truncate-to nil
                             :recovered-tail #()
                             :corruption nil
+                            :torn-recovery (getf artifact :torn-recovery)
                             :inherited-event-count
                             (session-log-offset (getf artifact :inherited-event-count))
                             :revision (%file-revision (jsonl-prepared-migration-source-identity prepared))
@@ -548,6 +549,7 @@ the whole artifact, the same answer at the cost of the bytes."
                            :events (getf stored :events)
                            :torn-truncate-to (getf stored :torn-truncate-to)
                            :recovered-tail (getf stored :recovered-tail)
+                           :torn-recovery (getf stored :torn-recovery)
                            :inherited-event-count (getf stored :inherited-event-count)
                            :revision (%file-revision identity))))
       (%memoize-stored-log backend id published)
@@ -587,7 +589,8 @@ the whole artifact, the same answer at the cost of the bytes."
           :recovered-tail #()
           ;; Non-NIL means the prefix stopped at a corrupt committed row rather
           ;; than at a torn final byte.  The repair warning says which.
-          :corruption (session-log-scan-issue scan))))
+          :corruption (session-log-scan-issue scan)
+          :torn-recovery nil)))
 
 (defun %read-zstd-prefix (buffer)
   "Decode complete Zstandard frames, keeping records from a torn final frame.
@@ -596,7 +599,10 @@ The header frame is decoded first and must hold exactly one header line; every
 remaining complete frame is fed to a scanner and must end on a record boundary.  A
 torn final frame's flushed prefix is recovered as far as its last complete record,
 and its start byte becomes the truncation point the write path repairs at.
-Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail)'."
+Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
+:corruption :torn-recovery)'.  TORN-RECOVERY is the typed
+ZSTD-TORN-PREFIX-DEGRADED condition when a torn frame's prefix could not be
+recovered, so an empty recovered tail says why."
   (let* ((scan (scan-zstd-frames buffer))
          (frames (zstd-frame-scan-frames scan))
          (torn-start (zstd-frame-scan-torn-start scan)))
@@ -619,23 +625,25 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
                              :events (session-log-scan-events prefix)
                              :torn-truncate-to nil
                              :recovered-tail #()
-                             :corruption nil))
+                             :corruption nil
+                             :torn-recovery nil))
                      ;; A torn final frame's append never resolved, but complete
                      ;; JSONL records already flushed into it are real emitted
                      ;; events: recover them and let the write path truncate and
                      ;; rewrite the torn bytes durably.
-                     (let* ((recovered (handler-case (decompress-zstd-prefix (subseq buffer torn-start))
-                                         (error () #())))
-                            (complete-event-count (getf complete :event-count)))
-                       (session-log-scanner-write scanner recovered)
-                       (let ((prefix (session-log-scanner-finish scanner)))
-                         (list :meta (session-log-scan-meta prefix)
-                               :inherited-event-count (session-log-scan-inherited-event-count prefix)
-                               :events (session-log-scan-events prefix)
-                               :torn-truncate-to torn-start
-                               :corruption (session-log-scan-issue prefix)
-                               :recovered-tail (subseq (session-log-scan-events prefix)
-                                                       complete-event-count))))))))
+                     (multiple-value-bind (recovered torn-recovery)
+                         (recover-torn-zstd-prefix buffer torn-start)
+                       (let ((complete-event-count (getf complete :event-count)))
+                         (session-log-scanner-write scanner recovered)
+                         (let ((prefix (session-log-scanner-finish scanner)))
+                           (list :meta (session-log-scan-meta prefix)
+                                 :inherited-event-count (session-log-scan-inherited-event-count prefix)
+                                 :events (session-log-scan-events prefix)
+                                 :torn-truncate-to torn-start
+                                 :corruption (session-log-scan-issue prefix)
+                                 :torn-recovery torn-recovery
+                                 :recovered-tail (subseq (session-log-scan-events prefix)
+                                                         complete-event-count)))))))))
         (zstd-frame-decoder-close decoder)))))
 
 (defun %decode-stored-log (backend path expected-id buffer revision)
@@ -666,6 +674,7 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
                           :torn-truncate-to (getf parsed :torn-truncate-to)
                           :recovered-tail (getf parsed :recovered-tail)
                           :corruption (getf parsed :corruption)
+                          :torn-recovery (getf parsed :torn-recovery)
                           :inherited-event-count (getf parsed :inherited-event-count)
                           :revision revision)))
         (%memoize-stored-log backend expected-id stored)

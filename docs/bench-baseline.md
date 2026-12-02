@@ -102,3 +102,28 @@ BENCH_BUDGETS="session-append+seq=3.0;tool-lookup=20" \
 `BENCH-FAILED over-budget=event-dispatch-100,session-append+seq`，即门禁阻止
 这次改动被无声回退。`session-next-seq` 不单列：它是 7 ns 的投影，单独的
 type check 比工作本身还贵，而 seq 赋值已经在 `session-append+seq` 内。
+
+## 7. P6 image 基线（2026-12-03）
+
+I6 的部署基线：同一个配置、同一棵树（76 行、`0 inactive`），源码启动与保存
+image 启动的墙钟对比。image 构建见
+[`image-deployment.md`](image-deployment.md)，复跑：
+
+```sh
+tools/build-image.sh --prod
+tools/smoke-image.sh --no-build   # 输出 SMOKE-IMAGE-OK start_ms=...
+```
+
+方法：源码路径 = `sbcl --non-interactive --load tools/bootstrap.lisp` +
+`asdf:load-system` + `main`（warm fasl，3 次）；image 路径 =
+`./build/eikonal-harness --config ...`（10 次，含进程启动与挂树）。strace 另跑
+一次，启动路径无 `.asd`/`.fasl` 访问。
+
+| 路径 | 墙钟 | min / max | 备注 |
+|---|---:|---:|---|
+| 源码启动（warm fasl） | 6.73 s | 6743 / 6732 ms | 不含空缓存时的编译 |
+| 源码启动（空 fasl 缓存） | 39.5 s | — | 含依赖图编译；构建成本，不是启动成本 |
+| prod image 启动 | **229 ms** | 226 / 233 ms | ≈29× 快于源码路径 |
+
+image 体积 84,455,856 bytes（81M，未压缩 core）；dev 84,521,408 bytes。构建
+时间（warm fasl）约 8.7 s。更换 SBCL/机器后先在同一台机上重跑，再比较。

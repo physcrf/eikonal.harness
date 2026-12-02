@@ -15,3 +15,6 @@ __pycache__/
 
 # 本地测试/门禁日志
 /*.log
+
+# 可执行 image（tools/build-image.sh 的产物）
+/build/

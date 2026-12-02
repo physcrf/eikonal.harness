@@ -72,6 +72,42 @@ P4_CONVERSIONS = [
         "the entry is recorded :failed with its typed entry-error and siblings "
         "keep mounting",
     ),
+    (
+        "llm-deepseek transport",
+        "native/llm-deepseek/src/chat-adapter.lisp, messages-adapter.lisp, errors.lisp",
+        "transport-failure family: transport-disconnect-error (TRANSPORT), "
+        "transport-timeout-error (TIMEOUT, :idle/:start), "
+        "transport-stream-truncated-error (STREAM_CLOSED)",
+        "retry-transport-request, use-transport-fallback",
+        "the typed condition propagates to the LLM service, which still projects "
+        "it into the terminal :finish error chunk",
+    ),
+    (
+        "JSONL reader",
+        "native/session-persistence-jsonl/src/format.lisp, generation.lisp, index.lisp, storage.lisp",
+        "committed-event-error/session-log-corruption-error now carry :cause; "
+        "zstd-torn-prefix-degraded (signal-only) records an unrecoverable torn frame",
+        "none (the degradation is a SIGNALled notification plus :torn-recovery on the result)",
+        "a corrupt committed row is a typed issue with a cause; an unrecoverable "
+        "torn Zstandard prefix keeps the committed frames and records why the "
+        "recovered tail is empty",
+    ),
+    (
+        "agent-loop driver containment",
+        "native/agent-loop/src/agent.lisp, src/errors.lisp",
+        "agent-failure-contained (signal-only) for a failure that escaped a turn "
+        "boundary unreported; the step cleanup records instead of swallowing",
+        "none (containment is the documented degradation; the notification is observable)",
+        "an unhandled failure still converges and is recorded through agent/error "
+        "instead of becoming NIL",
+    ),
+    (
+        "subagent drain",
+        "native/subagent/src/continuation-activation.lisp",
+        "activation-teardown-failed-error aggregate (existing typed condition)",
+        "none: dispose-roots reports every branch instead of swallowing non-root failures",
+        "all target teardown failures are reported in one typed aggregate",
+    ),
 ]
 
 BOUNDARY = re.compile(
@@ -305,7 +341,7 @@ def scan(path: Path) -> list[Site]:
             owner=owner_of(spans, start),
             conditions=sorted(set(conditions)),
             bucket=classify(kind, conditions, clause_text),
-            body=" ".join(slice_.split())[:160],
+            body=" ".join(slice_.split())[:160].strip(),
         ))
     return sites
 
@@ -365,8 +401,8 @@ def render(sites: list[Site]) -> tuple[str, str]:
         "",
         "## P4 转换记录（2026-12-03）",
         "",
-        "以下三个边界已从裸 `handler-case` 迁到 typed condition + restart；每一条"
-        "都有 `test-support/fault-injection/` 的行为用例。协议与判据见 "
+        "以下边界已从裸 `handler-case` 迁到 typed condition/restart；有行为用例的"
+        "都记在 `test-support/fault-injection/`。协议与判据见 "
         "`docs/condition-protocol.md` §6；这里记录的是**分类结果**，不是计划。",
         "",
         "| 边界 | 文件 | 条件 | restart | 无 handler 时 |",

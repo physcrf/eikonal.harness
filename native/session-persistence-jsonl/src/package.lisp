@@ -218,9 +218,11 @@
    #:header-less-log-error
    #:session-log-corruption-error
    #:session-log-corruption-error-message
+   #:session-log-corruption-error-cause
    #:scanner-finished-error
    #:committed-event-error
    #:committed-event-error-message
+   #:committed-event-error-cause
    #:session-log-shrunk-error
    #:session-log-shrunk-error-session-id
    #:session-log-shrunk-error-observed
@@ -240,6 +242,10 @@
    #:zstd-decoder-error
    #:zstd-decoder-error-reason
    #:zstd-runtime-error
+   #:zstd-torn-prefix-degraded
+   #:zstd-torn-prefix-degraded-code
+   #:zstd-torn-prefix-degraded-offset
+   #:zstd-torn-prefix-degraded-cause
    #:jsonl-unimplemented-operation-error
    #:jsonl-unimplemented-operation-error-object-class
    #:jsonl-unimplemented-operation-error-operation

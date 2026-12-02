@@ -1,15 +1,16 @@
 ;;;; suite.lisp --- the suite, its small helpers, and its entry point
 ;;;;
-;;;; The four cases live in OFFENDERS.LISP, one per converted boundary:
-;;;; native.llm (provider 500), native.session-persistence-jsonl (corruption and
-;;;; disk-full), and native.host (a PTY-backed service whose shell disconnects).
+;;;; The cases live in OFFENDERS.LISP, one per converted boundary: native.llm
+;;;; (provider 500), native.session-persistence-jsonl (corruption and disk-full),
+;;;; native.host (a PTY-backed service whose shell disconnects), and
+;;;; native.agent-loop (token-budget exhaustion).
 ;;;; Nothing here re-implements an assertion helper the production suites already
 ;;;; have; these are only the few lookups a fault case needs.
 
 (in-package #:eikonal.harness.test-support.fault-injection/tests)
 
 (def-suite fault-injection-suite
-  :description "P4: the four injected faults recover or degrade explicitly.")
+  :description "P4: the five injected faults recover or degrade explicitly.")
 
 (in-suite fault-injection-suite)
 
@@ -50,4 +51,4 @@
   (find id (tree-entries tree) :key #'entry-id :test #'equal))
 
 (define-test-runner run-tests fault-injection-suite
-  "Fault injection: provider 500, JSONL corruption, disk-full, PTY disconnect")
+  "Fault injection: provider 500, JSONL corruption, disk-full, PTY disconnect, token budget")

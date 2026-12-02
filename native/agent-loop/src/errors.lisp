@@ -256,3 +256,35 @@ session identity the original also passes.")
   (:report (lambda (condition stream)
              (format stream "agent ~s cannot read inbox state: its projection registration is not active"
                      (inactive-inbox-error-session-id condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; A contained driver failure (P4)
+;;; ---------------------------------------------------------------------------
+;;; The driver boundary contains every failure so one agent cannot take the
+;;; process down.  A failure %THROW-ERROR already reported is contained
+;;; silently; one that escapes the turn's cleanup, or a turn boundary entered
+;;; before its handler ran, used to become NIL with no record at all.  This plain
+;;; CONDITION is the notification for that second kind: SIGNALled beside the
+;;; `agent/error' record so a handler can observe the containment, while the
+;;; default keeps the containment (an unhandled SIGNAL returns).
+
+(define-condition agent-failure-contained (condition)
+  ((turn :initarg :turn :initform nil :reader agent-failure-contained-turn)
+   (step :initarg :step :initform nil :reader agent-failure-contained-step)
+   (boundary :initarg :boundary :initform :driver :reader agent-failure-contained-boundary)
+   (failure :initarg :failure :reader agent-failure-contained-failure))
+  (:documentation
+   "A failure escaped a turn boundary without having been reported, and the
+driver contained it.
+
+BOUNDARY is `:driver' for a failure that escaped %KICK's loop (for example a
+rejected `step/end' append in the turn's cleanup) and `:step-cleanup' for a
+failure of the unanswered-tool-call closer.  FAILURE is the original condition.
+A plain CONDITION rather than an ERROR: the containment is the documented
+degradation, and a handler that knows better can observe it without changing it.")
+  (:report (lambda (condition stream)
+             (format stream "agent failure contained at ~(~a~) boundary (turn ~a, step ~a): ~a"
+                     (agent-failure-contained-boundary condition)
+                     (agent-failure-contained-turn condition)
+                     (agent-failure-contained-step condition)
+                     (agent-failure-contained-failure condition)))))

@@ -1,8 +1,8 @@
-;;;; index.lisp --- the shared fixture: four faults and the doubles that inject them
+;;;; index.lisp --- the shared fixture: five faults and the doubles that inject them
 ;;;;
-;;;; The P4 roadmap asks for provider 500, JSONL corruption, PTY disconnect, and
-;;;; disk-full.  Each is injected through the protocol the production boundary
-;;;; already speaks rather than through a private hook:
+;;;; The P4 roadmap asks for provider 500, JSONL corruption, PTY disconnect,
+;;;; disk-full, and budget exhaustion.  Each is injected through the protocol the
+;;;; production boundary already speaks rather than through a private hook:
 ;;;;
 ;;;;   provider 500     an LLM adapter whose STREAM signals LLM-ERROR with
 ;;;;                    `:status 500'; the service boundary then signals
@@ -14,6 +14,11 @@
 ;;;;                    which the handle classifies as JSONL-DISK-FULL-ERROR.
 ;;;;   PTY disconnect   a SUBPROCESS-TERMINAL-HANDLE whose WRITE signals the
 ;;;;                    terminal-bash package's PTY-SESSION-EXITED-ERROR.
+;;;;   budget exhaustion
+;;;;                    the same adapter double answers a `:max-tokens' finish,
+;;;;                    the provider's token-budget path, so the agent loop
+;;;;                    closes the turn as `:max-tokens' with its partial
+;;;;                    message instead of returning NIL.
 ;;;;
 ;;;; A test owns one FAULT-INJECTION record, arms a fault, and drives the real
 ;;;; service boundary.  The counters are what let a test prove a recovery was
@@ -28,16 +33,18 @@
 (defstruct (fault-injection
             (:constructor make-fault-injection
                 (&key provider-status jsonl-corruption pty-disconnected-p
-                      (disk-full-writes 0))))
-  "One test's arming of the four faults; all are off by default.
+                      token-budget-exhausted-p (disk-full-writes 0))))
+  "One test's arming of the five faults; all are off by default.
 
 PROVIDER-STATUS is the HTTP status the adapter double fails with, or NIL for a
 successful stream.  JSONL-CORRUPTION is `:NONE', `:HEADER', or `:COMMITTED-ROW'
 and names what CORRUPT-JSONL-LOG writes.  PTY-DISCONNECTED-P is what the terminal
-double's WRITE checks.  DISK-FULL-WRITES is how many more storage writes the
-double refuses with `ENOSPC'."
+double's WRITE checks.  TOKEN-BUDGET-EXHAUSTED-P makes the adapter double answer a
+`:MAX-TOKENS' finish, the provider's token-budget path.  DISK-FULL-WRITES is how
+many more storage writes the double refuses with `ENOSPC'."
   (provider-status nil)
   (provider-attempts 0 :type fixnum)
+  (token-budget-exhausted-p nil)
   (jsonl-corruption :none)
   (pty-disconnected-p nil)
   (pty-write-attempts 0 :type fixnum)
@@ -74,6 +81,16 @@ double refuses with `ENOSPC'."
   (setf (fault-injection-disk-full-writes fault) writes)
   fault)
 
+(defun inject-token-budget-exhaustion (fault &key (exhausted t))
+  "Make FAULT's adapter answer a `:MAX-TOKENS' finish while EXHAUSTED.
+
+This is the provider's token-budget path: the provider stops because the output
+cap was reached, not because the transport failed.  The agent loop records it as
+`turn/end :kind :max-tokens' and keeps the partial assistant message, which is the
+documented degradation."
+  (setf (fault-injection-token-budget-exhausted-p fault) exhausted)
+  fault)
+
 ;;; ---------------------------------------------------------------------------
 ;;; Provider 500: an LLM adapter double
 ;;; ---------------------------------------------------------------------------
@@ -90,6 +107,18 @@ double refuses with `ENOSPC'."
           (list :type :block-end :index 0 :block (list :type :text :text "ok"))
           (list :type :finish :reason (list :kind :stop)))
   "The chunk vector the adapter double answers when no provider fault is armed.")
+
+(defparameter +fault-token-budget-script+
+  (vector (list :type :block-start :index 0 :block-type :text)
+          (list :type :text-delta :index 0 :text "partial answer")
+          (list :type :block-end :index 0 :block (list :type :text :text "partial answer"))
+          (list :type :usage :usage (list :input-tokens 10 :output-tokens 16))
+          (list :type :finish :reason (list :kind :max-tokens)))
+  "The chunk vector the adapter double answers when the token budget is spent.
+
+The text block is complete and the finish reason says the provider stopped at the
+cap; the loop settles the partial assistant message and closes the turn as
+`:max-tokens' instead of discarding it or reporting success.")
 
 (defclass fault-adapter (llm-adapter)
   ((fault :initarg :fault :reader fault-adapter-fault))
@@ -109,11 +138,13 @@ LLM-ERROR with that status otherwise.  Every attempt is counted on FAULT."))
   (let* ((fault (fault-adapter-fault adapter))
          (status (fault-injection-provider-status fault)))
     (incf (fault-injection-provider-attempts fault))
-    (if status
-        (error (make-llm-error (format nil "provider returned HTTP ~d" status)
-                               "PROVIDER_ERROR"
-                               :status status))
-        +fault-healthy-script+)))
+    (cond
+      ((fault-injection-token-budget-exhausted-p fault) +fault-token-budget-script+)
+      (status
+       (error (make-llm-error (format nil "provider returned HTTP ~d" status)
+                              "PROVIDER_ERROR"
+                              :status status)))
+      (t +fault-healthy-script+))))
 
 (defun make-provider-failing-adapter (fault)
   "An LLM-ADAPTER that fails with FAULT's provider status, or streams healthily."

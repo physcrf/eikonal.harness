@@ -907,18 +907,11 @@ Answers the single teardown failure, or NIL when every boundary clean."
                 (dolist (lineage-agent lineage)
                   (%closing-member-add registry owner lineage-agent))))))
         (setf targets (nreverse targets))
-        (let ((owned-targets (make-hash-table :test #'equal))
-              (target-roots '()))
-          (dolist (activation targets)
-            (dolist (child (activation-owned-children activation))
-              (setf (gethash child owned-targets) t)))
-          (dolist (activation targets)
-            (unless (gethash (activation-child-id activation) owned-targets)
-              (push activation target-roots)))
-          (dolist (activation targets)
-            (handler-case (dispose-activation registry activation)
-              (error () nil)))
-          (dispose-roots registry (nreverse target-roots) "scoped activation(s)"))))))
+        ;; Every target is disposed through DISPOSE-ROOTS, which collects each
+        ;; branch's completion failure into one typed aggregate.  The old
+        ;; pre-dispose loop swallowed non-root teardown failures; disposal is
+        ;; memoized, so listing every target here is safe and reports all of them.
+        (dispose-roots registry targets "scoped activation(s)")))))
 
 (defun drain-children (registry parent child-ids)
   "Release selected resident direct children of one exact live PARENT."
@@ -941,7 +934,7 @@ Answers the single teardown failure, or NIL when every boundary clean."
                                       child-id (agent-id parent))))
             (push activation targets)))))
     (setf targets (nreverse targets))
-    (dolist (activation targets)
-      (handler-case (dispose-activation registry activation)
-        (error () nil)))
+    ;; DISPOSE-ROOTS already disposes every target and raises one typed aggregate;
+    ;; the swallowed pre-dispose loop that used to sit here hid the failures of
+    ;; targets that were not roots.
     (dispose-roots registry targets "selected activation(s)")))

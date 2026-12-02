@@ -257,6 +257,8 @@
 > cordis 调用改 host。CI-TESTS-OK，warnings 0，两 driver + eikonal 正常。
 > P4 第一轮：条件协议 + 3 个 offender + 故障注入套件（33 checks）。P5 第一轮：类型约定 +
 > host/session 试点 + bench-native（−23%/−33%），BENCH-OK。CI-TESTS-OK，164/164 绿。
+> P4 第二轮 + P6：transport/JSONL/agent-loop/subagent 类型化 + 预算故障 + debug policy；
+> prod/dev image（229ms 冷启动）+ 热 reload 冒烟。CI-TESTS-OK，166/166 绿。
 >
 > 第一百零一~一百零三个行：`compaction`、`compaction-basic`、`compaction-tool-result-pruner`
 > 三个 legacy 目录删除（key/条件/协议泛函/token-meter seam re-home 原生，双向桥删除）。

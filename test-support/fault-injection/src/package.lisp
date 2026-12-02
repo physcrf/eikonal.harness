@@ -1,8 +1,8 @@
 ;;;; package.lisp --- the shared fault-injection fixture's vocabulary
 ;;;;
-;;;; A fixture here owns the four faults P4's roadmap names — provider 500, JSONL
-;;;; corruption, PTY disconnect, and disk-full — and the doubles that produce
-;;;; them.  The doubles speak the production protocol (an LLM adapter, the
+;;;; A fixture here owns the five faults P4's roadmap names — provider 500, JSONL
+;;;; corruption, PTY disconnect, disk-full, and budget exhaustion — and the doubles
+;;;; that produce them.  The doubles speak the production protocol (an LLM adapter, the
 ;;;; JSONL storage protocol, the subprocess terminal handle), so a test drives
 ;;;; the real service boundary rather than a parallel fake.
 
@@ -46,6 +46,7 @@
    #:fault-injection-provider-status
    #:fault-injection-provider-attempts
    #:fault-injection-jsonl-corruption
+   #:fault-injection-token-budget-exhausted-p
    #:fault-injection-pty-disconnected-p
    #:fault-injection-pty-write-attempts
    #:fault-injection-disk-full-writes
@@ -56,6 +57,7 @@
    #:inject-pty-disconnect
    #:reconnect-pty
    #:inject-disk-full
+   #:inject-token-budget-exhaustion
    ;; the LLM adapter double
    #:make-provider-failing-adapter
    #:fault-request

@@ -405,3 +405,74 @@ anything the calculator was written for.")
              (format stream "deepseek image tokens: resize did not converge for ~ax~a"
                      (image-resize-nonconvergence-error-width condition)
                      (image-resize-nonconvergence-error-height condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The transport boundary (P4)
+;;; ---------------------------------------------------------------------------
+;;; These are the failures the provider transport itself produces: a socket that
+;;; reset, a TLS handshake that failed, a stream that went silent past the idle
+;;; bound, or a body that stopped before its protocol sentinel.  They used to be
+;;; projected to one generic LLM-ERROR whose only fact was the string code
+;;; TRANSPORT or TIMEOUT.  The family below keeps the same codes (the terminal
+;;; chunk projection is a wire contract) but gives a handler a class to match and
+;;; a cause to read, and the adapters offer RETRY-TRANSPORT-REQUEST and
+;;; USE-TRANSPORT-FALLBACK from the same dynamic extent.  With no handler the
+;;; typed condition propagates exactly as the old LLM-ERROR did, so the service
+;;; boundary still projects it into the terminal `:finish' chunk.
+
+(define-condition transport-failure (llm-error)
+  ((endpoint :initarg :endpoint :initform nil :reader transport-failure-endpoint)
+   (operation :initarg :operation :initform nil :reader transport-failure-operation))
+  (:documentation
+   "Base for a failure of the provider transport itself.
+
+ENDPOINT is the base URL the request was aimed at and OPERATION the protocol
+entry point (`:chat-completions', `:messages').  The family inherits LLM-ERROR so
+a caller that already routes on the provider-neutral code keeps working: the
+generic disconnect keeps TRANSPORT, an idle or start timeout keeps TIMEOUT, and a
+body cut before its sentinel keeps STREAM_CLOSED.  The inherited CAUSE slot holds
+the transport's own condition, which is the only place the socket, TLS, or
+library reason survives."))
+
+(define-condition transport-disconnect-error (transport-failure)
+  ()
+  (:default-initargs :code "TRANSPORT")
+  (:documentation
+   "The transport failed before a response could be trusted.
+
+This is the generic arm: a reset connection, a failed handshake, or a library
+error.  It is separate from the timeout arms because the recovery question is
+different — a disconnect may be transient, while a spent idle bound usually is
+not."))
+
+(define-condition transport-timeout-error (transport-failure)
+  ((phase :initarg :phase :initform :idle :reader transport-timeout-error-phase))
+  (:default-initargs :code "TIMEOUT")
+  (:documentation
+   "The transport waited out one of the request's own bounds.
+
+PHASE is `:idle' when the provider stopped sending between chunks, and `:start'
+when the request body write or the response head never completed.  Both keep the
+retryable TIMEOUT code the durable retry policy already knows."))
+
+(define-condition transport-stream-truncated-error (transport-failure)
+  ()
+  (:default-initargs :code "STREAM_CLOSED")
+  (:documentation
+   "The response body ended before its protocol's terminal sentinel.
+
+A chat-completions stream ends with `[DONE]` and a Messages stream ends with
+`message_stop`; a body that stops short is a disconnect the provider reported as a
+successful response, which is why it is its own class rather than a generic
+stream-closed translation failure."))
+
+(defun make-transport-failure (class message &rest initargs)
+  "Build one transport condition of CLASS carrying MESSAGE and INITARGS.
+
+The adapters use this rather than MAKE-LLM-ERROR because the family has slots the
+generic constructor does not know about; MESSAGE and CODE are still validated the
+way every LLM-ERROR is, by the class defaults and the read below."
+  (unless (and (stringp message) (plusp (length message)))
+    (error 'eikonal.harness.native.llm:llm-error-member-not-non-empty-string-error
+           :member "message"))
+  (apply #'make-condition class :message message initargs))

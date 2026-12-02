@@ -47,6 +47,10 @@ The answer is a plist carrying `:CTX' (the native host context), `:CONFIG' (the 
 configuration), `:TREE-PATH', `:INACTIVE' (every row that did not activate), and
 `:STOP', a function of no arguments that disposes the context and removes the
 tree file.  A tree that fails to mount signals before a driver exists."
+  ;; The dev image's `:debug` policy is wired before the first mount so a boot
+  ;; failure itself reaches the debugger; a production boot (`DSH_DEBUG` unset)
+  ;; installs the same hook but it delegates to the previous one.
+  (install-debug-policy)
   (let* ((config (resolve-config options)))
     (multiple-value-bind (ctx path) (boot-tree config)
       (let ((driver (list :ctx ctx :config config :tree-path path
@@ -74,6 +78,22 @@ step cannot strand the other."
                 (format nil "pending on ~a"
                         (eikonal.harness.native.host:startup-outcome-missing outcome))))))
 
+(defun report (driver &optional (stream *standard-output*))
+  "Write DRIVER's mount summary and one line per row that did not activate.
+
+Answers (VALUES ROWS INACTIVE), the declared row count and the number of inactive
+rows, so a caller gates on the same numbers it prints.  This is the one report
+MAIN and an image entry both use; an image deployment must not describe the tree
+differently from the driver's own entry."
+  (let ((inactive (getf driver :inactive))
+        (rows (tree-row-count (getf driver :config))))
+    (format stream "~&standard driver: ~d rows declared, ~d inactive~%"
+            rows (length inactive))
+    (dolist (failure inactive)
+      (format stream "~&  ~a~%" (%inactive-text failure)))
+    (force-output stream)
+    (values rows (length inactive))))
+
 (defun main (&optional (argv (rest sb-ext:*posix-argv*)))
   "Mount the standard tree named by ARGV, report the audit, and stop.
 
@@ -85,11 +105,6 @@ driver's MAIN does too."
          (inactive (getf driver :inactive)))
     (unwind-protect
          (progn
-           (format t "~&standard driver: ~d rows declared, ~d inactive~%"
-                   (tree-row-count (getf driver :config))
-                   (length inactive))
-           (dolist (failure inactive)
-             (format t "~&  ~a~%" (%inactive-text failure)))
-           (force-output)
+           (report driver)
            (null inactive))
       (funcall (getf driver :stop)))))

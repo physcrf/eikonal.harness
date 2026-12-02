@@ -219,3 +219,46 @@
     (is (typep seen 'entry-mount-failed))
     (is (eq :disabled (entry-state (find-entry tree "pty"))))
     (is (= 1 (fault-injection-pty-write-attempts fault)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. Token-budget exhaustion at the agent loop
+;;; ---------------------------------------------------------------------------
+;;; The provider's token budget is the real seam: the adapter answers a
+;;; `:MAX-TOKENS' finish, `%STEP' returns the same reason, and the turn closes as
+;;; `turn/end :kind :max-tokens' while keeping the partial assistant message.
+;;; The degradation is explicit; the failure never becomes NIL.
+
+(defun fault-user-message (text)
+  "One user message holding TEXT, attributed to the user."
+  (encode-message
+   (create-user-message (vector (list :type :text :text text))
+                        (list :kind :user))))
+
+(test token-budget-exhaustion-degrades-to-a-max-tokens-turn
+  (let* ((fault (make-fault-injection))
+         (ctx (make-context :name "fault-budget")))
+    (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-dependencies ctx)
+    (llm-register-adapter ctx (list +fault-provider+)
+                          (make-provider-failing-adapter fault))
+    (let* ((harness (mount-agent-loop-test-harness ctx))
+           (agent (harness.create harness "budget-exhausted"
+                                  (list :provider +fault-provider+
+                                        :model +fault-model+)))
+           (session (agent-session agent)))
+      (inject-token-budget-exhaustion fault)
+      (agent-followup agent (fault-user-message "explain the plan"))
+      (let* ((events (session-events session 0 nil :decode nil))
+             (assistant (find :assistant/message events :key #'event-type))
+             (turn-end (find :turn/end events :key #'event-type :from-end t)))
+        ;; One model call spent the budget.
+        (is (= 1 (fault-injection-provider-attempts fault)))
+        ;; The turn closes with the documented degradation, not `:completed' and
+        ;; not a silent NIL.
+        (is (not (null turn-end)))
+        (is (eq :max-tokens (getf (getf (event-data turn-end) :reason) :kind)))
+        ;; The partial answer the provider already produced is durable.
+        (is (not (null assistant)))
+        (is (search "partial answer"
+                    (princ-to-string (getf (event-data assistant) :message))))
+        ;; A budget stop is not an agent/error.
+        (is (null (find :agent/error events :key #'event-type)))))))

@@ -62,8 +62,10 @@ trusted."
                    (push data payloads)
                    (when (equal data +done+)
                      (return-from done (coerce (nreverse payloads) 'vector))))))
-      (error (eikonal.harness.native.llm:make-llm-error "SSE stream ended without [DONE]"
-                                         "STREAM_CLOSED")))))
+      (error (make-transport-failure
+              'transport-stream-truncated-error
+              "SSE stream ended without [DONE]"
+              :operation :chat-completions)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request-image preparation
@@ -265,19 +267,16 @@ and the secret sent to it can never come from different generations."
           (error (eikonal.harness.native.llm:make-llm-error
                   "DeepSeek image conversion requires the durable attachment service."
                   "UNSUPPORTED_CONTENT")))))
-    (handler-case
-        (%chat-request adapter options connection
-                       (funcall (adapter-options-resolve-api-key config) connection)
-                       (funcall (adapter-options-resolve-user-id config))
-                       attachments
-                       :on-chunk on-chunk)
-      (eikonal.harness.native.llm:llm-error (condition) (error condition))
-      (error (condition)
-        (error (eikonal.harness.native.llm:make-llm-error
-                (format nil "DeepSeek API stream from ~a failed: ~a"
-                        (connection-base-url connection)
-                        (transport-failure-text condition))
-                "TRANSPORT" :cause condition))))))
+    ;; No extra catch here: %CHAT-REQUEST's dispatch already classifies every
+    ;; transport failure into the TRANSPORT-FAILURE family, and a wrapper that
+    ;; caught and re-signalled it after unwinding would move the condition
+    ;; outside the adapter's RETRY-TRANSPORT-REQUEST extent, making the restart
+    ;; unreachable from a caller's handler.
+    (%chat-request adapter options connection
+                   (funcall (adapter-options-resolve-api-key config) connection)
+                   (funcall (adapter-options-resolve-user-id config))
+                   attachments
+                   :on-chunk on-chunk)))
 
 (defun %chat-headers (options api-key user-id)
   "The request headers one chat-completions call carries."
@@ -371,8 +370,55 @@ route without image support needs."
                                    (connection-image-offload-count-quantum connection))
               defaults)))))
 
+(defun %chat-transport-response (connection fetch request)
+  "Call FETCH for REQUEST, classifying a transport failure outside its handler.
+
+The classification deliberately happens after the HANDLER-CASE has returned: a
+handler-case handler that re-errors a new condition runs outside the handler
+bindings between it and the caller, so a caller's handler-bind for the typed
+family would never see it.  Capturing the failure and signalling it here keeps
+the retry restarts and the typed class reachable from the same dynamic extent."
+  (let ((failure nil)
+        (response nil))
+    (handler-case (setf response (funcall fetch request))
+      (eikonal.harness.util.http:http-stream-idle-timeout-error (condition)
+        ;; Upstream's own wording for this arm, which names the bound it waited
+        ;; out; a timeout, not a transport failure.
+        (setf failure (make-transport-failure
+                       'transport-timeout-error
+                       (format nil "DeepSeek stream idle timeout after ~ams"
+                               (connection-stream-idle-timeout-ms connection))
+                       :phase :idle
+                       :endpoint (connection-base-url connection)
+                       :operation :chat-completions
+                       :cause condition)))
+      (eikonal.harness.util.http:http-stream-start-timeout-error (condition)
+        ;; The request body write / response head never completed; report it as
+        ;; the same retryable timeout instead of a transport failure that waited
+        ;; out the whole idle bound.
+        (setf failure (make-transport-failure
+                       'transport-timeout-error
+                       (format nil "DeepSeek request did not start within ~a seconds"
+                               (eikonal.harness.util.http:http-request-timeout-error-seconds
+                                condition))
+                       :phase :start
+                       :endpoint (connection-base-url connection)
+                       :operation :chat-completions
+                       :cause condition)))
+      (error (condition)
+        (setf failure (make-transport-failure
+                       'transport-disconnect-error
+                       (format nil "DeepSeek API request to ~a failed: ~a"
+                               (connection-base-url connection)
+                               (transport-failure-text condition))
+                       :endpoint (connection-base-url connection)
+                       :operation :chat-completions
+                       :cause condition))))
+    (when failure (error failure))
+    response))
+
 (defun %chat-dispatch (adapter options connection headers body request-files
-                        &key on-chunk)
+                             &key on-chunk)
   "Send one serialized attempt and answer its chunks, or :RETRY.
 
 :RETRY means the provider rejected a Files id this request can replace, which is
@@ -422,51 +468,41 @@ to raise."
                     (lambda (text)
                       (setf fed t)
                       (when accepted (sse-scanner-write scanner text deliver-frame)))))
-         (response (handler-case
-                       (funcall fetch
-                                (append
-                                 (list :url (concatenate 'string
-                                                         (connection-base-url connection)
-                                                         "/chat/completions")
-                                       :method :post
-                                       :headers headers
-                                       :body (%octets (getf extensions :payload))
-                                       ;; The provider's own idle bound, so the read
-                                       ;; is bounded by silence between chunks rather
-                                       ;; than by the length of the whole answer.
-                                       :idle-timeout-seconds
-                                       (connection-idle-seconds connection))
-                                 (when on-chunk
-                                   ;; The head first, so a rejection is known
-                                   ;; before its body is read as a stream.
-                                   (list :on-response
-                                         (lambda (status response-headers)
-                                           (setf accepted
-                                                 (http-response-ok-p (list :status status
-                                                                           :headers response-headers))))
-                                         :on-chunk feed))))
-                     (eikonal.harness.util.http:http-stream-idle-timeout-error (condition)
-                       ;; Upstream's own wording for this arm, which names the
-                       ;; bound it waited out; a timeout, not a transport failure.
-                       (error (eikonal.harness.native.llm:make-llm-error
-                               (format nil "DeepSeek stream idle timeout after ~ams"
-                                       (connection-stream-idle-timeout-ms connection))
-                               "TIMEOUT" :cause condition)))
-                     (eikonal.harness.util.http:http-stream-start-timeout-error (condition)
-                       ;; The request body write / response head never completed;
-                       ;; report it as the same retryable timeout instead of a
-                       ;; transport failure that waited out the whole idle bound.
-                       (error (eikonal.harness.native.llm:make-llm-error
-                               (format nil "DeepSeek request did not start within ~a seconds"
-                                       (eikonal.harness.util.http:http-request-timeout-error-seconds
-                                        condition))
-                               "TIMEOUT" :cause condition)))
-                     (error (condition)
-                       (error (eikonal.harness.native.llm:make-llm-error
-                               (format nil "DeepSeek API request to ~a failed: ~a"
-                                       (connection-base-url connection)
-                                       (transport-failure-text condition))
-                               "TRANSPORT" :cause condition))))))
+         ;; The restart extent covers only the transport call, not the
+         ;; serialization that built REQUEST: a retry re-sends the same bytes
+         ;; rather than re-running extension hooks, and the fallback returns from
+         ;; the whole dispatch with the handler's chunks.
+         (response (loop
+                     (restart-case
+                         (return (%chat-transport-response
+                                  connection fetch
+                                  (append
+                                   (list :url (concatenate 'string
+                                                           (connection-base-url connection)
+                                                           "/chat/completions")
+                                         :method :post
+                                         :headers headers
+                                         :body (%octets (getf extensions :payload))
+                                         ;; The provider's own idle bound, so the read
+                                         ;; is bounded by silence between chunks rather
+                                         ;; than by the length of the whole answer.
+                                         :idle-timeout-seconds
+                                         (connection-idle-seconds connection))
+                                   (when on-chunk
+                                     ;; The head first, so a rejection is known
+                                     ;; before its body is read as a stream.
+                                     (list :on-response
+                                           (lambda (status response-headers)
+                                             (setf accepted
+                                                   (http-response-ok-p (list :status status
+                                                                             :headers response-headers))))
+                                           :on-chunk feed)))))
+                       (retry-transport-request ()
+                         :report "Retry the provider transport request."
+                         nil)
+                       (use-transport-fallback (chunks)
+                         :report "Use the supplied chunk vector as this request's result."
+                         (return-from %chat-dispatch chunks))))))
     (unless (http-response-ok-p response)
       (let* ((status (http-response-status response))
              (text (or (http-response-body response) ""))
@@ -503,6 +539,9 @@ to raise."
             (unless fed (sse-scanner-write scanner text deliver-frame))
             (sse-scanner-finish scanner deliver-frame)
             (unless (chat-translator-finished translator)
-              (error (eikonal.harness.native.llm:make-llm-error "SSE stream ended without [DONE]"
-                                                 "STREAM_CLOSED")))
+              (error (make-transport-failure
+                      'transport-stream-truncated-error
+                      "SSE stream ended without [DONE]"
+                      :endpoint (connection-base-url connection)
+                      :operation :chat-completions)))
             #())))))

@@ -62,6 +62,8 @@
 - prod image 用 `save-lisp-and-die` 生成，启动不编译、不读 ASDF。
 - dev image 带 Slynk，可 attach 到运行中的 agent 进程。
 - 启动时间与 image 体积有基线（[`bench-baseline.md`](bench-baseline.md)）。
+- 构建命令、CLI、配置文件与 debug policy 契约见
+  [`image-deployment.md`](image-deployment.md)。
 
 ### I7 热路径有类型与基准
 

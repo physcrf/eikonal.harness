@@ -69,6 +69,14 @@
 
 (in-package #:eikonal.harness.native.agent-loop)
 
+(defvar *reported-failure* nil
+  "The condition %THROW-ERROR published in the current %KICK, or NIL.
+
+Bound by %KICK so its containment handler can tell a failure the driver already
+reported through `agent/error' from one that escaped the turn cleanup without a
+report.  A non-condition thrown value is normalized here, which is the value the
+notification carries.")
+
 ;;; ---------------------------------------------------------------------------
 ;;; Small readers
 ;;; ---------------------------------------------------------------------------
@@ -430,23 +438,60 @@ inbox insertion."
           nil))))
 
 (defun %throw-error (agent error)
-  "Report one failure at its live boundary, then preserve it for driver containment."
+  "Report one failure at its live boundary, then preserve it for driver containment.
+
+The condition that is published is also bound in *REPORTED-FAILURE*, so %KICK's
+containment handler does not report the same failure twice."
   (let* ((phase (%agent-phase agent))
-         (running (eq (phase-kind phase) :running)))
+         (running (eq (phase-kind phase) :running))
+         (condition (if (typep error 'condition)
+                        error
+                        (make-condition 'simple-error
+                                        :format-control "~a"
+                                        :format-arguments (list error)))))
+    (setf *reported-failure* condition)
     (agent-dispatch-emit (%agent-dispatch agent) :agent/error
                          (list :turn (if running (phase-turn-number phase) (phase-last-turn phase))
                                :step (if running (phase-step-number phase) 0)
-                               :error error))
-    (if (typep error 'condition)
-        (error error)
-        (error "~a" error))))
+                               :error condition))
+    (error condition)))
+
+(defun %contain-unreported-failure (agent condition &key (boundary :driver))
+  "Record a failure that escaped a turn boundary without a report.
+
+The `agent/error' event is the durable observation; AGENT-FAILURE-CONTAINED is the
+typed live notification.  BOUNDARY names where the failure was contained.  The
+containment itself stays the outcome — an unhandled SIGNAL returns — so a shipped
+driver still converges instead of replacing one failure with another."
+  (let* ((phase (%agent-phase agent))
+         (running (eq (phase-kind phase) :running))
+         (turn (if running (phase-turn-number phase) (phase-last-turn phase)))
+         (step (if running (phase-step-number phase) 0)))
+    (unless (eq *reported-failure* condition)
+      (agent-dispatch-emit (%agent-dispatch agent) :agent/error
+                           (list :turn turn :step step :error condition)))
+    (signal 'agent-failure-contained
+            :turn turn
+            :step step
+            :boundary boundary
+            :failure condition)))
 
 (defun %kick (agent)
-  "Drive AGENT's queued turns until none is left, containing every failure."
-  (unwind-protect
-       (handler-case (loop (unless (%turn agent) (return)))
-         ;; Reported failures and cancellation are contained at this boundary.
-         (error () nil))
+  "Drive AGENT's queued turns until none is left, containing every failure.
+
+A failure %THROW-ERROR already reported is contained without a second record; one
+that escaped the turn's own cleanup (a rejected `step/end' append, a turn
+boundary entered before its handler ran) is recorded through
+%CONTAIN-UNREPORTED-FAILURE instead of becoming NIL silently.  Cancellation is
+contained without an error record, as before."
+  (let ((*reported-failure* nil))
+    (unwind-protect
+         (handler-case (loop (unless (%turn agent) (return)))
+           (error (condition)
+             (unless (or (eq *reported-failure* condition)
+                         (abort-signal-aborted-p (phase-signal (%agent-phase agent))))
+               (%contain-unreported-failure agent condition))
+             nil))
     (let ((phase (%agent-phase agent)))
       (%clear-step-tool-set agent)
       (when (eq (phase-kind phase) :running)
@@ -456,7 +501,7 @@ inbox insertion."
                                              :last-turn (phase-turn-number phase)))
           (when (and wake (inbox-has-pending-p (agent-inbox agent)))
             (%wake-driver agent))))))
-  nil)
+    nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One proposed step
@@ -620,7 +665,14 @@ condition result must not revive a registration the step already approved."
                             (close-unanswered-tool-calls session
                                                          (turn-number turn)
                                                          (step-number step))
-                          (error () nil))
+                          (error (condition)
+                            ;; The turn is already unwinding; a closer failure
+                            ;; must not replace the reason it is unwinding for.
+                            ;; Record it instead of dropping it: the event is the
+                            ;; durable observation and the signal is the typed
+                            ;; notification a caller can bind.
+                            (%contain-unreported-failure agent condition
+                                                         :boundary :step-cleanup)))
                         (session-append session :step/end
                                         (list :turn (turn-number turn)
                                               :step (step-number step)))))

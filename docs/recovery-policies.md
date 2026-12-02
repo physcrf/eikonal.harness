@@ -37,6 +37,8 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
 | `abort-append` | durable append 失败 | 无默认 policy | 否，宿主给终止结果 | 同上用例的 abort 段 |
 | `retry-model-request` | provider 请求失败 | 无默认 policy；durable 重试由 `llm-retry` 的 `agent/request-error` 负责 | 否，宿主显式重发 | `a-provider-500-…` 用例的 retry 段 |
 | `use-fallback-chunks` | provider 请求失败 | 无默认 policy | 否，宿主给降级 chunk | 同上用例的 fallback 段 |
+| `retry-transport-request` | provider 传输断连/超时/截断（`transport-failure` 一族） | 无默认 policy；adapter 级重发，不经过 `llm/stream` waterfall | 否，宿主显式重发；durable 重试仍归 `llm-retry` | `native/llm-deepseek/tests/adapter.lisp` 的 `a-chat-transport-failure-can-be-retried-in-place` |
+| `use-transport-fallback` | provider 传输失败 | 无默认 policy | 否，宿主给 chunk 向量 | 同文件的 `a-messages-transport-failure-can-use-fallback-chunks` |
 | ~~`skip-plugin`~~ | 插件 `activate` 失败 | **P3 已删除**（`cordis/src/registry.lisp` 退役） | — | 历史行，仅存档 |
 
 ## 2. 为什么只有 `retry-tool-call` 自动
@@ -48,6 +50,16 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
   时重问，用户明确拒绝时不纠缠。
 - `continue` / `abort` / `skip-plugin` 需要宿主知道“用什么值”“跳过哪个插件”，
   没有可自动决定的语义。它们保留为 restart，不是自动策略。
+
+## 2.1 预算耗尽不是 restart：它是显式降级
+
+工具重试预算把它做成 typed refusal（`TOOL_RETRY_EXHAUSTED` tool-result）；模型
+输出预算（provider 的 `:max-tokens` finish）把它做成显式 turn 结论：
+`%STEP` 返回 `(:kind :max-tokens)`，`TURN/END` 的 `:reason` 记下同一个值，已产生的
+部分 assistant message 照常落盘。两条都不是 restart —— 预算耗尽时没有“再试一次”
+的语义，只有“带着这个结论收尾”。P4 的 fault-injection 用例
+`token-budget-exhaustion-degrades-to-a-max-tokens-turn` 钉住后者：一次模型调用、
+`turn/end :kind :max-tokens`、部分消息在日志里、没有 `agent/error`。
 
 ## 3. 怎么验证
 

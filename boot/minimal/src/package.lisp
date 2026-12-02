@@ -11,6 +11,8 @@
   ;; The native host is the container this profile mounts into: CONFIG.LISP
   ;; creates the root, mounts the written tree, runs the startup audit, and
   ;; disposes the result.
+  (:import-from #:eikonal.harness.util.debug-policy
+                #:install-debug-policy)
   (:import-from #:eikonal.harness.native.host
                 #:make-host-context
                 #:mount-tree

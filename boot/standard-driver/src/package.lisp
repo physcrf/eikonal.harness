@@ -9,6 +9,8 @@
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:join-path)
+  (:import-from #:eikonal.harness.util.debug-policy
+                #:install-debug-policy)
   ;; The isolate map names services by their registered symbols, not by the
   ;; strings the YAML writes: `(context-isolate-label ctx name)' matches by
   ;; EQ on the symbol the provider used.  Importing the constants is what makes
@@ -44,4 +46,5 @@
    ;; the entry points
    #:start
    #:stop
+   #:report
    #:main))

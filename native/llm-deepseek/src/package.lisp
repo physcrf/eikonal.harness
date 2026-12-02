@@ -42,7 +42,9 @@
   ;; the same spelling intern two different symbols.  See INDEX.LISP's header.
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:eikonal.harness.native.llm #:llm)
+  (:import-from #:eikonal.harness.native.llm
+                #:llm
+                #:llm-error)
   (:import-from #:eikonal.harness.native.settings #:settings)
   (:import-from #:eikonal.harness.native.deepseek-llm-api-extensions #:deepseek-llm-api-extensions)
   (:export
@@ -309,4 +311,15 @@
    #:image-token-grid-unavailable-error-height
    #:image-resize-nonconvergence-error
    #:image-resize-nonconvergence-error-width
-   #:image-resize-nonconvergence-error-height))
+   #:image-resize-nonconvergence-error-height
+   ;; the transport boundary (P4)
+   #:transport-failure
+   #:transport-failure-endpoint
+   #:transport-failure-operation
+   #:transport-disconnect-error
+   #:transport-timeout-error
+   #:transport-timeout-error-phase
+   #:transport-stream-truncated-error
+   #:make-transport-failure
+   #:retry-transport-request
+   #:use-transport-fallback))

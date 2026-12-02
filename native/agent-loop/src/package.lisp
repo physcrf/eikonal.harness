@@ -241,6 +241,11 @@
    #:duplicate-agent-identity-error-id
    #:duplicate-agent-identity-error-identity
    #:stream-settlement-error
+   #:agent-failure-contained
+   #:agent-failure-contained-turn
+   #:agent-failure-contained-step
+   #:agent-failure-contained-boundary
+   #:agent-failure-contained-failure
    #:stream-settlement-error-failure
    #:stream-settlement-error-settlement
    #:duplicate-pending-message-error

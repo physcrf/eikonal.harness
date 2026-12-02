@@ -100,6 +100,14 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P4 第二轮 + P6（2026-12-03）**：LLM transport 类型化（disconnect/timeout/truncated +
+retry/fallback）、JSONL reader 类型化降级（torn zstd frame）、agent-loop/subagent 的
+nil 折叠审计与 typed 报告、token-budget 耗尽故障（fault kit 39 checks）、restart 覆盖表
+19 行/22 restart 条目、`util/debug-policy`（`DSH_DEBUG`/`*DEBUG-POLICY*` + 可选 Slynk）。
+P6：`boot/delivery` prod/dev image（81M、构建 8.7s、**冷启动 229ms vs 源码 6.73s ≈29×**、
+strace 零 asd/fasl）、`tools/build-image.{lisp,sh}`、`--config` CLI、热 reload 冒烟
+（store/session 身份保持、事件保留）、`docs/image-deployment.md`。CI **CI-TESTS-OK**（166/166）。
+
 **P4 第一轮（2026-12-03）**：条件协议文档（`docs/condition-protocol.md`）+ 三个协议层
 offender 改造（JSONL 持久化、LLM 边界、host loader），typed conditions + restarts
 （`retry-append`/`abort-append`、`retry-model-request`/`use-fallback-chunks`、
@@ -684,6 +692,34 @@ typed condition + restart 配方、命名/`:code`/cause 链/restart 导出约定
 `handler-bind` 10）。下一步：`format.lisp`/`generation.lisp` 的 resignal 收口、
 `llm-deepseek` 传输层 typed 化、`agent-loop`/`subagent` 复核（见协议文档 §7）。
 
+**P4 第二个 tranche（2026-12-03）**：继续按协议文档 §7 的优先队列收口。
+
+- **llm-deepseek 传输层** — `transport-failure` 一族（`transport-disconnect-error`
+  `TRANSPORT`、`transport-timeout-error` `TIMEOUT` `:idle`/`:start`、
+  `transport-stream-truncated-error` `STREAM_CLOSED`，带 `cause`/`endpoint`/
+  `operation`）；`retry-transport-request`/`use-transport-fallback` 建在
+  `%chat-dispatch`/`%messages-dispatch`；无 handler 时仍由 service 投影成 terminal
+  `:finish`。顺带修掉 `%chat-stream`/`%messages-generate` 里
+  “handler-case handler 里再 `error`” 的写法——那会让上层 `handler-bind` 看不到
+  新条件，restart 也不在动态范围内。
+- **JSONL reader** — scanner 的 JSON/restore 失败把原始 condition 放进
+  `committed-event-error`/`session-log-corruption-error` 的 `:cause`；
+  `%read-zstd-prefix` 的 `(error () #())` 换成 `zstd-torn-prefix-degraded`
+  （signal-only，带 offset/cause），读结果带 `:degradations`、stored log 带
+  `:torn-recovery`，空 recovered tail 不再是无解释的空答案；`generation.lisp`
+  的 migration torn 恢复同样记录 typed condition。
+- **agent-loop / subagent** — `%kick` 不再把所有逃逸失败变成 NIL：已报告的仍只
+  包含，未报告的记 `agent/error` 并 signal `agent-failure-contained`
+  （`:driver`/`:step-cleanup`）；subagent 的 drain 前预处置吞错改为
+  `dispose-roots` 的 typed 聚合。
+- **预算耗尽** — fault-injection 新增 token-budget 故障（provider
+  `:max-tokens` finish），行为用例固定 `turn/end :kind :max-tokens`、部分
+  assistant message 落盘、无 `agent/error`。
+- **dev image `:debug`** — 新 `eikonal.harness.util.debug-policy`：`DSH_DEBUG` /
+  `*DEBUG-POLICY*` 打开时未处理条件进 debugger，宿主有 Slynk 则启动；boot 的
+  minimal/standard-driver 各一行接入，prod 关闭时 hook 原样转交之前的
+  `*DEBUGGER-HOOK*`。见 [`debug-policy.md`](debug-policy.md)。
+
 **出口**：restart 覆盖表；注入故障全部可恢复或明确降级；协议层零裸 `handler-case`。
 
 ### P5 类型与性能（约 4 周）
@@ -697,6 +733,26 @@ typed condition + restart 配方、命名/`:code`/cause 链/restart 导出约定
 
 `save-lisp-and-die` prod 入口；dev image 带 Slynk；启动不编译；插件 reload +
 显式状态迁移。
+
+**P6 第一刀（2026-12-03）**：`boot/delivery/` 落地。prod image 由
+`tools/build-image.sh --prod` 生成（`save-lisp-and-die`，toplevel 是
+`ENTRY-POINT`，入口把标准 driver 挂成 76 行、`0 inactive`）；启动不读 ASDF、不
+编译，strace 下启动路径零 `.asd`/`.fasl` 访问。同机实测源码 warm-fasl 启动
+**6.73 s → image 229 ms（10 次 median，min 226/max 233，≈29×）**，image
+81M。CLI 有 `--config/--workspace/--home/--permission-mode/.../--help`，配置
+文件是 `*read-eval*` 关掉的单个 plist（未知键/第二 form/`#.` 都拒绝），
+命令行 > 文件 > 环境。dev image 在构建机有 Slynk 时装入并默认 debug+hold
+（`--once`、`--slynk`、`--slynk-port` 文档化）；本机无 Slynk 的情况已验证为
+“警告并继续”。P4 的 debug policy 由
+`eikonal.harness.util.debug-policy` 实现、profile driver 在 mount 前安装
+（`DSH_DEBUG` / `*DEBUG-POLICY*`）；delivery 只用 `--debug/--prod` 选择 P4
+hook 关闭时委托到的 fail-closed 或交互 debugger hook，不复制策略。热更新：
+`CONTEXT-RELOAD` 在真实标准树上
+reload `:sessions`，store/session/agent 身份与事件全部保留
+（`RELOAD-SMOKE-OK ... events-before=3 events-after=4`）；另有“挂载后重定义
+`activate` 再 reload”的用例证明跑新定义且 `MIGRATE-STATE` 搬到状态。session
+store 不需要迁移（activate/deactivate 刻意不清 live table），协议与文档见
+[`image-deployment.md`](image-deployment.md)。剩余：Slynk 构建机冒烟、`:debug` 策略下的故障注入端到端、image 数字进门禁。
 
 **出口**：启动时间达标；live session reload 不掉会话。
 

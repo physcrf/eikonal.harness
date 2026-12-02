@@ -1,9 +1,9 @@
 (defsystem "eikonal.harness.test-support.fault-injection"
   :description "Shared fixture and doubles for the P4 fault-injection suite"
   :long-description
-  "One FAULT-INJECTION record arms the four faults docs/native-roadmap.md's P4
-names — provider 500, JSONL corruption, PTY disconnect, and disk-full — and every
-double behind it speaks the production protocol: an LLM adapter, the JSONL
+  "One FAULT-INJECTION record arms the five faults docs/native-roadmap.md's P4
+names — provider 500, JSONL corruption, PTY disconnect, disk-full, and budget
+exhaustion — and every double behind it speaks the production protocol: an LLM adapter, the JSONL
 storage protocol, and a subprocess terminal handle.  A behavioral test therefore
 drives the real service boundary (the LLM service, the JSONL append path, the
 host loader) and asserts either a recovery (a restart was taken) or an explicit
@@ -31,7 +31,7 @@ same record instead of inventing another stub."
   :in-order-to ((test-op (test-op "eikonal.harness.test-support.fault-injection/tests"))))
 
 (defsystem "eikonal.harness.test-support.fault-injection/tests"
-  :description "The first four P4 behavioral fault-injection cases"
+  :description "The P4 behavioral fault-injection cases"
   :long-description
   "One case per converted offender:
 
@@ -45,6 +45,8 @@ same record instead of inventing another stub."
                    condition and RETRY-APPEND lets the same batch land
     PTY disconnect the host loader reports a typed activation failure, and
                    RETRY-SERVICE recovers once the terminal reconnects
+    token budget   the provider's `:max-tokens' finish ends the turn as
+                   `:max-tokens' with its partial message, never as NIL
 
 Docs: docs/condition-protocol.md, docs/native-roadmap.md (P4)."
   :version "0.1.0"
@@ -57,7 +59,10 @@ Docs: docs/condition-protocol.md, docs/native-roadmap.md (P4)."
                "eikonal.harness.native.session-persistence-jsonl"
                "eikonal.harness.native.subprocess"
                "eikonal.harness.native.terminal-bash"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.agent-loop"
                "eikonal.harness.test-support.llm-testkit"
+               "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.util.test-support"
                "fiveam")
   :serial t

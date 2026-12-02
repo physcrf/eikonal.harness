@@ -57,6 +57,7 @@ an editor in the same image depends on this system and on BOOT/TURN only."
                ;; back from the data file, so the package has to exist at read time.
                "eikonal.harness.util.http"
                "eikonal.harness.util.json"
+               "eikonal.harness.util.debug-policy"
                "uiop")
   :serial t
   :components ((:module "src"

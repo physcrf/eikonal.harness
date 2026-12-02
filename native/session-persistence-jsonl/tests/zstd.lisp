@@ -450,3 +450,37 @@ complete frame without any codec involvement."
       (is (signalled-with "configured for compression"
                           (lambda () (session-persistence-list (backend-fixture-backend as-raw)))))
       (fixture-dispose as-raw))))
+
+(test zstd-torn-prefix-recovery-failure-is-a-typed-degradation
+  (let* ((f (mount-jsonl :compression :zstd))
+         (root (backend-fixture-root f))
+         (backend (backend-fixture-backend f))
+         (m (meta-header "typed-torn" "/proj")))
+    (write-log backend m (backend-log))
+    (let* ((path (log-path root "/proj" "typed-torn" :zstd))
+           (committed (file-octets path)))
+      ;; A torn frame whose compressed block is damaged is the case the recovery
+      ;; path cannot decompress at all: the read still serves the committed
+      ;; prefix, but the empty recovered tail is paired with a typed notification
+      ;; instead of being silent.  (A short, clean truncation decodes to an empty
+      ;; prefix without an error, so it would not exercise this path.)
+      (let* ((body (compress-zstd-frame
+                    (with-output-to-string (out)
+                      (dotimes (index 8)
+                        (format out "{\"i\":~D}~%" index)))))
+             (torn (subseq body 0 11)))
+        (setf (aref torn 7) (logxor (aref torn 7) #xff))
+        (write-octets path torn :append t))
+      (let ((seen nil))
+        (handler-bind ((zstd-torn-prefix-degraded (lambda (condition)
+                                                    (setf seen condition))))
+          (let ((parsed (eikonal.harness.native.session-persistence-jsonl::%read-zstd-prefix
+                         (file-octets path))))
+            (is (typep seen 'zstd-torn-prefix-degraded))
+            (is (eql :zstd-torn-prefix
+                     (zstd-torn-prefix-degraded-code seen)))
+            (is (= (length committed)
+                   (zstd-torn-prefix-degraded-offset seen)))
+            (is (eq seen (getf parsed :torn-recovery)))
+            (is (same (backend-log) (getf parsed :events)))))))
+    (fixture-dispose f)))

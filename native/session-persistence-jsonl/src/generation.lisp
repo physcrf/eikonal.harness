@@ -420,17 +420,25 @@ recovered through its flushed prefix, keeping whatever complete records it held.
                (loop for index from 1 below (length plaintexts)
                      do (migrating-jsonl-rows-write rows (aref plaintexts index)))
                (%rows-assert-complete-frames-end-on-record rows)
-               (when torn-start
-                 ;; A torn final frame's append never resolved, but records it
-                 ;; already flushed are real emitted events: recover them up to
-                 ;; the last complete line and let the write path repair the tail.
-                 (let ((recovered (handler-case (decompress-zstd-prefix (subseq bytes torn-start))
-                                    (error () nil))))
-                   (when recovered
-                     (let ((newline (position +newline-byte+ recovered :from-end t)))
-                       (when newline
-                         (migrating-jsonl-rows-write rows (subseq recovered 0 (1+ newline))))))))
-               (migrating-jsonl-rows-finish rows)))
+               (let ((torn-recovery nil))
+                 (when torn-start
+                   ;; A torn final frame's append never resolved, but records it
+                   ;; already flushed are real emitted events: recover them up to
+                   ;; the last complete line and let the write path repair the tail.
+                   ;; A frame whose own header was cut recovers nothing; the typed
+                   ;; degradation is recorded on the artifact instead of being a
+                   ;; silent empty prefix.
+                   (multiple-value-bind (recovered failure)
+                       (recover-torn-zstd-prefix bytes torn-start)
+                     (setf torn-recovery failure)
+                     (when (plusp (length recovered))
+                       (let ((newline (position +newline-byte+ recovered :from-end t)))
+                         (when newline
+                           (migrating-jsonl-rows-write rows (subseq recovered 0 (1+ newline))))))))
+                 (let ((artifact (migrating-jsonl-rows-finish rows)))
+                   (if torn-recovery
+                       (append artifact (list :torn-recovery torn-recovery))
+                       artifact)))))
         (zstd-frame-decoder-close decoder)))))
 
 (defun %decode-streaming-migration (bytes compression source-version format validate-historical-header)

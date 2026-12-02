@@ -574,3 +574,102 @@ body, which is what the transport's own contract says it does."
           (is (search "openssl: handshake failed" message))
           (is (search "at depth 1" message))
           (is (not (find #\Newline message))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The typed transport family and its recoveries (P4)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A disconnect and a spent timeout used to be one generic LLM-ERROR whose only
+;;; distinguished fact was the string code.  They are now a class family with a
+;;; cause, and the adapter establishes RETRY-TRANSPORT-REQUEST and
+;;; USE-TRANSPORT-FALLBACK around the attempt.  No handler means the typed
+;;; condition reaches the service boundary and is projected exactly as before.
+
+(defun flaky-transport (condition body)
+  "A transport that fails once with CONDITION, then answers BODY."
+  (let ((attempt 0))
+    (lambda (request)
+      (push request *requests*)
+      (if (= (incf attempt) 1)
+          (error condition)
+          (list :status 200 :headers '() :body body)))))
+
+(test a-chat-idle-timeout-is-a-typed-transport-failure
+  (let ((adapter (make-chat-completions-adapter (chat-options-for (idle-transport)))))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
+                         (fail "expected the idle bound to refuse the call"))
+      (transport-timeout-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.native.llm:harness.error.code condition)))
+        (is (typep condition 'transport-failure))
+        (is (eq :idle (transport-timeout-error-phase condition)))
+        (is (eq :chat-completions (transport-failure-operation condition)))
+        (is (typep (eikonal.harness.native.llm:harness.error.cause condition)
+                   'eikonal.harness.util.http:http-stream-idle-timeout-error))))))
+
+(test a-messages-start-timeout-is-a-typed-transport-failure
+  (let ((adapter (messages-adapter-for (start-timeout-transport))))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
+                         (fail "expected the start bound to refuse the call"))
+      (transport-timeout-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.native.llm:harness.error.code condition)))
+        (is (eq :start (transport-timeout-error-phase condition)))
+        (is (eq :messages (transport-failure-operation condition)))))))
+
+(test a-transport-disconnect-is-a-typed-family-member
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for
+                   (failing-transport (make-condition 'simple-error
+                                                      :format-control "connection reset by peer"))))))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
+                         (fail "expected a transport failure"))
+      (transport-disconnect-error (condition)
+        (is (string= "TRANSPORT" (eikonal.harness.native.llm:harness.error.code condition)))
+        (is (typep (eikonal.harness.native.llm:harness.error.cause condition) 'simple-error))
+        (is (search "connection reset by peer"
+                    (eikonal.harness.native.llm:harness.error.message condition)))))))
+
+(test a-truncated-chat-stream-is-a-typed-family-member
+  (let* ((body (sse-body (eikonal.harness.util.json:json-stringify
+                          (list "choices" (vector (list "delta" (list "content" "hi")))))))
+         (adapter (make-chat-completions-adapter
+                   (chat-options-for (streaming-transport :pieces (pieces-of body))))))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream
+                          adapter (call-options)
+                          :on-chunk (lambda (chunk) (declare (ignore chunk))))
+                         (fail "expected a closed stream"))
+      (transport-stream-truncated-error (condition)
+        (is (string= "STREAM_CLOSED" (eikonal.harness.native.llm:harness.error.code condition)))
+        (is (eq :chat-completions (transport-failure-operation condition)))))))
+
+(test a-chat-transport-failure-can-be-retried-in-place
+  (let ((attempts 0)
+        (adapter (make-chat-completions-adapter
+                  (chat-options-for
+                   (flaky-transport (make-condition
+                                     'eikonal.harness.util.http:http-stream-idle-timeout-error
+                                     :seconds 1)
+                                    (chat-stream-body))))))
+    (let ((chunks
+            (handler-bind
+                ((transport-timeout-error
+                   (lambda (condition)
+                     (declare (ignore condition))
+                     (incf attempts)
+                     (invoke-restart 'retry-transport-request))))
+              (eikonal.harness.native.llm:adapter-stream adapter (call-options)))))
+      (is (= 1 attempts))
+      (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1))))))
+
+(test a-messages-transport-failure-can-use-fallback-chunks
+  (let* ((adapter (messages-adapter-for
+                   (failing-transport (make-condition 'simple-error
+                                                      :format-control "broken pipe"))))
+         (fallback (vector (list :type :finish :reason (list :kind :stop))))
+         (result
+           (handler-bind
+               ((transport-disconnect-error
+                  (lambda (condition)
+                    (declare (ignore condition))
+                    (invoke-restart 'use-transport-fallback fallback))))
+             (eikonal.harness.native.llm:adapter-stream adapter (call-options)))))
+    (is (eq fallback result))))

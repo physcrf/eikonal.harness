@@ -137,13 +137,15 @@ cut of zero.")
    "A session artifact is missing its one newline-terminated header record."))
 
 (define-condition session-log-corruption-error (jsonl-error)
-  ()
+  ((cause :initarg :cause :initform nil :reader session-log-corruption-error-cause))
   (:default-initargs :code :corrupt-log)
   (:documentation
    "The header record of a session artifact cannot be interpreted.
 
 The built sentence is carried in the base's MESSAGE slot, because the original
-interpolates a different one at each throw site."))
+interpolates a different one at each throw site.  CAUSE is the parser or restore
+condition that produced the sentence, kept typed so a caller can walk to the
+real reason instead of matching the rendered text."))
 
 (define-condition scanner-finished-error (jsonl-error)
   ()
@@ -152,13 +154,15 @@ interpolates a different one at each throw site."))
   (:documentation "A caller wrote to a session log scanner after FINISH."))
 
 (define-condition committed-event-error (jsonl-error)
-  ()
+  ((cause :initarg :cause :initform nil :reader committed-event-error-cause))
   (:default-initargs :code :committed-event)
   (:documentation
    "One committed event row of a session artifact is unparsable or invalid.
 
 The message names the row's line number and, for an invalid row, the decoder's
-own detail; it is carried in the base's MESSAGE slot."))
+own detail; it is carried in the base's MESSAGE slot.  CAUSE is the JSON or
+restore condition behind that sentence, so the scan's recorded issue stays a
+typed object rather than a lossy string."))
 
 ;;; ---------------------------------------------------------------------------
 ;;; storage.ts
@@ -323,6 +327,25 @@ REASON is `:already-started', `:closed', `:trailing-input', or `:output-too-larg
 The message is the reason the codec gave — libzstd's own name, or the port's
 `incomplete Zstandard frame' — which is the only detail the original's decoder
 surfaces before its caller re-wraps the failure."))
+
+(define-condition zstd-torn-prefix-degraded (condition)
+  ((code :initform :zstd-torn-prefix :reader zstd-torn-prefix-degraded-code)
+   (offset :initarg :offset :reader zstd-torn-prefix-degraded-offset)
+   (cause :initarg :cause :initform nil :reader zstd-torn-prefix-degraded-cause))
+  (:documentation
+   "A torn final Zstandard frame's flushed prefix could not be recovered.
+
+This is a recoverable NOTIFICATION, not an error: a plain CONDITION, signalled
+before the read path degrades to an empty recovered tail.  It is deliberately
+outside JSONL-ERROR so SIGNALing it cannot be mistaken for a failure.  The
+degradation is explicit in two places — a handler-bind sees this condition, and
+the returned log/read plist carries it under `:torn-recovery' — so an empty
+`:recovered-tail' is never an unexplained empty answer.  OFFSET is the torn
+frame's start byte and CAUSE the decoder's own condition.")
+  (:report (lambda (condition stream)
+             (format stream "torn Zstandard frame at byte ~d could not be recovered; continuing without its flushed prefix~@[: ~a~]"
+                     (zstd-torn-prefix-degraded-offset condition)
+                     (zstd-torn-prefix-degraded-cause condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; generation.ts

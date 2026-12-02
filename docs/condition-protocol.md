@@ -166,29 +166,41 @@ L3 是唯一允许"继续"的形态，但有两条硬约束：
 | JSONL 持久化追加 | `native/session-persistence-jsonl/src/storage.lisp`、`src/index.lisp` | `jsonl-append-failed-error`（`:code :append-failed`）、`jsonl-disk-full-error`（`:code :disk-full`，ENOSPC/EDQUOT）、`jsonl-append-aborted-error`（`:code :append-aborted`） | `retry-append`、`abort-append`（`%persist-contiguous`） | 抛 typed 失败，`%append-lines` 先回滚部分字节 |
 | LLM 服务边界 | `native/llm/src/service.lisp`、`src/errors.lisp` | `provider-request-failed`（signal-only，带 `:failure`/`:cause`）、`llm-service-unavailable-error`（`:code :llm-service-unavailable`） | `retry-model-request`、`use-fallback-chunks`（`%stream-with-registration`） | 仍是 terminal `:finish` error chunk（投影不变）；查服务失败不再折叠成 NIL |
 | host loader | `native/host/src/loader.lisp`、`src/conditions.lisp` | `entry-mount-failed`（signal-only，带 `:failure`；failure 是 `service-activation-failed`） | `retry-service`、`skip-service`、`abort-start`（`%mount-service-entry`） | 该 entry 记 `:failed`（含 typed `entry-error`），兄弟继续挂载 |
+| llm-deepseek 传输层 | `native/llm-deepseek/src/chat-adapter.lisp`、`messages-adapter.lisp`、`errors.lisp` | `transport-failure` 一族：`transport-disconnect-error`（`TRANSPORT`）、`transport-timeout-error`（`TIMEOUT`，`:idle`/`:start`）、`transport-stream-truncated-error`（`STREAM_CLOSED`），都带 `cause`/`endpoint`/`operation` | `retry-transport-request`、`use-transport-fallback`（`%chat-dispatch`/`%messages-dispatch`） | 继续上抛 typed transport failure，由 `native.llm` 投影成 terminal `:finish` error chunk（投影不变） |
+| JSONL reader | `native/session-persistence-jsonl/src/format.lisp`、`generation.lisp`、`index.lisp`、`storage.lisp` | `committed-event-error`/`session-log-corruption-error` 补 `:cause`；`zstd-torn-prefix-degraded`（signal-only，带 `offset`/`cause`）；读结果带 `:degradations`、log 带 `:torn-recovery` | 无（降级是显式记录，不是自动恢复） | 坏 committed row 记 typed issue（含 cause）；torn Zstandard 前缀无法恢复时保留已提交帧，并记录 recovered tail 为空的原因 |
+| agent-loop driver | `native/agent-loop/src/agent.lisp`、`src/errors.lisp` | `agent-failure-contained`（signal-only，带 `turn`/`step`/`boundary`/`failure`） | 无（containment 是文档化降级；通知可被观察） | 未报告的 turn 边界失败仍被包含，但先记 `agent/error`，不再变成 NIL |
+| subagent drain | `native/subagent/src/continuation-activation.lisp` | `activation-teardown-failed-error`（既有 typed 聚合） | 无；`dispose-roots` 收集每个分支 | 所有 target 的 teardown 失败进入一个 typed 聚合，不再吞非 root 失败 |
 
-新增的条件/restart 都有 `test-support/fault-injection/` 的行为用例：
-provider 500、JSONL 头/已提交行损坏、磁盘满（ENOSPC）、PTY 断连。
+新增的条件/restart 都有行为用例：provider 500、JSONL 头/已提交行损坏、磁盘满
+（ENOSPC）、PTY 断连、token 预算耗尽（`turn/end :kind :max-tokens`）；传输层的
+retry/fallback 在 `native/llm-deepseek/tests/adapter.lisp`，JSONL torn 降级在
+`native/session-persistence-jsonl/tests/zstd.lisp`。
 
-## 7. P4 剩余清单（按优先级）
+## 7. P4 剩余清单（2026-12-03 第二轮后）
 
-1. `native/session-persistence-jsonl` 其余 `resignal` 站点（`format.lisp` 的
-   scanner、`generation.lisp` 的 publication）：把 `error → wrap → error` 统一到
-   `%condition-text` 之外，能归类的归类；`%read-zstd-prefix` 的
-   `(error () #())` 已记为显式降级候选。
-2. `native/llm-deepseek`（chat/messages 的 `:isolation` 站点）：provider 传输层
-   的断连/超时目前多为字符串投影，下一步给 `transport-failure` 一族 typed 化。
-3. `native/subagent`、`native/agent-loop`：`agent/request-error` 与 turn 边界的
-   `handler-case` 复核，确认失败不会在 `run` 里变成 nil。
-4. `native/tool-executor`（本身无 `handler-case`）：确认 executor 选择失败的
+1. `native/tool-executor`（本身无 `handler-case`）：确认 executor 选择失败的
    投影走 `tool-result`，不新增第三套语义。
-5. 批量复核 `review` 桶（331 站点）——只处理"恢复语义被吞"的那部分，其余保持。
+2. 批量复核 `review` 桶（391 站点）——只处理"恢复语义被吞"的那部分，其余保持。
+3. `native/session-persistence-jsonl` 剩余的 `resignal` 站点继续按"能归类就归类"
+   处理；本轮已覆盖 scanner（`format.lisp`）、publication 前的 torn Zstandard
+   恢复（`generation.lisp`）、`%read-zstd-prefix`，并把 `cause` 补到
+   `committed-event-error`/`session-log-corruption-error`。
+4. `native/llm-deepseek` 的 Files API 与图像路径仍有 transport 字符串包装；
+   传输层的 chat/messages 主路径已 typed 化，下一步可把同族扩展到 Files。
+5. `native/subagent` 其余 `(error () nil)` 站点（descriptor 折叠、cwd 探测、
+   drain 前预处置）已逐条复核：descriptor 折叠到 `cl:null` 是文档化数据降级，
+   cwd 探测是 L4 不存在语义，drain 的非 root 吞错已改为 typed 聚合；没有更多
+   需要 typed 化并能提供恢复选择的站点。
 
 ## 8. 怎么验证
 
 ```sh
-./run-tests.sh fault-injection          # 四条行为用例
-./run-tests.sh native.host/tests native.llm/tests native.session-persistence-jsonl/tests
+./run-tests.sh fault-injection          # 五条行为用例（含 token 预算耗尽）
+./run-tests.sh llm-deepseek session-persistence-jsonl agent-loop subagent
+./run-tests.sh debug-policy             # :debug 策略开关
 python3 tools/classify-handler-case.py  # 重新生成 inventory（restart 桶应增加）
+python3 tools/generate-umbrellas.py
+python3 tools/check-asd-coverage.py
 HOME=/home/crf ./tools/ci-test.sh       # 全量门禁（PTY flake 有文档化重试）
+HOME=/home/crf ./check-warnings.sh      # project=0
 ```

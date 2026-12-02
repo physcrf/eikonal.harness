@@ -167,6 +167,10 @@ same startup audit an application boot uses runs against it with the profile's
 required ids.  A tree that fails to mount removes the file it was written to and
 disposes the partial host before signalling, so a failed boot leaves neither a
 generated file nor a half-started host behind."
+  ;; The dev image's `:debug` policy is wired before the first mount so a boot
+  ;; failure itself reaches the debugger; a production boot (`DSH_DEBUG` unset)
+  ;; installs the same hook but it delegates to the previous one.
+  (install-debug-policy)
   (let ((path (write-tree-file config :extra-rows extra-rows))
         (host nil))
     (handler-case

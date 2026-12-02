@@ -124,9 +124,16 @@ crash tail.  It is for the repair report only.")
 ;;; The handle
 ;;; ---------------------------------------------------------------------------
 
-(defun %read-result (event-state events)
-  "One read result: EVENT-STATE and a caller-owned EVENTS vector."
-  (list :event-state event-state :events events))
+(defun %read-result (event-state events &optional degradations)
+  "One read result: EVENT-STATE, a caller-owned EVENTS vector, and DEGRADATIONS.
+
+DEGRADATIONS is the list of typed recoverable notifications the read met — today
+the ZSTD-TORN-PREFIX-DEGRADED condition when a torn frame's prefix could not be
+recovered.  It is present only when non-empty, so a healthy read's shape does not
+grow a member that says nothing."
+  (if degradations
+      (list :event-state event-state :events events :degradations degradations)
+      (list :event-state event-state :events events)))
 
 (defclass jsonl-session-handle (session-handle)
   ((storage :initarg :storage :reader %handle-storage)
@@ -255,7 +262,9 @@ the same thread nests instead of deadlocking; see the LOCK slot."
     (setf (%handle-observed-length handle)
           (max (%handle-observed-length handle) (length events)))
     (%read-result (session-handle-read-result-event-state source)
-                  (%slice-vector events offset length))))
+                  (%slice-vector events offset length)
+                  (let ((torn (getf source :torn-recovery)))
+                    (and torn (list torn))))))
 
 (defun %read-current (handle path offset length)
   "Read one current physical generation and enforce this handle's monotonic view."
@@ -272,7 +281,9 @@ the same thread nests instead of deadlocking; see the LOCK slot."
              :stored stored))
     (setf (%handle-observed-length handle) stored)
     (%read-result (session-handle-read-result-event-state source)
-                  (%slice-vector events offset length))))
+                  (%slice-vector events offset length)
+                  (let ((torn (getf source :torn-recovery)))
+                    (and torn (list torn))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mutating

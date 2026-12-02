@@ -472,9 +472,10 @@ The record must be exactly one newline-terminated JSON object."
       (handler-case
           (setf parsed (%intern-json
                         (json-parse (%utf8 (subseq record 0 (1- length))))))
-        (error ()
+        (error (condition)
           (error 'session-log-corruption-error
-                 :message "corrupt session log: header line is not valid JSON")))
+                 :message "corrupt session log: header line is not valid JSON"
+                 :cause condition)))
       (unless (json-object-p parsed)
         (error 'session-log-corruption-error
                :message "corrupt session log: first line is not a JSON object"))
@@ -487,9 +488,10 @@ The record must be exactly one newline-terminated JSON object."
                          (session-format-catalog-create-restore
                           +session-format-catalog+ parsed
                           (list :recovery :strict :validation :transformed))
-                       (error ()
+                       (error (condition)
                          (error 'session-log-corruption-error
-                                :message "corrupt session log: first line is not a session header")))))
+                                :message "corrupt session log: first line is not a session header"
+                                :cause condition)))))
         (values (getf (%from-header-line parsed) :meta) restore)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -571,6 +573,10 @@ Answers `(:input-bytes N :committed-bytes N :event-count N)'."
 Answers a SESSION-LOG-SCAN: the header, the contiguous event prefix, and the byte
 offset safe to append at."
   (setf (%scanner-finished-p scanner) t)
+  ;; The restore's own finish failure is a structural invariant (an end-seed
+  ;; marker that disagrees with the header, an unsupported transformation), not a
+  ;; recoverable committed-row issue: it is already typed by the format catalog
+  ;; and must stay loud here rather than degrade into an empty scan.
   (let ((artifact (session-format-restore-finish (%scanner-restore scanner))))
     (%make-session-log-scan
      (session-log-scanner-meta scanner)
@@ -579,9 +585,12 @@ offset safe to append at."
      (%scanner-committed-bytes scanner)
      (%scanner-issue scanner))))
 
-(defun %scanner-error (scanner message)
-  "Retain MESSAGE as the scanner's first/loudest issue, or signal it when strict."
-  (let ((issue (make-condition 'committed-event-error :message message)))
+(defun %scanner-error (scanner message &optional cause)
+  "Retain MESSAGE as the scanner's first/loudest issue, or signal it when strict.
+
+CAUSE is the JSON or admission condition behind MESSAGE, kept on the typed issue
+rather than flattened away."
+  (let ((issue (make-condition 'committed-event-error :message message :cause cause)))
     (if (eq (%scanner-recovery scanner) :strict)
         (error issue)
         issue)))
@@ -589,15 +598,17 @@ offset safe to append at."
 (defun %consume-event-line (scanner line end-byte)
   "Decode one complete event row and update the contiguous prefix."
   (incf (%scanner-event-line scanner))
-  (let ((decoded :failed))
+  (let ((decoded :failed)
+        (parse-cause nil))
     (handler-case
         (setf decoded (%intern-json (json-parse (%utf8 line))))
-      (error () (setf decoded :failed)))
+      (error (condition) (setf parse-cause condition)))
     (when (eq decoded :failed)
       (let ((issue (%scanner-error
                     scanner
                     (format nil "corrupt session log: unparsable committed event at line ~d"
-                            (%scanner-event-line scanner)))))
+                            (%scanner-event-line scanner))
+                    parse-cause)))
         (unless (eq (%scanner-recovery scanner) :strict)
           (unless (%scanner-issue scanner)
             (setf (%scanner-issue scanner) issue))))
@@ -621,7 +632,8 @@ offset safe to append at."
                       'committed-event-error
                       :message (format nil "corrupt session log: invalid committed event at line ~d: ~a"
                                        (%scanner-event-line scanner)
-                                       (%condition-text condition)))))
+                                       (%condition-text condition))
+                      :cause condition)))
           (if (eq (%scanner-recovery scanner) :strict)
               (error issue)
               (progn
@@ -675,3 +687,27 @@ BUFFER is the raw bytes of the log file, header line first."
     (let ((scanner (make-session-log-scanner (subseq buffer 0 (1+ header-end)))))
       (session-log-scanner-write scanner (subseq buffer (1+ header-end)))
       (session-log-scanner-finish scanner))))
+
+;;; ---------------------------------------------------------------------------
+;;; Recovering a torn final Zstandard frame (P4)
+;;; ---------------------------------------------------------------------------
+
+(defun recover-torn-zstd-prefix (bytes offset)
+  "Decompress the flushed prefix of the torn frame starting at OFFSET.
+
+Answers `(VALUES PLAINTEXT CONDITION)'.  PLAINTEXT is the decoder's prefix, or an
+empty octet vector when the frame's header itself was cut.  CONDITION is NIL on a
+clean recovery, or a ZSTD-TORN-PREFIX-DEGRADED notification when the decoder
+refused: it is SIGNALLED before the empty answer is returned, so a handler-bind
+observes the degradation and the caller can record the typed condition beside the
+empty prefix.  The read path keeps serving the committed frames either way — the
+torn bytes are the interrupted append's, not committed events — but the empty
+answer is never silent."
+  (handler-case
+      (values (decompress-zstd-prefix (subseq bytes offset)) nil)
+    (error (cause)
+      (let ((condition (make-condition 'zstd-torn-prefix-degraded
+                                       :offset offset
+                                       :cause cause)))
+        (signal condition)
+        (values (make-array 0 :element-type '(unsigned-byte 8)) condition)))))

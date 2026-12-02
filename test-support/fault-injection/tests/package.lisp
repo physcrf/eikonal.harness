@@ -31,6 +31,21 @@
                 #:provider-request-failed-failure
                 #:retry-model-request
                 #:use-fallback-chunks)
+  ;; the agent loop's token-budget boundary
+  (:import-from #:eikonal.harness.native.agent
+                #:agent-followup
+                #:agent-session)
+  (:import-from #:eikonal.harness.native.llm
+                #:create-user-message
+                #:encode-message)
+  (:import-from #:eikonal.harness.native.session
+                #:session-events
+                #:event-type
+                #:event-data)
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
+                #:mount-agent-loop-test-dependencies
+                #:mount-agent-loop-test-harness
+                #:harness.create)
   ;; the JSONL boundary
   (:import-from #:eikonal.harness.native.session-persistence
                 #:session-persistence-create
