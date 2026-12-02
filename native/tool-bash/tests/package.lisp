@@ -117,7 +117,7 @@
   (:import-from #:eikonal.harness.native.bash-local
                 #:local-bash-executor
                 #:make-local-bash-executor)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+)
   (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+

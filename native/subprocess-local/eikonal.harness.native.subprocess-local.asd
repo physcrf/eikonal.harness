@@ -14,13 +14,12 @@ joins every live managed process and then removes the hook, in the order the
 source's context effect has.  The class implements the seam's
 SUBPROCESS-RESOLVE-EXECUTABLE, SUBPROCESS-TERMINAL-ENVIRONMENT,
 SUBPROCESS-SPAWN, and SUBPROCESS-SPAWN-TERMINAL generics directly instead of
-subclassing the seam's SUBPROCESS-RUNTIME, which is a `cordis:service': the
+subclassing the seam's SUBPROCESS-RUNTIME: the native seam is a plain
+DEFINE-SERVICE class rather than a `cordis:service', and implementing the protocol
+directly keeps this backend independent of the abstract base's disposer slot.  The
 composition provides this instance under
-EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through the
-compat adapter's `:provide' alist.  The legacy
-`eikonal.harness.subprocess.subprocess' system therefore remains the protocol
-anchor — it supplies the generics, the vocabulary, and the typed refusal — until
-the seam itself migrates.
+EIKONAL.HARNESS.NATIVE.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through the compat
+adapter's `:provide' alist, and that is the key every consumer now reads.
 
 Only the fallback containment path is ported.  The original selects between a
 Linux user scope, a Windows job, and a detached process group, and the runner
@@ -34,7 +33,7 @@ SHELL-ACTIVITY, INDEX, TERMINAL."
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
-               "eikonal.harness.subprocess.subprocess"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.threads"
                "eikonal.harness.util.timeout"
@@ -57,7 +56,7 @@ SHELL-ACTIVITY, INDEX, TERMINAL."
   :depends-on ("eikonal.harness.native.subprocess-local"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.service"
-               "eikonal.harness.subprocess.subprocess"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam"

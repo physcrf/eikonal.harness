@@ -22,7 +22,7 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.output-retention
                 #:describe-omitted)
-  (:import-from #:eikonal.harness.spill.spill
+  (:import-from #:eikonal.harness.native.spill
                 #:spill-ref-locator
                 #:spill-ref-retrieval-hint
                 #:spill-store

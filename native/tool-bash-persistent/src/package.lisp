@@ -29,7 +29,7 @@
                 #:tool-definition-plist
                 #:execution-agent
                 #:execution-signal)
-  (:import-from #:eikonal.harness.terminal.terminal
+  (:import-from #:eikonal.harness.native.terminal
                 #:+terminals-service-name+
                 #:terminal-list
                 #:terminal-spawn

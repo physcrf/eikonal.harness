@@ -70,7 +70,7 @@
                 #:session-header
                 #:session-header-cwd
                 #:session-header-id)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-spawn
                 #:subprocess-handle-done
@@ -81,7 +81,7 @@
                 #:subprocess-output-reader-read-from
                 #:subprocess-resolve-executable
                 #:subprocess-executable-not-found-error)
-  (:import-from #:eikonal.harness.spill.spill
+  (:import-from #:eikonal.harness.native.spill
                 #:spill-store
                 #:save-text
                 #:spill-ref-locator

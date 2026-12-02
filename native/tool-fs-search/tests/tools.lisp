@@ -130,7 +130,7 @@
       (let ((ctx (cordis:make-context)))
         (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
         (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
-        (plug ctx 'fake-subprocess-runtime)
+        (mount-fake-subprocess ctx)
         (is (signalled-with
              (format nil "tool-fs-search: ~a must be a positive integer" name)
              (lambda () (mount-tool-fs-search ctx (merge-config overrides)))))))))

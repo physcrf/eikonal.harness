@@ -39,7 +39,7 @@
                 #:mount-native-shell)
   (:import-from #:eikonal.harness.test-support.subprocess-testkit
                 #:make-native-subprocess)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+)
   (:import-from #:eikonal.harness.native.sandbox
                 #:+sandbox-service-name+

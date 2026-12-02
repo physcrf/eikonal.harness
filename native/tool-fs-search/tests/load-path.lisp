@@ -22,7 +22,7 @@
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
-    (plug ctx 'fake-subprocess-runtime)
+    (mount-fake-subprocess ctx)
     (is (signals-p
          (lambda () (mount-tool-fs-search ctx (list :glob-max-results 5)))))
     (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))))

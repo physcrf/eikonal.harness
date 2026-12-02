@@ -124,9 +124,9 @@ pinned service name had."
   (let ((root (make-scratch-dir)))
     (multiple-value-bind (ctx store fiber) (load-store root :cleanup-period-days 0)
       (is (eq store (eikonal.harness.native.compat:host-service
-                     ctx 'eikonal.harness.spill.spill:spill-store)))
+                     ctx 'eikonal.harness.native.spill:spill-store)))
       (cordis:fiber-dispose fiber)
       (is (null (handler-case
                     (eikonal.harness.native.compat:host-service
-                     ctx 'eikonal.harness.spill.spill:spill-store)
+                     ctx 'eikonal.harness.native.spill:spill-store)
                   (error () nil)))))))

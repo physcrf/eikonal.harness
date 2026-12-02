@@ -7,7 +7,7 @@
 ;;;;     LOAD-FIBER constructs LOCAL-SPILL-STORE (or a test subclass) from the
 ;;;;     row's configuration and the host's warning sink, then mounts it through
 ;;;;     NATIVE-CONTEXT-PLUGIN with a `:provide' alist mapping its native service
-;;;;     name to `eikonal.harness.spill.spill:spill-store'.  That mapping is what
+;;;;     name to `eikonal.harness.native.spill:spill-store'.  That mapping is what
 ;;;;     makes the store reachable under the seam's key, exactly as the legacy
 ;;;;     base class's pinned service name did, and disposing the fiber withdraws
 ;;;;     it.  LOAD-STORE resolves the instance with HOST-SERVICE, the read a
@@ -318,7 +318,7 @@ service name."
                ctx 'eikonal.harness.native.compat:native-context-plugin
                (list :services (list store)
                      :provide (list (cons key
-                                          'eikonal.harness.spill.spill:spill-store))))))))
+                                          'eikonal.harness.native.spill:spill-store))))))))
 
 (defun load-store (root &key cleanup-period-days (plugin 'local-spill-store)
                             roots base ctx (warn #'quiet-warn))
@@ -331,7 +331,7 @@ consumer performs, so a load that failed signals here rather than answering NIL.
                        :roots roots :base base :ctx ctx :warn warn)
     (values ctx
             (eikonal.harness.native.compat:host-service
-             ctx 'eikonal.harness.spill.spill:spill-store)
+             ctx 'eikonal.harness.native.spill:spill-store)
             fiber)))
 
 (defun run-sweep (root roots &optional (cleanup-period-days 30))

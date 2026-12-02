@@ -76,9 +76,10 @@
                 #:tool-runtime-schemas
                 #:tool-runtime-register
                 #:define-tool)
-  (:import-from #:eikonal.harness.terminal.terminal
+  (:import-from #:eikonal.harness.native.terminal
                 #:+terminals-service-name+
                 #:terminal-session-service
+                #:make-terminal-session-service
                 #:terminal-list
                 #:terminal-kill
                 #:terminal-read
@@ -88,7 +89,7 @@
                 #:bash-terminal-backend
                 #:backend-spawn-terminal
                 #:make-bash-terminal-backend)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn-terminal

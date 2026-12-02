@@ -8,12 +8,12 @@ configuration and warning sink are constructor arguments, whose ACTIVATE resolve
 the configuration, fixes the root, runs the sweep, and stores the disposer stack,
 and whose DEACTIVATE runs it in reverse.
 
-The class is NOT a `cordis:service' and NOT a subclass of the seam's cordis
+The class is NOT a `cordis:service' and NOT a subclass of the seam's abstract
 `spill-store' class: it implements the seam's SAVE-TEXT generic directly.  The
-store's consumer key (`eikonal.harness.spill.spill:spill-store') is published by
-the composition — the tree row's `:provide' alist maps this system's native
-service name to that exact symbol — so no body resolves a service through
-`cordis:context-get'.
+store's consumer key (`eikonal.harness.native.spill:+spill-store-service-name+')
+is published by the composition — the tree row's `:provide' alist maps this
+system's native service name to that exact symbol — so no body resolves a service
+through `cordis:context-get'.
 
 The components load in the order PACKAGE, STORE, CLEANUP, INDEX."
   :version "0.1.0"
@@ -22,7 +22,7 @@ The components load in the order PACKAGE, STORE, CLEANUP, INDEX."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.spill.spill"
+               "eikonal.harness.native.spill"
                "eikonal.harness.util.crypto"
                "eikonal.harness.native.fs-local")
   :serial t
@@ -38,7 +38,7 @@ The components load in the order PACKAGE, STORE, CLEANUP, INDEX."
   :description "FiveAM suite for the native local spill backend"
   :depends-on ("eikonal.harness.native.spill-local"
                "eikonal.harness.native.compat"
-               "eikonal.harness.spill.spill"
+               "eikonal.harness.native.spill"
                "eikonal.harness.native.fs-local"
                "cordis"
                "fiveam")

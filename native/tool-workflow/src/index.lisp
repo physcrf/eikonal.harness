@@ -137,19 +137,19 @@ wrong surface."
 
 (defun %run-value-p (run)
   "Whether RUN produced a value worth rendering."
-  (not (null (eikonal.harness.workflow.workflow:workflow-run-value run))))
+  (not (null (eikonal.harness.native.workflow:workflow-run-value run))))
 
 (defun %workflow-text (run config)
   "The parent-facing text for a settled RUN."
-  (let ((meta (eikonal.harness.workflow.workflow:workflow-run-meta run))
-        (status (eikonal.harness.workflow.workflow:workflow-run-status run))
-        (error-text (eikonal.harness.workflow.workflow:workflow-run-error run)))
+  (let ((meta (eikonal.harness.native.workflow:workflow-run-meta run))
+        (status (eikonal.harness.native.workflow:workflow-run-status run))
+        (error-text (eikonal.harness.native.workflow:workflow-run-error run)))
     (ecase status
       (:completed
        (render-workflow-result
-        (eikonal.harness.workflow.workflow:workflow-meta-name meta)
-        (eikonal.harness.workflow.workflow:workflow-run-agents-started run)
-        (eikonal.harness.workflow.workflow:workflow-run-value run)
+        (eikonal.harness.native.workflow:workflow-meta-name meta)
+        (eikonal.harness.native.workflow:workflow-run-agents-started run)
+        (eikonal.harness.native.workflow:workflow-run-value run)
         (getf config :max-result-chars)
         (%run-value-p run)))
       ((:cancelled :error)
@@ -167,7 +167,7 @@ wrong surface."
                                  (vector (list :type :text :text value))))
          :execute
          (lambda (arguments exec)
-           (let* ((run (eikonal.harness.workflow.workflow:workflow-engine-start
+           (let* ((run (eikonal.harness.native.workflow:workflow-engine-start
                         engine
                         (list :meta (json-object-field arguments "meta")
                               :plan (json-object-field arguments "plan")

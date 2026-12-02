@@ -98,7 +98,7 @@
                 #:create-scope
                 #:scope-of
                 #:scope-ctx)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn
@@ -119,7 +119,8 @@
                 #:stdio-stdout
                 #:stdio-stderr
                 #:collect-max-bytes)
-  (:import-from #:eikonal.harness.spill.spill
+  (:import-from #:eikonal.harness.native.spill
+                #:+spill-store-service-name+
                 #:spill-store
                 #:save-text)
   (:import-from #:eikonal.harness.native.llm

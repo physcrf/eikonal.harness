@@ -38,14 +38,22 @@
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 
-(defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+(defun mount-native-engine (ctx &optional runner)
+  "Mount the native plan engine over CTX, as the tree's row does.
+
+The engine is a plain native service: the fixture constructs it, mounts it through
+the compat adapter with a `:provide' alist mapping its own native service name onto
+the workflow seam's key, and swaps its child runner after the adapter's start has
+activated it.  Answers the adapter's fiber, whose disposal stops the engine."
+  (let ((engine (eikonal.harness.native.workflow-ptc:make-workflow-ptc)))
+    (let ((fiber (cordis:context-plugin
+                  ctx 'eikonal.harness.native.compat:native-context-plugin
+                  (list :services (list engine)
+                        :provide (list (cons (eikonal.harness.native.service:service-name engine)
+                                             eikonal.harness.native.workflow:+workflow-engine-service-name+))))))
+      (when runner
+        (setf (eikonal.harness.native.workflow-ptc:engine-runner engine) runner))
+      fiber)))
 
 (defun tool-workflow-services (ctx)
   "The service instances the native workflow tool is constructed from.
@@ -62,7 +70,7 @@ declaration — the same read the tree's hosted rule performs."
            (eikonal.harness.native.compat:host-service ctx name)))
     (list :tools (service eikonal.harness.native.tools:+tool-runtime-service-name+)
           :prompts (service eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-          :engine (service eikonal.harness.workflow.workflow:+workflow-engine-service-name+))))
+          :engine (service eikonal.harness.native.workflow:+workflow-engine-service-name+))))
 
 (defun mount-tool-workflow (ctx &optional config)
   "Mount the native workflow tool over CTX's services, as the tree's row does.
@@ -103,11 +111,7 @@ child runner."
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
-    (plug ctx 'eikonal.harness.workflow.workflow-ptc:workflow-ptc)
-    (let ((engine (eikonal.harness.native.compat:host-service
-                   ctx eikonal.harness.workflow.workflow:+workflow-engine-service-name+)))
-      (when runner
-        (setf (eikonal.harness.workflow.workflow-ptc:engine-runner engine) runner)))
+    (mount-native-engine ctx runner)
     (let ((fiber (mount-tool-workflow ctx config)))
       (values ctx
               (eikonal.harness.native.compat:host-service
@@ -211,7 +215,7 @@ child runner."
   (multiple-value-bind (ctx tools)
       (mount-tool :runner (lambda (request)
                             (declare (ignore request))
-                            (eikonal.harness.workflow.workflow:workflow-fail
+                            (eikonal.harness.native.workflow:workflow-fail
                              "AGENT_START" "no runtime")))
     (declare (ignore ctx))
     (let ((result (call-workflow tools (list "meta" +meta+ "plan" +plan+))))

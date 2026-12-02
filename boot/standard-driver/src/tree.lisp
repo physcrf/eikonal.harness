@@ -215,7 +215,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "subprocess" "native-context-plugin"
           (list :services (vector :local-subprocess-runtime)
                 :provide (list (cons :local-subprocess-runtime
-                                     eikonal.harness.subprocess.subprocess:+subprocess-service-name+))))
+                                     eikonal.harness.native.subprocess:+subprocess-service-name+))))
      ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
      ;; ported (EIKONAL.HARNESS.SANDBOX.SANDBOX-LOCAL); the row used to name the abstract
      ;; `sandbox-provider', which has no SANDBOX-CONFINE method at all, so every
@@ -246,7 +246,7 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :sandbox-bash-executor
                                      eikonal.harness.native.shell:+shell-service-name+))
                 :config (list :timeout-ms 60000))
-          :inject (list eikonal.harness.subprocess.subprocess:+subprocess-service-name+
+          :inject (list eikonal.harness.native.subprocess:+subprocess-service-name+
                         eikonal.harness.native.sandbox:+sandbox-service-name+
                         eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
      (row "approval" "native-context-plugin"
@@ -429,7 +429,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "spill-local" "native-context-plugin"
           (list :services (vector :local-spill-store)
                 :provide (list (cons :local-spill-store
-                                     'eikonal.harness.spill.spill:spill-store))))
+                                     eikonal.harness.native.spill:+spill-store-service-name+))))
      (row "spill-policy" "native-context-plugin"
           (list :services (vector :spill-policy-service)
                 :provide nil
@@ -903,7 +903,7 @@ provider did."
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.bash-sandbox:sandbox-bash-executor (host config)
   :subprocess (eikonal.harness.native.compat:host-service
-               host eikonal.harness.subprocess.subprocess:+subprocess-service-name+)
+               host eikonal.harness.native.subprocess:+subprocess-service-name+)
   :sandbox (eikonal.harness.native.compat:host-service
             host eikonal.harness.native.sandbox:+sandbox-service-name+)
   :sandbox-policy (eikonal.harness.native.compat:host-service
@@ -1030,7 +1030,7 @@ provider."
                 host eikonal.harness.native.tools:+tool-runtime-service-name+)
         :spill-store (handler-case
                          (eikonal.harness.native.compat:host-service
-                          host 'eikonal.harness.spill.spill:spill-store)
+                          host eikonal.harness.native.spill:+spill-store-service-name+)
                        (error () nil))
         :llm (handler-case
                  (eikonal.harness.native.compat:host-service
@@ -1076,6 +1076,26 @@ provider."
             host eikonal.harness.native.commands:+commands-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.workflow-ptc:workflow-ptc (host config)
+  :configuration config
+  ;; The delegation family is optional: an engine with no subagent runtime still
+  ;; mounts, and a deployment that supplies one gets the default child runner.
+  :subagents (handler-case
+                 (eikonal.harness.native.compat:host-service
+                  host eikonal.harness.subagent.subagent:+subagents-service-name+)
+               (error () nil))
+  :emitter (lambda (name &rest arguments)
+             ;; The engine names an event with its wire string; a Cordis listener
+             ;; subscribes to the uppercase keyword, which is the conversion the
+             ;; source's workflow-emit-event performed before ctx.emit.
+             (apply #'cordis:context-parallel host
+                    (intern (string-upcase name) :keyword)
+                    arguments))
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments))))
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-workflow:tool-workflow-service (host config)
   :context host
   :services (list
@@ -1083,9 +1103,9 @@ provider."
                      host eikonal.harness.native.tools:+tool-runtime-service-name+)
              :prompts (eikonal.harness.native.compat:host-service
                        host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-             ;; The provided key is the WORKFLOW-ENGINE symbol, so it must be quoted.
+             ;; The seam's own key constant, authored by the native workflow package.
              :engine (eikonal.harness.native.compat:host-service
-                      host 'eikonal.harness.workflow.workflow:workflow-engine))
+                      host eikonal.harness.native.workflow:+workflow-engine-service-name+))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1146,10 +1166,10 @@ provider."
         :prompts (eikonal.harness.native.compat:host-service
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
         :subprocess (eikonal.harness.native.compat:host-service
-                     host eikonal.harness.subprocess.subprocess:+subprocess-service-name+)
+                     host eikonal.harness.native.subprocess:+subprocess-service-name+)
         :spill (handler-case
                    (eikonal.harness.native.compat:host-service
-                    host 'eikonal.harness.spill.spill:spill-store)
+                    host eikonal.harness.native.spill:+spill-store-service-name+)
                  (error () nil)))
   :configuration config)
 

@@ -39,7 +39,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "eikonal.harness.native.shell"
                "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"
-               "eikonal.harness.subprocess.subprocess"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.util.threads"
                "eikonal.harness.util.timeout")
   :serial t
@@ -67,7 +67,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "eikonal.harness.native.sandbox"
                "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.test-support.sandbox-policy-testkit"
-               "eikonal.harness.subprocess.subprocess"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "cordis"

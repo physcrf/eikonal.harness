@@ -8,10 +8,11 @@
 ;;;; The native service protocol is USEd because this module defines one service
 ;;;; whose ACTIVATE and DEACTIVATE are specializations.  The spill seam stays the
 ;;;; vocabulary for the locator and the save request, and SAVE-TEXT is the generic
-;;;; this backend implements; the seam's abstract SPILL-STORE class is a cordis
-;;;; service, so this backend is a plain native service instead of a subclass.
-;;;; The row's configuration and the host's warning sink arrive as constructor
-;;;; arguments, so no body resolves a service through `cordis:context-get'.
+;;;; this backend implements; the seam's abstract SPILL-STORE class is a plain
+;;;; native service too, but this backend implements the generic directly rather
+;;;; than subclassing it.  The row's configuration and the host's warning sink
+;;;; arrive as constructor arguments, so no body resolves a service through
+;;;; `cordis:context-get'.
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix)
@@ -19,7 +20,7 @@
 
 (defpackage #:eikonal.harness.native.spill-local
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.spill.spill
+  (:import-from #:eikonal.harness.native.spill
                 #:spill-locator
                 #:save-text
                 #:save-text-spill-owner

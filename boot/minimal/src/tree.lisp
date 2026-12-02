@@ -154,13 +154,21 @@
   (eikonal.harness.native.subprocess-local:make-local-subprocess-runtime))
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.terminal:terminal-session-service (host config)
+  ;; The source registry read `ctx.agents' from the root; the native service takes
+  ;; it as a constructor argument.  The agent row precedes this one, so the lookup
+  ;; resolves.
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.native.agent:+agents-service-name+))
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-bash-persistent:tool-bash-persistent-service (host config)
   :context host
   :services
   (list :tools (eikonal.harness.native.compat:host-service
                 host eikonal.harness.native.tools:+tool-runtime-service-name+)
         :terminals (eikonal.harness.native.compat:host-service
-                    host eikonal.harness.terminal.terminal:+terminals-service-name+))
+                    host eikonal.harness.native.terminal:+terminals-service-name+))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -267,8 +275,11 @@ agent-loop injects all precede it."
      (list :id "subprocess-local" :name "native-context-plugin"
            :config (list :services (vector :local-subprocess-runtime)
                          :provide (list (cons :local-subprocess-runtime
-                                              eikonal.harness.subprocess.subprocess:+subprocess-service-name+))))
-     (list :id "terminal" :name "terminal-session-service")
+                                              eikonal.harness.native.subprocess:+subprocess-service-name+))))
+     (list :id "terminal" :name "native-context-plugin"
+           :config (list :services (vector :terminal-session-service)
+                         :provide (list (cons :terminal-session-service
+                                              eikonal.harness.native.terminal:+terminals-service-name+))))
      ;; Upstream's `sdk-minimal' row states `timeoutMs: 300000' (ten times this
      ;; plugin's own 30000 default); the backend type is also left at its default
      ;; spelling here because the port states it explicitly.

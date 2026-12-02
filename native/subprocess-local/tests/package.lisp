@@ -9,7 +9,7 @@
 ;;;; The backend is a native service, so a fixture mounts it through the compat
 ;;;; adapter and reads it back with NATIVE.COMPAT:HOST-SERVICE, the route a
 ;;;; production consumer takes.  The seam's abstract SUBPROCESS-RUNTIME class is
-;;;; still USEd in from EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS: its protocol
+;;;; still USEd in from EIKONAL.HARNESS.NATIVE.SUBPROCESS: its protocol
 ;;;; generics are what the backend implements.
 ;;;;
 ;;;; EIKONAL.HARNESS.UTIL.TIMEOUT is imported rather than `:use'd, because only its abort
@@ -22,7 +22,7 @@
 
 (defpackage #:eikonal.harness.native.subprocess-local/tests
   (:use #:cl #:fiveam
-        #:eikonal.harness.subprocess.subprocess
+        #:eikonal.harness.native.subprocess
         #:eikonal.harness.native.subprocess-local)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal

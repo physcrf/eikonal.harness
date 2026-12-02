@@ -30,7 +30,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:eikonal.harness.workflow.workflow
+  (:import-from #:eikonal.harness.native.workflow
                 #:+workflow-engine-service-name+)
   (:export
    ;; the module's own names and the service

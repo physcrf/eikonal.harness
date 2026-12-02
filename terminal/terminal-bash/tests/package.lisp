@@ -118,12 +118,13 @@
                 #:pty-cleanup-error
                 #:pty-cleanup-error-reason
                 #:pty-cleanup-error-cause)
-  (:import-from #:eikonal.harness.terminal.terminal
+  (:import-from #:eikonal.harness.native.terminal
                 #:+terminals-service-name+
                 #:+terminal-signals+
                 #:terminal-signal-p
                 #:terminal-error
                 #:terminal-session-service
+                #:make-terminal-session-service
                 #:terminal-register-backend
                 #:terminal-list-backends
                 #:terminal-spawn
@@ -175,7 +176,7 @@
                 #:terminal-backend-cleanup-error-cleanup-error
                 #:terminal-session-snapshot-session-id
                 #:terminal-session-snapshot-status)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn-terminal

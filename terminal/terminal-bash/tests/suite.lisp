@@ -448,6 +448,32 @@ load, so a case that means to observe the failure calls FIBER-AWAIT."
       (cordis:fiber-await fiber))
     fiber))
 
+(defun mount-native-terminal (ctx)
+  "Mount a fresh native PTY registry over CTX and answer the plugin's fiber.
+
+The source loaded the registry by plugin name, and its constructor read `ctx.agents'
+from the root.  The native registry is a plain native service whose agent registry
+is a constructor argument, so the adapter mounts an instance and maps its service
+name onto +TERMINALS-SERVICE-NAME+."
+  (let* ((agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+))
+         (service (make-terminal-session-service :agents agents))
+         (name (eikonal.harness.native.service:service-name service)))
+    (unless name
+      (error "mount-native-terminal: ~a has no service name" service))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service)
+           :provide (list (cons name +terminals-service-name+))))))
+
+(defun mount-stub-subprocess (ctx)
+  "Mount the stub subprocess provider over CTX, provided under the seam's key.
+
+The source loaded `stub-subprocess' by plugin name because the seam's base class was
+a Cordis service.  The native seam is a plain native service, so an instance is
+constructed and mounted through the compat adapter."
+  (eikonal.harness.test-support.subprocess-testkit:mount-native-subprocess
+   ctx (make-instance 'stub-subprocess :name :stub-subprocess)))
+
 (defun boot-deployment (&key (mode :workspace-write) (workspace-root "/workspace")
                              (sandbox t) (subprocess nil))
   "Mount the services a backend spawns inside, and answer the root context.
@@ -457,19 +483,23 @@ instance as a constructor argument and registers its mode fold when activated.
 The session store is mounted by default: a session that is not entered into it
 publishes no events at all, and the sandbox-mode fence watches exactly those."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'agent-registry)
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
-    (plug ctx 'terminal-session-service)
+    ;; The agent registry injects the projection registry, so the projection
+    ;; registry is mounted first: the native PTY service takes the agent registry
+    ;; as a constructor argument, and an unresolved injection would leave that
+    ;; argument NIL.
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (plug ctx 'agent-registry)
+    (mount-native-terminal ctx)
     (when sandbox (plug ctx 'recording-sandbox))
-    (when subprocess (plug ctx 'stub-subprocess))
+    (when subprocess (mount-stub-subprocess ctx))
     (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
      ctx (list :mode mode :workspace-root workspace-root))
     ctx))
 
 (defun terminals (ctx)
   "The PTY registry mounted on CTX."
-  (cordis:context-get ctx +terminals-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +terminals-service-name+))
 
 (defun subprocess-provider (ctx)
   "The subprocess provider mounted on CTX."

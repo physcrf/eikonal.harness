@@ -32,8 +32,8 @@ PRESENTATION, GLOB, GREP, INDEX."
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
-               "eikonal.harness.subprocess.subprocess"
-               "eikonal.harness.spill.spill")
+               "eikonal.harness.native.subprocess"
+               "eikonal.harness.native.spill")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -59,10 +59,10 @@ PRESENTATION, GLOB, GREP, INDEX."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
                "eikonal.harness.core.scope"
-               "eikonal.harness.subprocess.subprocess"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.native.subprocess-local"
                "eikonal.harness.test-support.subprocess-testkit"
-               "eikonal.harness.spill.spill"
+               "eikonal.harness.native.spill"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"

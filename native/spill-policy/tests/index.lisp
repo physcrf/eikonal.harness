@@ -53,7 +53,7 @@ sink for a contained retention failure."
   (flet ((service (name)
            (eikonal.harness.native.compat:host-service ctx name)))
     (list :tools (service +tool-runtime-service-name+)
-          :spill-store (optional-host-service ctx 'spill-store)
+          :spill-store (optional-host-service ctx +spill-store-service-name+)
           :llm (optional-host-service ctx 'llm)
           :attachments (optional-host-service ctx "attachments")
           :fs (optional-host-service ctx "fs")
@@ -79,17 +79,32 @@ plugin's fiber, whose disposal stops the service and withdraws the listener."
                 :configuration config))
          :provide nil)))
 
+(defun mount-fake-spill-store (ctx)
+  "Mount a fresh recording spill backend over CTX under the seam's key.
+
+The source constructed the class with the context, because the Cordis base class
+registered itself on construction.  A native backend is a plain class, so the
+fixture mounts it through the compat adapter and maps its own native service name
+onto +SPILL-STORE-SERVICE-NAME+."
+  (let ((store (make-instance 'fake-spill-store)))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list store)
+           :provide (list (cons (eikonal.harness.native.service:service-name store)
+                                +spill-store-service-name+))))
+    store))
+
 (defun policy-context (&key (max-inline-tokens 20) (store t))
   "A fresh context with the native policy mounted and STORE provided when asked.
 
 The tool registry is provided as a token value: the service takes the registry as
 its injected dependency, while the hook itself only needs the waterfall, which any
-context can run.  The fake spill store registers itself under the spill package's
-own service name when constructed with the context."
+context can run.  The fake spill store is mounted as a native service and provided
+under the seam's own key when STORE is true."
   (let ((ctx (cordis:make-context)))
     (cordis:context-provide ctx +tool-runtime-service-name+ t)
     (when store
-      (make-instance 'fake-spill-store :ctx ctx))
+      (mount-fake-spill-store ctx))
     (mount-spill-policy ctx (list :max-inline-tokens max-inline-tokens))
     ctx))
 
@@ -148,7 +163,7 @@ own service name when constructed with the context."
          (result (list :content (vector (text (make-string 2000 :initial-element #\a)))))
          (decision (post-execute ctx exec result))
          (content (getf decision :content))
-         (store (eikonal.harness.native.compat:host-service ctx 'spill-store))
+         (store (eikonal.harness.native.compat:host-service ctx +spill-store-service-name+))
          (rendered (with-output-to-string (out)
                      (loop for block across content
                            do (format out "~a" (getf block :text))))))

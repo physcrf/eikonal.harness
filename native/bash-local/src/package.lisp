@@ -15,7 +15,7 @@
 ;;;; implements SANDBOX-CONFINE without inheriting the sandbox seam's provider.
 ;;;;
 ;;;; The subprocess seam and the settings seam are imported for the same reason.
-;;;; The subprocess seam is still the legacy Cordis system that owns the one
+;;;; The subprocess seam is the native service that owns the one
 ;;;; SUBPROCESS-SPAWN generic and the collect vocabulary every provider answers;
 ;;;; the settings seam is already native, and SETTINGS-REGISTER / SETTINGS-SCOPE-GET
 ;;;; are the operations the live `bash' section layers over the composition entry.
@@ -72,7 +72,7 @@
                 #:shell-process-done
                 #:shell-process-read-output
                 #:shell-process-kill)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn

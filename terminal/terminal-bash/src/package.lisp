@@ -17,7 +17,7 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.native.settings
                 #:defconfig)
-  (:import-from #:eikonal.harness.terminal.terminal
+  (:import-from #:eikonal.harness.native.terminal
                 #:+terminals-service-name+
                 #:+terminal-signals+
                 #:terminal-signal-p
@@ -56,7 +56,7 @@
                 #:terminal-send-read-truncated
                 #:terminal-backend-cleanup-error
                 #:unimplemented-operation-error)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-spawn-terminal
                 #:subprocess-terminal-handle

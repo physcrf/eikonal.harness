@@ -77,7 +77,7 @@
   (:import-from #:eikonal.harness.native.sandbox-policy
                 #:sandbox-policy-default-mode
                 #:sandbox-policy-resolve)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:subprocess-spawn
                 #:subprocess-handle-done
                 #:subprocess-handle-wait-for-exit

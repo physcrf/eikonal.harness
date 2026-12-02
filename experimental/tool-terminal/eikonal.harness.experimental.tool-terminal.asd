@@ -20,7 +20,7 @@ Components load in the order PACKAGE, RENDER, TOOLS."
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.terminal.terminal"
+               "eikonal.harness.native.terminal"
                "eikonal.harness.native.working-directory"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.tools")
@@ -35,7 +35,7 @@ Components load in the order PACKAGE, RENDER, TOOLS."
 (defsystem "eikonal.harness.experimental.tool-terminal/tests"
   :description "FiveAM test suite for the terminal renderers"
   :depends-on ("eikonal.harness.util.test-support"
-               "eikonal.harness.experimental.tool-terminal" "eikonal.harness.terminal.terminal"
+               "eikonal.harness.experimental.tool-terminal" "eikonal.harness.native.terminal"
                "cordis" "eikonal.harness.util.json" "fiveam")
   :serial t
   :components ((:module "tests"

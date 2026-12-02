@@ -140,17 +140,26 @@ atoms."
       (cordis:fiber-await fiber))
     fiber))
 
+(defun mount-fake-subprocess (ctx &optional (runtime (make-instance 'fake-subprocess-runtime
+                                                                  :name :fake-subprocess-runtime)))
+  "Mount the scripted provider over CTX, provided under the seam's key.
+
+The source loaded it by plugin name; the native seam is a native service, so the
+fixture mounts the instance through the compat adapter and maps its own service
+name onto +SUBPROCESS-SERVICE-NAME+ — the key a consumer resolves."
+  (eikonal.harness.test-support.subprocess-testkit:mount-native-subprocess ctx runtime))
+
 (defun registry-of (ctx)
   "The tool registry CTX provides."
   (cordis:context-get ctx +tool-runtime-service-name+))
 
 (defun subprocess-of (ctx)
   "The subprocess provider CTX provides."
-  (cordis:context-get ctx +subprocess-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+))
 
 (defun spill-of (ctx)
-  "The deployment-wide spill backend, read from the root context."
-  (cordis:context-get (cordis:context-root ctx) 'spill-store))
+  "The deployment-wide spill backend, resolved under the seam's native key."
+  (eikonal.harness.native.compat:host-service ctx +spill-store-service-name+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting the native service
@@ -183,7 +192,7 @@ fails before the service registers anything."
     (list :tools (service +tool-runtime-service-name+)
           :prompts (service +system-prompt-service-name+)
           :subprocess (service +subprocess-service-name+)
-          :spill (optional-host-service ctx 'spill-store))))
+          :spill (optional-host-service ctx +spill-store-service-name+))))
 
 (defun mount-tool-fs-search (ctx &optional config)
   "Mount the native discovery tools over CTX's services, as the tree's row does.
@@ -270,7 +279,7 @@ scripted failure, and the spec's abort signal marks it terminated."))
   "One scripted handle whose DONE signals CONDITION."
   (list :reject condition))
 
-(cordis:defservice fake-subprocess-runtime (subprocess-runtime)
+(defclass fake-subprocess-runtime (subprocess-runtime)
     ((spawns :initform '() :accessor fake-subprocess-spawns)
      (handles :initform '() :accessor fake-subprocess-handles)
      (handler :initform (lambda (spec)
@@ -280,9 +289,13 @@ scripted failure, and the spec's abort signal marks it terminated."))
      (resolved :initform "rg" :accessor fake-subprocess-resolved)
      (unresolvable :initform nil :accessor fake-subprocess-unresolvable)
      (drop-readers :initform nil :accessor fake-subprocess-drop-readers))
-  :documentation
-  "A scriptable subprocess provider: SPAWN records every spec and answers a handle
-scripted by the armed HANDLER, and executable resolution answers RESOLVED.")
+  (:documentation
+   "A scriptable subprocess provider: SPAWN records every spec and answers a handle
+scripted by the armed HANDLER, and executable resolution answers RESOLVED.
+
+The source declared this with `cordis:defservice'; the native seam is a plain
+native service, so the class is an ordinary defclass over it and a fixture mounts
+an instance through the compat adapter, provided under the `subprocess' key."))
 
 (defmethod subprocess-resolve-executable ((runtime fake-subprocess-runtime)
                                           command &optional env signal)
@@ -324,10 +337,14 @@ scripted by the armed HANDLER, and executable resolution answers RESOLVED.")
 ;;; The recording spill backend
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice fake-spill-store (spill-store)
-    ((saves :initform '() :accessor fake-spill-saves)
-     (fail-with :initform nil :accessor fake-spill-fail-with))
-  :documentation "A recording spill backend; arm FAIL-WITH to script a storage failure.")
+(defclass fake-spill-store (spill-store)
+  ((saves :initform '() :accessor fake-spill-saves)
+   (fail-with :initform nil :accessor fake-spill-fail-with))
+  (:documentation "A recording spill backend; arm FAIL-WITH to script a storage failure.
+
+The source declared the same subclass with `cordis:defservice'.  A native backend
+is a plain class, so MOUNT-FAKE-SPILL-STORE constructs it and publishes it through
+the compat adapter under the seam's key."))
 
 (defmethod save-text ((store fake-spill-store) input)
   (when (fake-spill-fail-with store)
@@ -337,6 +354,16 @@ scripted by the armed HANDLER, and executable resolution answers RESOLVED.")
         :bytes (length (sb-ext:string-to-octets (getf input :content)
                                                 :external-format :utf-8))
         :retrieval-hint "Use the fake retrieval hint."))
+
+(defun mount-fake-spill-store (ctx)
+  "Mount a fresh fake spill backend over CTX under the seam's key."
+  (let ((store (make-instance 'fake-spill-store)))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list store)
+           :provide (list (cons (eikonal.harness.native.service:service-name store)
+                                +spill-store-service-name+))))
+    store))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The deployment
@@ -357,9 +384,9 @@ Answers (VALUES CTX SUBPROCESS SPILL FIBER)."
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
     (mount-native-executor ctx)
-    (plug ctx 'fake-subprocess-runtime)
+    (mount-fake-subprocess ctx)
     (when spill
-      (plug ctx 'fake-spill-store))
+      (mount-fake-spill-store ctx))
     (let ((fiber (mount-tool-fs-search ctx (merge-config config))))
       (values ctx (subprocess-of ctx) (and spill (spill-of ctx)) fiber))))
 

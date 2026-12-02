@@ -18,7 +18,7 @@
 
 (defpackage #:eikonal.harness.native.shell
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+dsh-env-prefix+)
   (:export
    ;; the settings namespace and the service key

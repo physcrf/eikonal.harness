@@ -100,6 +100,13 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 并行迁移另删了 system-prompt/plan-mode 两个 legacy 套件），eikonal 受限 registry
 加载干净。
 
+**P3 第一百一十九~一百二十二个行（2026-12-02）**：四条 seam 原生化并删 legacy 目录：
+`spill`（12 checks）、`workflow`（17）+ `workflow-ptc`（79，原生 engine）、`subprocess`
+（114 checks）、`terminal`（69 checks）。`spill-local/spill-policy/tool-fs-search/tool-workflow`
+与 `subprocess-local/bash-*/tool-bash*/tool-fs-search/terminal-bash/tool-terminal` 全部切原生；
+两条 driver 的 subprocess/terminal 行与 workflow rules 切原生。全量 **172/172 全绿**。
+eikonal 的 workflow 引用同步修正（`native.workflow`/`native.workflow-ptc`）。
+
 **P3 第一百一十八个行（2026-12-02）**：`preset-standard` 行切换——**最后一个 legacy 行**。
 `agent-presets-*` 三条 seam 泛函从 `subagent` 搬进 `native/agent-preset-integration`（默认
 方法一并搬，subagent 改为 import），`preset-standard` 行换成原生适配器；`flatten-rows`

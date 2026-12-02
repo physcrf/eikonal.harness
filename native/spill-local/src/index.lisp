@@ -43,16 +43,17 @@
 ;;;;   The plugin tail is a native service
 ;;;;     `cordis:defservice local-spill-store (spill-store)' with `:config'
 ;;;;     becomes LOCAL-SPILL-STORE, a plain EIKONAL.HARNESS.NATIVE.SERVICE
-;;;;     service (NOT a `cordis:service`, and not a subclass of the seam's cordis
-;;;;     service class).  The row's configuration and the host's warning sink are
-;;;;     constructor arguments, and the store implements the seam's SAVE-TEXT
-;;;;     generic directly, so `cordis:context-get' appears nowhere.  ACTIVATE
-;;;;     resolves the configuration, fixes the root, runs the startup sweep, and
-;;;;     stores the disposer stack; DEACTIVATE runs it in reverse.
+;;;;     service (NOT a `cordis:service`, and not a subclass of the seam's
+;;;;     abstract SPILL-STORE class).  The row's configuration and the host's
+;;;;     warning sink are constructor arguments, and the store implements the
+;;;;     seam's SAVE-TEXT generic directly, so `cordis:context-get' appears
+;;;;     nowhere.  ACTIVATE resolves the configuration, fixes the root, runs the
+;;;;     startup sweep, and stores the disposer stack; DEACTIVATE runs it in
+;;;;     reverse.
 ;;;;
 ;;;; The seam's service key is published by the composition, not by this module:
 ;;;; the tree row maps this native service name to
-;;;; `eikonal.harness.spill.spill:spill-store' through the compat adapter's
+;;;; `eikonal.harness.native.spill:spill-store' through the compat adapter's
 ;;;; `:provide' alist.
 
 (in-package #:eikonal.harness.native.spill-local)

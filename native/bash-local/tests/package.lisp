@@ -89,7 +89,7 @@
                 #:make-native-subprocess)
   (:import-from #:eikonal.harness.test-support.settings-testkit
                 #:mount-native-settings)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn

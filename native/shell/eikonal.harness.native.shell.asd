@@ -23,7 +23,7 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, RENDER, INDEX."
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
-               "eikonal.harness.subprocess.subprocess")
+               "eikonal.harness.native.subprocess")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -40,7 +40,7 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, RENDER, INDEX."
                "eikonal.harness.test-support.shell-testkit"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.subprocess.subprocess"
+               "eikonal.harness.native.subprocess"
                "cordis"
                "fiveam")
   :serial t

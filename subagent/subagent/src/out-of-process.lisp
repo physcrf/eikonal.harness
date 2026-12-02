@@ -6,7 +6,7 @@
 ;;;; working-directory resolution, the never-reject result settlement, and the
 ;;;; standard run-handle publication.  Backends compose these with their own
 ;;;; wire drivers; the process machinery itself belongs to
-;;;; `eikonal.harness.subprocess.subprocess'.
+;;;; `eikonal.harness.native.subprocess'.
 ;;;;
 ;;;; Differences from the original:
 ;;;;

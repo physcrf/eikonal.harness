@@ -4,14 +4,14 @@
 ;;;; seam this backend implements are imported rather than package-prefixed,
 ;;;; because a method's generic function and a condition's class are written far
 ;;;; more often than a reader is; everything else is reached with its own package
-;;;; prefix, the way EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS reaches its dependencies.
+;;;; prefix, the way EIKONAL.HARNESS.NATIVE.SUBPROCESS reaches its dependencies.
 ;;;;
-;;;; The seam's abstract SUBPROCESS-RUNTIME class is deliberately NOT imported: it
-;;;; is a `cordis:service', and a native service that inherited it would be
-;;;; activated a second time by the adapter that provides it under the seam's key
-;;;; (docs/migration-playbook.md §2.6).  This module implements the seam's four
-;;;; protocol generics directly on its own native class, which is the same protocol
-;;;; a consumer calls.
+;;;; The seam's abstract SUBPROCESS-RUNTIME class is deliberately NOT imported: this
+;;;; backend implements the seam's four protocol generics directly on its own
+;;;; native class, which is the same protocol a consumer calls.  The native seam is
+;;;; a plain DEFINE-SERVICE class, so inheriting it would work, but direct
+;;;; implementation keeps the backend's service shape and its disposer list its
+;;;; own.
 ;;;;
 ;;;; EIKONAL.HARNESS.NATIVE.SERVICE is USEd because this module defines one service
 ;;;; whose ACTIVATE/DEACTIVATE are specializations.
@@ -33,7 +33,7 @@
 
 (defpackage #:eikonal.harness.native.subprocess-local
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.subprocess.subprocess
+  (:import-from #:eikonal.harness.native.subprocess
                 #:subprocess-resolve-executable
                 #:subprocess-terminal-environment
                 #:subprocess-spawn

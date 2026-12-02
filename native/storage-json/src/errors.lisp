@@ -13,7 +13,7 @@
 ;;;;   Each bare Error is a condition class on this module's base
 ;;;;     `unit '...' is already open', `does not declare table ...', `does not
 ;;;;     declare a global slot', and `... is not path-safe' each become a class
-;;;;     carrying a stable `code', following `eikonal.harness.spill.spill' and
+;;;;     carrying a stable `code', following `eikonal.harness.native.spill' and
 ;;;;     `eikonal.harness.native.storage-protocol'.  A Common Lisp caller routes on
 ;;;;     the class, and the code is what a caller that reads the discriminant
 ;;;;     instead gets.

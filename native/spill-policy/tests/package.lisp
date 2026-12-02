@@ -19,7 +19,8 @@
                 #:retainable-block-p
                 #:format-spill-notice
                 #:has-spill-notice)
-  (:import-from #:eikonal.harness.spill.spill
+  (:import-from #:eikonal.harness.native.spill
+                #:+spill-store-service-name+
                 #:spill-store
                 #:save-text)
   (:import-from #:eikonal.harness.native.session

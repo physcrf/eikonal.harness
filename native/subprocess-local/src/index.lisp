@@ -41,13 +41,11 @@
 ;;;;   The plugin tail is a native service
 ;;;;     `cordis:defservice local-subprocess-runtime (subprocess-runtime)' becomes
 ;;;;     a plain EIKONAL.HARNESS.NATIVE.SERVICE service.  The source inherits the
-;;;;     seam's abstract SUBPROCESS-RUNTIME, which is a `cordis:service': a native
-;;;;     class that inherited it would be activated a second time once the compat
-;;;;     adapter provides the instance under the seam's key.  This class therefore
-;;;;     implements SUBPROCESS-RESOLVE-EXECUTABLE, SUBPROCESS-TERMINAL-ENVIRONMENT,
-;;;;     SUBPROCESS-SPAWN, and SUBPROCESS-SPAWN-TERMINAL directly, and the
-;;;;     composition provides it under
-;;;;     EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through
+;;;;     seam's abstract SUBPROCESS-RUNTIME; this class implements
+;;;;     SUBPROCESS-RESOLVE-EXECUTABLE, SUBPROCESS-TERMINAL-ENVIRONMENT,
+;;;;     SUBPROCESS-SPAWN, and SUBPROCESS-SPAWN-TERMINAL directly instead, so its
+;;;;     disposer list belongs to it alone, and the composition provides it under
+;;;;     EIKONAL.HARNESS.NATIVE.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through
 ;;;;     the adapter's `:provide' alist.  There is no configuration to inject
 ;;;;     (the original has none); INTERNALS remains the one constructor argument,
 ;;;;     and no body resolves a service through `cordis:context-get'.
@@ -148,11 +146,11 @@ run in process groups this backend owns.  No configuration is read: every
 disposition and limit arrives on the spec, so deployment-varying choices stay with
 the caller's config, and INTERNALS carries the one test seam (`:SPILL-DIR').
 
-The class implements the seam's four protocol generics directly.  It does NOT
-inherit SUBPROCESS-RUNTIME, because that class is a `cordis:service'; the
-composition provides this instance under
-EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through the compat
-adapter's `:provide' alist instead.
+The class implements the seam's four protocol generics directly rather than
+inheriting SUBPROCESS-RUNTIME, so its service shape and disposer list are its own;
+the composition provides this instance under
+EIKONAL.HARNESS.NATIVE.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through the compat
+adapter's `:provide' alist.
 
 ACTIVATE registers the host-exit hook.  DEACTIVATE terminates every live managed
 process, waits for its range to empty, and then removes the hook — the order the
@@ -288,7 +286,7 @@ search sees exactly what a child started with the same spec would."
       (when (%executable-file-p candidate)
         (return-from subprocess-resolve-executable candidate)))
     (%throw-if-aborted signal)
-    (error 'eikonal.harness.subprocess.subprocess:subprocess-executable-not-found-error
+    (error 'eikonal.harness.native.subprocess:subprocess-executable-not-found-error
            :command command
            :absolute absolute)))
 

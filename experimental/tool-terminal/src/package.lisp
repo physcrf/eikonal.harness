@@ -14,7 +14,7 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:eikonal.harness.terminal.terminal
+  (:import-from #:eikonal.harness.native.terminal
                 #:+terminals-service-name+
                 #:terminal-kill
                 #:terminal-list

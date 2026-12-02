@@ -173,19 +173,36 @@ needs no backend at all."
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
      ctx (list :mode :danger-full-access :workspace-root "/tmp"))
-    (plug ctx 'terminal-session-service)
+    (mount-native-terminal ctx)
     (when home
       (terminal-register-backend
-       (cordis:context-get ctx +terminals-service-name+)
+       (terminals ctx)
        (shell-backend-over ctx home (or config (resolved)))))
     (when tools
       (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
       (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx))
     ctx))
 
+(defun mount-native-terminal (ctx)
+  "Mount a fresh native PTY registry over CTX and answer the plugin's fiber.
+
+The source loaded the registry by plugin name, and its constructor read `ctx.agents'
+from the root.  The native registry is a plain native service whose agent registry
+is a constructor argument, so the adapter mounts an instance and maps its service
+name onto +TERMINALS-SERVICE-NAME+."
+  (let* ((agents (eikonal.harness.native.compat:host-service ctx +agents-service-name+))
+         (service (make-terminal-session-service :agents agents))
+         (name (eikonal.harness.native.service:service-name service)))
+    (unless name
+      (error "mount-native-terminal: ~a has no service name" service))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service)
+           :provide (list (cons name +terminals-service-name+))))))
+
 (defun terminals (ctx)
   "The PTY registry mounted on CTX."
-  (cordis:context-get ctx +terminals-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +terminals-service-name+))
 
 (defun tool-runtime-of (ctx)
   "The tool registry mounted on CTX."

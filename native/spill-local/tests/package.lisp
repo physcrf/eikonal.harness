@@ -15,7 +15,7 @@
 (defpackage #:eikonal.harness.native.spill-local/tests
   (:use #:cl #:fiveam
         #:eikonal.harness.native.spill-local
-        #:eikonal.harness.spill.spill)
+        #:eikonal.harness.native.spill)
   (:import-from #:eikonal.harness.native.fs-local
                 #:directory-entry-names)
   (:export #:run-tests))

@@ -16,7 +16,7 @@
                 #:resolve-terminal-tools-config
                 #:terminal-tools-config-enable-run-in-background
                 #:terminal-tools-config-max-result-bytes)
-  (:import-from #:eikonal.harness.terminal.terminal
+  (:import-from #:eikonal.harness.native.terminal
                 #:+terminals-service-name+
                 #:terminal-kill
                 #:terminal-list
