@@ -96,6 +96,24 @@ transport listened before giving up.")
                      "The response sent no data for ~a second~:p; the transport gave up on the stream (the idle bound, which every arriving chunk resets, rather than the whole-exchange one)."
                      (http-stream-idle-timeout-error-seconds condition)))))
 
+(define-condition http-request-aborted-error (http-error)
+  ((reason :initarg :reason
+           :initform nil
+           :reader http-request-aborted-error-reason))
+  (:default-initargs :code "HTTP_REQUEST_ABORTED")
+  (:documentation
+   "The caller's cancellation signal aborted while the request was in flight.
+
+B2: the request plist may carry `:SIGNAL'.  A streaming read checks it between
+pieces — and between mailbox wake-ups, so a silent stream notices too — closes
+the response stream to unblock the reader, and signals this condition instead of
+a timeout.  The agent loop sees its abort signal already aborted and classifies
+the turn as `:aborted`, not as a retryable transport failure.")
+  (:report (lambda (condition stream)
+             (format stream
+                     "The HTTP request was aborted by its caller~@[ (~a)~]."
+                     (http-request-aborted-error-reason condition)))))
+
 (define-condition http-response-too-large-error (http-error)
   ((max-bytes :initarg :max-bytes
               :initform nil

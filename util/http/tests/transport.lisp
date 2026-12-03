@@ -507,3 +507,40 @@ provider did not use."
       (is (> (length pieces) 1)
           "the first piece was delivered before the second was written: ~s"
           (reverse pieces)))))
+
+;;; ---------------------------------------------------------------------------
+;;; B2: 取消
+;;; ---------------------------------------------------------------------------
+
+(test an-aborted-signal-stops-a-stream-it-no-longer-needs
+  (with-mock-server (server (reply 200 '(("content-type" . "text/event-stream"))
+                                      (list "alpha" '(:sleep 5) "beta")))
+    (let* ((signal (eikonal.harness.util.timeout:make-abort-signal))
+           (start (get-internal-real-time))
+           (condition
+             (handler-case
+                 (progn
+                   (http-request
+                    (list :url (mock-server-url server)
+                          :method :get
+                          :idle-timeout-seconds 30
+                          :signal signal
+                          :on-chunk (lambda (piece)
+                                      (declare (ignore piece))
+                                      (eikonal.harness.util.timeout:abort-signal-abort
+                                       signal (list :kind :user)))))
+                   nil)
+               (http-request-aborted-error (caught) caught))))
+      (is (typep condition 'http-request-aborted-error))
+      (is (< (elapsed-since start) 2)
+          "abort must not wait for the idle bound or the next piece"))))
+
+(test an-already-aborted-request-never-opens-a-socket
+  (let* ((signal (eikonal.harness.util.timeout:make-abort-signal))
+         (start (get-internal-real-time)))
+    (eikonal.harness.util.timeout:abort-signal-abort signal (list :kind :user))
+    (signals http-request-aborted-error
+      (http-request (list :url "http://127.0.0.1:1/"
+                          :method :get
+                          :signal signal)))
+    (is (< (elapsed-since start) 1))))

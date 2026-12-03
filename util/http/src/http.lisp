@@ -593,7 +593,8 @@ the provider's idle timeout instead of a transport failure."
       (error (condition) (%mailbox-post mailbox (list :failed condition)))))
   (%mailbox-post mailbox '(:end)))
 
-(defun %stream-collect (mailbox cell reader on-chunk idle-seconds &key on-response)
+(defun %stream-collect (mailbox cell reader on-chunk idle-seconds
+                        &key on-response signal)
   "Consume MAILBOX into the seam's response plist, answering the body as text.
 
 ON-RESPONSE, when given, is called with the status and headers as soon as the
@@ -601,6 +602,11 @@ response begins, before any body piece: a caller that streams has to know whethe
 the answer is a success before it can decide what the pieces mean — a rejection's
 body is a document about the failure, not a stream of events.  Upstream's `fetch'
 gives a response head before its body for the same reason.
+
+SIGNAL, when given, is the caller's cancellation signal (B2).  It is checked
+before every mailbox wake-up, so a silent stream is noticed as well as one that
+keeps sending; on abort the response stream is closed to unblock the reader and
+HTTP-REQUEST-ABORTED-ERROR is signalled instead of a timeout.
 
 Every message resets the bound, so the wait is per message and never over the
 whole exchange: that is what makes a long answer that keeps arriving survive, and
@@ -610,46 +616,54 @@ a streaming read; a NIL there waits without a bound."
   (let ((decoder (make-utf8-chunk-decoder))
         (pieces '())
         (status nil)
-        (headers nil)
-        (start (get-internal-real-time)))
-    (labels ((elapsed ()
-               (/ (- (get-internal-real-time) start) internal-time-units-per-second))
-             (wait ()
-               (%mailbox-take
-                mailbox
-                (or idle-seconds
-                    (and *request-deadline-seconds*
-                         (max 0.001 (- *request-deadline-seconds* (elapsed)))))))
-             (give-up ()
-               ;; Closing the response is what unblocks a reader sitting in a read;
-               ;; the reader's own receive bound is the same idle bound, so it is
-               ;; already on its way out and this is a handoff, not a wait.  The
-               ;; bound is small because a caller that has given up must not be
-               ;; held by a library that will not release the read yet.
+        (headers nil))
+    (labels ((stop-reader ()
+               ;; Closing the response is what unblocks a reader sitting in a
+               ;; read; the join is a short handoff, not a wait.
                (let ((stream (first cell)))
                  (when stream (ignore-errors (close stream))))
-               (eikonal.harness.threads:join-thread reader :timeout 0.05 :default nil)
+               (eikonal.harness.threads:join-thread reader :timeout 0.05 :default nil))
+             (give-up ()
+               (stop-reader)
                (if idle-seconds
                    (error 'http-stream-idle-timeout-error :seconds idle-seconds)
                    (error 'http-request-timeout-error
-                          :seconds *request-deadline-seconds*))))
-      (loop
-        (let ((message (wait)))
-          (when (eq message :timed-out) (give-up))
-          (case (car message)
-            (:status (setf status (second message)
-                           headers (third message))
-                     (when on-response (funcall on-response status headers)))
-            (:chunk (let ((piece (utf8-chunk-text decoder (second message))))
-                      (when (plusp (length piece))
-                        (when on-chunk (funcall on-chunk piece))
-                        (push piece pieces))))
-            (:idle (if idle-seconds
-                       (error 'http-stream-idle-timeout-error :seconds idle-seconds)
-                       (error 'http-request-timeout-error
-                              :seconds *request-deadline-seconds*)))
-            (:end (return))
-            (:failed (error (second message))))))
+                          :seconds *request-deadline-seconds*)))
+             (abort-request ()
+               (stop-reader)
+               (error 'http-request-aborted-error
+                      :reason (and signal (abort-signal-reason signal)))))
+      (let ((last (get-internal-real-time)))
+        (loop
+          (when (and signal (abort-signal-aborted-p signal))
+            (abort-request))
+          (let* ((limit (or idle-seconds *request-deadline-seconds*))
+                 (spent (/ (- (get-internal-real-time) last)
+                           internal-time-units-per-second))
+                 (slice (if limit
+                            (min 0.1 (max 0.001 (- limit spent)))
+                            0.1))
+                 (message (%mailbox-take mailbox slice)))
+            (cond
+              ((eq message :timed-out)
+               (when (and limit (>= (+ spent slice) limit))
+                 (give-up)))
+              (t
+               (setf last (get-internal-real-time))
+               (case (car message)
+                 (:status (setf status (second message)
+                                headers (third message))
+                          (when on-response (funcall on-response status headers)))
+                 (:chunk (let ((piece (utf8-chunk-text decoder (second message))))
+                           (when (plusp (length piece))
+                             (when on-chunk (funcall on-chunk piece))
+                             (push piece pieces))))
+                 (:idle (if idle-seconds
+                            (error 'http-stream-idle-timeout-error :seconds idle-seconds)
+                            (error 'http-request-timeout-error
+                                   :seconds *request-deadline-seconds*)))
+                 (:end (return))
+                 (:failed (error (second message)))))))))
       ;; The reader has posted its last message, so this is a handoff rather than
       ;; a wait; the bound is there because a close it is still inside may not
       ;; have returned yet.
@@ -657,7 +671,7 @@ a streaming read; a NIL there waits without a bound."
       (list :status status :headers headers
             :body (apply #'concatenate 'string (nreverse pieces))))))
 
-(defun %streaming-request (request headers on-chunk idle-seconds &key on-response)
+(defun %streaming-request (request headers on-chunk idle-seconds &key on-response signal)
   "One exchange whose body is read as it arrives.
 
 The library's own defaults are captured here, on the caller's thread, and rebound
@@ -693,7 +707,7 @@ phase before the response head; the body read is governed by IDLE-SECONDS."
                                     start-seconds)))
                   :name "dsh http stream")))
     (%stream-collect mailbox cell reader on-chunk idle-seconds
-                     :on-response on-response)))
+                     :on-response on-response :signal signal)))
 
 (defun http-request (request)
   "Answer REQUEST as the seam's response plist.
@@ -722,7 +736,12 @@ is for a body the caller will hold whole, and the two are different shapes."
         (max-bytes (getf request :max-bytes))
         (on-chunk (getf request :on-chunk))
         (on-response (getf request :on-response))
-        (idle-seconds (getf request :idle-timeout-seconds)))
+        (idle-seconds (getf request :idle-timeout-seconds))
+        (signal (getf request :signal)))
+    ;; B2: a request whose caller already cancelled never opens a socket.
+    (when (and signal (abort-signal-aborted-p signal))
+      (error 'http-request-aborted-error
+             :reason (abort-signal-reason signal)))
     (cond
       (max-bytes
        (%call-with-deadline
@@ -732,7 +751,7 @@ is for a body the caller will hold whole, and the two are different shapes."
                             (%request-content (getf request :body)) max-bytes))))
       ((or on-chunk idle-seconds on-response)
        (%streaming-request request headers on-chunk idle-seconds
-                           :on-response on-response))
+                           :on-response on-response :signal signal))
       (t
        (%call-with-deadline
         *request-deadline-seconds*

@@ -20,7 +20,9 @@ for."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("dexador" "chunga" "babel"
-               "eikonal.harness.util.threads")
+               "eikonal.harness.util.threads"
+               ;; B2: the request's cancellation signal (abort-signal-aborted-p).
+               "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -116,7 +116,9 @@ agent-loop
 - **单写者**：context 树、服务激活、工具注册、session 日志写由 boot/driver 线程拥有。
 - 工具 body 可在线程池并行；扇入端单线程，按模型序提交结果。
 - 事件监听器表按 host context 的 fiber 所有权管理，跨线程写由调用方串行化。
-- 取消是 `util/timeout` 的可轮询 signal，不是 `AbortSignal`。
+- 取消是 `util/timeout` 的可轮询 signal，不是 `AbortSignal`。流式 HTTP 把请求的
+  `:SIGNAL` 带到 transport，在每个 mailbox 等待点检查；中止时关闭响应流、回收
+  reader 线程，并抛 `HTTP_REQUEST_ABORTED`（不包装成可重试的 transport failure）。
 - 规则与已知不支持项见 [`concurrency-contract.md`](concurrency-contract.md)。
 
 ## 6. 服务、配置与生命周期

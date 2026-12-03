@@ -22,8 +22,11 @@
 ;;;;     `:IDLE-TIMEOUT-SECONDS' (the connection's `streamIdleTimeoutMs'), the
 ;;;;     transport answers the body as it arrives and refuses silence longer than
 ;;;;     that, and the read below turns the refusal into the original's own
-;;;;     `TIMEOUT' failure.  The caller-abort branch still has no counterpart:
-;;;;     there is no mid-flight cancellation to make.
+;;;;     `TIMEOUT' failure.  B2 gives the caller-abort branch a counterpart: the
+;;;;     request carries `:SIGNAL', the transport stops a streaming read when it
+;;;;     aborts (HTTP-REQUEST-ABORTED-ERROR), and this adapter passes that
+;;;;     condition through unchanged instead of wrapping it as a retryable
+;;;;     transport failure.
 ;;;;
 ;;;;   The transport is a value
 ;;;;     `fetch` is a platform global upstream; here it comes from the adapter
@@ -392,6 +395,11 @@ the retry restarts and the typed class reachable from the same dynamic extent."
                        :endpoint (connection-base-url connection)
                        :operation :chat-completions
                        :cause condition)))
+      (eikonal.harness.util.http:http-request-aborted-error (condition)
+        ;; B2: cancellation is not a transport failure; hand the condition through
+        ;; unchanged so the agent loop sees its signal aborted and closes the turn
+        ;; as :aborted instead of retrying a disconnect.
+        (setf failure condition))
       (eikonal.harness.util.http:http-stream-start-timeout-error (condition)
         ;; The request body write / response head never completed; report it as
         ;; the same retryable timeout instead of a transport failure that waited
@@ -487,7 +495,10 @@ to raise."
                                          ;; is bounded by silence between chunks rather
                                          ;; than by the length of the whole answer.
                                          :idle-timeout-seconds
-                                         (connection-idle-seconds connection))
+                                         (connection-idle-seconds connection)
+                                         ;; B2：调用方的取消信号随请求走；传输出口
+                                         ;; 在流式读取的每个等待点检查它。
+                                         :signal (getf options :signal))
                                    (when on-chunk
                                      ;; The head first, so a rejection is known
                                      ;; before its body is read as a stream.
