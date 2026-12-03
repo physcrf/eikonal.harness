@@ -535,6 +535,57 @@ provider did not use."
       (is (< (elapsed-since start) 2)
           "abort must not wait for the idle bound or the next piece"))))
 
+(test an-aborted-signal-stops-a-capped-body
+  ;; B2 non-streaming: the capped whole read used to check the signal only before
+  ;; opening the socket.  The abort hook now closes the stream, so a body that is
+  ;; still arriving stops without waiting for the idle/whole-request bound.
+  (with-mock-server (server (reply 200 '(("content-type" . "text/plain"))
+                                    (list "alpha" '(:sleep 5) "beta")))
+    (let* ((signal (eikonal.harness.util.timeout:make-abort-signal))
+           (start (get-internal-real-time))
+           (aborter (sb-thread:make-thread
+                     (lambda ()
+                       (sleep 0.3)
+                       (eikonal.harness.util.timeout:abort-signal-abort
+                        signal (list :kind :user)))
+                     :name "capped abort"))
+           (condition
+             (handler-case
+                 (progn
+                   (http-request
+                    (list :url (mock-server-url server)
+                          :method :get
+                          :max-bytes 1000000
+                          :signal signal))
+                   nil)
+               (http-request-aborted-error (caught) caught))))
+      (sb-thread:join-thread aborter)
+      (is (typep condition 'http-request-aborted-error))
+      (is (< (elapsed-since start) 2)
+          "abort must not wait for the whole body or the request bound"))))
+
+(defun http-request-thread-count ()
+  (count-if (lambda (thread)
+              (search "dsh http request"
+                      (or (sb-thread:thread-name thread) "")))
+            (sb-thread:list-all-threads)))
+
+(test a-timed-out-capped-request-reclaims-its-reader-thread
+  ;; B2: the whole-body deadline used to abandon its request thread forever.
+  ;; The capped read now watches a signal the deadline aborts, which closes the
+  ;; stream and lets the thread unwind.
+  (with-mock-server (server (reply 200 '(("content-type" . "text/plain"))
+                                    (list "alpha" '(:sleep 5) "beta")))
+    (let ((before (http-request-thread-count)))
+      (signals http-request-timeout-error
+        (let ((*request-deadline-seconds* 0.3))
+          (http-request (list :url (mock-server-url server)
+                              :method :get
+                              :max-bytes 1000000))))
+      (sleep 1.5)
+      (is (<= (- (http-request-thread-count) before) 0)
+          "the timed-out reader thread must be gone"))))
+
 (test an-already-aborted-request-never-opens-a-socket
   (let* ((signal (eikonal.harness.util.timeout:make-abort-signal))
          (start (get-internal-real-time)))

@@ -199,18 +199,63 @@ provider sent more than once; a value that is not one decimal number is no lengt
     (when (stringp value)
       (parse-integer value :junk-allowed t))))
 
-(defun %read-at-most (stream limit)
+(defun %read-at-most (stream limit &optional signal)
   "At most LIMIT octets from STREAM, as a fresh vector.
 
 Reading stops at LIMIT instead of draining the rest: the caller is bounding what
-one response may cost, and the remainder belongs to a body it is about to refuse."
+one response may cost, and the remainder belongs to a body it is about to refuse.
+
+SIGNAL, when given, is checked between reads; an abort closes STREAM from its hook
+(see %CAPPED-READ-STREAM), so the blocking read returns/errors and the next check
+turns the failure into HTTP-REQUEST-ABORTED-ERROR rather than a transport error."
   (let ((buffer (make-array limit :element-type '(unsigned-byte 8)))
         (filled 0))
+    ;; Byte-at-a-time while data is ready, polling when it is not: READ-SEQUENCE
+    ;; on a socket waits for the whole requested count, so a body arriving in
+    ;; pieces would block past the caller's abort (B2).  The poll is cheap and
+    ;; only runs while the body is incomplete.
     (loop while (< filled limit)
-          do (let ((next (read-sequence buffer stream :start filled)))
-               (when (= next filled) (return))
-               (setf filled next)))
+          do (when (and signal
+                        (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+               (error 'http-request-aborted-error
+                      :reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
+             (if (listen stream)
+                 (let ((byte (read-byte stream nil nil)))
+                   (if (null byte)
+                       (return)
+                       (progn (setf (aref buffer filled) byte) (incf filled))))
+                 (sleep 0.005)))
     (subseq buffer 0 filled)))
+
+(defun %capped-read-stream (stream max-bytes signal &key declared)
+  "Read STREAM's body under MAX-BYTES, cancelling on SIGNAL.
+
+Subscribes SIGNAL to close STREAM so a blocked read wakes up; an abort is reported
+as HTTP-REQUEST-ABORTED-ERROR even when the blocked read surfaced first as an I/O
+error.  Always closes STREAM and unsubscribes."
+  (let ((unsubscribe
+          (when signal
+            (eikonal.harness.util.timeout:abort-signal-listen
+             signal
+             (lambda (reason)
+               (declare (ignore reason))
+               (ignore-errors (close stream)))))))
+    (unwind-protect
+         (handler-case
+             (progn
+               (when (and declared (> declared max-bytes))
+                 (error 'http-response-too-large-error
+                        :max-bytes max-bytes :declared declared))
+               (%refuse-over-cap (%read-at-most stream (1+ max-bytes) signal)
+                                 max-bytes))
+           (error (condition)
+             (if (and signal
+                      (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+                 (error 'http-request-aborted-error
+                        :reason (eikonal.harness.util.timeout:abort-signal-reason signal))
+                 (error condition))))
+      (when unsubscribe (funcall unsubscribe))
+      (ignore-errors (close stream)))))
 
 (defun %refuse-over-cap (body max-bytes)
   "Refuse BODY when the bounded read took one octet more than MAX-BYTES.
@@ -237,7 +282,7 @@ connection in use has already been taken out of the pool, so this never closes o
 another thread is reading."
   (dexador:clear-connection-pool))
 
-(defun %capped-response (url method headers content max-bytes)
+(defun %capped-response (url method headers content max-bytes &key signal)
   "One request whose body is read at most MAX-BYTES plus one octet.
 
 A declared `Content-Length' over the bound is refused before the body is read at
@@ -258,31 +303,22 @@ same condition then covers both shapes."
                        :max-redirects 0
                        :force-binary t
                        :want-stream t)
-        (unwind-protect
-             (progn
-               (let ((declared (%declared-length response-headers)))
-                 (when (and declared (> declared max-bytes))
-                   (error 'http-response-too-large-error
-                          :max-bytes max-bytes :declared declared)))
-               (list :status status
-                     :headers (%response-headers response-headers)
-                     :body (%response-text
-                            (%refuse-over-cap (%read-at-most stream (1+ max-bytes))
-                                              max-bytes))))
-          (ignore-errors (close stream))))
+        (let ((declared (%declared-length response-headers)))
+          (list :status status
+                :headers (%response-headers response-headers)
+                :body (%response-text
+                       (%capped-read-stream stream max-bytes signal
+                                            :declared declared)))))
     (dex:http-request-failed (condition)
       ;; The library raises this for every status from 400 up; its body is a stream
       ;; here, so it is read under the same bound and closed.
       (let ((stream (dex:response-body condition)))
-        (unwind-protect
-             (list :status (dex:response-status condition)
-                   :headers (%response-headers (dex:response-headers condition))
-                   :body (if (streamp stream)
-                             (%response-text
-                              (%refuse-over-cap (%read-at-most stream (1+ max-bytes))
-                                                max-bytes))
-                             (%response-text stream)))
-          (when (streamp stream) (ignore-errors (close stream))))))))
+        (list :status (dex:response-status condition)
+              :headers (%response-headers (dex:response-headers condition))
+              :body (if (streamp stream)
+                        (%response-text
+                         (%capped-read-stream stream max-bytes signal))
+                        (%response-text stream)))))))
 
 (defun %response-text (payload)
   "PAYLOAD as the text the seam carries.
@@ -297,7 +333,7 @@ with PARSE-SSE-FRAMES and what `response.text' answers."
         ((stringp payload) payload)
         (t (babel:octets-to-string payload :encoding :utf-8 :errorp nil))))
 
-(defun %call-with-deadline (seconds thunk)
+(defun %call-with-deadline (seconds thunk &key on-timeout)
   "Call THUNK, answering its value; signal HTTP-REQUEST-TIMEOUT-ERROR after SECONDS.
 
 THUNK runs on its own thread so the caller can wait for it with a bound: nothing
@@ -338,6 +374,11 @@ calls THUNK on this thread."
                :timeout seconds :default :timed-out)))
         (cond
           ((eq outcome :timed-out)
+           ;; B2: give the abandoned request a way to end.  The thunk runs on its
+           ;; own thread; a cancellation signal it watches (the capped body read)
+           ;; can close the stream, so the thread unwinds instead of blocking
+           ;; until the peer gives up.
+           (when on-timeout (ignore-errors (funcall on-timeout)))
            (error 'http-request-timeout-error :seconds seconds))
           ((and (consp outcome) (eq (car outcome) :failed))
            (error (cadr outcome)))
@@ -744,11 +785,24 @@ is for a body the caller will hold whole, and the two are different shapes."
              :reason (abort-signal-reason signal)))
     (cond
       (max-bytes
-       (%call-with-deadline
-        *request-deadline-seconds*
-        (lambda ()
-          (%capped-response (getf request :url) (getf request :method) headers
-                            (%request-content (getf request :body)) max-bytes))))
+       ;; The capped read gets a signal that is also aborted when this request's
+       ;; whole-body deadline expires, so a timed-out reader thread can end (B2).
+       (let* ((internal (eikonal.harness.util.timeout:make-abort-signal))
+              (request-signal
+                (if signal
+                    (eikonal.harness.util.timeout:fuse-abort-signals
+                     (list signal internal))
+                    internal)))
+         (%call-with-deadline
+          *request-deadline-seconds*
+          (lambda ()
+            (%capped-response (getf request :url) (getf request :method) headers
+                              (%request-content (getf request :body)) max-bytes
+                              :signal request-signal))
+          :on-timeout
+          (lambda ()
+            (eikonal.harness.util.timeout:abort-signal-abort
+             internal (list :kind :timeout))))))
       ((or on-chunk idle-seconds on-response)
        (%streaming-request request headers on-chunk idle-seconds
                            :on-response on-response :signal signal))
