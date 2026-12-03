@@ -27,10 +27,10 @@
 
 ### 1.1 现状（代码事实）
 
-- `shell` 服务的契约里，请求是 `(:command "…" …)`，即 **bash 源码字符串**；见 `shell/shell/src/vocabulary.lisp` 的 `shell-exec-request-command`。
-- `tool-bash` 把模型给的 `command` 原样交给 `bash -c`；持久变体用 `eval --` 维持会话状态（`tool-bash-persistent/src/index.lisp:145`）。
-- `bash-sandbox` 不做解析，只在 `bash -c COMMAND` 外面套 runner 的 argv（`bash-sandbox/src/index.lisp:151`），因此它的可移植性取决于 runner。
-- `sandbox-local` 已有三条后端：Linux 的 bwrap 与 Landlock、macOS 的 Seatbelt（`sandbox/sandbox/src/index.lisp:127` 的错误文案即这三者）。
+- `shell` 服务的契约里，请求是 `(:command "…" …)`，即 **bash 源码字符串**；见 `native/shell/src/vocabulary.lisp` 的 `shell-exec-request-command`。
+- `tool-bash` 把模型给的 `command` 原样交给 `bash -c`；持久变体用 `eval --` 维持会话状态（`native/tool-bash-persistent/src/index.lisp:145`）。
+- `bash-sandbox` 不做解析，只在 `bash -c COMMAND` 外面套 runner 的 argv（`native/bash-sandbox/src/index.lisp:151`），因此它的可移植性取决于 runner。
+- `sandbox-local` 已有三条后端：Linux 的 bwrap 与 Landlock、macOS 的 Seatbelt（`native/sandbox/src/index.lisp:127` 的错误文案即这三者）。
 - `subprocess-local` 依赖 Linux 特征：`/proc`（`inspector.lisp`）、Linux user scope、进程组、`sb-ext:run-program`（`spawn.lisp:600`）。
 - `ssh` 子系统已存在，但命令仍以字符串形式过线。
 
@@ -214,7 +214,7 @@
 ### 3.10 环境变量
 
 - Windows 名称大小写不敏感且不保留大小写（实际保留，但查找忽略大小写）；POSIX 敏感。
-- 现有 `:dsh-env` 的注释已经注意到这一点（`subprocess/subprocess/src/vocabulary.lisp:92` 提到"Windows environment names do"），说明这一层已有意识，但需要落实为**规范化函数**（Windows 上统一大写或大小写不敏感比较）。
+- 现有 `:dsh-env` 的注释已经注意到这一点（`native/subprocess/src/vocabulary.lisp:92` 提到"Windows environment names do"），说明这一层已有意识，但需要落实为**规范化函数**（Windows 上统一大写或大小写不敏感比较）。
 - 变量名在 Windows 上不能含 `=`；值长度上限 32767。
 - 结论：少工作量，但必须在抽象层就做，不能留给提供者各自处理。
 
@@ -259,7 +259,7 @@
 
 1. **若要求"多 Lisp 实现"**，则 PTY 与 Job Object 这类 FFI 必须**可缺席**：接口存在、能力探测失败时明确报"本实现不支持交互终端"，降级到 A 档。
 2. **ABCL 与 ECL 不能作为交互终端宿主**。若支持它们，只能提供"结构化命令 + 子进程执行 + 无 PTY"。
-3. 现有代码直接调 `sb-ext:run-program`（`subprocess-local/src/spawn.lisp:600`）与 `/proc`，已是 SBCL+Linux 锁定。若要扩平台，第一件事是**把这层抽成 `process-provider` 协议**，SBCL 实现保留为默认，另加 `uiop` 实现（可移植但能力弱）。
+3. 现有代码直接调 `sb-ext:run-program`（`native/subprocess-local/src/spawn.lisp:600`）与 `/proc`，已是 SBCL+Linux 锁定。若要扩平台，第一件事是**把这层抽成 `process-provider` 协议**，SBCL 实现保留为默认，另加 `uiop` 实现（可移植但能力弱）。
 4. 跨实现一致性还有一个隐藏成本：**浮点/字符串/打印格式**的差异会渗进错误消息与输出，测试要用"正则/归一化"而不是字面比对。
 
 ---

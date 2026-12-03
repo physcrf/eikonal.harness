@@ -1,6 +1,6 @@
 # 并发契约：单写者、叶子锁、快照读
 
-> 状态：contract（2026-11-07 建立）。回答 `eikonal/documentation/refoundation-roadmap.md`
+> 状态：contract（2026-11-07 建立）。回答 `eikonal/documentation/archive/2026-11-refoundation-roadmap.md`
 > §4.6 P2 的第三条：把「每服务单写者 + 锁序」写下来，并给出可复跑的检查。
 > 背景事实见 [`history/log.md`](history/log.md) §4.4（同步化与并发带来的差异）。
 

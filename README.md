@@ -51,6 +51,7 @@ loader 与事件都跑在本仓的 `native/host` 上；下面一节是当前结�
 HOME=/home/crf ./tools/ci-test.sh           # 166 个 /tests 套件 + wire fixtures + bench-native + image 门禁
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞，生产 WARNING 必须为 0
 python3 tools/check-asd-coverage.py         # 每个 src 文件都在某个 system 里
+python3 tools/check-doc-drift.py            # 文档链接与源码路径必须能落地（历史目录除外）
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
 python3 tools/audit-native.py               # 七不变量的可数观察面（只报告）
 python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文件（只是打印）

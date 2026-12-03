@@ -53,6 +53,11 @@
 - [`wire-fixtures.md`](wire-fixtures.md)：P0 冻结 wire 字节的记录（当前回放仍由
   `tools/wire-fixtures.lisp` 执行）。
 - [`repl-workflow.md`](repl-workflow.md)：D4 的 REPL 演示，代码示例用的是迁移期 API。
+- [`RESTARTS-AND-TYPED-BOUNDARIES.md`](RESTARTS-AND-TYPED-BOUNDARIES.md)：移植期的
+  condition/restart 与 typed boundary 交接记录；路径是 port 期树（`core/tools/...`），
+  现已由 `native/tools/` 承担，当前契约见
+  [`../condition-outcome.md`](../condition-outcome.md) 与
+  [`../condition-protocol.md`](../condition-protocol.md)。
 
 ## 上游与参考
 

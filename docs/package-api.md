@@ -1,7 +1,7 @@
 # 包 API：生产只用导出符号，测试可白盒
 
 > 状态：current（2026-11-07 建立，2026-12-03 复核）。回答
-> `eikonal/documentation/refoundation-roadmap.md` §4.6 P2 的第二条：生产代码的
+> `eikonal/documentation/archive/2026-11-refoundation-roadmap.md` §4.6 P2 的第二条：生产代码的
 > 包边界是否干净、测试直接驱动内部名字算不算债。
 >
 > 2026-12-01 起 `check-package-internals.py` 及其 allow/budget 随静态门禁撤销；

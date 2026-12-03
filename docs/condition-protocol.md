@@ -9,7 +9,7 @@
 > 分类真源：[`handler-case-inventory.md`](handler-case-inventory.md) /
 > [`handler-case-inventory.tsv`](handler-case-inventory.tsv)（`tools/classify-handler-case.py`
 > 生成）。restart 的生产用户表：[`recovery-policies.md`](recovery-policies.md)。
-> 先例：[`../RESTARTS-AND-TYPED-BOUNDARIES.md`](../RESTARTS-AND-TYPED-BOUNDARIES.md)。
+> 先例：[`history/RESTARTS-AND-TYPED-BOUNDARIES.md`](history/RESTARTS-AND-TYPED-BOUNDARIES.md)。
 
 ## 0. 一句话
 

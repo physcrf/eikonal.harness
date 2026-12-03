@@ -1,5 +1,9 @@
 # Restarts and typed boundaries
 
+> 2026-12 归档：移植期交接记录，路径（如 `core/tools/...`）已被 `native/` 取代。
+> 当前契约见 [`../condition-outcome.md`](../condition-outcome.md) 与
+> [`../condition-protocol.md`](../condition-protocol.md)。
+
 This note records the changes made in response to the architecture review: where
 the code now uses Lisp's condition system and type/object model, where it
 deliberately still speaks the wire plist, and which recommendations were not

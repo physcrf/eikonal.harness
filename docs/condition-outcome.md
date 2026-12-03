@@ -2,7 +2,7 @@
 
 > 状态：2026-11-06 建立。对应 roadmap §4.4 切片 6（config/errors）与 §5.2（outcome / recovery），
 > 把「仓内给 condition + restarts，跨界给 outcome」写成一张投影表，避免长出第三套错误语义。
-> 相关：[`../RESTARTS-AND-TYPED-BOUNDARIES.md`](../RESTARTS-AND-TYPED-BOUNDARIES.md)（先例）、
+> 相关：[`history/RESTARTS-AND-TYPED-BOUNDARIES.md`](history/RESTARTS-AND-TYPED-BOUNDARIES.md)（先例）、
 > [`platform-contract.md`](platform-contract.md)（跨仓词汇）。
 > 家族入口白名单（哪些家族允许带 `:info`）见
 > [`error-projection.md`](error-projection.md)。
@@ -114,7 +114,7 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 | `use-inline-content` | `:use-value` | 同上 | 无默认 policy | 同上 |
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
-`dev/audits/check-restarts.lisp`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /
+`code/base/document-session.lisp` 里的 `:allow-once`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /
 `:save-as`。所以「放弃」在 harness 侧也叫 `:cancel`，不叫 `:abort`。审批的三态同理：
 `:allow-once`（本次允许）是从 eikonal 侧过来的名字，`retry-approval` / `deny-approval`
 只是它在 harness 内的两个 restart 实现。

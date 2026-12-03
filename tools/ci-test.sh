@@ -36,6 +36,12 @@ if [ "$status" -eq 0 ]; then
         echo "CI-TESTS-FAILED benchmarks"
         exit 1
     fi
+    # Documentation drift: every relative link and every backticked source path
+    # in the current docs must still resolve.  history/ and archive/ are exempt.
+    if ! python3 "$checkout/tools/check-doc-drift.py"; then
+        echo "CI-TESTS-FAILED doc drift"
+        exit 1
+    fi
     # The deployment budget: build the prod image, start it against a minimal
     # configuration, and refuse a startup or size regression.  This is the only
     # step that compiles the whole tree into an executable; CI_SKIP_IMAGE=1 is
