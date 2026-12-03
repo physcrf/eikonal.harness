@@ -3,7 +3,11 @@
 
 Run from the checkout root, with the upstream snapshot at `deepseek-harness/`:
 
+    git clone https://github.com/deepseek-ai/deepseek-harness.git deepseek-harness
     python3 util/code-language/generate.py
+
+The snapshot is not part of this checkout any more (removed 2026-12-03); clone it
+when a table needs regenerating.
 
 The three tables are transcribed mechanically because they are large and
 data-only; the hand-written projection over them lives in src/index.lisp.  The
