@@ -82,8 +82,7 @@ which runs the service's DEACTIVATE and withdraws both registrations."
   (let* ((projections (host-service
                        ctx
                        eikonal.harness.native.session-projection:+session-projections-service-name+))
-         (prompts (handler-case (host-service ctx +system-prompt-service-name+)
-                    (error () nil)))
+         (prompts (host-service ctx +system-prompt-service-name+))
          (service (make-approval-service
                    :context ctx
                    :projections projections

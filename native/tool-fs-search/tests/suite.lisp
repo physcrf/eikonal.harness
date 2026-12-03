@@ -163,8 +163,7 @@ HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  The spill store is the one optional member of the native service's
 plist: the source resolved it per call, so a deployment without one keeps the
 inline result."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun tool-fs-search-services (ctx)
   "The service instances the native discovery tools are constructed from.

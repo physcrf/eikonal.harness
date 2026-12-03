@@ -505,14 +505,10 @@ neither and a fixture that only needs the registration need not mount them."
                     ctx +terminals-service-name+)
         :sandbox-policy (host:host-service
                          ctx +sandbox-policy-service-name+)
-        :sandbox (handler-case
-                     (host:host-service
-                      ctx +sandbox-service-name+)
-                   (error () nil))
-        :subprocess (handler-case
-                        (host:host-service
-                         ctx +subprocess-service-name+)
-                      (error () nil))))
+        :sandbox (host:host-service
+                  ctx +sandbox-service-name+)
+        :subprocess (host:host-service
+                     ctx +subprocess-service-name+)))
 
 (defun mount-terminal-bash-fiber (ctx &optional config)
   "Mount the native shell service through the native host, answering its fiber.
@@ -542,9 +538,7 @@ PLUG does for a failed plugin load."
 
 (defun sandbox-provider-of (ctx)
   "The sandbox provider mounted on CTX, or NIL."
-  (handler-case
-      (host:host-service ctx +sandbox-service-name+)
-    (error () nil)))
+  (host:host-service ctx +sandbox-service-name+))
 
 (defun policy-of (ctx)
   "The policy service mounted on CTX, read through the adapter's lookup."

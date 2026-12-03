@@ -99,9 +99,7 @@ instance; a deployment row provides it under +COMMANDS-SERVICE-NAME+ instead.
 Answers the constructed service."
   (let ((service (make-command-runtime-service
                   :context ctx
-                  :attachments (handler-case
-                                   (host-service ctx +attachments-service-name+)
-                                 (error () nil))
+                  :attachments (host-service ctx +attachments-service-name+)
                   :warn (warn-capability ctx))))
     (setf (gethash ctx *runtimes*) service)
     (load-plugin ctx 'native-context-plugin

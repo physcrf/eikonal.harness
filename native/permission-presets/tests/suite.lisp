@@ -87,9 +87,7 @@ CORDIS:SERVICE-CONFIG, so the approval service is constructed with the row's
 `:POLICY' and published under +APPROVAL-SERVICE-NAME+ through the compat
 adapter.  PROJECTIONS is its mandatory constructor argument; the fixture mounts
 the registry before this call."
-  (let ((projections (handler-case
-                         (host-service ctx +session-projections-service-name+)
-                       (error () nil))))
+  (let ((projections (host-service ctx +session-projections-service-name+)))
     (when projections
       (let ((service (make-approval-service
                       :context ctx
@@ -139,8 +137,7 @@ the provider has been unloaded and the key is gone.")
 
 HOST-SERVICE asks CTX and falls back to its root; a missing optional neighbour is
 a value here rather than a failed mount."
-  (handler-case (host-service ctx name)
-    (error () nil)))
+  (host-service ctx name))
 
 (defun mount-native-permission-presets (ctx &key config (settings t) (commands t))
   "Mount the native permission-presets service over CTX, answering (VALUES SERVICE FIBER).
@@ -209,8 +206,7 @@ arguments."
 (defun service-of (ctx)
   "The permission service CTX provides, or NIL when it did not activate."
   (or (gethash ctx *services*)
-      (handler-case (host-service ctx +permission-presets-service-name+)
-        (error () nil))))
+      (host-service ctx +permission-presets-service-name+)))
 
 (defun service-fiber-of (ctx)
   "The adapter fiber that mounted CTX's native permission service."

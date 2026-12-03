@@ -11,10 +11,8 @@ previously mounted the ported `command-runtime' plugin calls this instead."
   (host:context-mount-bundle ctx (list (eikonal.harness.native.commands:make-command-runtime-service
                 :context ctx
                 :attachments (lambda ()
-                               (handler-case
-                                   (host:host-service
-                                    ctx eikonal.harness.native.attachment:+attachments-service-name+)
-                                 (error () nil)))
+                               (host:host-service
+                                ctx eikonal.harness.native.attachment:+attachments-service-name+))
                 :warn (let ((logger (host:context-logger ctx)))
                         (lambda (control &rest arguments)
                           (apply #'host:logger-warn logger control arguments))))) :provide (list (cons :command-runtime-service

@@ -93,8 +93,7 @@ answers the compat fiber."
 
 The filesystem is the native loader's one optional dependency, and absence is a
 value here rather than a failed mount: a providerless deployment must be a no-op."
-  (handler-case (host-service ctx name)
-    (error () nil)))
+  (host-service ctx name))
 
 (defun warn-sink (ctx)
   "A warning sink writing through CTX's logger.

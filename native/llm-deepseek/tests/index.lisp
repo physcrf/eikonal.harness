@@ -112,8 +112,7 @@ replacing the sink here observes what the plugin logging through CTX reports."
 
 HOST-SERVICE asks CTX and falls back to its root, which is how a composition that
 provides a sibling above this one still resolves it."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun mount-llm-deepseek (ctx &key configuration fetch settings credentials
                                 extensions attachments fs)

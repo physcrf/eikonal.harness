@@ -281,10 +281,8 @@ resolve them from the tree."
      :prompts (eikonal.harness.native.subagent:subagent-services-system-prompt services)
      :projections (eikonal.harness.native.subagent:subagent-services-projections services)
      :sessions (eikonal.harness.native.subagent:subagent-services-sessions services)
-     :settings (handler-case
-                   (host:host-service
-                    ctx +subagent-model-selection-service-name+)
-                 (error () nil))
+     :settings (host:host-service
+                ctx +subagent-model-selection-service-name+)
      :services services)))
 
 (defun execute-tool (fixture arguments &key policy agent signal definition)

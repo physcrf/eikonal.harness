@@ -116,8 +116,7 @@ from the module could not catch a change to it.")
 
 (defun optional-host-service (ctx name)
   "CTX's service NAME, or NIL when the tree provides none."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun make-native-agent-loop (ctx &key configuration)
   "Construct the native loop over CTX's deployments, without mounting it."

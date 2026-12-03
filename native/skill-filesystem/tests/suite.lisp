@@ -147,8 +147,7 @@ registry a consumer resolves under +SKILLS-SERVICE-NAME+."
 The filesystem is the native service's one optional dependency, and absence is a
 value here rather than a failed mount, which is the arm the provider's host
 fallback exists for."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun warn-sink (ctx)
   "A warning sink writing through CTX's logger.

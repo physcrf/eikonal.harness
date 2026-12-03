@@ -58,8 +58,7 @@
 HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  A fixture that deliberately omits the agent registry gets NIL here
 rather than a failed mount, which is what the no-registry case asserts."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (host:define-hosted-service local-job-registry (host config)
   :configuration config

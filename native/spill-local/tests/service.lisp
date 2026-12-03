@@ -126,7 +126,5 @@ pinned service name had."
       (is (eq store (host:host-service
                      ctx 'eikonal.harness.native.spill:spill-store)))
       (host:fiber-dispose fiber)
-      (is (null (handler-case
-                    (host:host-service
-                     ctx 'eikonal.harness.native.spill:spill-store)
-                  (error () nil)))))))
+      (is (null (host:host-service
+                 ctx 'eikonal.harness.native.spill:spill-store))))))

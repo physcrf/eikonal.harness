@@ -38,8 +38,7 @@
 The spill store, the llm runtime, the attachment store, and the filesystem are the
 optional members of the native service's plist: the source read each of them
 defensively, so a deployment without one keeps its inline result."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun spill-policy-services (ctx)
   "The instances and capabilities the native policy is constructed from.

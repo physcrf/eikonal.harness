@@ -120,8 +120,7 @@ HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
 in a scope where a root-provided sibling is not visible without an inject
 declaration — the same read the tree's hosted rule performs."
   (flet ((service (name)
-           (handler-case (host:host-service ctx name)
-             (error () nil))))
+           (host:host-service ctx name)))
     (list :context ctx
           :tools (service +tool-runtime-service-name+)
           :prompts (service +system-prompt-service-name+)

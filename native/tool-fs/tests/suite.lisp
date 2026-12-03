@@ -339,8 +339,7 @@ performs.  The optional members of the native service's plist — the attachment
 store, the sandbox-policy resolver, the approval service, and the llm runtime —
 are absent in some deployments, and absence is a value here rather than a failed
 mount."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun tool-fs-services (ctx)
   "The service instances the native filesystem tools are constructed from.

@@ -12,8 +12,7 @@
 
 TEST SUPPORT ONLY: a production service takes its collaborators as constructor
 arguments; a fixture has to bridge the tree it built by service name."
-  (handler-case (host-service ctx name)
-    (error () nil)))
+  (host-service ctx name))
 
 (defun collect-subagent-services (ctx &key settings agents sessions tool-runtime
                                         system-prompt agent-presets permission-presets

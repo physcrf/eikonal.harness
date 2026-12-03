@@ -7,8 +7,7 @@
 
 HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  A missing optional service is a value here rather than a failed mount."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun mount-native-sandbox-policy (ctx &optional configuration
                                          &key projections system-prompt)

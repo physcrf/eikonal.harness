@@ -155,8 +155,7 @@ HOST-SERVICE asks CTX and falls back to its root, which is the read a preset row
 performs.  The optional members of the native service's plist — the sandbox-policy
 resolver, the job registry, and the approval service — are absent in some
 deployments, and absence is a value here rather than a failed mount."
-  (handler-case (host:host-service ctx name)
-    (error () nil)))
+  (host:host-service ctx name))
 
 (defun mount-local-jobs (ctx &optional config)
   "Mount the native local job registry over CTX, provided under the consumer key.
