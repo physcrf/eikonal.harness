@@ -360,7 +360,8 @@ is the configuration rather than a live occupant."
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-loop-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The concrete agent factory and driver service.
 
 Registers itself as the `agents' factory, so a create or resume reaches the driver
@@ -407,8 +408,7 @@ torn down by the two disposers ACTIVATE records first.")
    (cap-source :initform nil :accessor %cap-source)
    (ownership :initform nil :accessor %ownership)
    (dispatch-pool :initform nil :accessor %dispatch-pool)
-   (runtime-ctx :initform nil :accessor %runtime-ctx)
-   (disposers :initform '() :accessor agent-loop-service-disposers)))
+   (runtime-ctx :initform nil :accessor %runtime-ctx)))
 
 (defun %live-cap (service)
   "The parallelism cap SERVICE currently owns.
@@ -523,36 +523,40 @@ registrations that exist."
         (prompt (agent-loop-service-system-prompt service)))
     (unless (and ctx agents sessions tool-runtime projections prompt)
       (error "native agent loop requires :CONTEXT, :AGENTS, :SESSIONS, :TOOL-RUNTIME, :PROJECTIONS, and :SYSTEM-PROMPT"))
-    (setf (agent-loop-service-disposers service) '())
     ;; The settings injection is the oldest registration, as the source's
     ;; constructor installs it before anything else.
     (let ((fiber (%install-settings-section service)))
       (when fiber
-        (push (lambda () (host:fiber-dispose fiber))
-              (agent-loop-service-disposers service))))
+        (service-add-disposer service (lambda () (host:fiber-dispose fiber)))))
     ;; The inbox projection is registered before the factory effects, so the reverse
     ;; unwind withdraws the factory and the agents before the projection.
     (let ((handle (session-projection-registry-register
                    projections ctx +inbox-projection-definition+)))
       (setf *inbox-projection-handle* (cons projections handle))
-      (push (lambda () (projection-handle-dispose handle))
-            (agent-loop-service-disposers service)))
+      (service-add-disposer
+       service
+       (lambda () (projection-handle-dispose handle))))
     ;; Registered before the ownership disposer, so the reverse unwind tears the
     ;; agents down first and only then joins the workers their tools ran on.
-    (push (lambda () (dispatch-pool-dispose (%dispatch-pool service)))
-          (agent-loop-service-disposers service))
-    (push (lambda () (factory-ownership-dispose (%ownership service)))
-          (agent-loop-service-disposers service))
-    (push (agent-registry-set-factory agents ctx service)
-          (agent-loop-service-disposers service))
-    (push (system-prompt-variable
-           prompt ctx "provider"
-           (lambda (context) (%agent-option context #'agent-options-provider)))
-          (agent-loop-service-disposers service))
-    (push (system-prompt-variable
-           prompt ctx "model"
-           (lambda (context) (%agent-option context #'agent-options-model)))
-          (agent-loop-service-disposers service))
+    (service-add-disposer
+     service
+     (lambda () (dispatch-pool-dispose (%dispatch-pool service))))
+    (service-add-disposer
+     service
+     (lambda () (factory-ownership-dispose (%ownership service))))
+    (service-add-disposer
+     service
+     (agent-registry-set-factory agents ctx service))
+    (service-add-disposer
+     service
+     (system-prompt-variable
+      prompt ctx "provider"
+      (lambda (context) (%agent-option context #'agent-options-provider))))
+    (service-add-disposer
+     service
+     (system-prompt-variable
+      prompt ctx "model"
+      (lambda (context) (%agent-option context #'agent-options-model))))
     (%start-configured-agents service)
     (values)))
 
@@ -563,11 +567,11 @@ Safe after a partial ACTIVATE: the list holds exactly what was registered, and e
 entry is idempotent.  Every disposer runs before a failure is re-signalled, which is
 the reverse-teardown rule the whole port follows."
   (let ((failure nil))
-    (dolist (dispose (agent-loop-service-disposers service))
+    (dolist (dispose (service-disposers service))
       (handler-case (funcall dispose)
         (error (condition)
           (unless failure (setf failure condition)))))
-    (setf (agent-loop-service-disposers service) '())
+    (setf (service-disposers service) '())
     (when failure (error failure)))
   (values))
 

@@ -134,7 +134,6 @@
    #:agent-presets-service-context
    #:agent-presets-service-configuration
    #:agent-presets-service-projections
-   #:agent-presets-service-disposers
    #:+agent-preset-registry-config-schema+
    #:agent-preset-registry-register
    #:agent-preset-registry-unregister

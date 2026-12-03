@@ -101,7 +101,6 @@
    #:permission-preset-service-commands
    #:permission-preset-service-configuration
    #:permission-preset-service-default-entry
-   #:permission-preset-service-disposers
 
    ;; the protocol the source module publishes
    #:permission-preset-service-names

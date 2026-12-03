@@ -105,7 +105,7 @@ the registration context, the projections, and the optional agent registry.")
    (projection-handle :initform nil
                       :accessor agent-preset-registry-projection-handle)))
 
-(defclass agent-presets-service (agent-preset-registry)
+(defclass agent-presets-service (agent-preset-registry disposable-service-mixin)
   ((context :initarg :context
             :reader agent-presets-service-context)
    (configuration :initarg :configuration
@@ -114,9 +114,7 @@ the registration context, the projections, and the optional agent registry.")
                   :accessor agent-presets-service-configuration)
    (projections :initarg :projections
                 :initform nil
-                :reader agent-presets-service-projections)
-   (disposers :initform '()
-              :accessor agent-presets-service-disposers))
+                :reader agent-presets-service-projections))
   (:default-initargs :name :agent-presets-service
                      :dependencies '())
   (:documentation
@@ -684,15 +682,12 @@ withdrawn through DEACTIVATE.  The projection registry is optional: a deployment
 without session projections still answers the roster and the composition
 inventory, it just cannot answer PRESET-FOR-SESSION."
   (let ((ctx (agent-presets-service-context registry))
-        (projections (agent-presets-service-projections registry))
-        (disposers '()))
+        (projections (agent-presets-service-projections registry)))
     (unless ctx
       (error "agent-presets-service requires a :CONTEXT instance"))
-    (setf (agent-presets-service-disposers registry) '()
-          (agent-preset-registry-projection-handle registry) nil)
+    (setf (agent-preset-registry-projection-handle registry) nil)
     (labels ((keep (dispose)
-               (setf disposers (append disposers (list dispose))
-                     (agent-presets-service-disposers registry) disposers)))
+               (service-add-disposer registry dispose)))
       (handler-case
           (progn
             (when projections
@@ -723,9 +718,7 @@ inventory, it just cannot answer PRESET-FOR-SESSION."
 
 Safe after a partial ACTIVATE: an empty disposer list is a no-op and a released
 handle is already disposed."
-  (dolist (dispose (reverse (agent-presets-service-disposers registry)))
-    (funcall dispose))
-  (setf (agent-presets-service-disposers registry) '()
-        (agent-preset-registry-projection-handle registry) nil)
+  (call-next-method)
+  (setf (agent-preset-registry-projection-handle registry) nil)
   (values))
 

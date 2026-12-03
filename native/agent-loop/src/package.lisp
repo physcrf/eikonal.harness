@@ -276,7 +276,6 @@
    #:agent-loop-service-projections
    #:agent-loop-service-settings
    #:agent-loop-service-persistence
-   #:agent-loop-service-disposers
    #:agent-loop-config
    #:agent-loop-settings
    #:agent-loop-settings-p

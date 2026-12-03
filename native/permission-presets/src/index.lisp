@@ -323,7 +323,8 @@ downstream work; a knob event replaces exactly one member and keeps the rest."
 ;;; ---------------------------------------------------------------------------
 
 (define-service permission-preset-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Owns the deployment's configured permission presets, the fixed Auto
 integration hook, and their one write path.
 
@@ -360,8 +361,6 @@ the protocol below uses; no consumer reads them directly.")
                   :accessor permission-preset-service-configuration)
    (default-entry :initform nil
                   :accessor permission-preset-service-default-entry)
-   (disposers :initform '()
-              :accessor permission-preset-service-disposers)
    ;; The four retained slots the protocol reads.  They are internal: consumers
    ;; read presets through PERMISSION-PRESET-SERVICE-NAMES/RESOLVE, the Auto gate
    ;; through REGISTER-AUTO, and the default through
@@ -820,21 +819,16 @@ naming a dead service.  The projection registry is mandatory, as it was for the
 source's injection; the settings provider and the command registry are optional."
   (let ((projections (permission-preset-service-projections service))
         (sessions (permission-preset-service-sessions service))
-        (ctx (permission-preset-service-context service))
-        (disposers '()))
+        (ctx (permission-preset-service-context service)))
     (unless projections
       (error "permission-preset-service requires a :PROJECTIONS registry instance"))
     (unless sessions
       (error "permission-preset-service requires a :SESSIONS instance"))
     (unless ctx
       (error "permission-preset-service requires a :CONTEXT instance"))
-    (setf (permission-preset-service-disposers service) '()
-          (permission-preset-service-projection-handle
-           service)
-          nil)
+    (setf (permission-preset-service-projection-handle service) nil)
     (labels ((keep (dispose)
-               (setf disposers (append disposers (list dispose))
-                     (permission-preset-service-disposers service) disposers)))
+               (service-add-disposer service dispose)))
       (handler-case
           (progn
             (when (permission-preset-service-settings service)
@@ -873,12 +867,8 @@ source's injection; the settings provider and the command registry are optional.
 A failed ACTIVATE calls this too, so every step is safe after a partial start: an
 empty disposer list is a no-op and a released handle is already disposed.  The
 composition entry becomes the default source again once the section is gone."
-  (dolist (dispose (reverse (permission-preset-service-disposers service)))
-    (funcall dispose))
-  (setf (permission-preset-service-disposers service) '()
-        (permission-preset-service-projection-handle
-         service)
-        nil)
+  (call-next-method)
+  (setf (permission-preset-service-projection-handle service) nil)
   (let ((entry (permission-preset-service-default-entry service)))
     (when entry
       (setf (permission-preset-service-default-settings
