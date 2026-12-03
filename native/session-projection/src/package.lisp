@@ -46,7 +46,6 @@
    #:session-projection-registry
    #:make-session-projection-registry
    #:session-projection-registry-on
-   #:session-projection-registry-disposers
 
    ;; one domain's projection unit
    #:make-projection-definition

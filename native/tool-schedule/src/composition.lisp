@@ -53,7 +53,8 @@ withdraws them in reverse.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service schedule-composition-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "A host Schedule deployment: the delivery runtime plus the four tools.
 
 CONTEXT is the registration context, SESSIONS is the Session store the runtime
@@ -80,8 +81,7 @@ deployment without spawning the loop, for a caller that drives TICK itself.")
    (runtime-service :initform nil
                     :accessor schedule-composition-service-runtime-service)
    (tools-service :initform nil
-                  :accessor schedule-composition-service-tools-service)
-   (disposers :initform '() :accessor schedule-composition-service-disposers)))
+                  :accessor schedule-composition-service-tools-service)))
 
 (defmethod activate ((service schedule-composition-service))
   "Construct and start the runtime service, then install the tools over its store."
@@ -106,10 +106,11 @@ deployment without spawning the loop, for a caller that drives TICK itself.")
                       :tool-runtime (schedule-composition-service-tool-runtime service)
                       :system-prompt (schedule-composition-service-system-prompt service))))
           (activate tools)
-          (setf (schedule-composition-service-tools-service service) tools
-                (schedule-composition-service-disposers service)
-                (list (lambda () (deactivate tools))
-                      (lambda () (deactivate runtime))))
+          (setf (schedule-composition-service-tools-service service) tools)
+          (service-add-disposers
+           service
+           (list (lambda () (deactivate tools))
+                 (lambda () (deactivate runtime))))
           (when (schedule-composition-service-start-on-activate service)
             (schedule-runtime-service-start runtime))
           service)
@@ -122,10 +123,8 @@ deployment without spawning the loop, for a caller that drives TICK itself.")
 
 (defmethod deactivate ((service schedule-composition-service))
   "Stop the runtime and withdraw the tools, in reverse activation order."
-  (dolist (dispose (reverse (schedule-composition-service-disposers service)))
-    (funcall dispose))
-  (setf (schedule-composition-service-disposers service) '()
-        (schedule-composition-service-tools-service service) nil
+  (call-next-method)
+  (setf (schedule-composition-service-tools-service service) nil
         (schedule-composition-service-runtime-service service) nil)
   (values))
 

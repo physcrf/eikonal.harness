@@ -515,7 +515,8 @@ no half-mounted service behind."
            (not (or (sb-ext:float-infinity-p value) (sb-ext:float-nan-p value))))))
 
 (define-service system-prompt
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Registry for the prompt inputs assembled before each model step, provided to
 the surrounding tree as `system-prompt'.
 
@@ -543,9 +544,7 @@ in reverse.")
                   :initform nil
                   :accessor system-prompt-service-configuration)
    (layers :initform nil :accessor %layers)
-   (tool-order :initform nil :accessor %tool-order)
-   (disposers :initform '()
-              :accessor system-prompt-service-disposers)))
+   (tool-order :initform nil :accessor %tool-order)))
 
 (defmethod initialize-instance :after ((registry system-prompt)
                                        &key &allow-other-keys)
@@ -585,11 +584,8 @@ disposal of any plugin that registered sections of its own — and a deployment
 cannot replace the persona slot without shadowing it by name."
   (let ((ctx (system-prompt-service-context registry))
         (config (system-prompt-service-configuration registry)))
-    (setf (system-prompt-service-disposers registry) '())
-    (let ((disposers '()))
-      (labels ((keep (dispose)
-                 (setf disposers (append disposers (list dispose))
-                       (system-prompt-service-disposers registry) disposers)))
+    (labels ((keep (dispose)
+               (service-add-disposer registry dispose)))
         (handler-case
             (progn
               ;; `GETF''s default is the original's `??': an omitted key takes the
@@ -618,17 +614,7 @@ cannot replace the persona slot without shadowing it by name."
               registry)
           (error (condition)
             (deactivate registry)
-            (error condition)))))))
-
-(defmethod deactivate ((registry system-prompt))
-  "Run every registration's disposer, in reverse registration order.
-
-A failed ACTIVATE calls this too, so every step is safe after a partial start: an
-empty disposer list is a no-op and a released effect is already disposed."
-  (dolist (dispose (reverse (system-prompt-service-disposers registry)))
-    (funcall dispose))
-  (setf (system-prompt-service-disposers registry) '())
-  (values))
+            (error condition))))))
 
 (defun system-prompt-get-section-order (registry name)
   "The centrally owned placement of a repository prompt section.

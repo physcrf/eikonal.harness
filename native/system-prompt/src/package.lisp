@@ -66,7 +66,6 @@
    #:system-prompt-service-context
    #:system-prompt-service-emit
    #:system-prompt-service-configuration
-   #:system-prompt-service-disposers
    #:system-prompt-section
    #:system-prompt-context
    #:system-prompt-suppress-runtime-context

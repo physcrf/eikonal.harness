@@ -244,7 +244,8 @@ events appended after release."
 ;;; ---------------------------------------------------------------------------
 
 (define-service session-projection-registry
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The projection unit table and its drive, as a native service.
 
 Every committed event passes every registered unit's APPLY (eager drive).  A
@@ -263,8 +264,7 @@ caller's own scope.")
                   :accessor %registrations)
    (order :initform '() :accessor %order)
    (listeners :initform '() :accessor %listeners)
-   (on :initarg :on :reader session-projection-registry-on)
-   (disposers :initform '() :accessor session-projection-registry-disposers)))
+   (on :initarg :on :reader session-projection-registry-on)))
 
 (defmethod activate ((registry session-projection-registry))
   "Subscribe to the two session events the drive reads.
@@ -273,23 +273,21 @@ Both subscriptions are effects on the plugin fiber the host listener capability
 belongs to.  A registration that fails part way withdraws the one that landed, so
 the context's rollback never leaves a handler naming a dead registry."
   (let ((on (session-projection-registry-on registry))
-        (disposers '())
         (success nil))
     (unwind-protect
          (progn
-           (push (funcall on 'session/created
-                          (lambda (session) (%session-created registry session)))
-                 disposers)
-           (push (funcall on 'session/event
-                          (lambda (session event) (%drive registry session event)))
-                 disposers)
-           (setf (session-projection-registry-disposers registry) (nreverse disposers)
-                 success t)
+           (service-add-disposer
+            registry
+            (funcall on 'session/created
+                     (lambda (session) (%session-created registry session))))
+           (service-add-disposer
+            registry
+            (funcall on 'session/event
+                     (lambda (session event) (%drive registry session event))))
+           (setf success t)
            registry)
       (unless success
-        (dolist (dispose disposers)
-          (funcall dispose))
-        (setf (session-projection-registry-disposers registry) '())))))
+        (deactivate registry)))))
 
 (defmethod deactivate ((registry session-projection-registry))
   "Withdraw the two session subscriptions, then drop the registration tables.
@@ -298,12 +296,10 @@ A failed ACTIVATE calls this too, so an empty disposer list is harmless.  The
 source's service object died with its plugin fiber; a native service object is
 reused across RELOAD-SERVICE, so the per-session registrations and the change
 feed are reset here rather than inherited by the next activation."
-  (dolist (dispose (reverse (session-projection-registry-disposers registry)))
-    (funcall dispose))
+  (call-next-method)
   (setf (%registrations registry) (make-hash-table :test #'equal)
         (%order registry) '()
-        (%listeners registry) '()
-        (session-projection-registry-disposers registry) '())
+        (%listeners registry) '())
   (values))
 
 (defun %registrations-in-order (registry)

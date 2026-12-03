@@ -137,7 +137,8 @@ entry at all: the answer is the inherited agent, and clearing means there is non
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-registry
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Live agents, their publication lifecycle, the initiating Agent, and the
 turn and step boundaries they publish.
 
@@ -173,8 +174,7 @@ proof nor an authorization: a subject or owner is always stated explicitly.")
                 :reader agent-registry-service-projections)
    (on :initarg :on
        :initform nil
-       :reader agent-registry-service-on)
-   (disposers :initform '() :accessor agent-registry-disposers)))
+       :reader agent-registry-service-on)))
 
 (defmethod initialize-instance :after ((registry agent-registry)
                                        &key &allow-other-keys)
@@ -193,13 +193,10 @@ Every registration's disposer is kept the moment it lands.  The lifecycle pair i
 registered last so DEACTIVATE's reverse order closes the scope before disposing
 it — the order the original's generator yields express.  A failed registration
 runs DEACTIVATE, so a partial start leaves no unit behind."
-  (let ((disposers '()))
-    (setf (agent-registry-disposers registry) '()
-          (%turn-boundary-handle registry) nil
-          (%initiator-state registry) :active)
-    (labels ((keep (dispose)
-               (setf disposers (append disposers (list dispose))
-                     (agent-registry-disposers registry) disposers)))
+  (setf (%turn-boundary-handle registry) nil
+        (%initiator-state registry) :active)
+  (labels ((keep (dispose)
+             (service-add-disposer registry dispose)))
       (handler-case
           (progn
             (let ((projections (agent-registry-service-projections registry)))
@@ -222,7 +219,7 @@ runs DEACTIVATE, so a partial start leaves no unit behind."
             registry)
         (error (condition)
           (deactivate registry)
-          (error condition))))))
+          (error condition)))))
 
 (defmethod deactivate ((registry agent-registry))
   "Run every registration's disposer, in reverse registration order.
@@ -232,10 +229,8 @@ empty disposer list is a no-op and a released handle is already disposed.  The
 turn-boundary handle itself is retained: a caller holding it reads released state
 rather than `unregistered', which is why the registry keeps a handle instead of a
 disposer."
-  (dolist (dispose (reverse (agent-registry-disposers registry)))
-    (funcall dispose))
-  (setf (agent-registry-disposers registry) '()
-        (%initiator-state registry) :disposed)
+  (call-next-method)
+  (setf (%initiator-state registry) :disposed)
   (values))
 
 (defun agent-registry-turn-boundary-of (registry session)

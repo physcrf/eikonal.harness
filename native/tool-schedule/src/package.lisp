@@ -76,5 +76,4 @@
    #:schedule-composition-service-system-prompt
    #:schedule-composition-service-start-on-activate
    #:schedule-composition-service-runtime-service
-   #:schedule-composition-service-tools-service
-   #:schedule-composition-service-disposers))
+   #:schedule-composition-service-tools-service))

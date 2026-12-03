@@ -104,7 +104,6 @@
    #:agent-registry-service-context
    #:agent-registry-service-projections
    #:agent-registry-service-on
-   #:agent-registry-disposers
 
    ;; the live agent interface
    #:agent
