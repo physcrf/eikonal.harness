@@ -91,7 +91,7 @@ standard-driver、minimal、turn）；`util/` 是原生工具库；`session/` �
 
 - [`docs/architecture.md`](docs/architecture.md)：一页纸架构与阅读路径
 - [`docs/native-architecture.md`](docs/native-architecture.md)：Lisp 化的终态（七个不变量）
-- [`docs/native-roadmap.md`](docs/native-roadmap.md)：P0–P7 的阶段、出口与完成证据
+- [`docs/native-roadmap.md`](docs/native-roadmap.md)：P0–P7 的阶段与完成证据，P8 语义加固的计划
 - [`docs/migration-playbook.md`](docs/migration-playbook.md)：当前形态下的纵切/加行配方
 
 **契约**

@@ -1,8 +1,9 @@
 # 原生路线图：从移植终态到 Lisp 原生系统
 
-> 状态：**P0–P7 已全部完成（2026-12-03）**。本文保留七阶段的顺序、出口与完成证据；
-> 带日期的「进展/快照」段落是**过程记录**，其中的系统和测试数是当时快照，不应当作
-> 当前事实——现状以 [`../README.md`](../README.md)、[`native-architecture.md`](native-architecture.md)
+> 状态：**P0–P7 已全部完成（2026-12-03）；P8「语义加固」为计划中**。本文保留
+> P0–P7 的顺序、出口与完成证据，并在 §2 末尾给出 P8 的计划；带日期的「进展/快照」
+> 段落是**过程记录**，其中的系统和测试数是当时快照，不应当作当前事实——现状以
+> [`../README.md`](../README.md)、[`native-architecture.md`](native-architecture.md)
 > 与 §5.1 为准。
 >
 > 目标见 [`native-architecture.md`](native-architecture.md) 的七个不变量；每条纵切的做法见
@@ -797,7 +798,110 @@ boot 失败，`--prod` fail-closed / `--debug` 到达 P4 `:invoke` 桩）、imag
 
 **出口**：`tools/audit-native.py` 的七项全部满足。
 
+### P7.5 语义收口（2026-12-03 已完成）
+
+P7 之后、P8 之前的一次收口：不再扩大 Lisp 化的面积，只把已有 Lisp 设施的
+**可观察语义**补齐。三项都已合入 master，全量 CI 绿。
+
+| 项 | 结果 |
+|---|---|
+| `host-service` 的 optional 契约 | 删除 50 处生产 `(handler-case (host-service ...) (error () nil))` 与 24 处测试/kit 同类包装；`%optional-llm` 改为 `:errorp t` + 只捕 `unknown-service`，absence 与 lookup failure 分开；新增契约测试 |
+| `disposable-service-mixin` | `native/service` 新增 mixin、`service-add-disposer(s)` 与 `define-service :mixins`；所有自己持有 `disposers` 的 service（含 `agent-presets-service` 子类）改为统一 reset/newest-first drain；删除各服务的重复 slot、`deactivate` 与包导出 |
+| `unimplemented-operation-condition` | `native/service` 提供统一的 `object-class`/`operation` slot、reader 与 report；14 个能力 seam 的 refusal 继承它，只保留 `:code` 与文档；`settings` 的旧 `provider-class` reader 保留为 alias |
+
+**证据**：`HOME=/home/crf ./tools/ci-test.sh` → `CI-TESTS-OK`（166 个套件、
+wire fixtures、`BENCH-OK`、doc drift、image 门禁）；`check-warnings.sh` →
+`WARNINGS-OK project=0`；`inventory` 中带 `disposers` slot 的 service 为 0。
+相关约定写入 [`architecture.md`](architecture.md) §6、
+[`migration-playbook.md`](migration-playbook.md) §2.4 与
+[`condition-protocol.md`](condition-protocol.md) §4.5。
+
 合计约 6–7 个月单人全职，不含 eikonal 编辑器侧。
+
+### P8 语义加固（计划，2026-12-03 起）
+
+> 定位：P0–P7 解决“这套系统是不是 Lisp 原生”；P8 只收“Lisp 的语义设施是否真的
+> 变成了可观察保证”。**不以行数、`getf` 计数或宏数量为目标**；没有可观察行为或
+> 测试证据的项不进入 P8。
+
+**前置条件**：P7.5 的三项已在 master；`tools/audit-native.py` 的 I1–I7 全绿；
+`ci-test.sh` 可以随时复跑。
+
+| 优先级 | 工作项 | 一句话出口 |
+|---|---|---|
+| P8.1 | 可恢复失败覆盖 | `recovery-policies.md` 每一行都有生产 handler 或明确的宿主可选标记，并配测试 |
+| P8.2 | 封闭集穷尽性 | 稳定封闭集改用 `define-closed-set` / `define-closed-dispatch`，新增成员在编译期失败；开放集显式保留 fallback |
+| P8.3 | fault injection 扩展 | 每个恢复家族至少一条注入故障，断言 restart 可见、handler 被调用、outcome 正确 |
+| P8.4 | reload / live 语义 | 有状态服务逐个给出 `migrate-state` 或“重置”声明；reload 后无陈旧注册、对象身份保持 |
+| P8.5 | 定义期检查 | 每个定义宏都有宏展开期负例；非法定义在加载/编译期失败，而不是运行期 |
+| P8.6 | 测试与定义的边角清理 | 可选、非语义：测试夹具收口、单行访问器改 `:reader`；不设行数目标 |
+
+#### P8.1 可恢复失败覆盖
+
+- 基线：当前 21 个唯一 restart 名、26 个 clause、11 个 `restart-case` 形式；
+  [`recovery-policies.md`](recovery-policies.md) 是人工真源。
+- 每个 restart 必须回答“谁在生产里调用它”；没有生产用户的标成宿主可选，
+  不新增 shelf-ware。
+- 新增 restart 必须同时更新恢复策略表、`condition-outcome.md` 的投影表，并加
+  fault-injection 用例。
+- **出口**：表内每一行都有代码/测试证据；`handler-case` 分桶的 `review` 保持 0；
+  协议层不再出现新的 `(error () nil)`。
+
+#### P8.2 封闭集穷尽性
+
+- 先盘点 `ecase`、关键字 `case`、`member` 的稳定词汇表，标成“封闭”或“开放”。
+- 只对真正封闭的集合使用 [`closed-set.lisp`](../util/closed-set/src/closed-set.lisp)
+  的 `define-closed-set` / `define-closed-dispatch`；合并可扩展的集合保留显式
+  fallback，不强行穷尽。
+- **出口**：每个封闭集有“新增成员不补 clause 即编译失败”的负例；每个开放集有
+  书面 opt-out 理由。
+
+#### P8.3 fault injection 扩展
+
+- 覆盖现有恢复家族：provider 500/超时/截断、JSONL 损坏/ENOSPC、PTY 断连、
+  审批 `:unavailable`/`:rejected`、checkpoint flush、service activation 失败、
+  spill retention 失败。
+- 每条用例断言：condition 类型/`:code`、restart 是否可见、handler 是否被调用、
+  最终 outcome 是否落在文档化的出口。
+- **出口**：[`test-support/fault-injection`](../test-support/fault-injection/src/index.lisp)
+  对 `recovery-policies.md` 的每个家族至少覆盖一条；CI 全绿。
+
+#### P8.4 reload / live 语义
+
+- 对每个有状态服务给出 reload 矩阵：状态槽、`migrate-state` 或“重置”声明、
+  reload 后是否重复注册、是否保留对象身份。
+- 复用 `tools/smoke-reload.lisp` 与 `boot/delivery/tests`；dev image 的 Slynk
+  attach 作为人工诊断路径，不作为 CI 依赖。
+- **出口**：reload smoke 绿；有状态服务都有测试或文档化例外；没有“重载后
+  监听器翻倍/旧 handle 仍被调用”的路径。
+
+#### P8.5 定义期检查
+
+- 覆盖 `define-service`（含 `:mixins`）、`define-tool`、`define-event`、
+  `define-harness-error`、`defconfig`、`define-hosted-service`、
+  `define-closed-set`/`define-closed-dispatch`。
+- 每个宏至少一个负例：非法 slot、缺 `:code`、未知参数类型、缺 set 成员等，
+  必须在宏展开期报错，并配 `macroexpand` 测试。
+- **出口**：负例进测试；新增宏必须先有展开期校验，再谈使用。
+
+#### P8.6 测试与定义的边角清理（可选、非语义）
+
+- 把重复的测试夹具（如 `signalled-with`、`signals-p`、scratch 目录）收进
+  [`util/test-support`](../util/test-support/src/support.lisp)；纯测试改动，先跑全量。
+- 单行 `defmethod` 访问器改 `:reader`；只在触及相关类时做。
+- `coded-condition` / `messaged-condition` mixin 仅在第三个同类家族出现时再抽，
+  不为了统一而统一。
+
+**P8 非目标**：
+
+- 不为减少行数加宏；不把 `getf` 藏进宏/函数；不为了 CLOS 而 CLOS。
+- 不为没有 handler 的失败新增 restart；不把可扩展集合强行封闭。
+- 不追跨 Lisp 实现/跨 OS；wire 仍是 plist，出口之外不新增 plist 协议。
+- 不把单实现泛函改 `defun`、不生成 `defpackage`/伞表来“看起来更短”。
+
+**P8 验收口径**：行为测试、condition/restart 证据、`audit-native` 的 I1–I7、
+`ci-test.sh` 全绿、`WARNINGS-OK project=0`、`DOC-DRIFT-OK`；不设行数预算。
+**语义声明必须能指向一条测试或一个可观察出口**，否则只算风格改动。
 
 ## 3. 三条执行原则
 

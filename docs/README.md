@@ -10,7 +10,7 @@
 |---|---|
 | [`architecture.md`](architecture.md) | 一页纸：当前分层、一次回合、工具调用、wire 出口、并发与部署 |
 | [`native-architecture.md`](native-architecture.md) | Lisp 化的终态：七个不变量与逐条实现对照 |
-| [`native-roadmap.md`](native-roadmap.md) | P0–P7 的阶段、出口与完成证据；带日期的段落是过程记录 |
+| [`native-roadmap.md`](native-roadmap.md) | P0–P7 的阶段与完成证据，P8 语义加固的计划；带日期的段落是过程记录 |
 | [`migration-playbook.md`](migration-playbook.md) | 当前形态下新增一条能力/接一条 row 的纵切配方 |
 
 ## 契约
