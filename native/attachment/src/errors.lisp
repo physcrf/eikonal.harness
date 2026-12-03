@@ -116,10 +116,8 @@ code rather than by class, as upstream does."
 ;;; The abstract members nothing overrides
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition error)
+  ()
   (:documentation
    "An abstract member was called on a provider that implements nothing for it.
 
@@ -127,10 +125,7 @@ The members upstream are TypeScript `abstract', so a provider that omits one is 
 build failure; nothing is abstract here, so each is a generic function whose base
 method signals this.  OBJECT-CLASS is the class the call reached and OPERATION
 the member's name.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 ;;; ---------------------------------------------------------------------------
 ;;; Constructing one

@@ -19,6 +19,26 @@
   (:report (lambda (condition stream)
              (write-string (service-error-message condition) stream))))
 
+;;; ---------------------------------------------------------------------------
+;;; The protocol refusal every capability seam shares
+;;; ---------------------------------------------------------------------------
+
+(define-condition unimplemented-operation-condition (condition)
+  ((object-class :initarg :object-class
+                 :reader unimplemented-operation-error-object-class)
+   (operation :initarg :operation
+              :reader unimplemented-operation-error-operation))
+  (:documentation
+   "Base for the refusal an abstract protocol member signals.
+
+OBJECT-CLASS is the class of the object the call reached and OPERATION the
+member's name.  A capability seam mixes this into its own family root so every
+seam reports the same sentence and exports the same two readers.")
+  (:report (lambda (condition stream)
+             (format stream "~a does not implement ~a"
+                     (unimplemented-operation-error-object-class condition)
+                     (unimplemented-operation-error-operation condition)))))
+
 (define-condition missing-dependency (service-error)
   ((service :initarg :service :reader missing-dependency-service)
    (dependency :initarg :dependency :reader missing-dependency-dependency))

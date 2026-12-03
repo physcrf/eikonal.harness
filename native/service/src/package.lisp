@@ -24,6 +24,9 @@
    #:context-order
    ;; conditions
    #:service-error #:service-error-message
+   #:unimplemented-operation-condition
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation
    #:missing-dependency #:missing-dependency-service #:missing-dependency-dependency
    #:duplicate-service #:duplicate-service-name
    #:dependency-cycle #:dependency-cycle-services

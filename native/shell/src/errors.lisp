@@ -37,11 +37,8 @@ CODE is the stable machine-readable tag and is what a caller routes on.")
   (:report (lambda (condition stream)
              (format stream "~(~a~)" (shell-error-code condition)))))
 
-(define-condition unimplemented-operation-error (shell-error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition shell-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "A member of the executor or process interface was called on a provider that
@@ -51,10 +48,7 @@ Upstream the members are TypeScript `abstract' methods and an interface, so a
 provider that omits one is a build failure; here the member is a generic function
 whose method on the class refuses.  OBJECT-CLASS is the class the call reached and
 OPERATION is the member's name.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 ;;; ---------------------------------------------------------------------------
 ;;; The stand-in

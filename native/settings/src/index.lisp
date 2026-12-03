@@ -79,7 +79,7 @@
 (defun %unimplemented (provider operation)
   "Report that PROVIDER implements nothing for OPERATION."
   (error 'unimplemented-operation-error
-         :provider-class (class-name (class-of provider))
+         :object-class (class-name (class-of provider))
          :operation operation))
 
 (defun detach (value)

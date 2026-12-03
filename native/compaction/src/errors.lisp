@@ -60,9 +60,8 @@ Not a COMPACTION-ERROR: upstream this is a declared class of its own, and its
 ;;; The seam's own refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (compaction-error)
-  ((object-class :initarg :object-class :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition compaction-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "One abstract engine member was called and the implementation owes nothing.
@@ -72,10 +71,7 @@ member fails at the call; nothing is abstract here, so the base method signals
 this instead, naming the class and the operation.  A second implementation
 registering under the same context is the host's duplicate-service refusal and
 not this one.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~(~a~)"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 (define-condition abstract-compaction-engine-error (compaction-error)
   ()

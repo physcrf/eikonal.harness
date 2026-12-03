@@ -25,7 +25,7 @@ is a string here, so nothing is imported from EIKONAL.HARNESS.CORE.SESSION.  See
 src/index.lisp for the deviations."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "eikonal.harness.native.host" "eikonal.harness.native.llm" "eikonal.harness.util.values" "uiop")
+  :depends-on ("alexandria" "eikonal.harness.native.host" "eikonal.harness.native.service" "eikonal.harness.native.llm" "eikonal.harness.util.values" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t

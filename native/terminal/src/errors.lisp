@@ -84,11 +84,8 @@ members can reach it."
          :object-class (class-name (class-of object))
          :operation operation))
 
-(define-condition unimplemented-operation-error (terminal-error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition terminal-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "A member of the backend, session, or send-operation interface was called on a
@@ -99,10 +96,7 @@ is a build failure rather than a runtime refusal; nothing is abstract in a
 dynamically typed language, so the member is a generic function whose method on
 the class refuses.  OBJECT-CLASS is the class the call reached and OPERATION is
 the member's name, each interpolated exactly as the port interpolated it.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 ;;; ---------------------------------------------------------------------------
 ;;; The backend registry

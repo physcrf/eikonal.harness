@@ -47,11 +47,8 @@ so a surface that renders this family renders what it rendered before.")
 ;;; The interface members nothing overrides
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (ptc-runtime-error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition ptc-runtime-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "An interface member was read on a runtime that implements nothing for it.
@@ -60,10 +57,7 @@ OBJECT-CLASS is the class the call reached and OPERATION is the member's name,
 each interpolated exactly as the original interpolated it.  The generic defaults
 are here so a backend states the members it does implement by overriding them and
 inherits a refusal for the rest.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 (defun %unimplemented (runtime operation)
   "Report that RUNTIME implements nothing for OPERATION."

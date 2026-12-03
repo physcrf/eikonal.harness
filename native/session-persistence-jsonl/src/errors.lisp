@@ -184,20 +184,15 @@ carries, so the refusal can say which side is behind.")
                      (session-log-shrunk-error-stored condition)
                      (session-log-shrunk-error-observed condition)))))
 
-(define-condition jsonl-unimplemented-operation-error (jsonl-error)
-  ((object-class :initarg :object-class
-                 :reader jsonl-unimplemented-operation-error-object-class)
-   (operation :initarg :operation :reader jsonl-unimplemented-operation-error-operation))
+(define-condition jsonl-unimplemented-operation-error (unimplemented-operation-condition jsonl-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "A storage protocol generic was called on an object that implements nothing for it.
 
 Phase B's backend states the primitives it implements by overriding them and
 inherits this refusal for the rest.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (jsonl-unimplemented-operation-error-object-class condition)
-                     (jsonl-unimplemented-operation-error-operation condition)))))
+  )
 
 (define-condition jsonl-aggregate-error (jsonl-error)
   ((errors :initarg :errors :reader jsonl-aggregate-error-errors))

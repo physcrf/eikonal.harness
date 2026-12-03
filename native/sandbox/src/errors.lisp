@@ -66,21 +66,15 @@ it rendered before.")
 ;;; An unimplemented hook
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (sandbox-error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition sandbox-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "A provider hook was called on a provider that implements nothing for it.
 
 OBJECT-CLASS is the class the call reached and OPERATION is the hook's name, each
 interpolated exactly as the original interpolated it.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 ;;; ---------------------------------------------------------------------------
 ;;; The escalation argument pairing

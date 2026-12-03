@@ -71,11 +71,8 @@ instead, its members all being on the one service class."
          :object-class (class-name (class-of object))
          :operation operation))
 
-(define-condition unimplemented-operation-error (subprocess-error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition subprocess-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "An abstract member was called on a provider or handle that implements nothing
@@ -85,10 +82,7 @@ OBJECT-CLASS is the class the call reached and OPERATION is the member's name,
 each interpolated exactly as the port interpolated it.  A backend states that it
 implements the member by writing a method on it; the method on the base class is
 what a backend that does not falls back to.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 ;;; ---------------------------------------------------------------------------
 ;;; The executable-lookup failure

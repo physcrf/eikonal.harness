@@ -76,21 +76,19 @@ so a caller sees the same wording while routing on the code.")
 ;;; The provider hooks
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (settings-error)
-  ((provider-class :initarg :provider-class
-                   :reader unimplemented-operation-error-provider-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error
+    (unimplemented-operation-condition settings-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "A provider hook was called on a provider that implements nothing for it.
 
-PROVIDER-CLASS is the class the call reached and OPERATION is the hook's name,
-each interpolated exactly as the original interpolated it.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-provider-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+OBJECT-CLASS is the class the call reached and OPERATION is the hook's name,
+each interpolated exactly as the original interpolated it."))
+
+(defun unimplemented-operation-error-provider-class (condition)
+  "The provider class CONDITION names; the settings seam's name for OBJECT-CLASS."
+  (unimplemented-operation-error-object-class condition))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the stored document

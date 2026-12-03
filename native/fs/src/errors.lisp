@@ -113,11 +113,9 @@ report names the vocabulary's size rather than a number written down twice.")
 ;;; The abstract service
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (fs-vocabulary-error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error
+    (unimplemented-operation-condition fs-vocabulary-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "An interface method was called on a filesystem that implements nothing for it.
@@ -125,8 +123,4 @@ report names the vocabulary's size rather than a number written down twice.")
 OBJECT-CLASS is the class the call reached and OPERATION the method's name, each
 interpolated exactly as the original interpolated it.  The generic defaults are
 here so a backend states which primitives it implements by overriding them and
-inherits a refusal for the rest.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+inherits a refusal for the rest."))

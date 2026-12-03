@@ -26,7 +26,10 @@
                 #:activate
                 #:deactivate
                 #:disposable-service-mixin
-                #:service-add-disposers)
+                #:service-add-disposers
+                #:unimplemented-operation-condition
+                #:unimplemented-operation-error-object-class
+                #:unimplemented-operation-error-operation)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-null-p

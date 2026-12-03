@@ -39,9 +39,8 @@ it rendered before.")
 ;;; The seam's two refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (job-registry-error)
-  ((object-class :initarg :object-class :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition job-registry-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "One abstract registry member was called and the implementation owes nothing.
@@ -51,10 +50,7 @@ member fails at the call; nothing is abstract here, so the base method signals
 this instead, naming the class and the operation.  A second implementation
 registering under the same context is the host's duplicate-service refusal and
 not this one.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~(~a~)"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 (define-condition abstract-job-registry-error (job-registry-error)
   ()

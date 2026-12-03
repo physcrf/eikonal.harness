@@ -166,11 +166,8 @@ precisely so a listener cannot recursively create a second lifecycle edge.")
 ;;; The interface methods nothing overrides
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (agent-error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation
-              :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition agent-error)
+  ()
   (:default-initargs :code :unimplemented-operation)
   (:documentation
    "An interface method was called on a subject that implements nothing for it.
@@ -179,7 +176,4 @@ OBJECT-CLASS is the class the call reached and OPERATION is the method's name,
 each interpolated exactly as the original interpolated it.  The generic defaults
 are here so a subject states which methods it does implement by overriding them
 and inherits a refusal for the rest.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )

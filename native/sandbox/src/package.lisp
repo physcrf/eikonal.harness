@@ -20,6 +20,10 @@
                 #:assert-never)
   (:import-from #:eikonal.harness.native.host
                 #:define-service)
+  (:import-from #:eikonal.harness.native.service
+                #:unimplemented-operation-condition
+                #:unimplemented-operation-error-object-class
+                #:unimplemented-operation-error-operation)
   (:export
    ;; the service and its seam
    #:+sandbox-service-name+

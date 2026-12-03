@@ -176,10 +176,8 @@ different problems.")
 ;;; The interface methods nothing overrides
 ;;; ---------------------------------------------------------------------------
 
-(define-condition unimplemented-operation-error (error)
-  ((object-class :initarg :object-class
-                 :reader unimplemented-operation-error-object-class)
-   (operation :initarg :operation :reader unimplemented-operation-error-operation))
+(define-condition unimplemented-operation-error (unimplemented-operation-condition error)
+  ()
   (:documentation
    "An interface method was called on a backend or a handle that implements nothing
 for it.
@@ -188,10 +186,7 @@ OBJECT-CLASS is the class the call reached and OPERATION the method's name, each
 interpolated exactly as the original interpolated it.  The generic defaults are
 here so a backend or a handle states the methods it does implement by overriding
 them and inherits a refusal for the rest.")
-  (:report (lambda (condition stream)
-             (format stream "~a does not implement ~a"
-                     (unimplemented-operation-error-object-class condition)
-                     (unimplemented-operation-error-operation condition)))))
+  )
 
 ;;; ---------------------------------------------------------------------------
 ;;; The shared refusal text
