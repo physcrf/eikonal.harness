@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # ci-test.sh --- run the full suite, retrying only the known PTY flake.
 #
-# The full run is the gate.  The one retry is scoped to the documented
-# terminal flake: if any other suite failed, or if the retry also fails, the
-# script exits non-zero with the original status.  CI must not turn a real
-# failure into a green run.
+# The full run is the evidence probe, not a merge gate.  It answers "are the
+# ported semantics still true"; the author decides what ships (see
+# eikonal/documentation/no-gates.md §1).  The one retry is scoped to the
+# documented terminal flake: if any other suite failed, or if the retry also
+# fails, the script exits non-zero with the original status.  The probe must
+# not turn a real failure into a green run.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

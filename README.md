@@ -61,7 +61,12 @@ python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文
 已知的 `terminal-bash` PTY flake 重试一次，不掩盖其它失败；全绿后回放
 `fixtures/wire/`、跑 `tools/bench-native.lisp`（超预算 exit 1），再由
 `tools/gate-image.sh` 构建 prod image 并断言启动与体积预算（受限机器用
-`CI_SKIP_IMAGE=1` 跳过）。没有托管 CI，也不设行数预算；
+`CI_SKIP_IMAGE=1` 跳过）。没有托管 CI，也不设行数预算。
+
+**验证哲学**：harness 是库，这套全量套件是**证据/探针**（ported semantics 还在不在），
+不是提交/合并门禁；红了先修、记账或删，不要为了绿放宽断言。编辑器一侧更严格：
+[`eikonal/documentation/no-gates.md`](../eikonal/documentation/no-gates.md) 明确不设任何
+检查门禁，验收靠活窗口使用。两边共享同一条口径——检查是信息，不是判决。
 `tools/ci-install-quicklisp.sh`、
 [`tools/quicklisp-dist.txt`](tools/quicklisp-dist.txt) 与
 [`tools/ci-setup.lisp`](tools/ci-setup.lisp) 固定本地 Quicklisp 与依赖。
