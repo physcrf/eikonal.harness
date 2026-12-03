@@ -140,6 +140,16 @@ L3 是唯一允许"继续"的形态，但有两条硬约束：
 - 新增 restart 必须同时更新 `condition-outcome.md` §5 的 restart → recovery
   投影表与 `recovery-policies.md` 的策略表（谁真的用了它）。
 
+### 4.5 抽象协议成员的拒绝
+
+- 能力 seam 的抽象成员（`file-system-*`、`shell-executor-*`、`subprocess-*` 等）
+  被调用时，用 `native.service` 的 `unimplemented-operation-condition`：
+  它提供 `object-class` / `operation` 两个 slot、两个 reader 和统一的
+  “~a does not implement ~a” report。
+- 各家族只写：
+  `(define-condition <seam>-unimplemented-operation-error (unimplemented-operation-condition <seam>-error) () (:default-initargs :code :unimplemented-operation) ...)`。
+  不再复制 slot 和 report；协议默认方法仍然在基类上，子类只覆盖自己实现的成员。
+
 ## 5. 判据表（写代码时对照）
 
 | 问题 | 答案 | 形态 |
