@@ -431,7 +431,7 @@ summarizer take — keeps working against the native instance."
 Absence is a composition fact and stays NIL.  Any other lookup failure is an
 LLM-SERVICE-UNAVAILABLE-ERROR carrying CAUSE, so a broken provider chain cannot
 masquerade as `no adapter registered'."
-  (handler-case (host:host-service ctx key)
+  (handler-case (host:host-service ctx key :errorp t)
     (unknown-service () nil)
     (error (condition)
       (error 'llm-service-unavailable-error :name key :cause condition))))

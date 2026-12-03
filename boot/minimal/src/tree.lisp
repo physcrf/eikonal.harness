@@ -81,10 +81,8 @@
   :context host
   :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :system-prompt (handler-case
-                     (eikonal.harness.native.host:host-service
-                      host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                   (error () nil))
+  :system-prompt (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -115,22 +113,14 @@
   :system-prompt (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :configuration config
-  :ptc-runtime (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)
-                 (error () nil))
-  :approval (handler-case
-                (eikonal.harness.native.host:host-service
-                 host eikonal.harness.native.user-approval:+approval-service-name+)
-              (error () nil))
-  :sandbox-policy (handler-case
-                      (eikonal.harness.native.host:host-service
-                       host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-                    (error () nil))
-  :working-directory (handler-case
-                         (eikonal.harness.native.host:host-service
-                          host eikonal.harness.native.working-directory:+working-directory-service-name+)
-                       (error () nil))
+  :ptc-runtime (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)
+  :approval (eikonal.harness.native.host:host-service
+             host eikonal.harness.native.user-approval:+approval-service-name+)
+  :sandbox-policy (eikonal.harness.native.host:host-service
+                   host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+  :working-directory (eikonal.harness.native.host:host-service
+                      host eikonal.harness.native.working-directory:+working-directory-service-name+)
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))
@@ -149,10 +139,8 @@
   :context host
   :configuration config
   :fetch (getf config :fetch)
-  :extensions (handler-case
-                  (eikonal.harness.native.host:host-service
-                   host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
-                (error () nil)))
+  :extensions (eikonal.harness.native.host:host-service
+               host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))
 
 (defmethod eikonal.harness.native.host:instantiate-hosted-service
     ((name (eql :local-subprocess-runtime)) host config)
@@ -178,10 +166,8 @@
               host eikonal.harness.native.terminal:+terminals-service-name+)
   :sandbox-policy (eikonal.harness.native.host:host-service
                    host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-  :sandbox (handler-case
-               (eikonal.harness.native.host:host-service
-                host eikonal.harness.native.sandbox:+sandbox-service-name+)
-             (error () nil))
+  :sandbox (eikonal.harness.native.host:host-service
+            host eikonal.harness.native.sandbox:+sandbox-service-name+)
   :subprocess (eikonal.harness.native.host:host-service
                host eikonal.harness.native.subprocess:+subprocess-service-name+)
   :configuration config)

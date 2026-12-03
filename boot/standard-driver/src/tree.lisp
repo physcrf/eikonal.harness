@@ -664,22 +664,14 @@ row, which is what shadows the deployment default inside the preset's scope."
   :system-prompt (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :configuration config
-  :ptc-runtime (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)
-                 (error () nil))
-  :approval (handler-case
-                (eikonal.harness.native.host:host-service
-                 host eikonal.harness.native.user-approval:+approval-service-name+)
-              (error () nil))
-  :sandbox-policy (handler-case
-                      (eikonal.harness.native.host:host-service
-                       host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-                    (error () nil))
-  :working-directory (handler-case
-                         (eikonal.harness.native.host:host-service
-                          host eikonal.harness.native.working-directory:+working-directory-service-name+)
-                       (error () nil))
+  :ptc-runtime (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)
+  :approval (eikonal.harness.native.host:host-service
+             host eikonal.harness.native.user-approval:+approval-service-name+)
+  :sandbox-policy (eikonal.harness.native.host:host-service
+                   host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+  :working-directory (eikonal.harness.native.host:host-service
+                      host eikonal.harness.native.working-directory:+working-directory-service-name+)
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))
@@ -697,10 +689,8 @@ row, which is what shadows the deployment default inside the preset's scope."
   :context host
   :web (eikonal.harness.native.host:host-service
         host eikonal.harness.native.web:+web-service-name+)
-  :credentials (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.credentials:+credentials-service-name+)
-                 (error () nil))
+  :credentials (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.credentials:+credentials-service-name+)
   :agents (eikonal.harness.native.host:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
   :configuration config)
@@ -720,9 +710,7 @@ reads them here rather than leaving the seam to resolve services out of the
 context.  An absent optional service is NIL, which is the seam's documented
 degrade."
   (flet ((lookup (name)
-           (handler-case
-               (eikonal.harness.native.host:host-service host name)
-             (error () nil))))
+           (eikonal.harness.native.host:host-service host name)))
     (eikonal.harness.native.subagent:make-subagent-services
      :settings (lookup 'eikonal.harness.native.settings:settings)
      :agents (lookup eikonal.harness.native.agent:+agents-service-name+)
@@ -758,19 +746,15 @@ degrade."
               host eikonal.harness.native.subagent:+subagents-service-name+)
   :prompts (eikonal.harness.native.host:host-service
             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :settings (handler-case
-                (eikonal.harness.native.host:host-service
-                 host eikonal.harness.native.tool-subagent:+subagent-model-selection-service-name+)
-              (error () nil))
+  :settings (eikonal.harness.native.host:host-service
+             host eikonal.harness.native.tool-subagent:+subagent-model-selection-service-name+)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-subagent:subagent-model-selection-config (host config)
   :context host
-  :settings (handler-case
-                (eikonal.harness.native.host:host-service
-                 host 'eikonal.harness.native.settings:settings)
-              (error () nil))
+  :settings (eikonal.harness.native.host:host-service
+             host 'eikonal.harness.native.settings:settings)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -810,10 +794,8 @@ degrade."
   :context host
   :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :system-prompt (handler-case
-                     (eikonal.harness.native.host:host-service
-                      host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                   (error () nil))
+  :system-prompt (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -839,14 +821,10 @@ degrade."
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :settings (handler-case
-                (eikonal.harness.native.host:host-service
-                 host 'eikonal.harness.native.settings:settings)
-              (error () nil))
-  :persistence (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.session-persistence:+session-persistence-service-name+)
-                 (error () nil)))
+  :settings (eikonal.harness.native.host:host-service
+             host 'eikonal.harness.native.settings:settings)
+  :persistence (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.session-persistence:+session-persistence-service-name+))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions-service
@@ -884,10 +862,8 @@ degrade."
             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :agents (handler-case
-              (eikonal.harness.native.host:host-service
-               host eikonal.harness.native.agent:+agents-service-name+)
-            (error () nil))
+  :agents (eikonal.harness.native.host:host-service
+           host eikonal.harness.native.agent:+agents-service-name+)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -907,14 +883,10 @@ degrade."
              host eikonal.harness.native.session:+sessions-service-name+)
   :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :settings (handler-case
-                (eikonal.harness.native.host:host-service
-                 host 'eikonal.harness.native.settings:settings)
-              (error () nil))
-  :commands (handler-case
-                (eikonal.harness.native.host:host-service
-                 host 'eikonal.harness.native.commands:+commands-service-name+)
-              (error () nil))
+  :settings (eikonal.harness.native.host:host-service
+             host 'eikonal.harness.native.settings:settings)
+  :commands (eikonal.harness.native.host:host-service
+             host 'eikonal.harness.native.commands:+commands-service-name+)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -922,19 +894,15 @@ degrade."
   :context host
   :registry (eikonal.harness.native.host:host-service
              host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :llm (handler-case
-           (eikonal.harness.native.host:host-service
-            host 'eikonal.harness.native.llm:llm)
-         (error () nil))
+  :llm (eikonal.harness.native.host:host-service
+        host 'eikonal.harness.native.llm:llm)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.agent-default-model:agent-default-model-service (host config)
   :context host
-  :settings (handler-case
-                (eikonal.harness.native.host:host-service
-                 host 'eikonal.harness.native.settings:settings)
-              (error () nil))
+  :settings (eikonal.harness.native.host:host-service
+             host 'eikonal.harness.native.settings:settings)
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -942,10 +910,8 @@ degrade."
   :context host
   :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :system-prompt (handler-case
-                     (eikonal.harness.native.host:host-service
-                      host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                   (error () nil))
+  :system-prompt (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :configuration config)
 
 (defmethod eikonal.harness.native.host:instantiate-hosted-service
@@ -973,14 +939,10 @@ degrade."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm:llm-runtime (host config)
   :context host
-  :attachments (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.attachment:+attachments-service-name+)
-                 (error () nil))
-  :filesystem (handler-case
-                  (eikonal.harness.native.host:host-service
-                   host eikonal.harness.native.fs:+fs-service-name+)
-                (error () nil)))
+  :attachments (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.attachment:+attachments-service-name+)
+  :filesystem (eikonal.harness.native.host:host-service
+               host eikonal.harness.native.fs:+fs-service-name+))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-persistence-jsonl:jsonl-session-persistence (host config)
@@ -992,26 +954,16 @@ degrade."
   :context host
   :configuration config
   :fetch (getf config :fetch)
-  :settings (handler-case
-                (eikonal.harness.native.host:host-service
-                 host 'eikonal.harness.native.settings:settings)
-              (error () nil))
-  :credentials (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.credentials:+credentials-service-name+)
-                 (error () nil))
-  :extensions (handler-case
-                  (eikonal.harness.native.host:host-service
-                   host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
-                (error () nil))
-  :attachments (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.attachment:+attachments-service-name+)
-                 (error () nil))
-  :fs (handler-case
-          (eikonal.harness.native.host:host-service
-           host eikonal.harness.native.fs:+fs-service-name+)
-        (error () nil)))
+  :settings (eikonal.harness.native.host:host-service
+             host 'eikonal.harness.native.settings:settings)
+  :credentials (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.credentials:+credentials-service-name+)
+  :extensions (eikonal.harness.native.host:host-service
+               host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
+  :attachments (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.attachment:+attachments-service-name+)
+  :fs (eikonal.harness.native.host:host-service
+       host eikonal.harness.native.fs:+fs-service-name+))
 
 (defmethod eikonal.harness.native.host:instantiate-hosted-service
     ((name (eql :sandboxed-file-system)) host config)
@@ -1084,10 +1036,8 @@ provider."
     eikonal.harness.native.agent-instructions:agent-instructions-service (host config)
   :agents (eikonal.harness.native.host:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
-  :filesystem (handler-case
-                  (eikonal.harness.native.host:host-service
-                   host eikonal.harness.native.fs:+fs-service-name+)
-                (error () nil))
+  :filesystem (eikonal.harness.native.host:host-service
+               host eikonal.harness.native.fs:+fs-service-name+)
   :on (eikonal.harness.native.host:listener-capability host)
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
@@ -1102,10 +1052,8 @@ provider."
         (eikonal.harness.native.host:host-service
          host eikonal.harness.native.tools:+tool-runtime-service-name+)
         :prompts
-        (handler-case
-            (eikonal.harness.native.host:host-service
-             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-          (error () nil)))
+        (eikonal.harness.native.host:host-service
+         host eikonal.harness.native.system-prompt:+system-prompt-service-name+))
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -1114,10 +1062,8 @@ provider."
   :services
   (list :skills (eikonal.harness.native.host:host-service
                  host eikonal.harness.native.skill:+skills-service-name+)
-        :fs (handler-case
-                (eikonal.harness.native.host:host-service
-                 host eikonal.harness.native.fs:+fs-service-name+)
-              (error () nil))
+        :fs (eikonal.harness.native.host:host-service
+             host eikonal.harness.native.fs:+fs-service-name+)
         :on (eikonal.harness.native.host:listener-capability host)
         :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
                 (lambda (control &rest arguments)
@@ -1156,22 +1102,14 @@ provider."
   :services
   (list :tools (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.tools:+tool-runtime-service-name+)
-        :spill-store (handler-case
-                         (eikonal.harness.native.host:host-service
-                          host eikonal.harness.native.spill:+spill-store-service-name+)
-                       (error () nil))
-        :llm (handler-case
-                 (eikonal.harness.native.host:host-service
-                  host 'eikonal.harness.native.llm:llm)
-               (error () nil))
-        :attachments (handler-case
-                         (eikonal.harness.native.host:host-service
-                          host eikonal.harness.native.attachment:+attachments-service-name+)
-                       (error () nil))
-        :fs (handler-case
-                (eikonal.harness.native.host:host-service
-                 host eikonal.harness.native.fs:+fs-service-name+)
-              (error () nil))
+        :spill-store (eikonal.harness.native.host:host-service
+                      host eikonal.harness.native.spill:+spill-store-service-name+)
+        :llm (eikonal.harness.native.host:host-service
+              host 'eikonal.harness.native.llm:llm)
+        :attachments (eikonal.harness.native.host:host-service
+                      host eikonal.harness.native.attachment:+attachments-service-name+)
+        :fs (eikonal.harness.native.host:host-service
+             host eikonal.harness.native.fs:+fs-service-name+)
         :on (eikonal.harness.native.host:listener-capability host)
         :on-prepend (lambda (name handler)
                       (eikonal.harness.native.host:context-on host name handler :prepend t))
@@ -1208,10 +1146,8 @@ provider."
   :configuration config
   ;; The delegation family is optional: an engine with no subagent runtime still
   ;; mounts, and a deployment that supplies one gets the default child runner.
-  :subagents (handler-case
-                 (eikonal.harness.native.host:host-service
-                  host eikonal.harness.native.subagent:+subagents-service-name+)
-               (error () nil))
+  :subagents (eikonal.harness.native.host:host-service
+              host eikonal.harness.native.subagent:+subagents-service-name+)
   :emitter (lambda (name &rest arguments)
              ;; The engine names an event with its wire string; an event listener
              ;; subscribes to the uppercase keyword, which is the conversion the
@@ -1259,28 +1195,20 @@ provider."
                 host eikonal.harness.native.shell:+shell-service-name+)
         :shell-env (eikonal.harness.native.host:host-service
                     host eikonal.harness.native.shell-env:+shell-env-service-name+)
-        :sandbox-policy (handler-case
-                            (eikonal.harness.native.host:host-service
-                             host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-                          (error () nil))
-        :jobs (handler-case
-                  (eikonal.harness.native.host:host-service
-                   host eikonal.harness.native.jobs:+jobs-service-name+)
-                (error () nil))
-        :approval (handler-case
-                      (eikonal.harness.native.host:host-service
-                       host eikonal.harness.native.user-approval:+approval-service-name+)
-                    (error () nil)))
+        :sandbox-policy (eikonal.harness.native.host:host-service
+                         host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+        :jobs (eikonal.harness.native.host:host-service
+               host eikonal.harness.native.jobs:+jobs-service-name+)
+        :approval (eikonal.harness.native.host:host-service
+                   host eikonal.harness.native.user-approval:+approval-service-name+))
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.commands:command-runtime-service (host config)
   :context host
   :attachments (lambda ()
-                 (handler-case
-                     (eikonal.harness.native.host:host-service
-                      host eikonal.harness.native.attachment:+attachments-service-name+)
-                   (error () nil)))
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.attachment:+attachments-service-name+))
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))
@@ -1295,10 +1223,8 @@ provider."
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
         :subprocess (eikonal.harness.native.host:host-service
                      host eikonal.harness.native.subprocess:+subprocess-service-name+)
-        :spill (handler-case
-                   (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.spill:+spill-store-service-name+)
-                 (error () nil)))
+        :spill (eikonal.harness.native.host:host-service
+                host eikonal.harness.native.spill:+spill-store-service-name+))
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -1313,18 +1239,14 @@ provider."
              host eikonal.harness.native.fs:+fs-service-name+)
         :working-directory (eikonal.harness.native.host:host-service
                             host eikonal.harness.native.working-directory:+working-directory-service-name+)
-        :attachments (handler-case (eikonal.harness.native.host:host-service
-                                    host eikonal.harness.native.attachment:+attachments-service-name+)
-                       (error () nil))
-        :sandbox-policy (handler-case (eikonal.harness.native.host:host-service
-                                       host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-                          (error () nil))
-        :approval (handler-case (eikonal.harness.native.host:host-service
-                                 host eikonal.harness.native.user-approval:+approval-service-name+)
-                    (error () nil))
-        :llm (handler-case (eikonal.harness.native.host:host-service
-                            host 'eikonal.harness.native.llm:llm)
-               (error () nil)))
+        :attachments (eikonal.harness.native.host:host-service
+                      host eikonal.harness.native.attachment:+attachments-service-name+)
+        :sandbox-policy (eikonal.harness.native.host:host-service
+                         host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+        :approval (eikonal.harness.native.host:host-service
+                   host eikonal.harness.native.user-approval:+approval-service-name+)
+        :llm (eikonal.harness.native.host:host-service
+              host 'eikonal.harness.native.llm:llm))
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
@@ -1376,10 +1298,8 @@ provider."
   :sessions (eikonal.harness.native.host:host-service
              host eikonal.harness.native.session:+sessions-service-name+)
   :pruner (lambda ()
-            (handler-case
-                (eikonal.harness.native.host:host-service
-                 host eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)
-              (error () nil)))
+            (eikonal.harness.native.host:host-service
+             host eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
   :on (eikonal.harness.native.host:listener-capability host)
   :on-prepend (lambda (name handler)
                 (eikonal.harness.native.host:context-on host name handler :prepend t))

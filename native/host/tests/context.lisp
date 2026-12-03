@@ -24,6 +24,13 @@
     (signals unknown-service (context-service child :nowhere))
     (is (null (context-service child :nowhere :errorp nil)))))
 
+(test host-service-defaults-to-nil-and-errorp-is-typed
+  (let ((host (make-host-context :name "host-service-test")))
+    (is (null (host-service host :nowhere)))
+    (signals unknown-service (host-service host :nowhere :errorp t))
+    (context-provide host :present 7)
+    (is (= 7 (host-service host :present)))))
+
 (test a-second-provide-refuses-to-shadow
   (let ((host (make-host-context)))
     (context-provide host :name 1)

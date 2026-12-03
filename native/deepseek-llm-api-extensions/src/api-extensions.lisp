@@ -156,10 +156,8 @@ The provider table is left in place for the same reason."
 SOURCE is the native service or a context that provides it under
 DEEPSEEK-LLM-API-EXTENSIONS."
   (cond ((typep source 'deepseek-llm-api-extensions-service) source)
-        (t (handler-case
-               (host:host-service
-                source 'deepseek-llm-api-extensions)
-             (error () nil)))))
+        (t (host:host-service
+            source 'deepseek-llm-api-extensions))))
 
 (defun %require-registry (source)
   "The registry SOURCE names, or signal that none is mounted."
