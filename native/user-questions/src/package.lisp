@@ -39,7 +39,6 @@
    #:user-question-service-context
    #:user-question-service-agents
    #:user-question-service-waits
-   #:user-question-service-disposers
    #:user-question-service-ask
    #:user-question-service-ask-timed
    #:timed-wait-registered-p

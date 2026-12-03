@@ -25,12 +25,12 @@ and to label the replacement result.")
                        :info (list :name "ToolTimeoutError" :code +tool-timeout+)))))
 
 (define-service timeout-policy
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The timeout wrapper: REGISTRY resolves a tool's declared budget, ON registers
 the `tools/execute' waterfall listener, and DEACTIVATE withdraws it.")
   ((registry :initarg :registry :reader timeout-policy-registry)
-   (on :initarg :on :reader timeout-policy-on)
-   (disposers :initform '() :accessor timeout-policy-disposers)))
+   (on :initarg :on :reader timeout-policy-on)))
 
 (defun %wrap (service exec next)
   "Delegate EXEC through NEXT, enforcing its tool's declared budget."
@@ -54,13 +54,8 @@ the `tools/execute' waterfall listener, and DEACTIVATE withdraws it.")
             (deadline-dispose deadline))))))
 
 (defmethod activate ((service timeout-policy))
-  (push (funcall (timeout-policy-on service) 'tools/execute
-                 (lambda (exec next) (%wrap service exec next)))
-        (timeout-policy-disposers service))
+  (service-add-disposer
+   service
+   (funcall (timeout-policy-on service) 'tools/execute
+            (lambda (exec next) (%wrap service exec next))))
   service)
-
-(defmethod deactivate ((service timeout-policy))
-  (dolist (dispose (timeout-policy-disposers service))
-    (funcall dispose))
-  (setf (timeout-policy-disposers service) '())
-  (values))

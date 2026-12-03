@@ -346,7 +346,8 @@ started."
 ;;; ---------------------------------------------------------------------------
 
 (define-service spill-policy-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Token-budgeted tool results with a recoverable spill address.
 
 SERVICES is the plist of the injected tool registry and the optional spill store,
@@ -360,8 +361,7 @@ ACTIVATE resolves the configuration first, then registers the one prepended
 disposer in reverse.")
   ((services :initarg :services :reader spill-policy-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader spill-policy-service-configuration)
-   (disposers :initform '() :accessor spill-policy-service-disposers)))
+                  :reader spill-policy-service-configuration)))
 
 (defmethod activate ((service spill-policy-service))
   "Resolve the budget, then register the post-execute retention listener.
@@ -370,15 +370,7 @@ A configuration that does not fit the schema or names an unusable budget refuses
 before the listener lands, so a refused row leaves the waterfall untouched."
   (let ((config (resolve-spill-policy-config
                  (spill-policy-service-configuration service))))
-    (setf (spill-policy-service-disposers service)
-          (register-spill-policy (spill-policy-service-services service) config)))
+    (service-add-disposers
+     service
+     (register-spill-policy (spill-policy-service-services service) config)))
   service)
-
-(defmethod deactivate ((service spill-policy-service))
-  "Withdraw the listener, and anything a future registration adds, in reverse.
-
-Safe after a partial ACTIVATE: the disposer list is only what landed."
-  (dolist (dispose (reverse (spill-policy-service-disposers service)))
-    (funcall dispose))
-  (setf (spill-policy-service-disposers service) '())
-  (values))

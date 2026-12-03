@@ -58,7 +58,6 @@
    #:make-spill-policy-service
    #:spill-policy-service-services
    #:spill-policy-service-configuration
-   #:spill-policy-service-disposers
    #:+spill-policy-inject+
    #:register-spill-policy
    #:resolve-spill-policy-config

@@ -16,7 +16,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-runtime-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Tool registry and execution pipeline, provided as the `tools' service.
 
 Scoped registrations shadow globals; one visibility resolver feeds presentation,
@@ -73,8 +74,7 @@ disposer; DEACTIVATE runs every disposer in reverse.")
                    :reader tool-runtime-service-sandbox-policy)
    (working-directory :initarg :working-directory :initform nil
                       :reader tool-runtime-service-working-directory)
-   (warn :initarg :warn :initform nil :reader tool-runtime-service-warn)
-   (disposers :initform '() :accessor tool-runtime-service-disposers)))
+   (warn :initarg :warn :initform nil :reader tool-runtime-service-warn)))
 
 (defun %warn (registry control &rest arguments)
   "Report CONTROL through REGISTRY's injected warning sink, if it has one."
@@ -175,24 +175,15 @@ The provider is the only registration this service owns; selecting an executor i
 the executor row's activation, and the PTC sections are registered there.  Every
 disposer is kept so DEACTIVATE can withdraw exactly what this activation added."
   (let ((prompts (tool-runtime-service-system-prompt registry)))
-    (setf (tool-runtime-service-disposers registry)
-          (list (system-prompt-tools
-                 prompts (tool-runtime-service-context registry)
-                 (lambda (context)
-                   (wire-schemas registry
-                                 (getf context :scope)
-                                 (getf context :tool-set)))))))
+    (service-add-disposers
+     registry
+     (list (system-prompt-tools
+            prompts (tool-runtime-service-context registry)
+            (lambda (context)
+              (wire-schemas registry
+                            (getf context :scope)
+                            (getf context :tool-set)))))))
   registry)
-
-(defmethod deactivate ((registry tool-runtime-service))
-  "Run every disposer this registry owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, so this is a
-no-op for a service that never registered its provider."
-  (dolist (dispose (reverse (tool-runtime-service-disposers registry)))
-    (funcall dispose))
-  (setf (tool-runtime-service-disposers registry) '())
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Presentation

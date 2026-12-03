@@ -35,7 +35,6 @@
    #:+subprocess-service-name+
    #:subprocess-runtime
    #:make-subprocess-runtime
-   #:subprocess-runtime-disposers
    #:subprocess-resolve-executable
    #:subprocess-terminal-environment
    #:subprocess-spawn

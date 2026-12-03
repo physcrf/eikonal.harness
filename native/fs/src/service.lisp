@@ -116,7 +116,8 @@ are.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service file-system
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract filesystem provider for one execution world.
 
 Subclass it and implement the primitives.  The class is a plain native service,
@@ -135,25 +136,7 @@ or typed errors, listings are stable and content-free, and mutations are atomic.
 The base class confines nothing: FILE-SYSTEM-SANDBOX-MODE answers NIL, and
 FILE-SYSTEM-PROCESS-PATH-FROM-HOST-PATH exposes no host mapping.  A backend that
 does either overrides the method.")
-  ((disposers :initform '() :accessor file-system-disposers)))
-
-(defmethod activate ((filesystem file-system))
-  "Start FILESYSTEM and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete backend that registers something (or a subclass that adds a method)
-pushes each disposer here and DEACTIVATE runs them reversed; the empty case is
-still the same contract, which is what makes a partial ACTIVATE safe to roll
-back."
-  (setf (file-system-disposers filesystem) '())
-  filesystem)
-
-(defmethod deactivate ((filesystem file-system))
-  "Run every disposer FILESYSTEM owns, in reverse registration order."
-  (dolist (dispose (reverse (file-system-disposers filesystem)))
-    (funcall dispose))
-  (setf (file-system-disposers filesystem) '())
-  (values))
+  ())
 
 (defun %unimplemented (filesystem operation)
   "Report that FILESYSTEM implements nothing for OPERATION."

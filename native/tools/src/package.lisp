@@ -25,7 +25,9 @@
   (:import-from #:eikonal.harness.native.service
                 #:define-service
                 #:activate
-                #:deactivate)
+                #:deactivate
+                #:disposable-service-mixin
+                #:service-add-disposers)
   (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error
@@ -332,7 +334,6 @@
    #:tool-runtime-service-sandbox-policy
    #:tool-runtime-service-working-directory
    #:tool-runtime-service-warn
-   #:tool-runtime-service-disposers
    #:+tool-runtime-service-name+
    #:+run-code-name+
    #:+tool-presentation-modes+

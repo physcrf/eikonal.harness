@@ -224,7 +224,8 @@ the service's context.  The innermost continuation is the no-answerer refusal."
 ;;; ---------------------------------------------------------------------------
 
 (define-service user-question-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The user-questions service, registered as the `user-questions' service.
 
 Validation plus the scoped answerer waterfall.  It composes no answerer itself:
@@ -239,29 +240,7 @@ resolves, so no body reads a service from a context key.")
           :accessor user-question-service-waits)
    (context :initarg :context :reader user-question-service-context)
    (agents :initarg :agents :initform nil
-           :reader user-question-service-agents)
-   (disposers :initform '()
-              :accessor user-question-service-disposers)))
-
-(defmethod activate ((service user-question-service))
-  "Start the service.
-
-The seam owns no registration of its own: answerers are registered by consumers
-on `user-questions/request', and each registration's disposer belongs to the
-registering context.  The slot is therefore set to the empty list here, which is
-the same contract every native service keeps for the effects it does own."
-  (setf (user-question-service-disposers service) '())
-  service)
-
-(defmethod deactivate ((service user-question-service))
-  "Run every disposer this service owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, so this is a
-no-op for the effects consumers own."
-  (dolist (dispose (reverse (user-question-service-disposers service)))
-    (funcall dispose))
-  (setf (user-question-service-disposers service) '())
-  (values))
+           :reader user-question-service-agents)))
 
 (defun user-question-service-ask (service request)
   "Ask the scoped answerer waterfall for one human answer and answer it.

@@ -83,7 +83,6 @@
    ;; the native service and its primitives
    #:file-system
    #:make-file-system
-   #:file-system-disposers
    #:file-system-sandbox-mode
    #:file-system-resolve
    #:file-system-process-path

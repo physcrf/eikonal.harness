@@ -72,7 +72,8 @@ EQUALP test avoids that, which is why the sibling service-name constants use it.
 ;;; ---------------------------------------------------------------------------
 
 (define-service attachment-store
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract immutable-binary attachment service, provided as `attachments'.
 
 Subclass it, implement the abstract members, and mount the subclass as one native
@@ -103,28 +104,7 @@ Implementations must honor these semantics:
 DISPOSERS is what ACTIVATE recorded and DEACTIVATE runs in reverse.  The abstract
 seam owns no registration of its own, so the list starts empty; a concrete
 provider that registers something pushes each disposer here.")
-  ((disposers :initform '() :accessor attachment-store-disposers)))
-
-(defmethod activate ((store attachment-store))
-  "Start STORE and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete provider that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which is
-what makes a partial ACTIVATE safe to roll back."
-  (setf (attachment-store-disposers store) '())
-  store)
-
-(defmethod deactivate ((store attachment-store))
-  "Run every disposer STORE owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-abstract seam registers nothing.  A concrete provider's disposers run newest-first
-and the list is cleared afterwards."
-  (dolist (dispose (reverse (attachment-store-disposers store)))
-    (funcall dispose))
-  (setf (attachment-store-disposers store) '())
-  (values))
+  ())
 
 ;;; ---------------------------------------------------------------------------
 ;;; The stand-in for an abstract member

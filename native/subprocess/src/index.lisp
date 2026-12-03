@@ -115,7 +115,8 @@ consumer reaches.  A symbol is what this port's service names are, and a consume
 imports this constant rather than writing the spelling a second time.")
 
 (define-service subprocess-runtime
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract subprocess service, provided to the surrounding tree as `subprocess'.
 
 Subclass it, implement SUBPROCESS-SPAWN, and mount the subclass as one native
@@ -152,28 +153,7 @@ Semantics every implementation must honor:
     groups, signalling, and whole-session quiescence behind one termination method;
     readiness and persistent-shell policy stay in the PTY consumer.  Its output
     stream ends after queued terminal output when the top-level process exits.")
-  ((disposers :initform '() :accessor subprocess-runtime-disposers)))
-
-(defmethod activate ((runtime subprocess-runtime))
-  "Start RUNTIME and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete provider that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which is
-what makes a partial ACTIVATE safe to roll back."
-  (setf (subprocess-runtime-disposers runtime) '())
-  runtime)
-
-(defmethod deactivate ((runtime subprocess-runtime))
-  "Run every disposer RUNTIME owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-abstract seam registers nothing.  A concrete provider's disposers run newest-first
-and the list is cleared afterwards."
-  (dolist (dispose (reverse (subprocess-runtime-disposers runtime)))
-    (funcall dispose))
-  (setf (subprocess-runtime-disposers runtime) '())
-  (values))
+  ())
 
 (defgeneric subprocess-resolve-executable (runtime command &optional env signal)
   (:documentation

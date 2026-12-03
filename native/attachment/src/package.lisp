@@ -33,7 +33,6 @@
    ;; the abstract native service, its constructor, and its disposer list
    #:attachment-store
    #:make-attachment-store
-   #:attachment-store-disposers
 
    ;; the durable reference to one immutable normalized image
    #:image-attachment-ref-attachment-id
