@@ -32,7 +32,6 @@
    #:terminal-session-service
    #:make-terminal-session-service
    #:terminal-session-service-agents
-   #:terminal-session-service-disposers
    #:terminal-register-backend
    #:terminal-list-backends
    #:terminal-spawn

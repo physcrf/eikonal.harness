@@ -306,7 +306,8 @@ CONFIG is a resolved configuration plist or a TERMINAL-BASH-CONFIG view."
 ;;; ---------------------------------------------------------------------------
 
 (define-service terminal-bash-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The local persistent shell provider, registered in the terminal registry.
 
 TERMINALS is the registry the backend registers in, SANDBOX-POLICY the policy
@@ -332,8 +333,7 @@ finds there.")
    (configuration :initarg :configuration :initform nil
                   :reader terminal-bash-service-configuration)
    (resolved-config :initform nil :accessor terminal-bash-service-config)
-   (backend :initform nil :accessor terminal-bash-service-backend)
-   (disposers :initform '() :accessor terminal-bash-service-disposers)))
+   (backend :initform nil :accessor terminal-bash-service-backend)))
 
 (defmethod activate ((service terminal-bash-service))
   "Resolve the row's configuration, register the backend, and keep the disposer.
@@ -342,7 +342,6 @@ The configuration is resolved before the bounds are asserted, so the dialect
 defaults are part of what gets validated — the original's own order.  A refused
 configuration fails the construction of the context, which then calls DEACTIVATE
 on whatever started; the disposer list makes that safe."
-  (setf (terminal-bash-service-disposers service) '())
   (let* ((resolved (resolve-config
                     (check-config (terminal-bash-service-configuration service))))
          (validated (validate-config resolved))
@@ -354,9 +353,10 @@ on whatever started; the disposer list makes that safe."
                    :subprocess (terminal-bash-service-subprocess service))))
     (setf (terminal-bash-service-config service) validated)
     (setf (terminal-bash-service-backend service) backend)
-    (setf (terminal-bash-service-disposers service)
-          (list (terminal-register-backend
-                 (terminal-bash-service-terminals service) backend))))
+    (service-add-disposer
+     service
+     (terminal-register-backend
+      (terminal-bash-service-terminals service) backend)))
   service)
 
 (defmethod deactivate ((service terminal-bash-service))
@@ -364,9 +364,6 @@ on whatever started; the disposer list makes that safe."
 
 Every disposer is idempotent, so a failed ACTIVATE rolls back safely and a second
 DEACTIVATE is a no-op."
-  (let ((disposers (terminal-bash-service-disposers service)))
-    (setf (terminal-bash-service-disposers service) '())
-    (dolist (dispose (reverse disposers))
-      (funcall dispose)))
+  (call-next-method)
   (setf (terminal-bash-service-backend service) nil)
   (values))

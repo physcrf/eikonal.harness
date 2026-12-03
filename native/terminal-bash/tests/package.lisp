@@ -12,7 +12,6 @@
                 #:terminal-bash-service
                 #:make-terminal-bash-service
                 #:terminal-bash-service-backend
-                #:terminal-bash-service-disposers
                 #:+terminal-bash-inject+
                 #:+bash-dialect+
                 #:+default-bash-shell+

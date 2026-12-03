@@ -111,7 +111,6 @@
    #:terminal-bash-service-subprocess
    #:terminal-bash-service-configuration
    #:terminal-bash-service-backend
-   #:terminal-bash-service-disposers
    #:+terminal-bash-inject+
    #:terminal-bash-service-config
 

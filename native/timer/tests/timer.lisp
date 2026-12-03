@@ -71,7 +71,7 @@ a stale copy in a register, which is the same discipline the source suite used."
 The source counted only the registrations labelled `ctx.timeout()'; here the
 service's list holds exactly the helpers its callers started, so the whole list
 is the count a timeout test reads."
-  (timer-service-disposers service))
+  (eikonal.harness.native.service:service-disposers service))
 
 (test a-timeout-runs-once-and-leaves-no-effect-behind
   ;; The fired callback disposes the registration it was recorded under, so

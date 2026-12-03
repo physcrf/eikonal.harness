@@ -28,7 +28,7 @@
    #:+timer-service-name+
    #:timer-service #:make-timer-service #:timer-service-p
    #:timer-service-context #:timer-service-lifetime
-   #:timer-service-disposers #:timer-service-stopped-p
+   #:timer-service-stopped-p
    #:timer-p
 
    ;; the helpers, each taking the service first

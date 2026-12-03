@@ -110,7 +110,8 @@ service names are symbols a consumer imports rather than strings it spells.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service terminal-session-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "In-process registry for replaceable PTY backends and exact-Agent sessions.
 
 A backend is registered for one effect scope and a session belongs to one exact
@@ -144,8 +145,7 @@ implementation, and it serves whatever providers have registered backends.")
    (next-id :initform 0 :accessor %next-id)
    (disposing :initform nil :accessor %disposing)
    (agents :initarg :agents :initform nil
-           :reader terminal-session-service-agents)
-   (disposers :initform '() :accessor terminal-session-service-disposers)))
+           :reader terminal-session-service-agents)))
 
 (defmethod activate ((service terminal-session-service))
   "Start SERVICE and reset the one-shot teardown flag.
@@ -154,8 +154,7 @@ The source installed its `disposeAll' teardown as a context effect in the
 constructor.  A native service's teardown is DEACTIVATE, so ACTIVATE only clears
 the disposal flag and the disposer list; a reload starts from a stopped registry
 whose DEACTIVATE already closed every session."
-  (setf (%disposing service) nil
-        (terminal-session-service-disposers service) '())
+  (setf (%disposing service) nil)
   service)
 
 (defmethod deactivate ((service terminal-session-service))
@@ -166,10 +165,7 @@ cleanup still runs after the sessions are closed, so one stuck session cannot
 orphan a backend or an owner's detacher.  Re-signals the aggregated lifecycle
 failure, which is what the source's `disposeAll' rejection reaches the disposal
 with."
-  (let ((disposers (terminal-session-service-disposers service)))
-    (setf (terminal-session-service-disposers service) '())
-    (dolist (dispose (reverse disposers))
-      (funcall dispose)))
+  (call-next-method)
   (%dispose-all service))
 
 ;;; ---------------------------------------------------------------------------

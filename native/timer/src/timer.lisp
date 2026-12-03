@@ -182,10 +182,10 @@ the registration at once: a helper called after disposal leaves nothing behind."
           (lambda ()
             (unless disposed
               (setf disposed t)
-              (setf (timer-service-disposers service)
-                    (delete disposer (timer-service-disposers service) :test #'eq))
+              (setf (service-disposers service)
+                    (delete disposer (service-disposers service) :test #'eq))
               (funcall cancel))))
-    (push disposer (timer-service-disposers service))
+    (service-add-disposer service disposer)
     (when (%stopped-p service)
       (funcall disposer))
     disposer))
@@ -406,7 +406,8 @@ cancelled when the service that owns it is deactivated."
 ;;; ---------------------------------------------------------------------------
 
 (define-service timer-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Disposable timer helpers owned by one native service.
 
 CONTEXT is the registration owner the composition passed at construction; the
@@ -418,8 +419,7 @@ its registration in; ACTIVATE resets it and DEACTIVATE drains it in reverse.
 The helpers take this instance as their first argument, so no body resolves a
 service through a context lookup.")
   ((context :initarg :context :reader timer-service-context)
-   (lifetime :initform (make-abort-signal) :accessor timer-service-lifetime)
-   (disposers :initform '() :accessor timer-service-disposers)))
+   (lifetime :initform (make-abort-signal) :accessor timer-service-lifetime)))
 
 (defun timer-service-stopped-p (service)
   "Whether SERVICE's lifetime has ended."
@@ -441,8 +441,7 @@ The source's predicate name, kept because it is the one a consumer reads."
 The service owns its timers directly, so activation registers nothing by itself;
 each helper call records one entry in the list.  Resetting here is what makes a
 reload start from a clean lifetime, and it is safe after a partial activation."
-  (setf (timer-service-lifetime service) (make-abort-signal)
-        (timer-service-disposers service) '())
+  (setf (timer-service-lifetime service) (make-abort-signal))
   service)
 
 (defmethod deactivate ((service timer-service))
@@ -455,7 +454,5 @@ order the helpers recorded.  The list is drained into a local before anything
 runs, so a disposer that re-enters DEACTIVATE cannot run an entry twice."
   (abort-signal-abort (timer-service-lifetime service)
                       "timer service deactivated")
-  (let ((disposers (shiftf (timer-service-disposers service) '())))
-    (dolist (dispose disposers)
-      (funcall dispose)))
+  (call-next-method)
   (values))
