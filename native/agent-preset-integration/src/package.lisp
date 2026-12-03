@@ -54,7 +54,6 @@
    #:agent-preset-integration-service-registry
    #:agent-preset-integration-service-context
    #:agent-preset-integration-service-configuration
-   #:agent-preset-integration-service-disposers
 
    ;; the row's configuration
    #:+agent-preset-config-schema+

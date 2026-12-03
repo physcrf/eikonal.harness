@@ -62,7 +62,6 @@
    #:mcp-resource-runtime-service-services
    #:mcp-resource-runtime-service-configuration
    #:mcp-resource-runtime-service-layers
-   #:mcp-resource-runtime-service-disposers
    #:mcp-resource-runtime-register
 
    ;; the refusals this module authors itself

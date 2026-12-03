@@ -124,7 +124,8 @@ server; NIL means no provider was ever registered here."
 ;;; ---------------------------------------------------------------------------
 
 (define-service mcp-resource-runtime-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Scoped resource access plus the three tools shared by configured MCP servers.
 
 CONTEXT is the registration context: the owner the provider registrations and
@@ -149,9 +150,7 @@ DEACTIVATE runs every kept disposer in reverse.")
                         (declare (ignore scope))
                         (make-resource-layer))
                       (lambda () nil))
-           :reader mcp-resource-runtime-service-layers)
-   (disposers :initform '()
-              :accessor mcp-resource-runtime-service-disposers)))
+           :reader mcp-resource-runtime-service-layers)))
 
 (defun %service-tools (runtime)
   "The tool registry RUNTIME's three tools register through.
@@ -230,20 +229,9 @@ list; the shared tools' disposers are pushed as their scopes' first providers
 arrive."
   (%service-tools runtime)
   (let ((section (%register-prompt-section runtime)))
-    (setf (mcp-resource-runtime-service-disposers runtime)
-          (if section (list section) '())))
+    (when section
+      (service-add-disposer runtime section)))
   runtime)
-
-(defmethod deactivate ((runtime mcp-resource-runtime-service))
-  "Withdraw every registration in reverse order.
-
-The shared tools were installed after the prompt section, so they are released
-first and the section last.  Safe after a partial ACTIVATE, whose list is then
-whatever had already been collected."
-  (dolist (dispose (reverse (mcp-resource-runtime-service-disposers runtime)))
-    (funcall dispose))
-  (setf (mcp-resource-runtime-service-disposers runtime) '())
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The caller-visible resolution
@@ -272,7 +260,7 @@ is refused without touching a connection."
 The service owns the shared tools' lifetime, so the same disposer that a
 scope's last provider would run is also run by DEACTIVATE; every disposer this
 module creates is idempotent, which makes the second run harmless."
-  (push disposer (mcp-resource-runtime-service-disposers runtime))
+  (service-add-disposer runtime disposer)
   disposer)
 
 (defun %register-tools (runtime scope)

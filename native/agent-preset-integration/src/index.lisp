@@ -129,7 +129,8 @@ malformed row refuses to load instead of registering a half-formed definition."
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-preset-integration-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The native service the `preset-standard' row mounts.
 
 REGISTRY is the `agentPresets' registry instance and CONFIGURATION the row's own
@@ -145,9 +146,7 @@ service key back to the tree, and the row's registration is the only effect.")
    (context :initarg :context :initform nil
             :reader agent-preset-integration-service-context)
    (configuration :initarg :configuration :initarg :config :initform nil
-                  :accessor agent-preset-integration-service-configuration)
-   (disposers :initform '()
-              :accessor agent-preset-integration-service-disposers)))
+                  :accessor agent-preset-integration-service-configuration)))
 
 (defmethod activate ((service agent-preset-integration-service))
   "Validate the row's configuration, then register its definition.
@@ -159,21 +158,8 @@ registry is touched, so a malformed row leaves no half-formed definition."
                          (agent-preset-integration-service-configuration service)))
          (registry (agent-preset-integration-service-registry service))
          (context (agent-preset-integration-service-context service)))
-    (setf (agent-preset-integration-service-configuration service) configuration
-          (agent-preset-integration-service-disposers service) '())
+    (setf (agent-preset-integration-service-configuration service) configuration)
     (let ((unregister (agent-preset-registry-register
                        registry configuration :context context)))
-      (setf (agent-preset-integration-service-disposers service)
-            (list unregister))
+      (service-add-disposer service unregister)
       service)))
-
-(defmethod deactivate ((service agent-preset-integration-service))
-  "Run every registration's disposer, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is a no-op and the unregister
-function is itself idempotent."
-  (dolist (dispose (reverse
-                    (agent-preset-integration-service-disposers service)))
-    (funcall dispose))
-  (setf (agent-preset-integration-service-disposers service) '())
-  (values))

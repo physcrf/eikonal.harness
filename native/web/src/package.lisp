@@ -47,7 +47,6 @@
    #:web-runtime-context
    #:web-runtime-configuration
    #:web-runtime-environment
-   #:web-runtime-disposers
 
    ;; request and result vocabulary
    #:web-search-request

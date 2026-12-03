@@ -58,7 +58,6 @@
    #:web-fetch-http-service-fetch
    #:web-fetch-http-service-configuration
    #:web-fetch-http-service-provider
-   #:web-fetch-http-service-disposers
    #:register-web-fetch-http
    ;; the seam's dependency spelling, for a composition row
    #:+web-fetch-http-inject+

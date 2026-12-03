@@ -264,7 +264,8 @@ it at the same point, so an unusable composition row registers nothing."
 ;;; ---------------------------------------------------------------------------
 
 (define-service web-runtime
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The web access service, provided to the surrounding tree as `web'.
 
 Selection semantics, resolved at execution time and never order-dependent:
@@ -292,8 +293,7 @@ key.")
    (configuration :initarg :configuration :initform nil
                   :reader web-runtime-configuration)
    (environment :initarg :environment :initform nil
-                :reader web-runtime-environment)
-   (disposers :initform '() :accessor web-runtime-disposers)))
+                :reader web-runtime-environment)))
 
 (defun %environment-value (environment name)
   "ENVIRONMENT's value for NAME, or NIL when no layer supplies it."
@@ -319,22 +319,8 @@ disposer list starts empty and DEACTIVATE keeps the same contract."
               (%environment-value environment +search-provider-env+))
           (%fetch-provider-id runtime)
           (or (getf configuration :fetch-provider)
-              (%environment-value environment +fetch-provider-env+))
-          (web-runtime-disposers runtime) '())
+              (%environment-value environment +fetch-provider-env+)))
     runtime))
-
-(defmethod deactivate ((runtime web-runtime))
-  "Run every disposer this service owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because a
-provider registration belongs to the registering context, not to this service.
-The registries are left in place: an object that is reloaded keeps the
-registrations its callers still hold, and a stale registration's own disposer
-removes only its own entry."
-  (dolist (dispose (reverse (web-runtime-disposers runtime)))
-    (funcall dispose))
-  (setf (web-runtime-disposers runtime) '())
-  (values))
 
 (defmethod host:service-ctx ((runtime web-runtime))
   "The registration context a consumer or the framework reads from RUNTIME.

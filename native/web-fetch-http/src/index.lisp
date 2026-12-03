@@ -188,7 +188,8 @@ before the provider is built, so an unusable configuration registers nothing."
               (list (web-runtime-register-fetch-provider web context provider))))))
 
 (define-service web-fetch-http-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The anonymous public HTTP(S) fetch provider, registered with the web seam.
 
 CONTEXT is the registration context; WEB is the web seam instance the provider is
@@ -203,8 +204,7 @@ disposer; DEACTIVATE withdraws it in reverse order.")
    (fetch :initarg :fetch :initform nil :reader web-fetch-http-service-fetch)
    (configuration :initarg :configuration :initform nil
                   :reader web-fetch-http-service-configuration)
-   (provider :initform nil :accessor web-fetch-http-service-provider)
-   (disposers :initform '() :accessor web-fetch-http-service-disposers)))
+   (provider :initform nil :accessor web-fetch-http-service-provider)))
 
 (defmethod activate ((service web-fetch-http-service))
   "Build the provider over the configured limits and register it with the seam.
@@ -218,17 +218,6 @@ needed."
                                (web-fetch-http-service-web service)
                                (web-fetch-http-service-configuration service)
                                (web-fetch-http-service-fetch service))
-    (setf (web-fetch-http-service-provider service) provider
-          (web-fetch-http-service-disposers service) disposers))
+    (setf (web-fetch-http-service-provider service) provider)
+    (service-add-disposers service disposers))
   service)
-
-(defmethod deactivate ((service web-fetch-http-service))
-  "Withdraw the provider registration, in reverse order.
-
-The seam's registration is a context effect, so its disposer unregisters the
-provider; running the list backwards is the native lifetime's contract and keeps
-a future second registration honest."
-  (dolist (dispose (reverse (web-fetch-http-service-disposers service)))
-    (funcall dispose))
-  (setf (web-fetch-http-service-disposers service) '())
-  (values))
