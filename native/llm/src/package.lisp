@@ -359,7 +359,6 @@
    #:llm-runtime-context
    #:llm-runtime-attachments
    #:llm-runtime-filesystem
-   #:llm-runtime-disposers
    #:llm-register-adapter
    #:llm-list-providers
    #:llm-provider-retry-policy

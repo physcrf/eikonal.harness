@@ -74,7 +74,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (define-service sandboxed-file-system
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Sandbox-enforcing filesystem backend as a native service.
 
 BASE is the filesystem whose mechanics this service fences: resolution, metadata,
@@ -107,9 +108,7 @@ nothing of its own today.")
    ;; override the base backend's own resolution default.
    (%configuration-cwd :initform nil :accessor %configuration-cwd)
    (default-mode :initform nil
-                 :accessor sandboxed-file-system-default-mode)
-   (disposers :initform '()
-              :accessor sandboxed-file-system-disposers)))
+                 :accessor sandboxed-file-system-default-mode)))
 
 (defun %resolve-configuration (configuration)
   "Validate CONFIGURATION with the base backend's schema, keeping its explicit :CWD.
@@ -138,23 +137,6 @@ unusable configuration must fail before the object can be mounted."
     (setf (sandboxed-file-system-default-mode filesystem)
           (sandbox-policy-default-mode policy)))
   nil)
-
-(defmethod activate ((filesystem sandboxed-file-system))
-  "Start FILESYSTEM and reset the disposer list.
-
-This service registers nothing of its own — the base backend and the policy are
-already live when the composition constructs it — so the list starts empty and a
-partial ACTIVATE leaves nothing to roll back.  The reset is still the contract:
-a reload must not run a previous activation's disposers again."
-  (setf (sandboxed-file-system-disposers filesystem) '())
-  filesystem)
-
-(defmethod deactivate ((filesystem sandboxed-file-system))
-  "Run every disposer FILESYSTEM owns, in reverse registration order."
-  (dolist (dispose (reverse (sandboxed-file-system-disposers filesystem)))
-    (funcall dispose))
-  (setf (sandboxed-file-system-disposers filesystem) '())
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The capability fact

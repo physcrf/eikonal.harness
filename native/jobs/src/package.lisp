@@ -42,7 +42,6 @@
    ;; the native service and its constructor arguments
    #:job-registry
    #:make-job-registry
-   #:job-registry-disposers
 
    ;; the service and its members
    #:job-registry-start

@@ -44,7 +44,6 @@
    ;; the native service and its constructor arguments
    #:spill-store
    #:make-spill-store
-   #:spill-store-disposers
    #:save-text
    ;; failures
    #:spill-error

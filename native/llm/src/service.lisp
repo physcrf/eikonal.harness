@@ -346,7 +346,8 @@ draws is what needs the pieces early rather than the iteration itself.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service llm-runtime
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The LLM seam: an adapter registry plus a streaming model-call API.
 
 The class is a plain native service, not a `cordis:service'.  A composition
@@ -381,29 +382,7 @@ not keep.")
               :accessor llm-runtime-directory)
    (directory-order :initform '() :accessor llm-runtime-directory-order)
    (discoveries :initform (make-hash-table :test 'equal)
-                :accessor llm-runtime-discoveries)
-   (disposers :initform '() :accessor llm-runtime-disposers)))
-
-(defmethod activate ((service llm-runtime))
-  "Start SERVICE and reset its disposer list.
-
-The seam owns no registration of its own, so the list starts empty.  A future
-activation step that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which
-is what makes a partial ACTIVATE safe to roll back."
-  (setf (llm-runtime-disposers service) '())
-  service)
-
-(defmethod deactivate ((service llm-runtime))
-  "Run every disposer SERVICE owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-seam registers nothing itself.  The list is cleared afterwards so a reload
-starts clean."
-  (dolist (dispose (reverse (llm-runtime-disposers service)))
-    (funcall dispose))
-  (setf (llm-runtime-disposers service) '())
-  (values))
+                :accessor llm-runtime-discoveries)))
 
 (defmethod host:service-ctx ((service llm-runtime))
   "The host context SERVICE was constructed with.

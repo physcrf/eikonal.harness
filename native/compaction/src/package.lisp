@@ -33,7 +33,6 @@
    #:+compaction-service-name+
    #:compaction-engine
    #:make-compaction-engine
-   #:compaction-engine-disposers
    #:compaction-engine-compact-if-needed
    #:compaction-engine-compact-now
    #:compaction-engine-compact-region

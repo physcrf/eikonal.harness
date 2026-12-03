@@ -101,7 +101,8 @@ names are symbols a consumer imports rather than strings it spells.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service compaction-engine
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract compaction service, provided to the surrounding tree as `compaction'.
 
 Subclass it, implement the abstract members, and mount the subclass as one native
@@ -121,7 +122,7 @@ seam owns no registration of its own, so the list starts empty; a concrete
 provider that registers something pushes each disposer here.  The seam has no
 service dependency of its own, so the native service's own name and dependency
 list are its only constructor defaults.")
-  ((disposers :initform '() :accessor compaction-engine-disposers)))
+  ())
 
 (defmethod initialize-instance :before ((engine compaction-engine)
                                         &key &allow-other-keys)
@@ -132,27 +133,6 @@ row, which the original refuses in its constructor.  A subclass is a real
 implementation, so it passes."
   (when (eq (class-of engine) (find-class 'compaction-engine))
     (error 'abstract-compaction-engine-error)))
-
-(defmethod activate ((engine compaction-engine))
-  "Start ENGINE and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete engine that registers something pushes each disposer here and DEACTIVATE
-runs them reversed; the empty case is still the same contract, which is what
-makes a partial ACTIVATE safe to roll back."
-  (setf (compaction-engine-disposers engine) '())
-  engine)
-
-(defmethod deactivate ((engine compaction-engine))
-  "Run every disposer ENGINE owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-abstract seam registers nothing.  A concrete engine's disposers run newest-first
-and the list is cleared afterwards."
-  (dolist (dispose (reverse (compaction-engine-disposers engine)))
-    (funcall dispose))
-  (setf (compaction-engine-disposers engine) '())
-  (values))
 
 (defun %unimplemented (object operation)
   "Report that OBJECT implements nothing for OPERATION."

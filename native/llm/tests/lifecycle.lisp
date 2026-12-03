@@ -12,9 +12,10 @@
   (let ((service (make-llm-runtime))
         (order '()))
     (eikonal.harness.native.service:activate service)
-    (setf (llm-runtime-disposers service)
-          (list (lambda () (push :first order))
-                (lambda () (push :second order))))
+    (eikonal.harness.native.service:service-add-disposers
+     service
+     (list (lambda () (push :first order))
+           (lambda () (push :second order))))
     (eikonal.harness.native.service:deactivate service)
     (is (same (list :first :second) order))
-    (is (null (llm-runtime-disposers service)))))
+    (is (null (eikonal.harness.native.service:service-disposers service)))))

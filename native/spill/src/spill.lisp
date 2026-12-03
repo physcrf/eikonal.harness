@@ -130,7 +130,8 @@ It is a hint, never a path: the backend sanitizes it to one safe segment."
 ;;; ---------------------------------------------------------------------------
 
 (define-service spill-store
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract spill storage service, provided to the surrounding tree as
 `spill-store' (+SPILL-STORE-SERVICE-NAME+).
 
@@ -157,28 +158,7 @@ Semantics every implementation must honor:
   - SAVE-TEXT signals on a real storage failure (permissions, a full device, an
     unavailable backend).  The caller decides how to degrade; the spill policy
     treats a failure as best-effort and keeps the inline result.")
-  ((disposers :initform '() :accessor spill-store-disposers)))
-
-(defmethod activate ((store spill-store))
-  "Start STORE and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete backend that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which
-is what makes a partial ACTIVATE safe to roll back."
-  (setf (spill-store-disposers store) '())
-  store)
-
-(defmethod deactivate ((store spill-store))
-  "Run every disposer STORE owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-abstract seam registers nothing.  A concrete backend's disposers run newest-first
-and the list is cleared afterwards."
-  (dolist (dispose (reverse (spill-store-disposers store)))
-    (funcall dispose))
-  (setf (spill-store-disposers store) '())
-  (values))
+  ())
 
 (defgeneric save-text (store input)
   (:documentation

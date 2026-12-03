@@ -103,7 +103,8 @@ are symbols a consumer imports rather than strings it spells.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service job-registry
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract background job registry, registered as the `jobs' service.
 
 Subclass it, implement the abstract members, and mount the subclass as a native
@@ -117,7 +118,7 @@ composition provides it to the surrounding tree under
 +JOBS-SERVICE-NAME+, which is why the seam also pins no framework service name.
 The service has no dependency of its own; the registering context arrives as an
 explicit argument to ON-JOB-DONE, ON-JOBS-CHANGED, and ATTACH-CONTROLLER.")
-  ((disposers :initform '() :accessor job-registry-disposers)))
+  ())
 
 (defmethod initialize-instance :before ((registry job-registry)
                                         &key name &allow-other-keys)
@@ -131,27 +132,6 @@ resolves before mapping it onto +JOBS-SERVICE-NAME+."
   (declare (ignore name))
   (when (eq (class-of registry) (find-class 'job-registry))
     (error 'abstract-job-registry-error)))
-
-(defmethod activate ((registry job-registry))
-  "Start REGISTRY and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete registry that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which is
-what makes a partial ACTIVATE safe to roll back."
-  (setf (job-registry-disposers registry) '())
-  registry)
-
-(defmethod deactivate ((registry job-registry))
-  "Run every disposer REGISTRY owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state for the seam and
-for a registry whose registrations are effects of the caller's context rather than
-of this object."
-  (dolist (dispose (reverse (job-registry-disposers registry)))
-    (funcall dispose))
-  (setf (job-registry-disposers registry) '())
-  (values))
 
 (defun %unimplemented (object operation)
   "Report that OBJECT implements nothing for OPERATION."

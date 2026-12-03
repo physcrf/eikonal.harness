@@ -71,7 +71,6 @@
    #:sandboxed-file-system-policy
    #:sandboxed-file-system-configuration
    #:sandboxed-file-system-default-mode
-   #:sandboxed-file-system-disposers
 
    ;; the containment predicate
    #:is-path-under))
