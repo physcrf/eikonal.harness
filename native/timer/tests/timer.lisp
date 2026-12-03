@@ -148,10 +148,10 @@ is the count a timeout test reads."
           (loop while (and (< ticks 3) (ticker-next ticker))
                 do (incf ticks))
           (is (= 3 ticks))
-          ;; three ticks cannot finish before 0.09 s pass, and the bound needs no
-          ;; slack: the ticker's deadline is an exact rational, so a tick never
-          ;; fires early
-          (is (>= (- (seconds) before) 0.09))
+          ;; three ticks cannot finish before 0.09 s pass.  SECONDS answers a
+          ;; single float, so a 1 ms representation allowance keeps the lower
+          ;; bound meaningful without turning a correct tick into a flake.
+          (is (>= (- (seconds) before) (- 0.09 0.001)))
           (ticker-stop ticker)
           ;; a stopped ticker answers NIL at once rather than waiting for a tick
           (is (null (ticker-next ticker)))
