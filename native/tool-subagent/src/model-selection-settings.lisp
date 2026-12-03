@@ -75,7 +75,8 @@ that accepted it rather than at every delegation."
   (schema-validate +subagent-model-selection-config-schema+ config))
 
 (define-service subagent-model-selection-config
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The Host's model-selection preference, registered as the
 `subagent-model-selection' service.
 
@@ -91,8 +92,7 @@ three are constructor arguments, so no body resolves a service out of the tree."
              :reader subagent-model-selection-config-settings)
    (configuration :initarg :configuration :initarg :config :initform nil
                   :reader subagent-model-selection-config-configuration)
-   (source :initform nil :accessor subagent-model-selection-config-source)
-   (disposers :initform '() :accessor subagent-model-selection-config-disposers)))
+   (source :initform nil :accessor subagent-model-selection-config-source)))
 
 (defun subagent-model-selection-config-entry (service)
   "The base preference SERVICE's row states, schema-defaulted."
@@ -114,12 +114,11 @@ three are constructor arguments, so no body resolves a service out of the tree."
   (let* ((ctx (subagent-model-selection-config-context service))
          (entry (subagent-model-selection-config-entry service)))
     (validate-subagent-model-selection entry)
-    (setf (subagent-model-selection-config-source service) (lambda () entry)
-          (subagent-model-selection-config-disposers service) '())
+    (setf (subagent-model-selection-config-source service) (lambda () entry))
     (let ((settings (subagent-model-selection-config-settings service)))
       (when settings
         (let ((scope (host:context-scope ctx)))
-          (setf (subagent-model-selection-config-disposers service)
+          (setf (service-disposers service)
                 (list (lambda () (host:fiber-dispose scope))))
           (settings-install-section
            settings (host:fiber-ctx scope)
@@ -137,10 +136,8 @@ three are constructor arguments, so no body resolves a service out of the tree."
     service))
 
 (defmethod deactivate ((service subagent-model-selection-config))
-  (dolist (dispose (subagent-model-selection-config-disposers service))
-    (funcall dispose))
-  (setf (subagent-model-selection-config-disposers service) '()
-        (subagent-model-selection-config-source service) nil)
+  (call-next-method)
+  (setf (subagent-model-selection-config-source service) nil)
   (values))
 
 (defun subagent-model-selection-current (service)

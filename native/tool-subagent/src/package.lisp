@@ -187,7 +187,6 @@
    #:tool-subagent-service-services
    #:tool-subagent-service-settings
    #:tool-subagent-service-configuration
-   #:tool-subagent-service-disposers
    ;; model-selection-settings.ts: the native service
    #:subagent-model-selection-config
    #:make-subagent-model-selection-config
@@ -195,7 +194,6 @@
    #:subagent-model-selection-config-settings
    #:subagent-model-selection-config-configuration
    #:subagent-model-selection-config-source
-   #:subagent-model-selection-config-disposers
    #:subagent-model-selection-config-entry)
   (:import-from #:eikonal.harness.native.tools
                 #:execution-agent

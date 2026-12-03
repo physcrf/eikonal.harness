@@ -235,7 +235,8 @@ registration's disposer, which the service's ACTIVATE owns."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-subagent-list-agents-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The `list_agents' discovery tool.
 
 CONTEXT owns the registration, TOOLS is the tool registry, SUBAGENTS the subagent
@@ -247,8 +248,7 @@ and keeps its disposer; DEACTIVATE runs it.")
    (subagents :initarg :subagents :reader tool-subagent-list-agents-service-subagents)
    (agents :initarg :agents :reader tool-subagent-list-agents-service-agents)
    (configuration :initarg :configuration :initarg :config :initform nil
-                  :reader tool-subagent-list-agents-service-configuration)
-   (disposers :initform '() :accessor tool-subagent-list-agents-service-disposers)))
+                  :reader tool-subagent-list-agents-service-configuration)))
 
 (defmethod activate ((service tool-subagent-list-agents-service))
   (unless (and (tool-subagent-list-agents-service-context service)
@@ -256,7 +256,7 @@ and keeps its disposer; DEACTIVATE runs it.")
                (tool-subagent-list-agents-service-subagents service)
                (tool-subagent-list-agents-service-agents service))
     (error "native tool-subagent-list-agents requires :CONTEXT, :TOOLS, :SUBAGENTS, and :AGENTS"))
-  (setf (tool-subagent-list-agents-service-disposers service)
+  (setf (service-disposers service)
         (list (apply-tool-subagent-list-agents
                (tool-subagent-list-agents-service-context service)
                (tool-subagent-list-agents-service-tools service)
@@ -264,9 +264,3 @@ and keeps its disposer; DEACTIVATE runs it.")
                (tool-subagent-list-agents-service-agents service)
                (tool-subagent-list-agents-service-configuration service))))
   service)
-
-(defmethod deactivate ((service tool-subagent-list-agents-service))
-  (dolist (dispose (tool-subagent-list-agents-service-disposers service))
-    (funcall dispose))
-  (setf (tool-subagent-list-agents-service-disposers service) '())
-  (values))

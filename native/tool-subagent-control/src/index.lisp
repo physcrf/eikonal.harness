@@ -200,7 +200,8 @@ registrations' disposers, which the service's ACTIVATE owns."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-subagent-control-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The globally named `send_message' and `interrupt_agent' control tools.
 
 CONTEXT is the registration context the tools register on, TOOLS the tool
@@ -211,15 +212,14 @@ DEACTIVATE runs them in reverse.")
    (tools :initarg :tools :reader tool-subagent-control-service-tools)
    (subagents :initarg :subagents :reader tool-subagent-control-service-subagents)
    (configuration :initarg :configuration :initarg :config :initform nil
-                  :reader tool-subagent-control-service-configuration)
-   (disposers :initform '() :accessor tool-subagent-control-service-disposers)))
+                  :reader tool-subagent-control-service-configuration)))
 
 (defmethod activate ((service tool-subagent-control-service))
   (unless (and (tool-subagent-control-service-context service)
                (tool-subagent-control-service-tools service)
                (tool-subagent-control-service-subagents service))
     (error "native tool-subagent-control requires :CONTEXT, :TOOLS, and :SUBAGENTS"))
-  (setf (tool-subagent-control-service-disposers service)
+  (setf (service-disposers service)
         (nreverse
          (apply-tool-subagent-control
           (tool-subagent-control-service-context service)
@@ -227,9 +227,3 @@ DEACTIVATE runs them in reverse.")
           (tool-subagent-control-service-subagents service)
           (tool-subagent-control-service-configuration service))))
   service)
-
-(defmethod deactivate ((service tool-subagent-control-service))
-  (dolist (dispose (tool-subagent-control-service-disposers service))
-    (funcall dispose))
-  (setf (tool-subagent-control-service-disposers service) '())
-  (values))

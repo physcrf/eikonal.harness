@@ -1032,7 +1032,8 @@ configured provider to appear, so a caller can observe which happened."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-subagent-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "One model-facing delegation tool per configured subagent provider.
 
 CONTEXT owns the tool and prompt registrations, SUBAGENTS is the subagent runtime,
@@ -1048,8 +1049,7 @@ runs them in reverse.")
    (services :initarg :services :initform nil :reader tool-subagent-service-services)
    (settings :initarg :settings :initform nil :reader tool-subagent-service-settings)
    (configuration :initarg :configuration :initarg :config :initform nil
-                  :reader tool-subagent-service-configuration)
-   (disposers :initform '() :accessor tool-subagent-service-disposers)))
+                  :reader tool-subagent-service-configuration)))
 
 (defmethod activate ((service tool-subagent-service))
   (unless (and (tool-subagent-service-context service)
@@ -1071,11 +1071,5 @@ runs them in reverse.")
        :settings (tool-subagent-service-settings service)
        :services (tool-subagent-service-services service))
     (declare (ignore installed))
-    (setf (tool-subagent-service-disposers service) disposers))
+    (setf (service-disposers service) disposers))
   service)
-
-(defmethod deactivate ((service tool-subagent-service))
-  (dolist (dispose (tool-subagent-service-disposers service))
-    (funcall dispose))
-  (setf (tool-subagent-service-disposers service) '())
-  (values))

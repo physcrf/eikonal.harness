@@ -41,7 +41,6 @@
    #:tool-subagent-control-service-tools
    #:tool-subagent-control-service-subagents
    #:tool-subagent-control-service-configuration
-   #:tool-subagent-control-service-disposers
    #:tool-subagent-list-agents
    #:tool-subagent-list-agents-service
    #:make-tool-subagent-list-agents-service
@@ -50,7 +49,6 @@
    #:tool-subagent-list-agents-service-subagents
    #:tool-subagent-list-agents-service-agents
    #:tool-subagent-list-agents-service-configuration
-   #:tool-subagent-list-agents-service-disposers
    #:+config-schema+
    #:+list-agents-config-schema+
    #:resolve-control-tool-names
