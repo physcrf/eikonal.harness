@@ -97,7 +97,8 @@ refuses that default at load with the value to correct.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service jsonl-session-persistence
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The JSONL durable session-persistence backend as a native service.
 
 CONFIGURATION is the row's own configuration plist (`:ROOT' and `:COMPRESSION');
@@ -127,8 +128,7 @@ and never existed if the process crashes before that.")
    (tracker :initform nil :accessor %backend-tracker)
    (cold-log-memo :initform (make-hash-table :test #'equal) :reader %cold-log-memo)
    (cold-log-order :initform '() :accessor %cold-log-order)
-   (root-encoding-state :initform nil :accessor %root-encoding-state)
-   (disposers :initform '() :accessor jsonl-session-persistence-disposers)))
+   (root-encoding-state :initform nil :accessor %root-encoding-state)))
 
 (defun jsonl-session-persistence-p (value)
   "Whether VALUE is the native JSONL session-persistence backend."
@@ -193,16 +193,10 @@ registration fails."
   (let ((context (jsonl-session-persistence-context backend)))
     (unless context
       (error "session-persistence-jsonl needs the host :CONTEXT its live routing files into"))
-    (setf (jsonl-session-persistence-disposers backend)
-          (jsonl-backend-tracker-install (%backend-tracker backend) context)))
+    (service-add-disposers
+     backend
+     (jsonl-backend-tracker-install (%backend-tracker backend) context)))
   backend)
-
-(defmethod deactivate ((backend jsonl-session-persistence))
-  "Withdraw the live routing and teardown effect, in reverse order."
-  (dolist (dispose (reverse (jsonl-session-persistence-disposers backend)))
-    (funcall dispose))
-  (setf (jsonl-session-persistence-disposers backend) '())
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Small backend helpers

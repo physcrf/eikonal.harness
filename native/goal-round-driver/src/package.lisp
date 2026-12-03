@@ -68,5 +68,4 @@
    #:goal-round-driver-service #:make-goal-round-driver-service
    #:goal-round-driver-service-agents #:goal-round-driver-service-goals
    #:goal-round-driver-service-sessions #:goal-round-driver-service-on
-   #:goal-round-driver-service-logger #:goal-round-driver-service-configuration
-   #:goal-round-driver-service-disposers))
+   #:goal-round-driver-service-logger #:goal-round-driver-service-configuration))

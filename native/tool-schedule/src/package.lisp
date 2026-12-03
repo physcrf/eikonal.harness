@@ -65,7 +65,6 @@
    #:schedule-tools-service-store
    #:schedule-tools-service-tool-runtime
    #:schedule-tools-service-system-prompt
-   #:schedule-tools-service-disposers
    #:schedule-composition-service
    #:make-schedule-composition-service
    #:schedule-composition-service-context

@@ -64,5 +64,4 @@
    #:apply-llm-retry-projection
    #:llm-retry-service #:make-llm-retry-service
    #:llm-retry-service-context #:llm-retry-service-registry
-   #:llm-retry-service-logger #:llm-retry-service-configuration
-   #:llm-retry-service-disposers))
+   #:llm-retry-service-logger #:llm-retry-service-configuration))

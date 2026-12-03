@@ -24,7 +24,9 @@
   (:import-from #:eikonal.harness.native.service
                 #:define-service
                 #:activate
-                #:deactivate)
+                #:deactivate
+                #:disposable-service-mixin
+                #:service-add-disposers)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-null-p
@@ -286,7 +288,6 @@
    #:jsonl-session-persistence-context
    #:jsonl-session-persistence-root
    #:jsonl-session-persistence-compression
-   #:jsonl-session-persistence-disposers
    #:+jsonl-config-schema+
    #:validate-jsonl-config
 

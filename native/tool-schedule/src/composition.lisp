@@ -19,7 +19,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (define-service schedule-tools-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The four host-task Schedule tools and the `tool:schedule' guidance.
 
 CONTEXT is the registration context the tool registry files the registrations
@@ -31,29 +32,21 @@ withdraws them in reverse.")
    (store :initarg :store :reader schedule-tools-service-store)
    (tool-runtime :initarg :tool-runtime :reader schedule-tools-service-tool-runtime)
    (system-prompt :initarg :system-prompt :initform nil
-                  :reader schedule-tools-service-system-prompt)
-   (disposers :initform '() :accessor schedule-tools-service-disposers)))
+                  :reader schedule-tools-service-system-prompt)))
 
 (defmethod activate ((service schedule-tools-service))
   "Register the four tools and the guidance, keeping every disposer."
-  (let ((disposers
-          (register-host-schedule-tools (schedule-tools-service-context service)
-                                        (schedule-tools-service-tool-runtime service)
-                                        (schedule-tools-service-store service))))
-    (let ((guidance (register-schedule-guidance
-                     (schedule-tools-service-context service)
-                     (schedule-tools-service-system-prompt service))))
-      (when guidance
-        (setf disposers (append disposers (list guidance)))))
-    (setf (schedule-tools-service-disposers service) disposers)
-    service))
-
-(defmethod deactivate ((service schedule-tools-service))
-  "Withdraw the guidance and the tool registrations in reverse order."
-  (dolist (dispose (reverse (schedule-tools-service-disposers service)))
-    (funcall dispose))
-  (setf (schedule-tools-service-disposers service) '())
-  (values))
+  (service-add-disposers
+   service
+   (register-host-schedule-tools (schedule-tools-service-context service)
+                                 (schedule-tools-service-tool-runtime service)
+                                 (schedule-tools-service-store service)))
+  (let ((guidance (register-schedule-guidance
+                   (schedule-tools-service-context service)
+                   (schedule-tools-service-system-prompt service))))
+    (when guidance
+      (service-add-disposer service guidance)))
+  service)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The composition

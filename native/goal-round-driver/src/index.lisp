@@ -526,9 +526,9 @@ are read from SERVICE, which is the object that owns this run's lifetime."))
 
 Disposers are appended in registration order, so DEACTIVATE's reverse walk
 withdraws the listeners in the reverse of the order that installed them."
-  (setf (goal-round-driver-service-disposers service)
-        (append (goal-round-driver-service-disposers service)
-                (list (funcall (goal-round-driver-service-on service) name handler)))))
+  (service-add-disposer
+   service
+   (funcall (goal-round-driver-service-on service) name handler)))
 
 (defun %shutdown (service)
   "Mark every agent's scheduling state stopping and drop the retained attempts.
@@ -560,7 +560,6 @@ The listeners are registered first and the teardown last, so DEACTIVATE's revers
 walk runs the teardown before withdrawing them — the order the original's
 yielded-after-registration close had.  Loading a lifecycle service over existing
 agents never inherits hidden automatic authority from an earlier producer."
-  (setf (goal-round-driver-service-disposers service) '())
   (let ((driver (make-instance 'goal-driver
                                :service service
                                :states (make-hash-table :test #'eq))))
@@ -586,15 +585,14 @@ agents never inherits hidden automatic authority from an earlier producer."
                  (driver-on-session-event driver session event)))
     (%register service 'agent/pre-step
                (lambda (payload next) (driver-pre-step driver payload next)))
-    (setf (goal-round-driver-service-disposers service)
-          (append (goal-round-driver-service-disposers service)
-                  (list (lambda () (%shutdown service)))))
+    (service-add-disposer service (lambda () (%shutdown service)))
     (dolist (agent (agent-registry-list (goal-round-driver-service-agents service)))
       (driver-disarm driver (driver-state-for driver agent)))
     service))
 
 (define-service goal-round-driver-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The same-session goal-round lifecycle driver.
 
 AGENTS is the agent registry whose quiescent lifecycles it drives, GOALS the goal
@@ -611,8 +609,7 @@ keeps every disposer; DEACTIVATE withdraws them in reverse order.")
    (configuration :initarg :configuration :initform nil
                   :reader goal-round-driver-service-configuration)
    (driver :initform nil :accessor goal-round-driver-service-driver)
-   (stopping :initform nil :accessor goal-round-driver-service-stopping)
-   (disposers :initform '() :accessor goal-round-driver-service-disposers)))
+   (stopping :initform nil :accessor goal-round-driver-service-stopping)))
 
 (defmethod activate ((service goal-round-driver-service))
   "Install automatic same-session continuation and its race fences.
@@ -628,13 +625,5 @@ so a refused activation leaves no half-registered driver behind."
            (setf complete t)
            service)
       (unless complete
-        (dolist (dispose (reverse (goal-round-driver-service-disposers service)))
-          (funcall dispose))
-        (setf (goal-round-driver-service-disposers service) '()
-              (goal-round-driver-service-driver service) nil)))))
-
-(defmethod deactivate ((service goal-round-driver-service))
-  (dolist (dispose (reverse (goal-round-driver-service-disposers service)))
-    (funcall dispose))
-  (setf (goal-round-driver-service-disposers service) '())
-  (values))
+        (deactivate service)
+        (setf (goal-round-driver-service-driver service) nil)))))

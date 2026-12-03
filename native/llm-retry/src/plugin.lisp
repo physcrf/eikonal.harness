@@ -246,7 +246,8 @@ host's RESOLVE-CONFIG runs."
 ;;; ---------------------------------------------------------------------------
 
 (define-service llm-retry-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Provider-routed model-request recovery.
 
 CONTEXT owns the projection registration and the listener; REGISTRY is the
@@ -258,8 +259,7 @@ projection registry; LOGGER carries the delegated-recovery warning.")
                   :reader llm-retry-service-configuration)
    (lifetime :initform (eikonal.harness.util.timeout:make-abort-signal)
              :reader llm-retry-service-lifetime)
-   (handle :initform nil :accessor llm-retry-service-handle)
-   (disposers :initform '() :accessor llm-retry-service-disposers)))
+   (handle :initform nil :accessor llm-retry-service-handle)))
 
 (defmethod activate ((service llm-retry-service))
   ;; The executor takes no configuration of its own: a non-empty one names either
@@ -274,22 +274,17 @@ projection registry; LOGGER carries the delegated-recovery warning.")
     (setf (llm-retry-service-handle service)
           (session-projection-registry-register
            (llm-retry-service-registry service) ctx +llm-retry-projection-definition+))
-    (setf (llm-retry-service-disposers service)
-          (list
-           (host:context-on
-            ctx 'agent/request-error
-            (lambda (payload next)
-              (%recover (llm-retry-service-logger service)
-                        (llm-retry-service-handle service)
-                        lifetime payload next)))
-           (lambda ()
-             (eikonal.harness.util.timeout:abort-signal-abort
-              lifetime "llm-retry service disposed")
-             nil))))
+    (service-add-disposers
+     service
+     (list
+      (host:context-on
+       ctx 'agent/request-error
+       (lambda (payload next)
+         (%recover (llm-retry-service-logger service)
+                   (llm-retry-service-handle service)
+                   lifetime payload next)))
+      (lambda ()
+        (eikonal.harness.util.timeout:abort-signal-abort
+         lifetime "llm-retry service disposed")
+        nil))))
   service)
-
-(defmethod deactivate ((service llm-retry-service))
-  (dolist (dispose (reverse (llm-retry-service-disposers service)))
-    (funcall dispose))
-  (setf (llm-retry-service-disposers service) '())
-  (values))
