@@ -53,7 +53,6 @@
    #:settings-service
    #:make-settings-service
    #:settings-service-context
-   #:settings-service-disposers
    #:settings-registrations
    #:settings-registration-order
    #:settings-document

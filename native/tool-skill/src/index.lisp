@@ -445,7 +445,8 @@ description bound registers nothing at all."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-skill-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing skill loader, its durable session catalog, and the `/name'
 invocation gesture.
 
@@ -457,22 +458,16 @@ order.")
   ((context :initarg :context :reader tool-skill-service-context)
    (services :initarg :services :reader tool-skill-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-skill-service-configuration)
-   (disposers :initform '() :accessor tool-skill-service-disposers)))
+                  :reader tool-skill-service-configuration)))
 
 (defmethod activate ((service tool-skill-service))
   "Register the `skill' tool, its session catalog, and the invocation gesture.
 
 The configuration is resolved first, so a deployment with an unusable
 description bound registers nothing at all."
-  (setf (tool-skill-service-disposers service)
-        (register-tool-skill (tool-skill-service-context service)
-                             (tool-skill-service-services service)
-                             (tool-skill-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-tool-skill (tool-skill-service-context service)
+                        (tool-skill-service-services service)
+                        (tool-skill-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-skill-service))
-  (dolist (dispose (reverse (tool-skill-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-skill-service-disposers service) '())
-  (values))

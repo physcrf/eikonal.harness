@@ -57,7 +57,6 @@
    #:command-runtime-service-command-seq
    #:command-runtime-service-instance-token
    #:command-runtime-service-file-receipt-resolver
-   #:command-runtime-service-disposers
    #:command-runtime-register
    #:command-runtime-register-file-receipt-resolver
    #:command-runtime-find

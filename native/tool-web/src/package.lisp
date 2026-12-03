@@ -82,7 +82,6 @@
    #:tool-web-service-context
    #:tool-web-service-services
    #:tool-web-service-configuration
-   #:tool-web-service-disposers
    #:register-tool-web
    #:validate-config
 

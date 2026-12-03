@@ -111,7 +111,7 @@
    ;; the native service
    #:tool-skill-service #:make-tool-skill-service
    #:tool-skill-service-context #:tool-skill-service-services
-   #:tool-skill-service-configuration #:tool-skill-service-disposers
+   #:tool-skill-service-configuration
 
    ;; conditions
    #:tool-skill-error

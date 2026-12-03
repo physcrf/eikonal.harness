@@ -162,7 +162,8 @@ unusable configuration leaves the registries untouched."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-web-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing `web_search' and `web_fetch' tools and their guidance.
 
 CONTEXT is the registration context; SERVICES is the plist of the tool registry,
@@ -174,22 +175,16 @@ order.")
   ((context :initarg :context :reader tool-web-service-context)
    (services :initarg :services :reader tool-web-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-web-service-configuration)
-   (disposers :initform '() :accessor tool-web-service-disposers)))
+                  :reader tool-web-service-configuration)))
 
 (defmethod activate ((service tool-web-service))
   "Register the enabled web tools and their prompt guidance.
 
 The configuration is validated first, so a deployment with an unusable field
 registers nothing at all."
-  (setf (tool-web-service-disposers service)
-        (register-tool-web (tool-web-service-context service)
-                           (tool-web-service-services service)
-                           (tool-web-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-tool-web (tool-web-service-context service)
+                      (tool-web-service-services service)
+                      (tool-web-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-web-service))
-  (dolist (dispose (reverse (tool-web-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-web-service-disposers service) '())
-  (values))

@@ -45,6 +45,54 @@ roll back a failed start.")
     (declare (ignore service))
     (values)))
 
+;;; ---------------------------------------------------------------------------
+;;; Disposable services
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A service that registers effects owns their disposers.  The mixin keeps the
+;;; list and drains it newest-first, so a subclass states only what it
+;;; registers; a subclass with extra teardown calls CALL-NEXT-METHOD where the
+;;; drain belongs.
+
+(defclass disposable-service-mixin ()
+  ((disposers :initform '() :accessor service-disposers))
+  (:documentation
+   "The disposers one service owns, newest first.
+
+A service that inherits this mixin records every registration with
+SERVICE-ADD-DISPOSER (or SERVICE-ADD-DISPOSERS) and does not write its own
+DEACTIVATE unless it has teardown beyond the drain.  ACTIVATE clears the list
+first, and the default DEACTIVATE runs it in reverse registration order and
+empties it, so a partial activation rolls back cleanly and a reload starts from
+an empty list."))
+
+(defun service-add-disposer (service disposer)
+  "Record DISPOSER on SERVICE, newest first, and answer it.
+
+The list is drained newest-first by DEACTIVATE, which is the reverse of the
+registration order."
+  (push disposer (service-disposers service))
+  disposer)
+
+(defun service-add-disposers (service disposers)
+  "Record every DISPOSER on SERVICE in list order, newest first.
+
+Answers SERVICE.  This is the list-shaped form a REGISTER-* helper uses when it
+answers several disposers at once."
+  (dolist (disposer disposers)
+    (service-add-disposer service disposer))
+  service)
+
+(defmethod activate :before ((service disposable-service-mixin))
+  (setf (service-disposers service) '()))
+
+(defmethod deactivate ((service disposable-service-mixin))
+  "Run every disposer SERVICE owns, newest first, then empty the list."
+  (let ((disposers (shiftf (service-disposers service) '())))
+    (dolist (dispose disposers)
+      (funcall dispose)))
+  (values))
+
 (defgeneric migrate-state (service)
   (:documentation
    "Carry SERVICE's live state across a RELOAD-SERVICE.
@@ -69,14 +117,17 @@ instance keeps working, and nothing has to re-resolve a name.")
     (activate service)
     service))
 
-(defmacro define-service (name (&key (dependencies '()) documentation) &body slots)
+(defmacro define-service (name (&key (dependencies '()) documentation (mixins '()))
+                                   &body slots)
   "Define NAME as a SERVICE subclass, plus a MAKE-NAME constructor.
 
 DEPENDENCIES are the service names that must start first, written as one name or
 a list; the context checks that each is registered and orders the start
-accordingly.  SLOTS are ordinary DEFCLASS slots — either each slot as its own
-body form or one list of slots — and the constructor passes INITARGS straight
-through, so a dependency is injected like this:
+accordingly.  MIXINS are additional superclasses before SERVICE, written as one
+symbol or a list; DISPOSABLE-SERVICE-MIXIN is the one a service that records
+registrations uses.  SLOTS are ordinary DEFCLASS slots — either each slot as
+its own body form or one list of slots — and the constructor passes INITARGS
+straight through, so a dependency is injected like this:
 
     (define-service todo-tool (:dependencies :store)
       ((store :initarg :store :reader todo-tool-store)))
@@ -87,6 +138,9 @@ through, so a dependency is injected like this:
          (names (if (and dependencies (not (consp dependencies)))
                     (list dependencies)
                     dependencies))
+         (mixin-names (cond ((null mixins) '())
+                            ((consp mixins) mixins)
+                            (t (list mixins))))
          (slot-specs (cond ((null slots) '())
                            ((and (= 1 (length slots)) (null (first slots))) '())
                            ((and (= 1 (length slots))
@@ -95,7 +149,7 @@ through, so a dependency is injected like this:
                             (first slots))
                            (t slots))))
     `(progn
-       (defclass ,name (service)
+       (defclass ,name ,(append mixin-names '(service))
          ,slot-specs
          (:default-initargs :name ,(intern (symbol-name name) :keyword)
                             :dependencies ',names)

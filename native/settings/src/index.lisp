@@ -94,7 +94,8 @@ were taken for; EIKONAL.HARNESS.UTIL.VALUES records that the freeze has no count
 ;;; ---------------------------------------------------------------------------
 
 (define-service settings-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract settings service, provided to the surrounding tree as `settings'.
 
 Subclass it, implement the four provider hooks, and mount the subclass as one
@@ -110,15 +111,14 @@ order, which a JavaScript Map has and a Common Lisp hash table does not.  The
 `stopped` slot is set at teardown so a write arriving after the service is gone
 is reported as disposed rather than as unregistered.
 
-The class is a plain EIKONAL.HARNESS.NATIVE.SERVICE service; the composition
-provides the instance under the consumer-visible key.")
+The class is an EIKONAL.HARNESS.NATIVE.SERVICE service with the disposable
+mixin; the composition provides the instance under the consumer-visible key.")
   ((registrations :initform (make-hash-table :test #'equal)
                   :accessor settings-registrations)
    (registration-order :initform '() :accessor settings-registration-order)
    (document :initform '() :accessor settings-document)
    (stopped :initform nil :accessor settings-stopped-p)
-   (context :initarg :context :initform nil :reader settings-service-context)
-   (disposers :initform '() :accessor settings-service-disposers)))
+   (context :initarg :context :initform nil :reader settings-service-context)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The provider hooks
@@ -703,10 +703,11 @@ Every disposer this service owns is stored on the instance, and DEACTIVATE runs
 them in reverse registration order.  A provider with its own initialization runs
 it in its own ACTIVATE method, which calls this one after the resolved storage
 facts are in place."
-  (setf (settings-service-disposers provider)
-        (list (lambda ()
-                (setf (settings-stopped-p provider) t)
-                nil)))
+  (service-add-disposers
+   provider
+   (list (lambda ()
+           (setf (settings-stopped-p provider) t)
+           nil)))
   (setf (settings-stopped-p provider) nil)
   (settings-publish provider (settings-provider-load provider))
   provider)
@@ -717,8 +718,6 @@ facts are in place."
 Safe after a partial ACTIVATE: the stopped flag is set even when the load that
 activation attempted signalled, so a write arriving after a failed mount is
 reported as disposed rather than as unregistered."
-  (dolist (dispose (reverse (settings-service-disposers provider)))
-    (funcall dispose))
-  (setf (settings-service-disposers provider) '())
+  (call-next-method)
   (setf (settings-stopped-p provider) t)
   (values))

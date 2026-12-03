@@ -77,6 +77,34 @@
   (log-event :migrate service)
   (incf (migrator-migrations service)))
 
+(defvar *disposals* '()
+  "Disposal tags recorded by the disposable fixtures, in execution order.")
+
+(defun note-disposal (tag)
+  "A disposer that appends TAG to *DISPOSALS*."
+  (lambda ()
+    (setf *disposals* (append *disposals* (list tag)))))
+
+(define-service disposable (:mixins disposable-service-mixin) ())
+
+(defmethod activate ((service disposable))
+  (service-add-disposers
+   service
+   (list (note-disposal :first)
+         (note-disposal :second))))
+
+(define-service custom-disposable (:mixins disposable-service-mixin) ())
+
+(defmethod activate ((service custom-disposable))
+  (service-add-disposers
+   service
+   (list (note-disposal :first)
+         (note-disposal :second))))
+
+(defmethod deactivate ((service custom-disposable))
+  (setf *disposals* (append *disposals* (list :custom)))
+  (call-next-method))
+
 (defun a-tree ()
   "PLAIN <- LEAF <- ROOT, constructed bottom-up like a composition root does."
   (let* ((plain (make-plain))
@@ -207,6 +235,34 @@
   (let ((context (make-service-context)))
     (signals unknown-service (context-service context :nope))
     (is (null (context-service context :nope :errorp nil)))))
+
+(test a-disposable-service-drains-newest-first
+  (let ((service (make-disposable)))
+    (is (typep service 'disposable-service-mixin))
+    (setf *disposals* '())
+    (activate service)
+    (deactivate service)
+    (is (equal '(:second :first) *disposals*))
+    ;; A second DEACTIVATE sees an empty list and is a no-op.
+    (deactivate service)
+    (is (equal '(:second :first) *disposals*))))
+
+(test activation-clears-the-previous-disposer-list
+  (let ((service (make-disposable)))
+    (setf *disposals* '())
+    (activate service)
+    (deactivate service)
+    (setf *disposals* '())
+    (activate service)
+    (deactivate service)
+    (is (equal '(:second :first) *disposals*))))
+
+(test a-subclass-can-do-more-teardown-around-the-drain
+  (let ((service (make-custom-disposable)))
+    (setf *disposals* '())
+    (activate service)
+    (deactivate service)
+    (is (equal '(:custom :second :first) *disposals*))))
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests service-suite "Native service protocol")

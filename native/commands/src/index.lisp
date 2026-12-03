@@ -340,7 +340,8 @@ original also rejects a `-0', which no Common Lisp integer distinguishes from
 ;;; ---------------------------------------------------------------------------
 
 (define-service command-runtime-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Human-command registry, registered as the `commands' service.
 
 A definition registered through a plain context is global; one registered through
@@ -363,8 +364,7 @@ a function so this class names no framework logger.")
    (context :initarg :context :reader command-runtime-service-context)
    (attachments :initarg :attachments :initform nil
                 :reader command-runtime-service-attachments)
-   (warn :initarg :warn :reader command-runtime-service-warn)
-   (disposers :initform '() :accessor command-runtime-service-disposers)))
+   (warn :initarg :warn :reader command-runtime-service-warn)))
 
 (defmethod initialize-instance :after ((runtime command-runtime-service)
                                        &key &allow-other-keys)
@@ -374,25 +374,6 @@ a function so this class names no framework logger.")
          (lambda (scope-key) (%make-command-layer scope-key))
          (lambda () (%notify-change runtime)))))
 
-(defmethod activate ((runtime command-runtime-service))
-  "Start the registry.
-
-The registry owns no registration of its own: consumers register commands and a
-file-receipt resolver through it, and each registration's disposer belongs to the
-registering context.  The slot is therefore set to the empty list here, which is
-the same contract every native service keeps for the effects it does own."
-  (setf (command-runtime-service-disposers runtime) '())
-  runtime)
-
-(defmethod deactivate ((runtime command-runtime-service))
-  "Run every disposer this registry owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, so this is a
-no-op for the effects consumers own."
-  (dolist (dispose (reverse (command-runtime-service-disposers runtime)))
-    (funcall dispose))
-  (setf (command-runtime-service-disposers runtime) '())
-  (values))
 
 (defun %make-command-layer (scope-key)
   "A command layer owned by SCOPE-KEY, or the context-global one when it is NIL.

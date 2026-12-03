@@ -504,7 +504,8 @@ registers nothing at all."
      (tool-runtime-register tools ctx (%update-goal-tool ctx services blocked-after)))))
 
 (define-service goal-tool-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing goal tools and their policy section.
 
 CTX is the registration context; the five services the tools read are the row's
@@ -512,18 +513,12 @@ CTX is the registration context; the five services the tools read are the row's
 keeps their disposers; DEACTIVATE withdraws them in reverse order.")
   ((context :initarg :context :reader goal-tool-service-context)
    (services :initarg :services :reader goal-tool-service-services)
-   (configuration :initarg :configuration :reader goal-tool-service-configuration)
-   (disposers :initform '() :accessor goal-tool-service-disposers)))
+   (configuration :initarg :configuration :reader goal-tool-service-configuration)))
 
 (defmethod activate ((service goal-tool-service))
-  (setf (goal-tool-service-disposers service)
-        (register-tool-goal (goal-tool-service-context service)
-                            (goal-tool-service-services service)
-                            (goal-tool-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-tool-goal (goal-tool-service-context service)
+                       (goal-tool-service-services service)
+                       (goal-tool-service-configuration service)))
   service)
-
-(defmethod deactivate ((service goal-tool-service))
-  (dolist (dispose (reverse (goal-tool-service-disposers service)))
-    (funcall dispose))
-  (setf (goal-tool-service-disposers service) '())
-  (values))
