@@ -107,7 +107,8 @@ framework's VALIDATION-ERROR shape."
   config)
 
 (define-service llm-deepseek-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The DeepSeek provider, registered with the `llm' seam.
 
 CONTEXT is the registration context the seam files every registration's disposer
@@ -134,7 +135,6 @@ diagnostic.")
                 :reader llm-deepseek-service-attachments)
    (fs :initarg :fs :initform nil :reader llm-deepseek-service-fs)
    (adapter :initform nil :accessor llm-deepseek-service-adapter)
-   (disposers :initform '() :accessor llm-deepseek-service-disposers)
    (settings-context :initform nil :accessor llm-deepseek-service-settings-context)))
 
 (defmethod activate ((service llm-deepseek-service))
@@ -156,8 +156,7 @@ captures — is re-read by an observer."
          (credentials (llm-deepseek-service-credentials service))
          (extensions (llm-deepseek-service-extensions service))
          (attachments (llm-deepseek-service-attachments service))
-         (fs (llm-deepseek-service-fs service))
-         (disposers '()))
+         (fs (llm-deepseek-service-fs service)))
     (labels
         ((options ()
            "The current configuration generation, validated and detached.
@@ -264,9 +263,8 @@ image operation is read rather than the file one, exactly as upstream."
                 :prepare-extensions #'prepare-extensions))))
         (setf (llm-deepseek-service-adapter service) adapter)
         (flet ((register-disposer (disposer)
-                 "Record DISPOSER in registration order, visible to a partial rollback."
-                 (setf disposers (append disposers (list disposer)))
-                 (setf (llm-deepseek-service-disposers service) disposers)))
+                 "Record DISPOSER for a partial rollback and the normal teardown."
+                 (service-add-disposer service disposer)))
           (register-disposer
            (eikonal.harness.native.llm:llm-register-configurable-providers
             ctx (list (list :provider +provider-id+ :display-name "DeepSeek"
@@ -301,8 +299,7 @@ back."
                               settings settings-ctx +settings-ns+ +config-schema+ config
                               (list :set-source (lambda (source) (setf current source))
                                     :on-change #'ensure-registration-facts)
-                              :owner ctx)))))))))))
-        (setf (llm-deepseek-service-disposers service) disposers))
+                              :owner ctx))))))))))))
     service))
 
 (defmethod deactivate ((service llm-deepseek-service))
@@ -311,8 +308,6 @@ back."
 The settings section lives on its own injection context, which the adapter's
 fiber disposes with the rest of its children; freeing it here as well would run
 the fallback against a service already gone."
-  (dolist (dispose (reverse (llm-deepseek-service-disposers service)))
-    (funcall dispose))
-  (setf (llm-deepseek-service-disposers service) '())
+  (call-next-method)
   (setf (llm-deepseek-service-adapter service) nil)
   (values))

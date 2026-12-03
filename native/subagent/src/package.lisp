@@ -504,7 +504,6 @@
    #:subagent-runtime-configuration
    #:subagent-runtime-context
    #:subagent-runtime-services
-   #:subagent-runtime-disposers
    #:subagent-runtime-settings
    #:subagent-runtime-agents
    #:subagent-runtime-projections

@@ -60,7 +60,6 @@
    #:llm-deepseek-service-attachments
    #:llm-deepseek-service-fs
    #:llm-deepseek-service-adapter
-   #:llm-deepseek-service-disposers
    #:llm-deepseek-service-settings-context
    ;; the service's dependency spelling, for a composition row
    #:+llm-deepseek-inject+

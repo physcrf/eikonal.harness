@@ -158,7 +158,8 @@ it."
 ;;; ---------------------------------------------------------------------------
 
 (define-service subagent-runtime
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Named provider registry with one-shot runs, durable discovery, and
 continuable-child operations, registered as the `subagents' service.
 
@@ -180,8 +181,7 @@ of the tree.")
               :reader subagent-runtime-providers)
    (provider-order :initform '() :accessor subagent-runtime-provider-order)
    (continuations :initform nil :accessor subagent-runtime-continuations)
-   (emit-lifecycle :initform nil :accessor subagent-runtime-emit-lifecycle)
-   (disposers :initform '() :accessor subagent-runtime-disposers)))
+   (emit-lifecycle :initform nil :accessor subagent-runtime-emit-lifecycle)))
 
 (defun subagent-runtime-config (runtime)
   "RUNTIME's currently authoritative configuration as a SUBAGENT-CONFIG."
@@ -223,14 +223,11 @@ behind.  The lifecycle emitter goes first because the manager's observer publish
 through it."
   (let* ((ctx (subagent-runtime-context runtime))
          (services (subagent-runtime-services runtime))
-         (config (resolve-subagent-config (subagent-runtime-configuration runtime)))
-         (disposers '()))
-    (setf (subagent-runtime-disposers runtime) '()
-          (subagent-runtime-source runtime) (lambda () config))
+         (config (resolve-subagent-config (subagent-runtime-configuration runtime))))
+    (setf (subagent-runtime-source runtime) (lambda () config))
     (labels ((keep (dispose)
                (when dispose
-                 (setf disposers (cons dispose disposers)
-                       (subagent-runtime-disposers runtime) disposers))))
+                 (service-add-disposer runtime dispose))))
       (handler-case
           (progn
             (setf (subagent-runtime-emit-lifecycle runtime)
@@ -285,7 +282,6 @@ through it."
                   (let ((handle (session-projection-registry-register
                                  projections ctx definition)))
                     (keep (lambda () (projection-handle-dispose handle)))))))
-            (setf (subagent-runtime-disposers runtime) (nreverse disposers))
             runtime)
         (error (condition)
           (deactivate runtime)
@@ -296,10 +292,8 @@ through it."
 
 Safe after a partial ACTIVATE: an empty list is a no-op and the manager's own
 dispose tolerates a start that never completed."
-  (dolist (dispose (subagent-runtime-disposers runtime))
-    (funcall dispose))
-  (setf (subagent-runtime-disposers runtime) '()
-        (subagent-runtime-continuations runtime) nil)
+  (call-next-method)
+  (setf (subagent-runtime-continuations runtime) nil)
   (values))
 
 ;;; ---------------------------------------------------------------------------

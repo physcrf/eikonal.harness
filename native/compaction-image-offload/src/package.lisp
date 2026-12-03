@@ -58,7 +58,6 @@
    #:compaction-image-offload-service-agents
    #:compaction-image-offload-service-context
    #:compaction-image-offload-service-on
-   #:compaction-image-offload-service-disposers
 
    ;; the service name and the row's inject spelling
    #:+compaction-image-offload-inject+

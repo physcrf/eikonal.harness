@@ -151,7 +151,8 @@ omit.  An already-aborted signal is rethrown before anything is recorded."
 ;;; ---------------------------------------------------------------------------
 
 (define-service compaction-image-offload-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The image-offload recovery service: one projection and two waterfalls.
 
 SESSIONS is the store the `image/offload' projection is registered on; AGENTS is
@@ -167,9 +168,7 @@ disposer.  ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse.")
    (context :initarg :context
             :reader compaction-image-offload-service-context)
    (on :initarg :on
-       :reader compaction-image-offload-service-on)
-   (disposers :initform '()
-              :accessor compaction-image-offload-service-disposers)))
+       :reader compaction-image-offload-service-on)))
 
 (defmethod activate ((service compaction-image-offload-service))
   "Register the `image/offload' projection and the two recovery listeners.
@@ -181,36 +180,24 @@ behind."
   (let ((sessions (compaction-image-offload-service-sessions service))
         (context (compaction-image-offload-service-context service))
         (on (compaction-image-offload-service-on service))
-        (disposers '())
         (success nil))
     (unwind-protect
          (progn
-           (push (session-store-register-message-projection
-                  sessions context +image-offload-projection+)
-                 disposers)
-           (push (funcall on 'agent/request-error
-                          (lambda (payload next)
-                            (offload-recover-request-error payload next)))
-                 disposers)
-           (push (funcall on 'compaction/summary-error
-                          (lambda (payload next)
-                            (offload-recover-summary-error payload next)))
-                 disposers)
-           (setf (compaction-image-offload-service-disposers service)
-                 (nreverse disposers))
+           (service-add-disposer
+            service
+            (session-store-register-message-projection
+             sessions context +image-offload-projection+))
+           (service-add-disposer
+            service
+            (funcall on 'agent/request-error
+                     (lambda (payload next)
+                       (offload-recover-request-error payload next))))
+           (service-add-disposer
+            service
+            (funcall on 'compaction/summary-error
+                     (lambda (payload next)
+                       (offload-recover-summary-error payload next))))
            (setf success t)
            service)
       (unless success
-        (dolist (dispose disposers)
-          (funcall dispose))
-        (setf (compaction-image-offload-service-disposers service) '())))))
-
-(defmethod deactivate ((service compaction-image-offload-service))
-  "Withdraw the two listeners and the projection registration in reverse.
-
-A failed ACTIVATE calls the same rollback itself, so every step is safe after a
-partial start: an empty disposer list makes this a no-op."
-  (dolist (dispose (reverse (compaction-image-offload-service-disposers service)))
-    (funcall dispose))
-  (setf (compaction-image-offload-service-disposers service) '())
-  (values))
+        (deactivate service)))))
