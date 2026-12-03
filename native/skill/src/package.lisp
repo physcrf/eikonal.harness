@@ -122,7 +122,6 @@
    #:make-skill-registry
    #:skill-registry-context
    #:skill-registry-configuration
-   #:skill-registry-disposers
    #:skill-registry-list
    #:skill-registry-snapshot
    #:skill-registry-get

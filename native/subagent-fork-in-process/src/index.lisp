@@ -118,7 +118,8 @@ service owns."
 ;;; ---------------------------------------------------------------------------
 
 (define-service subagent-fork-in-process-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The in-process `fork' subagent backend.
 
 RUNTIME is the subagent runtime the provider registers on and CONFIGURATION the
@@ -127,22 +128,16 @@ looks a service up.  ACTIVATE registers the provider and keeps the registration'
 disposer; DEACTIVATE withdraws it.")
   ((runtime :initarg :runtime :reader subagent-fork-in-process-service-runtime)
    (configuration :initarg :configuration :initform nil
-                  :reader subagent-fork-in-process-service-configuration)
-   (disposers :initform '() :accessor subagent-fork-in-process-service-disposers)))
+                  :reader subagent-fork-in-process-service-configuration)))
 
 (defmethod activate ((service subagent-fork-in-process-service))
   "Register the in-process `fork' subagent backend.
 
 The configuration is resolved first, so a deployment with an unusable provider
 name registers nothing at all."
-  (setf (subagent-fork-in-process-service-disposers service)
-        (list (apply-subagent-fork-in-process
-               (subagent-fork-in-process-service-runtime service)
-               (subagent-fork-in-process-service-configuration service))))
+  (service-add-disposers
+   service
+   (list (apply-subagent-fork-in-process
+          (subagent-fork-in-process-service-runtime service)
+          (subagent-fork-in-process-service-configuration service))))
   service)
-
-(defmethod deactivate ((service subagent-fork-in-process-service))
-  (dolist (dispose (reverse (subagent-fork-in-process-service-disposers service)))
-    (funcall dispose))
-  (setf (subagent-fork-in-process-service-disposers service) '())
-  (values))

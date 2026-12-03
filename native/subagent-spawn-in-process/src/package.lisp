@@ -32,5 +32,4 @@
    #:subagent-spawn-in-process-service
    #:make-subagent-spawn-in-process-service
    #:subagent-spawn-in-process-service-runtime
-   #:subagent-spawn-in-process-service-configuration
-   #:subagent-spawn-in-process-service-disposers))
+   #:subagent-spawn-in-process-service-configuration))

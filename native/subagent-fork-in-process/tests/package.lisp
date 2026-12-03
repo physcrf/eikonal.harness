@@ -35,7 +35,7 @@
                 #:make-subagent-fork-in-process-service
                 #:subagent-fork-in-process-service-runtime
                 #:subagent-fork-in-process-service-configuration
-                #:subagent-fork-in-process-service-disposers)
+               )
   (:import-from #:eikonal.harness.native.service
                 #:activate)
   (:import-from #:eikonal.harness.native.jobs

@@ -150,7 +150,8 @@ the row's dependency spelling.  The spill store is an optional instance the host
 rule also passes, because the source resolved it per call and conditionally.")
 
 (define-service tool-fs-search-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing `glob' and `grep' discovery tools and their prompt guidance.
 
 CONTEXT is the registration context; SERVICES is the plist of the tool registry,
@@ -161,22 +162,16 @@ guidance, and keeps every disposer; DEACTIVATE withdraws them in reverse order."
   ((context :initarg :context :reader tool-fs-search-service-context)
    (services :initarg :services :reader tool-fs-search-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-fs-search-service-configuration)
-   (disposers :initform '() :accessor tool-fs-search-service-disposers)))
+                  :reader tool-fs-search-service-configuration)))
 
 (defmethod activate ((service tool-fs-search-service))
   "Register the `glob' and `grep' tools and their prompt guidance.
 
 The configuration is resolved first, so a deployment with an unusable cap
 registers nothing at all."
-  (setf (tool-fs-search-service-disposers service)
-        (register-tool-fs-search (tool-fs-search-service-context service)
-                                 (tool-fs-search-service-services service)
-                                 (tool-fs-search-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-tool-fs-search (tool-fs-search-service-context service)
+                            (tool-fs-search-service-services service)
+                            (tool-fs-search-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-fs-search-service))
-  (dolist (dispose (reverse (tool-fs-search-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-fs-search-service-disposers service) '())
-  (values))

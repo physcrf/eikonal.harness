@@ -834,7 +834,8 @@ ran in."
       (nreverse disposers))))
 
 (define-service skill-filesystem-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The local filesystem skill provider, its root discovery, and its first-party
 invalidation.
 
@@ -849,25 +850,16 @@ disposer; DEACTIVATE withdraws them in reverse order.")
   ((context :initarg :context :reader skill-filesystem-service-context)
    (services :initarg :services :reader skill-filesystem-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader skill-filesystem-service-configuration)
-   (disposers :initform '() :accessor skill-filesystem-service-disposers)))
+                  :reader skill-filesystem-service-configuration)))
 
 (defmethod activate ((service skill-filesystem-service))
   "Register the local provider and wire its first-party invalidation.
 
 The configuration is resolved first, so a deployment the schema refuses registers
 no provider at all."
-  (setf (skill-filesystem-service-disposers service)
-        (register-skill-filesystem (skill-filesystem-service-context service)
-                                   (skill-filesystem-service-services service)
-                                   (skill-filesystem-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-skill-filesystem (skill-filesystem-service-context service)
+                              (skill-filesystem-service-services service)
+                              (skill-filesystem-service-configuration service)))
   service)
-
-(defmethod deactivate ((service skill-filesystem-service))
-  "Withdraw the provider, its disposal, and its listener in reverse.
-
-Safe after a partial ACTIVATE: the disposer list is only what landed."
-  (dolist (dispose (reverse (skill-filesystem-service-disposers service)))
-    (funcall dispose))
-  (setf (skill-filesystem-service-disposers service) '())
-  (values))

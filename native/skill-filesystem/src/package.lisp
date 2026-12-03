@@ -92,7 +92,6 @@
    #:skill-filesystem-service-context
    #:skill-filesystem-service-services
    #:skill-filesystem-service-configuration
-   #:skill-filesystem-service-disposers
 
    ;; the provider
    #:file-system-skill-provider

@@ -102,7 +102,6 @@
    #:tool-fs-search-service-context
    #:tool-fs-search-service-services
    #:tool-fs-search-service-configuration
-   #:tool-fs-search-service-disposers
    #:+tool-fs-search-inject+
    #:+config-schema+
    #:check-config

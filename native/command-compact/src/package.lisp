@@ -44,5 +44,5 @@
    #:register-command-compact
    #:command-compact-service #:make-command-compact-service
    #:command-compact-service-context #:command-compact-service-runtime
-   #:command-compact-service-compaction #:command-compact-service-disposers
+   #:command-compact-service-compaction
    #:command-compact))

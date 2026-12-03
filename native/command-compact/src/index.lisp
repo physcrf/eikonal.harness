@@ -145,24 +145,19 @@ arguments at all."
          "handler" (lambda (invocation) (execute-compact ctx compaction invocation)))))
 
 (define-service command-compact-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The `/compact` command: the registry it registers into and the engine it drives.
 
 CONTEXT is the registration context (it decides the command's layer).")
   ((context :initarg :context :reader command-compact-service-context)
    (runtime :initarg :runtime :reader command-compact-service-runtime)
-   (compaction :initarg :compaction :reader command-compact-service-compaction)
-   (disposers :initform '() :accessor command-compact-service-disposers)))
+   (compaction :initarg :compaction :reader command-compact-service-compaction)))
 
 (defmethod activate ((service command-compact-service))
-  (setf (command-compact-service-disposers service)
-        (list (register-command-compact (command-compact-service-context service)
-                                        (command-compact-service-runtime service)
-                                        (command-compact-service-compaction service))))
+  (service-add-disposers
+   service
+   (list (register-command-compact (command-compact-service-context service)
+                                   (command-compact-service-runtime service)
+                                   (command-compact-service-compaction service))))
   service)
-
-(defmethod deactivate ((service command-compact-service))
-  (dolist (dispose (command-compact-service-disposers service))
-    (funcall dispose))
-  (setf (command-compact-service-disposers service) '())
-  (values))

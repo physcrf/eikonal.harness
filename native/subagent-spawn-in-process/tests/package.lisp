@@ -34,7 +34,7 @@
                 #:make-subagent-spawn-in-process-service
                 #:subagent-spawn-in-process-service-runtime
                 #:subagent-spawn-in-process-service-configuration
-                #:subagent-spawn-in-process-service-disposers)
+               )
   (:import-from #:eikonal.harness.native.service
                 #:activate)
   (:import-from #:eikonal.harness.native.jobs

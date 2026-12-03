@@ -652,7 +652,8 @@ nothing gets the same 128 the direct-construction path resolves.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service skill-registry
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Layered registry of skill providers, provided to the tree as `skills'.
 
 The shape the tools registry established: a registration files into the layer of
@@ -684,8 +685,7 @@ to roll back.")
    (revision :initform 0 :accessor %revision)
    (next-provider-order :initform 0 :accessor %next-provider-order)
    (scope-ids :initform nil :accessor %scope-ids)
-   (next-scope-id :initform 1 :accessor %next-scope-id)
-   (disposers :initform '() :accessor skill-registry-disposers)))
+   (next-scope-id :initform 1 :accessor %next-scope-id)))
 
 (defmethod initialize-instance :after ((registry skill-registry)
                                        &key &allow-other-keys)
@@ -709,26 +709,6 @@ construction never passes through a composition's validator."
            ;; catalog read, so a scoped listener subscribing here sees it too.
            (lambda () (%invalidate-cache registry)))))
   nil)
-
-(defmethod activate ((registry skill-registry))
-  "Start REGISTRY and reset its disposer list.
-
-The seam owns no registration of its own: providers and runtime contributions
-are filed by the caller's context, not by the service's activation.  The list is
-still reset here, and DEACTIVATE still runs it reversed, because that is the
-contract a future activation step and a partial rollback both rely on."
-  (setf (skill-registry-disposers registry) '())
-  registry)
-
-(defmethod deactivate ((registry skill-registry))
-  "Run every disposer REGISTRY owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state.  The list is
-cleared afterwards so a reload starts clean."
-  (dolist (dispose (reverse (skill-registry-disposers registry)))
-    (funcall dispose))
-  (setf (skill-registry-disposers registry) '())
-  (values))
 
 (defmethod host:service-ctx ((registry skill-registry))
   "The context REGISTRY was constructed with.

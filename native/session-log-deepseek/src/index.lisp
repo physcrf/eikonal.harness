@@ -371,7 +371,8 @@ a stated true, so NIL and any other value leave the field unregistered."
        (lambda (request) (%prepare-session-log store request))))))
 
 (define-service session-log-deepseek-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The incremental canonical session log as one official DeepSeek request field.
 
 CONTEXT is the registration context the field's effect belongs to; STORE is the
@@ -381,8 +382,7 @@ registry through CONTEXT, which is why the row still injects the registry.")
   ((context :initarg :context :reader session-log-deepseek-service-context)
    (store :initarg :store :reader session-log-deepseek-service-store)
    (configuration :initarg :configuration :initform nil
-                  :reader session-log-deepseek-service-configuration)
-   (disposers :initform '() :accessor session-log-deepseek-service-disposers)))
+                  :reader session-log-deepseek-service-configuration)))
 
 (defmethod activate ((service session-log-deepseek-service))
   "Register the contribution, resolving the configuration first.
@@ -394,13 +394,6 @@ refuses the service without contributing a field."
            (session-log-deepseek-service-context service)
            (session-log-deepseek-service-store service)
            (session-log-deepseek-service-configuration service))))
-    (setf (session-log-deepseek-service-disposers service)
-          (if disposer (list disposer) '()))
+    (service-add-disposers service (if disposer (list disposer) '()))
     service))
-
-(defmethod deactivate ((service session-log-deepseek-service))
-  (dolist (dispose (reverse (session-log-deepseek-service-disposers service)))
-    (funcall dispose))
-  (setf (session-log-deepseek-service-disposers service) '())
-  (values))
 

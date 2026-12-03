@@ -85,7 +85,6 @@
    #:session-log-deepseek-service #:make-session-log-deepseek-service
    #:session-log-deepseek-service-context #:session-log-deepseek-service-store
    #:session-log-deepseek-service-configuration
-   #:session-log-deepseek-service-disposers
 
    ;; the refusals this module authors itself
    #:session-log-deepseek-error

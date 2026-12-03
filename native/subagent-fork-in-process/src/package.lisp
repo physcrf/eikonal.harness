@@ -29,5 +29,4 @@
    #:subagent-fork-in-process-service
    #:make-subagent-fork-in-process-service
    #:subagent-fork-in-process-service-runtime
-   #:subagent-fork-in-process-service-configuration
-   #:subagent-fork-in-process-service-disposers))
+   #:subagent-fork-in-process-service-configuration))
