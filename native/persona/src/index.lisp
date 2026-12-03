@@ -104,25 +104,20 @@ instance.  CONFIG carries the prefix, suffix, and complete-prompt policy."
     (nreverse disposers)))
 
 (define-service persona-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The persona row: a scope's prefix and suffix prompt sections.
 
 CONTEXT is the agent scope the sections belong to and PROMPTS the registry they
 register with; both are injected by the composition root.")
   ((context :initarg :context :reader persona-service-context)
    (prompts :initarg :prompts :reader persona-service-prompts)
-   (configuration :initarg :configuration :reader persona-service-configuration)
-   (disposers :initform '() :accessor persona-service-disposers)))
+   (configuration :initarg :configuration :reader persona-service-configuration)))
 
 (defmethod activate ((service persona-service))
-  (setf (persona-service-disposers service)
-        (register-persona (persona-service-context service)
-                          (persona-service-prompts service)
-                          (persona-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-persona (persona-service-context service)
+                     (persona-service-prompts service)
+                     (persona-service-configuration service)))
   service)
-
-(defmethod deactivate ((service persona-service))
-  (dolist (dispose (reverse (persona-service-disposers service)))
-    (funcall dispose))
-  (setf (persona-service-disposers service) '())
-  (values))

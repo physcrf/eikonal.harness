@@ -121,7 +121,6 @@
    #:tool-bash-service-context
    #:tool-bash-service-services
    #:tool-bash-service-configuration
-   #:tool-bash-service-disposers
    #:+tool-bash-inject+
    #:+tool-name+
    #:+config-schema+

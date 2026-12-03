@@ -426,7 +426,8 @@ the row's configuration.  Answers the disposers in registration order."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-terminal-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The six persistent terminal tools and their `tool:pty' guidance.
 
 CONTEXT is the registration context; TERMINALS is the terminal seam; TOOLS is the
@@ -444,24 +445,17 @@ resolves a service from a context.")
    (working-directory :initarg :working-directory :initform nil
                       :reader tool-terminal-service-working-directory)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-terminal-service-configuration)
-   (disposers :initform '() :accessor tool-terminal-service-disposers)))
+                  :reader tool-terminal-service-configuration)))
 
 (defmethod activate ((service tool-terminal-service))
   "Register the six persistent terminal tools and their guidance."
-  (setf (tool-terminal-service-disposers service)
-        (register-terminal-tools
-         (tool-terminal-service-context service)
-         (tool-terminal-service-terminals service)
-         (tool-terminal-service-tools service)
-         (tool-terminal-service-system-prompt service)
-         (tool-terminal-service-working-directory service)
-         (tool-terminal-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-terminal-tools
+    (tool-terminal-service-context service)
+    (tool-terminal-service-terminals service)
+    (tool-terminal-service-tools service)
+    (tool-terminal-service-system-prompt service)
+    (tool-terminal-service-working-directory service)
+    (tool-terminal-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-terminal-service))
-  "Withdraw the guidance and the six tool registrations in reverse order."
-  (dolist (dispose (reverse (tool-terminal-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-terminal-service-disposers service) '())
-  (values))

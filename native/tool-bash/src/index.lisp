@@ -640,7 +640,8 @@ policy resolver leaves the registries untouched."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-bash-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing `bash' tool and its prompt guidance.
 
 CONTEXT is the registration context; SERVICES is the plist of the tool registry,
@@ -652,22 +653,16 @@ keeps every disposer; DEACTIVATE withdraws them in reverse order.")
   ((context :initarg :context :reader tool-bash-service-context)
    (services :initarg :services :reader tool-bash-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-bash-service-configuration)
-   (disposers :initform '() :accessor tool-bash-service-disposers)))
+                  :reader tool-bash-service-configuration)))
 
 (defmethod activate ((service tool-bash-service))
   "Register the `bash' tool and its prompt guidance.
 
 The configuration is validated first, so a deployment with an unusable setting
 registers nothing at all."
-  (setf (tool-bash-service-disposers service)
-        (register-bash (tool-bash-service-context service)
-                       (tool-bash-service-services service)
-                       (tool-bash-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-bash (tool-bash-service-context service)
+                  (tool-bash-service-services service)
+                  (tool-bash-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-bash-service))
-  (dolist (dispose (reverse (tool-bash-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-bash-service-disposers service) '())
-  (values))

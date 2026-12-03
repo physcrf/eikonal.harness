@@ -28,9 +28,9 @@
                 #:register-terminal-tools
                 #:terminal-tool-builders
                 #:%terminal-send-tool
-                #:make-tool-terminal-service
-                #:tool-terminal-service-disposers)
+                #:make-tool-terminal-service)
   (:import-from #:eikonal.harness.native.service
                 #:activate
-                #:deactivate)
+                #:deactivate
+                #:service-disposers)
   (:export #:run-tests #:tool-terminal-suite))

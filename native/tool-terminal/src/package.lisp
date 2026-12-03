@@ -92,5 +92,4 @@
    #:tool-terminal-service-tools
    #:tool-terminal-service-system-prompt
    #:tool-terminal-service-working-directory
-   #:tool-terminal-service-configuration
-   #:tool-terminal-service-disposers))
+   #:tool-terminal-service-configuration))

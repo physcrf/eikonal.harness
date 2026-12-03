@@ -75,7 +75,6 @@
    #:apply-session-title-first-prompt-llm
    #:first-prompt-service #:make-first-prompt-service
    #:first-prompt-service-context #:first-prompt-service-configuration
-   #:first-prompt-service-disposers
    #:session-title-first-prompt-llm
 
    ;; the shared model-backed title policy

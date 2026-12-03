@@ -165,9 +165,9 @@
                       "terminal_signal" "terminal_close" "terminal_list"))
         (is (member name (names) :test #'equal))))
     ;; Six tool registrations and one prompt section.
-    (is (= 7 (length (tool-terminal-service-disposers service))))
+    (is (= 7 (length (service-disposers service))))
     (deactivate service)
-    (is (null (tool-terminal-service-disposers service)))
+    (is (null (service-disposers service)))
     (is (notany (lambda (name) (member name (map 'list (lambda (schema) (getf schema :name))
                                                  (eikonal.harness.native.tools:tool-runtime-schemas tools))
                                     :test #'equal))

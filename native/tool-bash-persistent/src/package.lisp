@@ -93,7 +93,6 @@
    #:tool-bash-persistent-service-context
    #:tool-bash-persistent-service-services
    #:tool-bash-persistent-service-configuration
-   #:tool-bash-persistent-service-disposers
    #:+tool-bash-persistent-inject+
 
    ;; the configuration

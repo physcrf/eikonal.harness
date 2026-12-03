@@ -33,7 +33,7 @@
    #:register-persona
    #:persona-service #:make-persona-service
    #:persona-service-context #:persona-service-prompts
-   #:persona-service-configuration #:persona-service-disposers
+   #:persona-service-configuration
 
    ;; the section names this row shares with the deployment persona
    #:+persona-prefix-section+

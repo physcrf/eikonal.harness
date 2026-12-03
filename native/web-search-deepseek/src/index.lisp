@@ -208,7 +208,8 @@ is validated before the provider is built, so an unusable row registers nothing.
             (list (web-runtime-register-search-provider web context provider)))))
 
 (define-service web-search-deepseek-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The DeepSeek-backed web search provider, registered with the web seam.
 
 CONTEXT is the registration context; WEB is the web seam instance the provider is
@@ -229,8 +230,7 @@ DEACTIVATE withdraws it in reverse order.")
            :reader web-search-deepseek-service-agents)
    (configuration :initarg :configuration :initform nil
                   :reader web-search-deepseek-service-configuration)
-   (provider :initform nil :accessor web-search-deepseek-service-provider)
-   (disposers :initform '() :accessor web-search-deepseek-service-disposers)))
+   (provider :initform nil :accessor web-search-deepseek-service-provider)))
 
 (defmethod activate ((service web-search-deepseek-service))
   "Build the provider over the row's configuration and register it with the seam.
@@ -247,17 +247,6 @@ without re-registering it."
        (web-search-deepseek-service-fetch service)
        :credentials (web-search-deepseek-service-credentials service)
        :agents (web-search-deepseek-service-agents service))
-    (setf (web-search-deepseek-service-provider service) provider
-          (web-search-deepseek-service-disposers service) disposers))
+    (setf (web-search-deepseek-service-provider service) provider)
+    (service-add-disposers service disposers))
   service)
-
-(defmethod deactivate ((service web-search-deepseek-service))
-  "Withdraw the provider registration, in reverse order.
-
-The seam's registration is a context effect, so its disposer unregisters the
-provider; running the list backwards is the native lifetime's contract and keeps
-a future second registration honest."
-  (dolist (dispose (reverse (web-search-deepseek-service-disposers service)))
-    (funcall dispose))
-  (setf (web-search-deepseek-service-disposers service) '())
-  (values))

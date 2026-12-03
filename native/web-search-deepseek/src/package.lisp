@@ -81,7 +81,6 @@
    #:web-search-deepseek-service-agents
    #:web-search-deepseek-service-configuration
    #:web-search-deepseek-service-provider
-   #:web-search-deepseek-service-disposers
    #:register-web-search-deepseek
    ;; the seam's dependency spelling, for a composition row
    #:+web-search-deepseek-inject+

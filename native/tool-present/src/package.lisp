@@ -67,7 +67,7 @@
    #:apply-tool-present
    #:present-tool-service #:make-present-tool-service
    #:present-tool-service-registry #:present-tool-service-services
-   #:present-tool-service-configuration #:present-tool-service-disposers
+   #:present-tool-service-configuration
    #:validate-config
 
    ;; the plugin's names, inject list, and configuration

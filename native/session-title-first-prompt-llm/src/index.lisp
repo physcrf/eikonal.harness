@@ -76,24 +76,19 @@ rather than by the shared call policy."
    #'session-title-first-prompt-select-messages))
 
 (define-service first-prompt-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The first-human-message model-backed session-title provider.
 
 CONTEXT is the composition context (the provider's call closures resolve the LLM
 and title services through it) and CONFIGURATION the deployment policy.")
   ((context :initarg :context :reader first-prompt-service-context)
-   (configuration :initarg :configuration :reader first-prompt-service-configuration)
-   (disposers :initform '() :accessor first-prompt-service-disposers)))
+   (configuration :initarg :configuration :reader first-prompt-service-configuration)))
 
 (defmethod activate ((service first-prompt-service))
-  (setf (first-prompt-service-disposers service)
-        (list (apply-session-title-first-prompt-llm
-               (first-prompt-service-context service)
-               (first-prompt-service-configuration service))))
+  (service-add-disposers
+   service
+   (list (apply-session-title-first-prompt-llm
+          (first-prompt-service-context service)
+          (first-prompt-service-configuration service))))
   service)
-
-(defmethod deactivate ((service first-prompt-service))
-  (dolist (dispose (reverse (first-prompt-service-disposers service)))
-    (funcall dispose))
-  (setf (first-prompt-service-disposers service) '())
-  (values))

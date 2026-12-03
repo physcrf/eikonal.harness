@@ -762,7 +762,8 @@ the row's dependency spelling, and the hosted rule resolves exactly these two
 services from the host.")
 
 (define-service tool-bash-persistent-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing persistent `bash' tool and the owner-scoped shell table it
 drives.
 
@@ -774,8 +775,7 @@ keeps every disposer; DEACTIVATE withdraws them in reverse order.")
   ((context :initarg :context :reader tool-bash-persistent-service-context)
    (services :initarg :services :reader tool-bash-persistent-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-bash-persistent-service-configuration)
-   (disposers :initform '() :accessor tool-bash-persistent-service-disposers)))
+                  :reader tool-bash-persistent-service-configuration)))
 
 (defmethod activate ((service tool-bash-persistent-service))
   "Install the shell table's cleanup and register the `bash' tool.
@@ -783,17 +783,9 @@ keeps every disposer; DEACTIVATE withdraws them in reverse order.")
 The configuration is validated first, so a deployment with unusable bounds
 registers nothing at all; a failure after the cleanup effect landed is withdrawn by
 REGISTER-PERSISTENT-BASH before the error escapes."
-  (setf (tool-bash-persistent-service-disposers service)
-        (register-persistent-bash (tool-bash-persistent-service-context service)
-                                  (tool-bash-persistent-service-services service)
-                                  (tool-bash-persistent-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-persistent-bash (tool-bash-persistent-service-context service)
+                             (tool-bash-persistent-service-services service)
+                             (tool-bash-persistent-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-bash-persistent-service))
-  "Withdraw the tool registration, then close every shell the table still owns.
-
-A failed ACTIVATE calls this too, so an empty disposer list is harmless."
-  (dolist (dispose (reverse (tool-bash-persistent-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-bash-persistent-service-disposers service) '())
-  (values))

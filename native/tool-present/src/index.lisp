@@ -343,7 +343,8 @@ agent-scoped mount each stage and commit their own calls."
                           (%record-delivery pending exec result))))))
 
 (define-service present-tool-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing `present' tool and its delivery recorder.
 
 CONTEXT is the registration context; SERVICES is a plist of the tool registry,
@@ -352,19 +353,13 @@ instance's staging table.")
   ((context :initarg :context :reader present-tool-service-context)
    (services :initarg :services :reader present-tool-service-services)
    (configuration :initarg :configuration :reader present-tool-service-configuration)
-   (pending :initform (make-hash-table :test #'eq) :reader present-tool-service-pending)
-   (disposers :initform '() :accessor present-tool-service-disposers)))
+   (pending :initform (make-hash-table :test #'eq) :reader present-tool-service-pending)))
 
 (defmethod activate ((service present-tool-service))
-  (setf (present-tool-service-disposers service)
-        (apply-tool-present (present-tool-service-context service)
-                            (present-tool-service-services service)
-                            (present-tool-service-pending service)
-                            (present-tool-service-configuration service)))
+  (service-add-disposers
+   service
+   (apply-tool-present (present-tool-service-context service)
+                       (present-tool-service-services service)
+                       (present-tool-service-pending service)
+                       (present-tool-service-configuration service)))
   service)
-
-(defmethod deactivate ((service present-tool-service))
-  (dolist (dispose (reverse (present-tool-service-disposers service)))
-    (funcall dispose))
-  (setf (present-tool-service-disposers service) '())
-  (values))
