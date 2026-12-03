@@ -43,7 +43,6 @@
    #:storage-domain-service-warn
    #:storage-domain-service-log-error
    #:storage-domain-service-facility
-   #:storage-domain-service-disposers
    #:+storage-domain-service-name+
    ;; the configuration shape
    #:+config-schema+

@@ -46,7 +46,6 @@
            #:schedule-runtime-service-directory
            #:schedule-runtime-service-interval-ms
            #:schedule-runtime-service-runtime
-           #:schedule-runtime-service-disposers
            #:schedule-runtime-service-start
            #:schedule-runtime-service-stop
            #:schedule-runtime-start

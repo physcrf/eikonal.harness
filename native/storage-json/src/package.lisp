@@ -40,7 +40,6 @@
    #:storage-json-service-configuration
    #:storage-json-service-provide
    #:storage-json-service-backend
-   #:storage-json-service-disposers
    ;; its configuration shape
    #:+config-schema+
    #:validate-config

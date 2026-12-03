@@ -216,7 +216,8 @@ A failed delivery leaves its task untouched and due, so the next tick retries it
 ;;; ---------------------------------------------------------------------------
 
 (define-service schedule-runtime-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The host-wide delivery loop over an injected task store and Session store.
 
 CONTEXT is the registration context, passed to the Session store when a `new' or
@@ -236,8 +237,7 @@ drive TICK itself; START is what a live composition calls after ACTIVATE.")
               :reader schedule-runtime-service-directory)
    (interval-ms :initarg :interval-ms :initform 1000
                 :reader schedule-runtime-service-interval-ms)
-   (runtime :initform nil :accessor schedule-runtime-service-runtime)
-   (disposers :initform '() :accessor schedule-runtime-service-disposers)))
+   (runtime :initform nil :accessor schedule-runtime-service-runtime)))
 
 (defun %service-store (service)
   "SERVICE's task store: the constructor instance, the directory's file store, or
@@ -270,17 +270,14 @@ mounted service that is driven by TICK spawns nothing."
                                (format nil "scheduled-~a" (random-uuid))))
             :append-fn #'%append-scheduled)))
     (setf (schedule-runtime-service-store service) store
-          (schedule-runtime-service-runtime service) runtime
-          (schedule-runtime-service-disposers service)
-          (list (lambda () (schedule-runtime-stop runtime))))
+          (schedule-runtime-service-runtime service) runtime)
+    (service-add-disposer service (lambda () (schedule-runtime-stop runtime)))
     service))
 
 (defmethod deactivate ((service schedule-runtime-service))
   "Stop SERVICE's loop and drop the runtime, safe after a partial ACTIVATE."
-  (dolist (dispose (reverse (schedule-runtime-service-disposers service)))
-    (funcall dispose))
-  (setf (schedule-runtime-service-disposers service) '()
-        (schedule-runtime-service-runtime service) nil)
+  (call-next-method)
+  (setf (schedule-runtime-service-runtime service) nil)
   (values))
 
 (defun schedule-runtime-service-start (service)

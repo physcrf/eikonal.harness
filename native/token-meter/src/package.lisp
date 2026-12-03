@@ -134,7 +134,6 @@
    #:token-meter-service-registry
    #:token-meter-service-llm
    #:token-meter-service-configuration
-   #:token-meter-service-disposers
    #:token-meter-runtime-measure
    #:token-meter-runtime-estimate-message
    #:token-meter-runtime-context-pressure

@@ -320,7 +320,8 @@ complete envelope and surface are repriced.  Answers the seam's measurement plis
 ;;; ---------------------------------------------------------------------------
 
 (define-service token-meter-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The replay-aware token meter, as a native service.
 
 CONTEXT is the registration context that owns the three projection units and the
@@ -347,8 +348,7 @@ the log it names, so a late context-pressure read keeps working.")
    ;; meter owns, and a released handle still folds the log it names.
    (usage-handle :initform nil :accessor %usage-handle)
    (pressure-handle :initform nil :accessor %pressure-handle)
-   (breakdown-handle :initform nil :accessor %breakdown-handle)
-   (disposers :initform '() :accessor token-meter-service-disposers)))
+   (breakdown-handle :initform nil :accessor %breakdown-handle)))
 
 (defmethod activate ((meter token-meter-service))
   "Validate the configuration, then install the three units and the listener.
@@ -362,9 +362,7 @@ failure part way through withdraws exactly what this activation installed."
         (let ((ctx (token-meter-service-context meter))
               (registry (token-meter-service-registry meter)))
           (labels ((keep (dispose)
-                     (setf (token-meter-service-disposers meter)
-                           (append (token-meter-service-disposers meter) (list dispose)))
-                     dispose))
+                     (service-add-disposer meter dispose)))
             (let ((handle (session-projection-registry-register
                            registry ctx +token-usage-projection-definition+)))
               (setf (%usage-handle meter) handle)
@@ -389,17 +387,6 @@ failure part way through withdraws exactly what this activation installed."
     (error (condition)
       (deactivate meter)
       (error condition))))
-
-(defmethod deactivate ((meter token-meter-service))
-  "Withdraw the listener and release the three projection registrations.
-
-Every disposer is idempotent, so a failed ACTIVATE rolls back safely and a second
-DEACTIVATE is a no-op.  The handles stay in their slots: a released handle still
-folds the log it names, which is what a late context-pressure read depends on."
-  (dolist (dispose (reverse (token-meter-service-disposers meter)))
-    (funcall dispose))
-  (setf (token-meter-service-disposers meter) '())
-  (values))
 
 (defmethod token-meter-measure ((meter token-meter-service) session &optional request-header)
   "The seam's measure: request pressure and surface through the durable tail.

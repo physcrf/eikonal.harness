@@ -301,7 +301,8 @@ first because each close removes its own entry from it."
 ;;; ---------------------------------------------------------------------------
 
 (define-service storage-domain-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The storage domain data form as a native service.
 
 HUB is the storage hub instance the facility mounts on and resolves every route
@@ -328,8 +329,7 @@ before unmounting matters because closing drains writes that still emit
    (warn :initarg :warn :initform nil :reader storage-domain-service-warn)
    (log-error :initarg :log-error :initform nil
               :reader storage-domain-service-log-error)
-   (facility :initform nil :accessor storage-domain-service-facility)
-   (disposers :initform '() :accessor storage-domain-service-disposers)))
+   (facility :initform nil :accessor storage-domain-service-facility)))
 
 (defun %mount-disposer (facility)
   "The disposer that closes every domain FACILITY still holds open."
@@ -352,25 +352,24 @@ never leaves a half-mounted form or a stale key."
                     config
                     :emit (storage-domain-service-emit service)
                     :warn (storage-domain-service-warn service)
-                    :log-error (storage-domain-service-log-error service)))
-         (disposers '()))
+                    :log-error (storage-domain-service-log-error service))))
     (setf (storage-domain-service-facility service) facility)
     (handler-case
         (progn
-          (push (storage-mount-form (storage-domain-service-hub service)
-                                    :domain facility)
-                disposers)
+          (service-add-disposer
+           service
+           (storage-mount-form (storage-domain-service-hub service)
+                               :domain facility))
           ;; Stored after the unmount because DEACTIVATE reverses the list: the
           ;; domains are closed before the form they emit through is withdrawn.
-          (push (%mount-disposer facility) disposers)
+          (service-add-disposer service (%mount-disposer facility))
           (when (storage-domain-service-provide service)
-            (push (funcall (storage-domain-service-provide service)
-                           +storage-domain-service-name+ facility)
-                  disposers))
-          (setf (storage-domain-service-disposers service) (nreverse disposers))
+            (service-add-disposer
+             service
+             (funcall (storage-domain-service-provide service)
+                      +storage-domain-service-name+ facility)))
           service)
       (error (condition)
-        (setf (storage-domain-service-disposers service) (nreverse disposers))
         (deactivate service)
         (error condition)))))
 
@@ -381,8 +380,6 @@ The provide's disposer runs first, so a dependent cannot resolve a facility that
 is about to be torn down; closing then drains any write that still emits
 `domain/changed', and only then is the form removed from the hub.  Safe after a
 partial ACTIVATE: a missing facility or an already-unmounted form is harmless."
-  (dolist (dispose (reverse (storage-domain-service-disposers service)))
-    (funcall dispose))
-  (setf (storage-domain-service-disposers service) '()
-        (storage-domain-service-facility service) nil)
+  (call-next-method)
+  (setf (storage-domain-service-facility service) nil)
   (values))

@@ -156,7 +156,8 @@ is nothing to drain, so the units are the whole story."
 ;;; ---------------------------------------------------------------------------
 
 (define-service storage-json-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The JSON file-tree backend as a native service.
 
 HUB is the storage hub instance the backend registers on.  CONFIGURATION is the
@@ -173,8 +174,7 @@ the backend, and the provide's — and DEACTIVATE runs them in reverse.")
    (configuration :initarg :configuration :initform nil
                   :reader storage-json-service-configuration)
    (provide :initarg :provide :reader storage-json-service-provide)
-   (backend :initform nil :accessor storage-json-service-backend)
-   (disposers :initform '() :accessor storage-json-service-disposers)))
+   (backend :initform nil :accessor storage-json-service-backend)))
 
 (defmethod activate ((service storage-json-service))
   "Register the `json' backend on the storage hub and provide its lifecycle key.
@@ -187,8 +187,7 @@ back, which keeps a failed ACTIVATE from leaving a half-mounted backend."
   (let* ((resolved (resolve-configuration
                     (storage-json-service-configuration service)))
          (backend (make-json-storage-backend (getf resolved :root)))
-         (hub (storage-json-service-hub service))
-         (disposers '()))
+         (hub (storage-json-service-hub service)))
     (handler-case
         (progn
           (let ((unregister
@@ -198,24 +197,22 @@ back, which keeps a failed ACTIVATE from leaving a half-mounted backend."
             ;; open, because a registration is not a lifecycle.  This service
             ;; unregisters first and closes after, in that order, so a consumer
             ;; that resolves the backend cannot reach a closed one.
-            (push (lambda ()
-                    (funcall unregister)
-                    (backend-close backend)
-                    nil)
-                  disposers))
+            (service-add-disposer
+             service
+             (lambda ()
+               (funcall unregister)
+               (backend-close backend)
+               nil)))
           ;; Provided after the registration, so a data form that injects the
           ;; lifecycle key cannot activate before the backend is resolvable.
-          (push (funcall (storage-json-service-provide service)
-                         (storage-backend-service-key "json") backend)
-                disposers)
-          (setf (storage-json-service-backend service) backend
-                (storage-json-service-disposers service) (nreverse disposers))
+          (service-add-disposer
+           service
+           (funcall (storage-json-service-provide service)
+                    (storage-backend-service-key "json") backend))
+          (setf (storage-json-service-backend service) backend)
           service)
       (error (condition)
-        (dolist (dispose disposers)
-          (funcall dispose))
-        (setf (storage-json-service-backend service) nil
-              (storage-json-service-disposers service) '())
+        (deactivate service)
         (error condition)))))
 
 (defmethod deactivate ((service storage-json-service))
@@ -225,8 +222,6 @@ The provide's disposer runs first, so no dependent can resolve a key naming a
 backend that is about to close; the registration's cleanup then unregisters the
 name and closes the backend.  Safe after a partial ACTIVATE, whose rollback leaves
 the list empty."
-  (dolist (dispose (reverse (storage-json-service-disposers service)))
-    (funcall dispose))
-  (setf (storage-json-service-backend service) nil
-        (storage-json-service-disposers service) '())
+  (call-next-method)
+  (setf (storage-json-service-backend service) nil)
   (values))
