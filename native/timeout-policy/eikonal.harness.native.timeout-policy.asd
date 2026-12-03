@@ -1,11 +1,14 @@
 (defsystem "eikonal.harness.native.timeout-policy"
   :description "The cooperative tool-call timeout enforcer as a native service"
   :long-description
-  "Port of guard/timeout-policy.  The enforcement is unchanged: a tool's
-declared `timeout-ms' arms a deadline on the execution signal, the body is expected
-to stop cooperatively, and only a deadline that fired first replaces the result
-with the structured TOOL_TIMEOUT.  What changed is registration: the registry and
-the listener capability arrive as constructor arguments."
+  "Port of guard/timeout-policy.  A tool's declared `timeout-ms' arms a deadline
+on the execution signal, the body is expected to stop cooperatively, and only a
+deadline that fired first replaces the result with the structured TOOL_TIMEOUT.
+B3 adds a default dispatch budget: a tool that declares no `timeout-ms' gets
++default-dispatch-timeout-ms+ (10 minutes), so no dispatch waits forever; pass
+:default-timeout-ms nil to restore the old no-deadline behaviour.  What changed
+from TS is registration: the registry and the listener capability arrive as
+constructor arguments."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"

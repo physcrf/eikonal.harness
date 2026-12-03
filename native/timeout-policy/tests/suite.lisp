@@ -13,17 +13,25 @@
 
 (in-suite timeout-suite)
 
-(defun mounted ()
-  "A context with the prompt registry, the tool registry, and the native policy."
+(defun mounted (&key (default-timeout-ms :unset))
+  "A context with the prompt registry, the tool registry, and the native policy.
+
+DEFAULT-TIMEOUT-MS defaults to :UNSET (the service initform, i.e. the production
+10-minute budget); pass NIL to exercise the old "no budget means no deadline"
+path in the delegation test."
   (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx :configuration '())
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
-    (let ((registry (host:context-get
-                     ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
-          (policy (make-timeout-policy
-                   :registry (host:context-get
-                              ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
-                   :on (host:listener-capability ctx))))
+    (let* ((registry (host:context-get
+                      ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
+           (policy (if (eq default-timeout-ms :unset)
+                       (make-timeout-policy
+                        :registry registry
+                        :on (host:listener-capability ctx))
+                       (make-timeout-policy
+                        :registry registry
+                        :default-timeout-ms default-timeout-ms
+                        :on (host:listener-capability ctx)))))
       (host:context-mount-bundle ctx (list policy) :provide nil)
       (values ctx registry))))
 
@@ -70,7 +78,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (test an-unbudgeted-tool-delegates-unchanged
-  (multiple-value-bind (ctx) (mounted)
+  ;; Explicitly disable the default budget: this case pins the "no configured
+  ;; deadline" fallback, not production's 10-minute default.
+  (multiple-value-bind (ctx) (mounted :default-timeout-ms nil)
     (let ((upstream (make-abort-signal))
           (seen nil))
       (register ctx (a-tool "probe" :capture (lambda (signal) (setf seen signal))))
@@ -78,6 +88,28 @@
         (is (not (getf result :is-error)))
         (is (equal "ok" (text-of result)))
         (is (eq upstream seen))))))
+
+(test an-unbudgeted-tool-gets-the-default-budget
+  (multiple-value-bind (ctx) (mounted :default-timeout-ms 100)
+    (register ctx
+              (eikonal.harness.native.tools:define-tool
+               (list :name "default-slow"
+                     :description "waits for the default budget"
+                     :parameters +empty-object+
+                     :output (list :schema (list "type" "string")
+                                   :render (lambda (args value)
+                                             (declare (ignore args))
+                                             (vector (list :type :text :text value))))
+                     :execute (lambda (args exec)
+                                (declare (ignore args))
+                                (wait-for-abort
+                                 (eikonal.harness.native.tools:execution-signal exec))
+                                "stopped cooperatively"))))
+    (let* ((result (call ctx "default-slow"))
+           (info (error-info-of result)))
+      (is (eq t (getf result :is-error)))
+      (is (equal "TOOL_TIMEOUT" (getf info :code)))
+      (is (search "timed out after 100ms" (getf (getf result :error) :message))))))
 
 (test a-fast-budgeted-tool-keeps-its-own-result
   (multiple-value-bind (ctx) (mounted)

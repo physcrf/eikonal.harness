@@ -17,4 +17,5 @@
   (:export
    #:timeout-policy #:make-timeout-policy
    #:timeout-policy-registry #:timeout-policy-on
-   #:+tool-timeout+))
+   #:timeout-policy-default-timeout-ms
+   #:+tool-timeout+ #:+default-dispatch-timeout-ms+))

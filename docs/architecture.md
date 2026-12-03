@@ -92,6 +92,9 @@ agent-loop
   plist；`tools/pre-execute` / `execute` / `post-execute` 接收对象。
 - 失败在边界投影成 `tool-result`；恢复用 `handler-bind` + restart（见
   [`recovery-policies.md`](recovery-policies.md)）。
+- **每次 dispatch 都有 timeout 预算**（B3）：工具自己的 `timeout-ms` 优先；
+  没声明的用 `timeout-policy` 的默认值（10 分钟），工具体仍按协作式 signal
+  收尾/杀进程组；默认值设 NIL 才退回「不设 deadline」。
 
 ## 4. 四个 wire 出口
 
