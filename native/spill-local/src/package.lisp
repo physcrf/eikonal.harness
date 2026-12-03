@@ -42,7 +42,6 @@
    #:local-spill-store-warn
    #:local-spill-store-root
    #:local-spill-store-cleanup-period-days
-   #:local-spill-store-disposers
    #:local-spill-store-gather-roots
    #:local-spill-store-default-roots-base
    ;; its configuration

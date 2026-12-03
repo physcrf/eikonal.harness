@@ -22,7 +22,6 @@
    #:credentials
    #:make-credentials
    #:credentials-context
-   #:credentials-disposers
 
    ;; the reference grammar
    #:credential-ref

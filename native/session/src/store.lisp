@@ -87,7 +87,8 @@ INVALID-BOUNDARY means the boundary is not a contiguous existing sequence number
 OPEN-TURN means the selected prefix ends inside a turn that never closed."))
 
 (define-service session-store
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The in-memory session store, registered as the `sessions' service.
 
 Sessions created here are owned by the calling fiber: disposing that fiber stops
@@ -112,31 +113,7 @@ ACTIVATE safe to roll back, and a future activation step that installs a listene
 pushes its disposer here.")
   ((entries :initform '() :accessor session-store-entries)
    (counter :initform 0 :accessor session-store-counter)
-   (projections :initform (make-projection-list) :accessor session-store-projections)
-   (disposers :initform '() :accessor session-store-disposers)))
-
-(defmethod activate ((store session-store))
-  "Start STORE and reset its disposer list.
-
-The store owns no registration of its own, so the list starts empty.  A future
-activation step that installs a listener or a subscription pushes each disposer
-here and DEACTIVATE runs them reversed; the empty case is still the same contract.
-The live table is NOT reset: a session entered through another object's fiber
-stays published across a RELOAD-SERVICE, which is the one thing that preserves its
-object identity."
-  (setf (session-store-disposers store) '())
-  store)
-
-(defmethod deactivate ((store session-store))
-  "Run every disposer STORE owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-store registers nothing itself.  The live table and the projection list are left
-alone, for the same reason ACTIVATE does not reset them."
-  (dolist (dispose (reverse (session-store-disposers store)))
-    (funcall dispose))
-  (setf (session-store-disposers store) '())
-  (values))
+   (projections :initform (make-projection-list) :accessor session-store-projections)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The live table

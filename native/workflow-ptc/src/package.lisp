@@ -44,7 +44,6 @@
                 #:fatal-workflow-error-p
                 #:make-workflow-run
                 #:workflow-engine-base
-                #:workflow-engine-base-disposers
                 #:workflow-engine-start
                 #:workflow-emit-event
                 #:workflow-error

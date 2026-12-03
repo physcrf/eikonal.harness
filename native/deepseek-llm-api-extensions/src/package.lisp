@@ -26,7 +26,6 @@
    #:deepseek-llm-api-extensions-service-context
    #:deepseek-llm-api-extensions-service-providers
    #:deepseek-llm-api-extensions-service-provider-order
-   #:deepseek-llm-api-extensions-service-disposers
 
    ;; registration and preparation
    #:api-extension-register

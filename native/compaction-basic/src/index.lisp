@@ -86,7 +86,8 @@ package's own symbol because the real provider registers under it.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service basic-compaction-engine
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The replay-aware basic compaction backend, registered as `compaction'.
 
 LLM is the model runtime the summarizer streams through; METER is the shared
@@ -121,7 +122,6 @@ in reverse.  The three seam generics are specialized on this class below, so con
          :reader basic-compaction-engine-warn)
    (recover :initarg :recover :initform nil
             :reader basic-compaction-engine-recover)
-   (disposers :initform '() :accessor basic-compaction-engine-disposers)
    (resolved :initform nil :accessor %engine-config)
    (warned-targets :initform (make-hash-table :test #'equal)
                    :accessor %warned-pressure-config-targets)
@@ -139,19 +139,10 @@ disposer, and every one is kept so DEACTIVATE withdraws exactly what started."
   (setf (%engine-config engine)
         (resolve-config (basic-compaction-engine-configuration engine)))
   (when (resolved-config-auto (%engine-config engine))
-    (setf (basic-compaction-engine-disposers engine)
-          (%register-automatic-compaction engine)))
+    (service-add-disposers engine (%register-automatic-compaction engine)))
   engine)
 
-(defmethod deactivate ((engine basic-compaction-engine))
-  "Withdraw the automatic listeners in reverse registration order.
 
-Safe after a partial ACTIVATE: an empty list is a no-op, and a listener
-registered before a failure is still withdrawn here."
-  (dolist (dispose (reverse (basic-compaction-engine-disposers engine)))
-    (funcall dispose))
-  (setf (basic-compaction-engine-disposers engine) '())
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Constructor-argument helpers

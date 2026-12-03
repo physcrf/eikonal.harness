@@ -65,7 +65,8 @@ between platforms keeps resolving.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service shell-executor
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract bash execution service, provided to the surrounding tree as `shell'.
 
 Subclass it, implement the abstract members, and mount the subclass as one native
@@ -95,28 +96,7 @@ Implementations must honor these semantics:
     output.  Lossy reads report truncation and available spill files.
   - A still-running background process is stopped and awaited when its owning
     composition tears down.")
-  ((disposers :initform '() :accessor shell-executor-disposers)))
-
-(defmethod activate ((executor shell-executor))
-  "Start EXECUTOR and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete provider that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which is
-what makes a partial ACTIVATE safe to roll back."
-  (setf (shell-executor-disposers executor) '())
-  executor)
-
-(defmethod deactivate ((executor shell-executor))
-  "Run every disposer EXECUTOR owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-abstract seam registers nothing.  A concrete provider's disposers run newest-first
-and the list is cleared afterwards."
-  (dolist (dispose (reverse (shell-executor-disposers executor)))
-    (funcall dispose))
-  (setf (shell-executor-disposers executor) '())
-  (values))
+  ())
 
 ;;; ---------------------------------------------------------------------------
 ;;; The abstract members

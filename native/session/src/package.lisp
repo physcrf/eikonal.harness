@@ -275,7 +275,6 @@
    #:make-session-store
    #:session-store-p
    #:session-store-create
-   #:session-store-disposers
    #:session-store-prepare
    #:session-store-enter
    #:session-store-announce

@@ -98,7 +98,8 @@ instead of discarding it."
   (values))
 
 (define-service local-spill-store
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Local filesystem spill backend, the native implementation of the
 `spill-store' seam.
 
@@ -124,8 +125,7 @@ contract a future asynchronous or timer-driven sweep would satisfy.")
          :reader local-spill-store-warn)
    (root :initform nil :accessor local-spill-store-root)
    (cleanup-period-days :initform 0
-                        :accessor local-spill-store-cleanup-period-days)
-   (disposers :initform '() :accessor local-spill-store-disposers)))
+                        :accessor local-spill-store-cleanup-period-days)))
 
 (defgeneric local-spill-store-gather-roots (store warn)
   (:documentation
@@ -164,8 +164,7 @@ disposer stack is empty."
          (days (or (getf resolved :cleanup-period-days) 0)))
     (setf (local-spill-store-root store)
           (if root (%absolute-path root) (private-root))
-          (local-spill-store-cleanup-period-days store) days
-          (local-spill-store-disposers store) '())
+          (local-spill-store-cleanup-period-days store) days)
     (when (plusp days)
       (let ((report (let ((sink (local-spill-store-warn store)))
                       (lambda (message)
@@ -174,16 +173,6 @@ disposer stack is empty."
                            (- (unix-now) (* days +seconds-per-day+))
                            report)))
     store))
-
-(defmethod deactivate ((store local-spill-store))
-  "Run every disposer ACTIVATE stored, in reverse order.
-
-The startup sweep is synchronous, so the stack is empty today; running it in
-reverse is still the contract, and it keeps a future registration honest."
-  (dolist (dispose (reverse (local-spill-store-disposers store)))
-    (funcall dispose))
-  (setf (local-spill-store-disposers store) '())
-  (values))
 
 (defmethod save-text ((store local-spill-store) input)
   "Persist INPUT's content under STORE's root and describe where it went.

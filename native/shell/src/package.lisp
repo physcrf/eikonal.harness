@@ -28,7 +28,6 @@
    ;; the native service and its constructor arguments
    #:shell-executor
    #:make-shell-executor
-   #:shell-executor-disposers
    #:shell-sandbox-mode
    #:shell-resolve
    #:shell-run

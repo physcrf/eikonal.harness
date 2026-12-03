@@ -94,7 +94,8 @@ sink did, and the failure stays visible in `CONTAINED-FAILURES'."
 ;;; ---------------------------------------------------------------------------
 
 (define-service workflow-engine-base
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The abstract engine an implementation subclasses.
 
 An engine implementation starts a run and publishes the six `workflow/*' events;
@@ -109,25 +110,8 @@ through, a function of `(CONTROL &REST ARGUMENTS)'.  Both are constructor
 arguments because the native seam owns no context.  The class says BASE because
 the `workflow-engine' service key belongs to the composition's provide, not to
 this package.")
-  ((disposers :initform '() :accessor workflow-engine-base-disposers)
-   (emitter :initarg :emitter :initform nil :reader workflow-engine-emitter)
+  ((emitter :initarg :emitter :initform nil :reader workflow-engine-emitter)
    (warn :initarg :warn :initform nil :reader workflow-engine-warn)))
-
-(defmethod activate ((engine workflow-engine-base))
-  "Start ENGINE and reset its disposer list.
-
-The abstract seam registers nothing of its own, so the list starts empty.  An
-implementation that subscribes to something pushes each disposer here and
-DEACTIVATE runs them reversed, which makes a partial ACTIVATE safe to roll back."
-  (setf (workflow-engine-base-disposers engine) '())
-  engine)
-
-(defmethod deactivate ((engine workflow-engine-base))
-  "Run every disposer ENGINE owns, in reverse registration order."
-  (dolist (dispose (reverse (workflow-engine-base-disposers engine)))
-    (funcall dispose))
-  (setf (workflow-engine-base-disposers engine) '())
-  (values))
 
 (defgeneric workflow-engine-start (engine request)
   (:documentation

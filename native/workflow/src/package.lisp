@@ -64,7 +64,6 @@
    ;; the abstract engine service and its capabilities
    #:workflow-engine-base
    #:make-workflow-engine-base
-   #:workflow-engine-base-disposers
    #:workflow-engine-emitter
    #:workflow-engine-warn
    #:workflow-engine-start

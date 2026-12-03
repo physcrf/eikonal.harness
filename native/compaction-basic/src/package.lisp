@@ -138,7 +138,6 @@
    #:basic-compaction-engine-log
    #:basic-compaction-engine-warn
    #:basic-compaction-engine-recover
-   #:basic-compaction-engine-disposers
 
    ;; the service name and the row's inject spelling
    #:+compaction-service-name+

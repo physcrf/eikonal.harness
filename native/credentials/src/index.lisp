@@ -71,7 +71,8 @@ imports, so the key is the class's own symbol — one spelling both the row's
 ;;; ---------------------------------------------------------------------------
 
 (define-service credentials
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Abstract credential service, provided to the surrounding tree as `credentials'.
 
 Subclass it, implement the nine operations, and mount the subclass as one native
@@ -94,29 +95,7 @@ operations; that per-operation read is what makes a changed credential reach the
 next operation without a restart.  Providers call CREDENTIAL-NOTIFY-UPDATED or
 CREDENTIAL-NOTIFY-RECORD-UPDATED only after the write or reload actually
 committed, so a broken observer can never make a durable change look failed.")
-  ((context :initarg :context :initform nil :reader credentials-context)
-   (disposers :initform '() :accessor credentials-disposers)))
-
-(defmethod activate ((provider credentials))
-  "Start PROVIDER and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete provider that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which is
-what makes a partial ACTIVATE safe to roll back."
-  (setf (credentials-disposers provider) '())
-  provider)
-
-(defmethod deactivate ((provider credentials))
-  "Run every disposer PROVIDER owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-abstract seam registers nothing.  A concrete provider's disposers run newest-first
-and the list is cleared afterwards."
-  (dolist (dispose (reverse (credentials-disposers provider)))
-    (funcall dispose))
-  (setf (credentials-disposers provider) '())
-  (values))
+  ((context :initarg :context :initform nil :reader credentials-context)))
 
 (defmethod host:service-ctx ((provider credentials))
   "The registration context the seam's notification fan-out dispatches through.

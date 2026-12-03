@@ -118,7 +118,7 @@ family, and a deployment that wants it adds the row."))
 
 (defun workflow-ptc-disposers (engine)
   "The disposers ENGINE's activation recorded, newest first."
-  (workflow-engine-base-disposers engine))
+  (eikonal.harness.native.service:service-disposers engine))
 
 (defmethod activate ((engine workflow-ptc))
   "Resolve ENGINE's configuration before it can start a run."

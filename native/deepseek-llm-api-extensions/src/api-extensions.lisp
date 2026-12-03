@@ -93,7 +93,8 @@ least two.  See the file header for why it is not CORDIS:AGGREGATE-ERROR.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service deepseek-llm-api-extensions-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Registry of independently owned top-level fields for official DeepSeek requests.
 
 CONTEXT is the registration context a consumer passes, kept for the entry
@@ -115,31 +116,7 @@ time.")
    (providers :initform (make-hash-table :test 'equal)
               :accessor deepseek-llm-api-extensions-service-providers)
    (provider-order :initform '()
-                   :accessor deepseek-llm-api-extensions-service-provider-order)
-   (disposers :initform '()
-              :accessor deepseek-llm-api-extensions-service-disposers)))
-
-(defmethod activate ((service deepseek-llm-api-extensions-service))
-  "Start the registry, keeping the service's own disposer list.
-
-The service owns no registration of its own: every provider is an effect on the
-registering caller's context, so the list starts empty and DEACTIVATE keeps the
-same contract for anything a future version registers here.  The provider table is
-not rebuilt, because a registration belongs to a caller that may outlive a
-RELOAD-SERVICE and its own disposer is what removes it."
-  (setf (deepseek-llm-api-extensions-service-disposers service) '())
-  service)
-
-(defmethod deactivate ((service deepseek-llm-api-extensions-service))
-  "Run every disposer this service owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because a
-provider registration belongs to the registering context, not to this service.
-The provider table is left in place for the same reason."
-  (dolist (dispose (reverse (deepseek-llm-api-extensions-service-disposers service)))
-    (funcall dispose))
-  (setf (deepseek-llm-api-extensions-service-disposers service) '())
-  (values))
+                   :accessor deepseek-llm-api-extensions-service-provider-order)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Resolving the registry from a context or the native instance
