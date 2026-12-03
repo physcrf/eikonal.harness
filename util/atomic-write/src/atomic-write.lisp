@@ -191,6 +191,28 @@ missing-ancestors and existing-component cases to drift."
           (unless (= (sb-posix:syscall-errno condition) sb-posix:eexist)
             (error condition)))))))
 
+(defun ensure-directory-tree (path mode)
+  "Create PATH and its missing ancestors, each at permission bits MODE.
+
+PATH is a POSIX path string, which is what the native backends hold.  A
+component that already exists keeps its own mode, exactly like `mkdir -p`.
+This is the string-level counterpart of ENSURE-DIRECTORIES, for callers whose
+filesystem layer works in strings rather than pathnames."
+  (let* ((trimmed (string-right-trim "/" path))
+         (absolute (and (plusp (length trimmed)) (char= (char trimmed 0) #\/))))
+    (loop with start = (if absolute 1 0)
+          for slash = (position #\/ trimmed :start start)
+          for end = (or slash (length trimmed))
+          for prefix = (subseq trimmed 0 end)
+          do (when (and (plusp (length prefix)) (not (string= prefix "/")))
+               (handler-case (sb-posix:mkdir prefix mode)
+                 (sb-posix:syscall-error (condition)
+                   (unless (= (sb-posix:syscall-errno condition) sb-posix:eexist)
+                     (error condition)))))
+          while slash
+          do (setf start (1+ slash)))
+    (values)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Replacement
 ;;; ---------------------------------------------------------------------------

@@ -37,6 +37,7 @@ The components load in the order PACKAGE, ERRORS, FSIO, INDEX."
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.atomic-write"
                "uiop")
   :serial t

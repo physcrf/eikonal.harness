@@ -38,9 +38,7 @@
 
 (defun %strip-trailing-slashes (path)
   "PATH without trailing slashes, except that a root keeps its one slash."
-  (let ((end (length path)))
-    (loop while (and (> end 1) (char= (char path (1- end)) #\/)) do (decf end))
-    (subseq path 0 end)))
+  (eikonal.harness.util.workspace-path:strip-trailing-slashes path))
 
 (defun %join-path (directory name)
   "NAME appended to DIRECTORY as one path segment."
@@ -48,39 +46,18 @@
 
 (defun %parent-directory (path)
   "The directory PATH sits in, as a string."
-  (let* ((trimmed (%strip-trailing-slashes path))
-         (slash (position #\/ trimmed :from-end t)))
-    (cond ((null slash) ".")
-          ((zerop slash) "/")
-          (t (subseq trimmed 0 slash)))))
+  (eikonal.harness.util.workspace-path:dirname path))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Directories
 ;;; ---------------------------------------------------------------------------
-
-(defun %mkdir (path mode)
-  "Create the one directory PATH at MODE, or answer quietly when it exists."
-  (handler-case (sb-posix:mkdir path mode)
-    (sb-posix:syscall-error (condition)
-      (unless (= (sb-posix:syscall-errno condition) sb-posix:eexist)
-        (error condition)))))
 
 (defun ensure-directory-tree (path mode)
   "Create PATH and its missing ancestors, each at permission bits MODE.
 
 PATH is a plain path string, which is what every caller in this backend holds;
 a component that already exists keeps its own mode."
-  (let* ((trimmed (%strip-trailing-slashes path))
-         (absolute (and (plusp (length trimmed)) (char= (char trimmed 0) #\/))))
-    (loop with start = (if absolute 1 0)
-          for slash = (position #\/ trimmed :start start)
-          for end = (or slash (length trimmed))
-          for prefix = (subseq trimmed 0 end)
-          do (when (and (plusp (length prefix)) (not (string= prefix "/")))
-               (%mkdir prefix mode))
-          while slash
-          do (setf start (1+ slash))))
-  (values))
+  (eikonal.harness.util.atomic-write:ensure-directory-tree path mode))
 
 (defun directory-p (path)
   "Whether PATH names a directory, without following a symlink."

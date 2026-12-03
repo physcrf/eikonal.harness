@@ -27,7 +27,8 @@ STATE, INDEX."
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.tools"
-               "eikonal.harness.native.fs")
+               "eikonal.harness.native.fs"
+               "eikonal.harness.util.workspace-path")
   :serial t
   :components ((:module "src"
                 :serial t

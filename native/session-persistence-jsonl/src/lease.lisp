@@ -68,29 +68,12 @@
 ;;; Private filesystem helpers
 ;;; ---------------------------------------------------------------------------
 
-(defun %mkdir (path mode)
-  "Create the one directory PATH at MODE, or answer quietly when it exists."
-  (handler-case (sb-posix:mkdir path mode)
-    (sb-posix:syscall-error (condition)
-      (unless (= (sb-posix:syscall-errno condition) sb-posix:eexist)
-        (error condition)))))
-
 (defun ensure-directory-tree (path mode)
   "Create PATH and its missing ancestors, each at permission bits MODE.
 
 PATH is a plain path string; a component that already exists keeps its own mode,
 which is what a recursive `mkdir' does."
-  (let* ((trimmed (%strip-trailing-slashes path))
-         (absolute (and (plusp (length trimmed)) (char= (char trimmed 0) #\/))))
-    (loop with start = (if absolute 1 0)
-          for slash = (position #\/ trimmed :start start)
-          for end = (or slash (length trimmed))
-          for prefix = (subseq trimmed 0 end)
-          do (when (and (plusp (length prefix)) (not (string= prefix "/")))
-               (%mkdir prefix mode))
-          while slash
-          do (setf start (1+ slash))))
-  (values))
+  (eikonal.harness.util.atomic-write:ensure-directory-tree path mode))
 
 (defun %write-exclusive (path token)
   "Create PATH exclusively at #o600, write TOKEN, and fsync it before close.

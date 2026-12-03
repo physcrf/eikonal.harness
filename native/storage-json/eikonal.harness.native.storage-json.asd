@@ -23,6 +23,7 @@ SINGLE-UNIT, PER-RECORD-UNIT, INDEX."
                "eikonal.harness.native.service"
                "eikonal.harness.native.storage-protocol"
                "eikonal.harness.util.json"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.atomic-write")
   :serial t
   :components ((:module "src"

@@ -40,9 +40,7 @@ rest, which is what `JSON.stringify' emits for a path."
 
 (defun %strip-trailing-slashes (path)
   "PATH without trailing slashes, except that the root keeps its one slash."
-  (let ((end (length path)))
-    (loop while (and (> end 1) (char= (char path (1- end)) #\/)) do (decf end))
-    (subseq path 0 end)))
+  (eikonal.harness.util.workspace-path:strip-trailing-slashes path))
 
 (defun %current-directory ()
   "The process working directory, absolute and without a trailing slash."

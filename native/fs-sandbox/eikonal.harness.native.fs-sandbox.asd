@@ -22,7 +22,8 @@ The components load in the order PACKAGE, CONTAINMENT, INDEX."
                "eikonal.harness.native.fs"
                "eikonal.harness.native.fs-local"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.sandbox-policy")
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.util.workspace-path")
   :serial t
   :components ((:module "src"
                 :serial t

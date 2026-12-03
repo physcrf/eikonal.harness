@@ -6,6 +6,9 @@
    ;; path classification and joining
    #:absolute-workspace-path-p
    #:resolve-workspace-path
+   ;; POSIX string helpers shared by the native filesystem modules
+   #:strip-trailing-slashes
+   #:dirname
    ;; display helpers
    #:abbreviate-home-path
    #:workspace-title-of

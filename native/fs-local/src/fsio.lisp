@@ -196,9 +196,7 @@ aborted mid-operation, so the pre-operation check is the whole mechanism."
 
 (defun %strip-trailing-slashes (path)
   "PATH without trailing slashes, except that the root keeps its one slash."
-  (let ((end (length path)))
-    (loop while (and (> end 1) (char= (char path (1- end)) #\/)) do (decf end))
-    (subseq path 0 end)))
+  (eikonal.harness.util.workspace-path:strip-trailing-slashes path))
 
 (defun %basename (path)
   "PATH's last segment, ignoring trailing slashes.
@@ -213,11 +211,7 @@ The counterpart of `path.basename`, including its answer for the root."
 
 The counterpart of `path.dirname`; a relative single segment answers `.` there,
 which cannot arise here because every path this file sees is absolute."
-  (let* ((trimmed (%strip-trailing-slashes path))
-         (slash (position #\/ trimmed :from-end t)))
-    (cond ((null slash) ".")
-          ((zerop slash) "/")
-          (t (%strip-trailing-slashes (subseq trimmed 0 slash))))))
+  (eikonal.harness.util.workspace-path:dirname path))
 
 (defun %parent-component-p (path)
   "Whether PATH holds a `..` component.

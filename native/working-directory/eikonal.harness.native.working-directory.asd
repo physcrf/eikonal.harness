@@ -25,6 +25,7 @@ The components load in the order PACKAGE, SUPPORT, ERRORS, PROJECTION, SERVICE."
                "eikonal.harness.native.llm"
                "eikonal.harness.native.fs"
                "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.timeout"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.system-prompt")

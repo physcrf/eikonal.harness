@@ -32,10 +32,7 @@
 
 (defun %dirname (path)
   "PATH's containing directory, or `.` when it has no separator."
-  (let ((slash (position #\/ path :from-end t)))
-    (if (null slash)
-        "."
-        (if (zerop slash) "/" (subseq path 0 slash)))))
+  (eikonal.harness.util.workspace-path:dirname path))
 
 (defun %name (path)
   "PATH's final component."

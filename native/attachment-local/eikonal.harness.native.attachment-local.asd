@@ -40,7 +40,8 @@ NORMALIZATION, REQUEST-IMAGE, STORE, FILE-STORE, INDEX."
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.timeout")
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.workspace-path")
   :serial t
   :components ((:module "src"
                 :serial t

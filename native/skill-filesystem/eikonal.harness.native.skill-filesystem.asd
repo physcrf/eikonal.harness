@@ -23,7 +23,8 @@ The components load in the order PACKAGE, ERRORS, YAML, INDEX."
                "eikonal.harness.native.fs-local"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.home-paths"
-               "eikonal.harness.util.timeout")
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.workspace-path")
   :serial t
   :components ((:module "src"
                 :serial t

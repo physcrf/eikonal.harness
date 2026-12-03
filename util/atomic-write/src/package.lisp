@@ -16,6 +16,7 @@
    #:write-file-atomic
    ;; directory creation at a stated mode, for a caller that must lock first
    #:ensure-directories
+   #:ensure-directory-tree
    ;; cross-process writer lock
    #:with-file-lock
    ;; failure

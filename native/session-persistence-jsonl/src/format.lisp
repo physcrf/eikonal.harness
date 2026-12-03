@@ -64,9 +64,7 @@
 
 (defun %strip-trailing-slashes (path)
   "PATH without trailing slashes, except that a root keeps its one slash."
-  (let ((end (length path)))
-    (loop while (and (> end 1) (char= (char path (1- end)) #\/)) do (decf end))
-    (subseq path 0 end)))
+  (eikonal.harness.util.workspace-path:strip-trailing-slashes path))
 
 (defun %join-path (directory name)
   "NAME appended to DIRECTORY as one path segment."

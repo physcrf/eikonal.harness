@@ -39,6 +39,27 @@
           do (decf end))
     (subseq path 0 end)))
 
+(defun strip-trailing-slashes (path)
+  "PATH without trailing `/`, except that the root keeps its one slash.
+
+This is the shared POSIX-string rule the native filesystem modules used to
+copy: `/a/b/` becomes `/a/b`, `/` stays `/`, and an empty string stays empty."
+  (let ((end (length path)))
+    (loop while (and (> end 1) (char= (char path (1- end)) #\/))
+          do (decf end))
+    (subseq path 0 end)))
+
+(defun dirname (path)
+  "PATH without its last segment, or the root when there is nothing left.
+
+PATH is an absolute POSIX path (the native filesystem modules only pass those);
+`/a/b` answers `/a`, `/a` answers `/`, and `/` answers `/`."
+  (let* ((trimmed (strip-trailing-slashes path))
+         (slash (position #\/ trimmed :from-end t)))
+    (cond ((null slash) ".")
+          ((zerop slash) "/")
+          (t (subseq trimmed 0 slash)))))
+
 (defun %strip-leading-separators (path)
   "PATH with every leading `/` or `\\` removed."
   (let ((start 0)

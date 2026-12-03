@@ -59,13 +59,7 @@ so a root that is itself the filesystem root matches everything beneath it."
 The counterpart of `path.dirname' for an absolute path: `/a/b' answers `/a',
 `/a' answers `/`, and `/` answers `/`, which is the fixpoint the ancestor walk
 stops at."
-  (let ((trimmed (string-right-trim "/" path)))
-    (if (zerop (length trimmed))
-        "/"
-        (let ((slash (position #\/ trimmed :from-end t)))
-          (cond ((null slash) ".")
-                ((zerop slash) "/")
-                (t (subseq trimmed 0 slash)))))))
+  (eikonal.harness.util.workspace-path:dirname path))
 
 (defun %stat-if-present (path)
   "PATH's stat, or NIL when it is missing.

@@ -169,11 +169,7 @@ the two members whose absence has a default, so presence is asked directly."
 
 (defun %dirname (path)
   "PATH's parent directory, as `node:path.dirname' answers it."
-  (let* ((trimmed (if (> (length path) 1) (string-right-trim "/" path) path))
-         (slash (position #\/ trimmed :from-end t)))
-    (cond ((null slash) ".")
-          ((zerop slash) "/")
-          (t (subseq trimmed 0 slash)))))
+  (eikonal.harness.util.workspace-path:dirname path))
 
 (defun %relative-path (base target)
   "TARGET expressed relative to BASE, both already absolute and normalized.

@@ -73,10 +73,7 @@
 
 PATH is an absolute normalized path, which every caller holds, so this is string
 work rather than pathname resolution."
-  (let ((slash (position #\/ path :from-end t)))
-    (cond ((null slash) "/")
-          ((zerop slash) "/")
-          (t (subseq path 0 slash)))))
+  (eikonal.harness.util.workspace-path:dirname path))
 
 (defun normalized-image-path (root ref)
   "The absolute immutable-object path of one normalized attachment.
