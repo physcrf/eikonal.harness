@@ -90,7 +90,6 @@
    #:session-projection-cache-service-on
    #:session-projection-cache-service-warn
    #:session-projection-cache-service-configuration
-   #:session-projection-cache-service-disposers
    #:session-projection-cache-cached-snapshot
    #:session-projection-cache-cached-predecessor-title
    #:session-projection-cache-hydrate-prepared

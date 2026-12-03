@@ -35,7 +35,6 @@
                 #:resolve-config
                 #:session-projection-cache-service
                 #:make-session-projection-cache-service
-                #:session-projection-cache-service-disposers
                 #:session-projection-cache-cached-snapshot
                 #:session-projection-cache-cached-predecessor-title
                 #:session-projection-cache-hydrate-prepared

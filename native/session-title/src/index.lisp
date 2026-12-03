@@ -447,7 +447,8 @@ snapshot, or NIL when no `session/title' event has landed."
 ;;; ---------------------------------------------------------------------------
 
 (define-service session-title-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The log-backed title service, as a native service.
 
 Every session gets a durable title from the first eligible human message (a
@@ -493,8 +494,7 @@ the plugin fiber's effect order.")
    (title-input-handle :initform nil
                        :accessor session-title-service-title-input-handle)
    (work :initform nil :accessor session-title-service-work)
-   (lifetime :initform nil :accessor session-title-service-lifetime)
-   (disposers :initform '() :accessor session-title-service-disposers)))
+   (lifetime :initform nil :accessor session-title-service-lifetime)))
 
 (defmethod activate ((service session-title-service))
   "Resolve the configuration, then install the lifecycle, units, and listeners.
@@ -504,17 +504,14 @@ the projection registry and every listener untouched.  The lifecycle disposer is
 kept first so reverse teardown runs it last; every registration's disposer is
 kept the moment it lands, so a later failure is still withdrawn through
 DEACTIVATE."
-  (let ((disposers '()))
-    (labels ((keep (dispose)
-               (setf disposers (append disposers (list dispose))
-                     (session-title-service-disposers service) disposers)))
-      (setf (session-title-service-disposers service) '()
-            (session-title-service-resolved service)
+  (labels ((keep (dispose)
+             (service-add-disposer service dispose)))
+    (setf (session-title-service-resolved service)
             (resolve-session-title-config
              (session-title-service-configuration service))
-            (session-title-service-lifetime service) (make-abort-signal)
-            (session-title-service-work service) (make-hash-table :test #'eq))
-      (keep (lambda () (%dispose-service service)))
+          (session-title-service-lifetime service) (make-abort-signal)
+          (session-title-service-work service) (make-hash-table :test #'eq))
+    (keep (lambda () (%dispose-service service)))
       (handler-case
           (progn
             (let ((handle
@@ -549,7 +546,7 @@ DEACTIVATE."
             service)
         (error (condition)
           (deactivate service)
-          (error condition))))))
+          (error condition)))))
 
 (defmethod deactivate ((service session-title-service))
   "Withdraw the listeners, release the units, and abort any title work.
@@ -557,10 +554,8 @@ DEACTIVATE."
 A failed ACTIVATE calls this too, so every step is safe after a partial start: an
 empty disposer list is a no-op, a released handle is already disposed, and an
 aborted lifetime keeps its first reason."
-  (dolist (dispose (reverse (session-title-service-disposers service)))
-    (funcall dispose))
-  (setf (session-title-service-disposers service) '()
-        (session-title-service-registration service) nil
+  (call-next-method)
+  (setf (session-title-service-registration service) nil
         (session-title-service-title-handle service) nil
         (session-title-service-title-input-handle service) nil)
   (values))
@@ -946,8 +941,7 @@ registration free."
   (let ((registration (list :provider provider :closing nil)))
     (setf (session-title-service-registration service) registration)
     (let ((dispose (lambda () (%close-registration service registration provider))))
-      (setf (session-title-service-disposers service)
-            (append (session-title-service-disposers service) (list dispose)))
+      (service-add-disposer service dispose)
       dispose)))
 
 ;;; ---------------------------------------------------------------------------

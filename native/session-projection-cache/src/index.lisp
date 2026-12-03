@@ -444,7 +444,8 @@ without leaving a handler naming a dead cache."
 ;;; ---------------------------------------------------------------------------
 
 (define-service session-projection-cache-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The persisted projection cache: durable per-session projection checkpoints.
 
 STORE is the session store a live session's events are flushed through before a
@@ -468,8 +469,7 @@ plus its three listeners.")
    (resolved :initform nil :accessor %resolved)
    (domain :initform nil :accessor %domain)
    (table :initform nil :accessor %table)
-   (dirty :initform nil :accessor %dirty)
-   (disposers :initform '() :accessor session-projection-cache-service-disposers)))
+   (dirty :initform nil :accessor %dirty)))
 
 (defmethod activate ((service session-projection-cache-service))
   "Resolve the configuration, open the domain, and register the write-behind path.
@@ -485,18 +485,16 @@ closes it through DEACTIVATE."
     (let ((domain (domain-facility-open facility +projection-cache-domain-spec+)))
       (setf (%domain service) domain
             (%table service) (domain-table domain "sessions")
-            (%dirty service) (make-hash-table :test #'eq)
-            (session-projection-cache-service-disposers service)
-            (list (lambda () (domain-close domain))))
+            (%dirty service) (make-hash-table :test #'eq))
+      (service-add-disposer service (lambda () (domain-close domain)))
       (handler-case
           (progn
-            (setf (session-projection-cache-service-disposers service)
-                  (nconc (%install-write-path service)
-                         ;; Reverse order runs the domain close first, then the
-                         ;; dirty clear, then the three listeners — the plugin's
-                         ;; fiber effects followed by its listener registrations.
-                         (list (lambda () (clrhash (%dirty service)))
-                               (lambda () (domain-close domain)))))
+            ;; Drain order is the plugin's: close the domain, clear the dirty
+            ;; table, then the three listeners newest-first.
+            (setf (service-disposers service)
+                  (list* (lambda () (domain-close domain))
+                         (lambda () (clrhash (%dirty service)))
+                         (reverse (%install-write-path service))))
             service)
         (error (condition)
           (deactivate service)
@@ -507,10 +505,8 @@ closes it through DEACTIVATE."
 
 A failed ACTIVATE calls this too, so every step is safe after a partial start: a
 missing domain and an already-closed one are both harmless."
-  (dolist (dispose (reverse (session-projection-cache-service-disposers service)))
-    (funcall dispose))
-  (setf (session-projection-cache-service-disposers service) '()
-        (%domain service) nil
+  (call-next-method)
+  (setf (%domain service) nil
         (%table service) nil
         (%dirty service) nil)
   (values))

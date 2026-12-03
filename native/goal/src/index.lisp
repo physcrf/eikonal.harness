@@ -300,7 +300,8 @@ resolved field."
 ;;; ---------------------------------------------------------------------------
 
 (define-service goal-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The goal service, registered as the `goals' service.
 
 Owns the durable goal projection and the process-local activation of the current
@@ -328,8 +329,7 @@ withdraws the `agent/created' listener, the projection unit, and the
    (resolved :initform nil :accessor goal-service-resolved)
    (runtime-states :initform nil :accessor goal-service-runtime-states)
    ;; 0.2.1-rc.3: the registration's retained reader.
-   (projection-handle :initform nil :accessor goal-service-projection-handle)
-   (disposers :initform '() :accessor goal-service-disposers)))
+   (projection-handle :initform nil :accessor goal-service-projection-handle)))
 
 (defun %service-requirement (service)
   "Refuse a construction that omits one of the service's mandatory dependencies."
@@ -350,17 +350,14 @@ the projection registry and every listener untouched.  Every disposer is kept th
 moment it lands and DEACTIVATE reverses them, which is what withdraws the
 `session/event' listener first, then the projection unit, then the
 `agent/created' listener."
-  (let ((disposers '()))
-    (labels ((keep (dispose)
-               (setf disposers (append disposers (list dispose))
-                     (goal-service-disposers service) disposers)))
-      (%service-requirement service)
-      (setf (goal-service-disposers service) '()
-            (goal-service-resolved service)
+  (labels ((keep (dispose)
+             (service-add-disposer service dispose)))
+    (%service-requirement service)
+    (setf (goal-service-resolved service)
             (resolve-config (goal-service-configuration service))
-            (goal-service-runtime-states service)
-            (make-hash-table :test #'eq :weakness :key)
-            (goal-service-projection-handle service) nil)
+          (goal-service-runtime-states service)
+          (make-hash-table :test #'eq :weakness :key)
+          (goal-service-projection-handle service) nil)
       (handler-case
           (progn
             ;; A session-start edge never continues a goal on its own authority;
@@ -397,7 +394,7 @@ moment it lands and DEACTIVATE reverses them, which is what withdraws the
             service)
         (error (condition)
           (deactivate service)
-          (error condition))))))
+          (error condition)))))
 
 (defmethod deactivate ((service goal-service))
   "Withdraw the listeners, release the projection unit, and clear the activation.
@@ -405,10 +402,8 @@ moment it lands and DEACTIVATE reverses them, which is what withdraws the
 A failed ACTIVATE calls this too, so every step is safe after a partial start: an
 empty disposer list is a no-op and a released handle is already disposed.  The
 runtime activation table is process-local, so it is dropped with the service."
-  (dolist (dispose (reverse (goal-service-disposers service)))
-    (funcall dispose))
-  (setf (goal-service-disposers service) '()
-        (goal-service-projection-handle service) nil
+  (call-next-method)
+  (setf (goal-service-projection-handle service) nil
         (goal-service-runtime-states service) nil
         (goal-service-resolved service) nil)
   (values))

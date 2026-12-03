@@ -60,7 +60,6 @@
                 #:session-title-service-warn
                 #:session-title-service-agents
                 #:session-title-service-configuration
-                #:session-title-service-disposers
                 #:session-title-get
                 #:session-title-rename
                 #:session-title-refresh

@@ -115,7 +115,6 @@
    #:goal-service-resolved
    #:goal-service-runtime-states
    #:goal-service-projection-handle
-   #:goal-service-disposers
 
    ;; the service and its members
    #:goal-service-get

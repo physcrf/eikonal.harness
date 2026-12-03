@@ -145,7 +145,6 @@
    #:session-title-service-title-input-handle
    #:session-title-service-work
    #:session-title-service-lifetime
-   #:session-title-service-disposers
 
    ;; the consumer-facing operations, under their legacy names
    #:session-title-get
