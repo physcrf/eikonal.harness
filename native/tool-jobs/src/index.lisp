@@ -823,7 +823,8 @@ or wake budget registers nothing at all."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-jobs-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing background-job tools, their prompt section, and delivery.
 
 CONTEXT is the registration context; SERVICES is the plist of the job registry,
@@ -834,22 +835,16 @@ DEACTIVATE withdraws them in reverse order.")
   ((context :initarg :context :reader tool-jobs-service-context)
    (services :initarg :services :reader tool-jobs-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-jobs-service-configuration)
-   (disposers :initform '() :accessor tool-jobs-service-disposers)))
+                  :reader tool-jobs-service-configuration)))
 
 (defmethod activate ((service tool-jobs-service))
   "Register the job controls, their prompt section, and completion delivery.
 
 The configuration is resolved first, so a deployment with an unusable wait bound
 or wake budget registers nothing at all."
-  (setf (tool-jobs-service-disposers service)
-        (register-tool-jobs (tool-jobs-service-context service)
-                            (tool-jobs-service-services service)
-                            (tool-jobs-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-tool-jobs (tool-jobs-service-context service)
+                       (tool-jobs-service-services service)
+                       (tool-jobs-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-jobs-service))
-  (dolist (dispose (reverse (tool-jobs-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-jobs-service-disposers service) '())
-  (values))

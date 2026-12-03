@@ -24,7 +24,7 @@
   (:export
    ;; the native service
    #:repeat-tool-reminder #:make-repeat-tool-reminder
-   #:repeat-tool-reminder-on #:repeat-tool-reminder-disposers
+   #:repeat-tool-reminder-on
 
    ;; configuration resolution, in the shape the plugin's CONFIG slot expects
    #:resolve-config

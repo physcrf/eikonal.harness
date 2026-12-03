@@ -367,23 +367,17 @@ context, and repetition across it is not a loop."
                 (funcall next))))))
 
 (define-service repeat-tool-reminder
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The advisory repeat-call guard: two listeners over one per-agent chain table.
 
 ON is the host listener capability, so this system uses no container symbol; the
 service withdraws both listeners in DEACTIVATE.")
   ((config :initarg :config :initform '() :reader repeat-tool-reminder-config)
-   (on :initarg :on :reader repeat-tool-reminder-on)
-   (disposers :initform '() :accessor repeat-tool-reminder-disposers)))
+   (on :initarg :on :reader repeat-tool-reminder-on)))
 
 (defmethod activate ((service repeat-tool-reminder))
-  (setf (repeat-tool-reminder-disposers service)
+  (setf (service-disposers service)
         (%install (resolve-config (repeat-tool-reminder-config service))
                   (repeat-tool-reminder-on service)))
   service)
-
-(defmethod deactivate ((service repeat-tool-reminder))
-  (dolist (dispose (repeat-tool-reminder-disposers service))
-    (funcall dispose))
-  (setf (repeat-tool-reminder-disposers service) '())
-  (values))

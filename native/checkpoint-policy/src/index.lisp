@@ -98,7 +98,8 @@ intentional no-op there."
             (lambda (payload next) (%checkpoint-pre-step store payload next)))))
 
 (define-service checkpoint-policy
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The semantic durability checkpoints: request, tool dispatch, and step.
 
 STORE is the session store every flush goes through; ON is the host listener
@@ -106,16 +107,9 @@ capability.  The other three services the ported plugin injected are the ROW's
 dependencies: a composition only activates this policy where durability is
 deployed, which is what the row-level `:inject' states.")
   ((store :initarg :store :reader checkpoint-policy-store)
-   (on :initarg :on :reader checkpoint-policy-on)
-   (disposers :initform '() :accessor checkpoint-policy-disposers)))
+   (on :initarg :on :reader checkpoint-policy-on)))
 
 (defmethod activate ((service checkpoint-policy))
-  (setf (checkpoint-policy-disposers service)
+  (setf (service-disposers service)
         (%install (checkpoint-policy-store service) (checkpoint-policy-on service)))
   service)
-
-(defmethod deactivate ((service checkpoint-policy))
-  (dolist (dispose (checkpoint-policy-disposers service))
-    (funcall dispose))
-  (setf (checkpoint-policy-disposers service) '())
-  (values))

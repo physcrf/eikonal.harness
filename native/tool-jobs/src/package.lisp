@@ -111,7 +111,7 @@
    ;; the native service
    #:tool-jobs-service #:make-tool-jobs-service
    #:tool-jobs-service-context #:tool-jobs-service-services
-   #:tool-jobs-service-configuration #:tool-jobs-service-disposers
+   #:tool-jobs-service-configuration
 
    ;; the refusals this module authors itself
    #:tool-jobs-error

@@ -225,7 +225,8 @@ authoritative `feedback/record' payload."
          "handler" #'execute-feedback-command)))
 
 (define-service command-feedback-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The human-facing `/feedback' command as a native service.
 
 CONTEXT is the registration context, which decides the command's layer and owns
@@ -234,20 +235,13 @@ The `sessionFeedback' Host Remote is the sibling SESSION-FEEDBACK-SERVICE the
 same row composes, exactly as the original plugin mounted it through
 `ctx.plugin(SessionFeedbackService)'.")
   ((context :initarg :context :reader command-feedback-service-context)
-   (runtime :initarg :runtime :reader command-feedback-service-runtime)
-   (disposers :initform '() :accessor command-feedback-service-disposers)))
+   (runtime :initarg :runtime :reader command-feedback-service-runtime)))
 
 (defmethod activate ((service command-feedback-service))
   "Register the `/feedback' command and keep the registration's disposer."
-  (setf (command-feedback-service-disposers service)
-        (list (register-command-feedback (command-feedback-service-context service)
-                                         (command-feedback-service-runtime service))))
+  (service-add-disposers
+   service
+   (list (register-command-feedback (command-feedback-service-context service)
+                                    (command-feedback-service-runtime service))))
   service)
-
-(defmethod deactivate ((service command-feedback-service))
-  "Run every registration disposer in reverse and forget the stack."
-  (dolist (dispose (reverse (command-feedback-service-disposers service)))
-    (funcall dispose))
-  (setf (command-feedback-service-disposers service) '())
-  (values))
 

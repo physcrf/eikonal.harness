@@ -50,7 +50,6 @@
    #:tool-workflow-service-context
    #:tool-workflow-service-services
    #:tool-workflow-service-configuration
-   #:tool-workflow-service-disposers
 
    ;; configuration
    #:+config-schema+

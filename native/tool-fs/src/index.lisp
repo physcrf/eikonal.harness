@@ -153,7 +153,8 @@ approval service, and llm runtime are optional instances the hosted rule also
 passes, because the original resolved them per call and conditionally.")
 
 (define-service tool-fs-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing `read', `read_image', `write', `edit', and `apply_patch'
 filesystem tools, their prompt guidance, and their mutation controller.
 
@@ -167,22 +168,16 @@ reverse order.")
   ((context :initarg :context :reader tool-fs-service-context)
    (services :initarg :services :reader tool-fs-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-fs-service-configuration)
-   (disposers :initform '() :accessor tool-fs-service-disposers)))
+                  :reader tool-fs-service-configuration)))
 
 (defmethod activate ((service tool-fs-service))
   "Register the enabled filesystem tools and their prompt guidance.
 
 The configuration is resolved first, so a deployment with an unusable cap
 registers nothing at all."
-  (setf (tool-fs-service-disposers service)
-        (register-tool-fs (tool-fs-service-context service)
-                          (tool-fs-service-services service)
-                          (tool-fs-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-tool-fs (tool-fs-service-context service)
+                     (tool-fs-service-services service)
+                     (tool-fs-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-fs-service))
-  (dolist (dispose (reverse (tool-fs-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-fs-service-disposers service) '())
-  (values))

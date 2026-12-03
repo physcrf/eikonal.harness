@@ -224,7 +224,8 @@ result cap registers nothing at all."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-workflow-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The model-facing `workflow' tool and its explicit-ask guidance.
 
 CONTEXT is the registration context; SERVICES is the plist of the tool registry,
@@ -235,22 +236,16 @@ withdraws them in reverse order.")
   ((context :initarg :context :reader tool-workflow-service-context)
    (services :initarg :services :reader tool-workflow-service-services)
    (configuration :initarg :configuration :initform nil
-                  :reader tool-workflow-service-configuration)
-   (disposers :initform '() :accessor tool-workflow-service-disposers)))
+                  :reader tool-workflow-service-configuration)))
 
 (defmethod activate ((service tool-workflow-service))
   "Register the `workflow' tool and its usage guidance.
 
 The configuration is resolved first, so a deployment with an unusable tool name or
 result cap registers nothing at all."
-  (setf (tool-workflow-service-disposers service)
-        (register-tool-workflow (tool-workflow-service-context service)
-                                (tool-workflow-service-services service)
-                                (tool-workflow-service-configuration service)))
+  (service-add-disposers
+   service
+   (register-tool-workflow (tool-workflow-service-context service)
+                           (tool-workflow-service-services service)
+                           (tool-workflow-service-configuration service)))
   service)
-
-(defmethod deactivate ((service tool-workflow-service))
-  (dolist (dispose (reverse (tool-workflow-service-disposers service)))
-    (funcall dispose))
-  (setf (tool-workflow-service-disposers service) '())
-  (values))

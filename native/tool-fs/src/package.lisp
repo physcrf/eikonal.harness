@@ -155,7 +155,6 @@
    #:tool-fs-service-context
    #:tool-fs-service-services
    #:tool-fs-service-configuration
-   #:tool-fs-service-disposers
    #:+tool-fs-inject+
    #:+config-schema+
    #:check-config

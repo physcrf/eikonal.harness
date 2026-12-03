@@ -60,5 +60,4 @@
    #:command-feedback-service
    #:make-command-feedback-service
    #:command-feedback-service-context
-   #:command-feedback-service-runtime
-   #:command-feedback-service-disposers))
+   #:command-feedback-service-runtime))
