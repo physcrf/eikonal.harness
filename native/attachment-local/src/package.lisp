@@ -209,5 +209,4 @@
    #:local-attachment-image-limits
    #:local-attachment-normalization-policy
    #:local-attachment-image-compression-concurrency
-   #:local-attachment-compression
-   #:local-attachment-disposers))
+   #:local-attachment-compression))

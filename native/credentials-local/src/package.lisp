@@ -113,7 +113,6 @@
    #:credentials-local-service-context
    #:credentials-local-service-environment
    #:credentials-local-service-configuration
-   #:credentials-local-service-disposers
    #:credentials-local-filename
    #:credentials-local-text
    #:credentials-local-refs

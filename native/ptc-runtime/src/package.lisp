@@ -35,7 +35,6 @@
    ;; the native service and its constructor arguments
    #:ptc-runtime
    #:make-ptc-runtime
-   #:ptc-runtime-disposers
 
    ;; the seam
    #:ptc-runtime-language

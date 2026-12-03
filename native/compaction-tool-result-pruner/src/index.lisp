@@ -72,7 +72,8 @@ names are symbols a consumer imports rather than strings it spells.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-result-pruner
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Deterministic head/middle/tail pruning for current tool-result surface nodes.
 
 CONFIGURATION is the deployment's pruning budgets, resolved in ACTIVATE.
@@ -85,8 +86,7 @@ DEACTIVATE runs whatever a future registration would have kept.")
                   :reader tool-result-pruner-configuration)
    (estimate-message :initarg :estimate-message :initform nil
                      :reader tool-result-pruner-estimate-message)
-   (resolved :initform nil :accessor %config)
-   (disposers :initform '() :accessor tool-result-pruner-disposers)))
+   (resolved :initform nil :accessor %config)))
 
 (defmethod activate ((pruner tool-result-pruner))
   "Resolve the pruning budgets before the first pass can run.
@@ -97,18 +97,7 @@ owns no registration today, so the disposer list stays empty; storing it here is
 the same contract every native service keeps for the effects it does own."
   (setf (%config pruner)
         (resolve-config (tool-result-pruner-configuration pruner)))
-  (setf (tool-result-pruner-disposers pruner) '())
   pruner)
-
-(defmethod deactivate ((pruner tool-result-pruner))
-  "Run every stored disposer in reverse.
-
-Safe after a partial ACTIVATE and safe on an object that never registered
-anything: an empty list is a no-op."
-  (dolist (dispose (reverse (tool-result-pruner-disposers pruner)))
-    (funcall dispose))
-  (setf (tool-result-pruner-disposers pruner) '())
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading one landed replacement and one pass

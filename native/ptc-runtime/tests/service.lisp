@@ -185,13 +185,14 @@ never reach the refusal."))
   (let ((runtime (make-instance 'stub-runtime))
         (order '()))
     (activate runtime)
-    (is (null (ptc-runtime-disposers runtime)))
-    (setf (ptc-runtime-disposers runtime)
-          (list (lambda () (push :first order))
-                (lambda () (push :second order))))
+    (is (null (eikonal.harness.native.service:service-disposers runtime)))
+    (eikonal.harness.native.service:service-add-disposers
+     runtime
+     (list (lambda () (push :first order))
+           (lambda () (push :second order))))
     (deactivate runtime)
     (is (equal '(:first :second) order))
-    (is (null (ptc-runtime-disposers runtime)))))
+    (is (null (eikonal.harness.native.service:service-disposers runtime)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The refusal family this package authors

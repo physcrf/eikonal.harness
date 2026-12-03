@@ -53,7 +53,6 @@
    #:make-tool-result-pruner
    #:tool-result-pruner-configuration
    #:tool-result-pruner-estimate-message
-   #:tool-result-pruner-disposers
    #:tool-result-pruner-measure-content
    #:tool-result-pruner-prune-content
    #:tool-result-pruner-prune-session

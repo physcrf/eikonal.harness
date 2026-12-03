@@ -300,7 +300,8 @@ entry, which is what the original's `?? \'\'' does."
 ;;; ---------------------------------------------------------------------------
 
 (define-service approval-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The approval service, registered as the `approval' service.
 
 Applies the session policy before answerers and logs every ask/outcome pair to
@@ -333,9 +334,7 @@ keeping every disposer; DEACTIVATE runs them in reverse.")
    ;; both use.  It is internal: consumers read the policy through
    ;; APPROVAL-SERVICE-OVERRIDE-OF, never through the handle.
    (state-handle :initform nil
-                 :accessor %state-handle)
-   (disposers :initform '()
-              :accessor approval-service-disposers)))
+                 :accessor %state-handle)))
 
 (defmethod initialize-instance :after ((service approval-service) &key &allow-other-keys)
   "Validate the configuration before anything is registered.
@@ -357,12 +356,9 @@ source's injection."
         (context (approval-service-context service)))
     (unless projections
       (error "approval-service requires a :PROJECTIONS registry instance"))
-    (setf (approval-service-disposers service) '()
-          (%state-handle service) nil)
-    (let ((disposers '()))
-      (labels ((keep (dispose)
-                 (setf disposers (append disposers (list dispose))
-                       (approval-service-disposers service) disposers)))
+    (setf (%state-handle service) nil)
+    (labels ((keep (dispose)
+               (service-add-disposer service dispose)))
         (handler-case
             (progn
               (let ((handle (session-projection-registry-register
@@ -385,17 +381,15 @@ source's injection."
               service)
           (error (condition)
             (deactivate service)
-            (error condition)))))))
+            (error condition))))))
 
 (defmethod deactivate ((service approval-service))
   "Run every registration's disposer, in reverse registration order.
 
 A failed ACTIVATE calls this too, so every step is safe after a partial start: an
 empty disposer list is a no-op and a released handle is already disposed."
-  (dolist (dispose (reverse (approval-service-disposers service)))
-    (funcall dispose))
-  (setf (approval-service-disposers service) '()
-        (%state-handle service) nil)
+  (call-next-method)
+  (setf (%state-handle service) nil)
   (values))
 
 (defun %state-of (service session)

@@ -157,7 +157,8 @@ design.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service ptc-runtime
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "One PTC execution backend, as a consumer and a deployment see it.
 
 Subclass it, implement RESOLVE and RUN plus the two abstract descriptors, and
@@ -179,28 +180,7 @@ service-definition contract misuse signals.  An implementation bridges
 structured-cloneable bindings, materializes each declared namespace rejection
 class, treats programs as hostile peers, isolates runs from one another, and
 terminates and awaits in-flight runs during disposal.")
-  ((disposers :initform '() :accessor ptc-runtime-disposers)))
-
-(defmethod activate ((runtime ptc-runtime))
-  "Start RUNTIME and reset the disposer list.
-
-The abstract seam owns no registration of its own, so the list starts empty.  A
-concrete provider that registers something pushes each disposer here and
-DEACTIVATE runs them reversed; the empty case is still the same contract, which is
-what makes a partial ACTIVATE safe to roll back."
-  (setf (ptc-runtime-disposers runtime) '())
-  runtime)
-
-(defmethod deactivate ((runtime ptc-runtime))
-  "Run every disposer RUNTIME owns, in reverse registration order.
-
-Safe after a partial ACTIVATE: an empty list is the normal state, because the
-abstract seam registers nothing.  A concrete provider's disposers run newest-first
-and the list is cleared afterwards."
-  (dolist (dispose (reverse (ptc-runtime-disposers runtime)))
-    (funcall dispose))
-  (setf (ptc-runtime-disposers runtime) '())
-  (values))
+  ())
 
 ;;; ---------------------------------------------------------------------------
 ;;; What a deployment can tell apart

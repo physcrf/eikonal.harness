@@ -74,7 +74,6 @@
    #:approval-service-context
    #:approval-service-projections
    #:approval-service-system-prompt
-   #:approval-service-disposers
    #:approval-service-request
    #:approval-service-override-of
    #:approval-service-set-policy

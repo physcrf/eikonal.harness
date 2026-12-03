@@ -191,7 +191,8 @@ own settings are constructor data in the native composition."
 ;;; ---------------------------------------------------------------------------
 
 (define-service local-attachment-store
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Local content-addressed attachment backend.
 
 CONFIGURATION is the row's own configuration plist.  ACTIVATE validates and
@@ -211,8 +212,7 @@ ACTIVATE started, and DEACTIVATE withdraws it in reverse.")
    (normalization-policy :initform nil :accessor local-attachment-normalization-policy)
    (image-compression-concurrency :initform +default-image-compression-concurrency+
                                   :accessor local-attachment-image-compression-concurrency)
-   (compression :initform nil :accessor local-attachment-compression)
-   (disposers :initform '() :accessor local-attachment-disposers)))
+   (compression :initform nil :accessor local-attachment-compression)))
 
 (defmethod activate ((store local-attachment-store))
   "Resolve the deployment configuration into the provider's slots.
@@ -228,20 +228,8 @@ lifetime records."
           (local-attachment-image-limits store) (getf resolved :image-limits)
           (local-attachment-normalization-policy store) (getf resolved :normalization-policy)
           (local-attachment-image-compression-concurrency store) (getf resolved :concurrency)
-          (local-attachment-compression store) (getf resolved :compression)
-          (local-attachment-disposers store) '()))
+          (local-attachment-compression store) (getf resolved :compression)))
   store)
-
-(defmethod deactivate ((store local-attachment-store))
-  "Withdraw everything ACTIVATE started, in reverse order.
-
-An immutable-object tree has no listener, registration, or open handle to
-withdraw, so the list is normally empty; running it in reverse is still the
-contract, and it keeps a future registration honest."
-  (dolist (dispose (reverse (local-attachment-disposers store)))
-    (funcall dispose))
-  (setf (local-attachment-disposers store) '())
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The image half

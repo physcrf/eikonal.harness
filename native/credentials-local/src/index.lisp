@@ -187,7 +187,8 @@ shape is refused rather than given a document path the caller never named."
     resolved))
 
 (define-service credentials-local-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "File-backed credentials provider, provided to the surrounding tree as
 `credentials`.
 
@@ -213,8 +214,7 @@ never lingers in memory.")
    (text :initform nil :accessor credentials-local-text)
    (refs :initform nil :accessor credentials-local-refs)
    (records :initform nil :accessor credentials-local-records)
-   (closed :initform nil :accessor credentials-local-closed)
-   (disposers :initform '() :accessor credentials-local-service-disposers)))
+   (closed :initform nil :accessor credentials-local-closed)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Boot
@@ -283,7 +283,6 @@ refreshes the context's environment is observed the way the source provider
 observed it.  A document that exists but cannot be parsed fails activation here
 rather than serving an empty store."
   (setf (credentials-local-closed provider) nil)
-  (setf (credentials-local-service-disposers provider) '())
   (let ((configuration (%resolve-configuration
                         (credentials-local-service-configuration provider))))
     (setf (credentials-local-filename provider) (resolve-spec configuration))
@@ -298,9 +297,7 @@ native service has no effect stack, so the flag is set here.  Running the dispos
 in reverse is still the native lifetime's contract, and it keeps a future
 registration honest; the list is normally empty because the adapter owns the
 service's provide and the seam owns the listeners a consumer registers."
-  (dolist (dispose (reverse (credentials-local-service-disposers provider)))
-    (funcall dispose))
-  (setf (credentials-local-service-disposers provider) '())
+  (call-next-method)
   (setf (credentials-local-closed provider) t)
   (values))
 
