@@ -219,6 +219,9 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
                   (max 1 (or max-parallel (funcall (%pool-limit pool))))
                   1))
          (channel (and pool (> cap 1) (dispatch-pool-open pool)))
+         ;; One lparallel category per group, so an early end kills only this
+         ;; group's running bodies (B3).
+         (category (and channel (gensym "DISPATCH-GROUP-")))
          (next-to-start 0)
          (in-flight 0)
          (started 0)
@@ -252,7 +255,8 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
                         (progn
                           (incf in-flight)
                           (dispatch-pool-submit pool channel index
-                                                (lambda () (funcall dispatch exec))))
+                                                (lambda () (funcall dispatch exec))
+                                                :category category))
                         ;; No pool, or no room in the cap: this thread is the lane.
                         (setf (aref slots index)
                               (%slot-dispatched stage (funcall dispatch exec)))))
@@ -295,6 +299,10 @@ dispatch, NIL for the timeout."
                  (if (not presentp)
                      (progn
                        (dump-all-thread-backtraces)
+                       ;; The group is over; do not leave its uncooperative
+                       ;; bodies running on the pool (B3).
+                       (when category
+                         (dispatch-pool-cancel-group pool category))
                        (unless failure
                          (setf failure
                                (make-condition
@@ -336,7 +344,9 @@ dispatch, NIL for the timeout."
         (settle-one))
       (cond
         ;; Every started body has settled; now the first failure surfaces.
-        (failure (error failure))
+        (failure
+         (when category (dispatch-pool-cancel-group pool category))
+         (error failure))
         (aborted
          ;; Started calls committed above; every remaining model call then receives
          ;; an ordered synthetic result before the turn aborts.

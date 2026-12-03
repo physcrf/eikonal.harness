@@ -1,0 +1,46 @@
+;;;; dispatch-pool.lisp --- cancelling one group's running bodies
+
+(in-package #:eikonal.harness.native.tools/tests)
+
+(in-suite tools-suite)
+
+(test a-cancelled-dispatch-group-kills-its-running-body
+  ;; B3: before this, an early-ended parallel group left uncooperative bodies
+  ;; running on the pool.  kill-tasks with a per-group category stops them, and
+  ;; the killed worker is replaced so the pool stays usable.
+  (let* ((pool (make-dispatch-pool :limit (lambda () 2)))
+         (channel (dispatch-pool-open pool))
+         (category (gensym "DISPATCH-TEST-"))
+         (started (sb-thread:make-semaphore :count 0)))
+    (unwind-protect
+         (progn
+           (dispatch-pool-submit
+            pool channel :hang
+            (lambda ()
+              (sb-thread:signal-semaphore started)
+              (loop (sleep 1)))
+            :category category)
+           (is (sb-thread:wait-on-semaphore started :timeout 2))
+           (is (>= (dispatch-pool-cancel-group pool category) 1))
+           (sleep 0.3)
+           ;; lparallel surfaces the kill as TASK-KILLED-ERROR on the channel;
+           ;; what matters is that no `:settled'/`:failed' tool result was posted.
+           (let ((killed nil))
+             (handler-case
+                 (multiple-value-bind (report presentp)
+                     (dispatch-pool-try-receive channel 0.2)
+                   (declare (ignore report))
+                   (is (not presentp) "a killed body must not post a result"))
+               (lparallel:task-killed-error ()
+                 (setf killed t)))
+             (is (eq t killed) "the killed body surfaces as TASK-KILLED-ERROR, not a result"))
+           ;; The killed lane is replaced: a later task still runs.
+           (let ((channel2 (dispatch-pool-open pool)))
+             (dispatch-pool-submit pool channel2 :ok
+                                   (lambda () 42) :category (gensym "LATER-"))
+             (multiple-value-bind (report presentp)
+                 (dispatch-pool-try-receive channel2 3)
+               (is (eq t presentp))
+               (is (eq :settled (second report)))
+               (is (= 42 (cddr report))))))
+      (dispatch-pool-dispose pool))))

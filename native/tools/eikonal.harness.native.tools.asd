@@ -117,6 +117,7 @@ EXECUTOR, TESTING, RUN-CODE."
                              (:file "execution-mode")
                              (:file "activation")
                              (:file "executor")
+                             (:file "dispatch-pool")
                              (:file "ptc")
                              (:file "properties"))))
   :perform (test-op (operation component)

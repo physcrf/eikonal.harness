@@ -142,22 +142,43 @@ around the construction: `MAKE-CHANNEL' reads the dynamic variable, while
   (let ((lparallel:*kernel* (%pool-kernel-of pool)))
     (lparallel:make-channel)))
 
-(defun dispatch-pool-submit (pool channel key thunk)
+(defun dispatch-pool-submit (pool channel key thunk &key category)
   "Run THUNK on POOL's workers, reporting its answer against KEY on CHANNEL.
 
 Answers CHANNEL, so a caller can write the submit and the receive as one
 expression.  The submitter's CARRIERS are snapshotted here, on this thread, before
-the task is queued; the worker re-establishes them for the extent of THUNK."
+the task is queued; the worker re-establishes them for the extent of THUNK.
+
+CATEGORY is the lparallel task category the submission carries, so
+`DISPATCH-POOL-CANCEL-GROUP' can kill exactly one group's running bodies instead of
+every task on the kernel.  NIL uses lparallel's `:default' category."
   (let ((bindings (loop for name in (%pool-carriers pool)
                         collect (cons name (symbol-value name)))))
-    (lparallel:submit-task
-     channel
-     (lambda ()
-       (progv (mapcar #'car bindings) (mapcar #'cdr bindings)
-         (cons key
-               (handler-case (cons :settled (funcall thunk))
-                 (error (condition) (cons :failed condition)))))))
+    (let ((lparallel:*task-category* (or category :default)))
+      (lparallel:submit-task
+       channel
+       (lambda ()
+         (progv (mapcar #'car bindings) (mapcar #'cdr bindings)
+           (cons key
+                 (handler-case (cons :settled (funcall thunk))
+                   (error (condition) (cons :failed condition))))))))
     channel))
+
+(defun dispatch-pool-cancel-group (pool category)
+  "Kill every currently-running task on POOL whose category is CATEGORY.
+
+This is the non-cooperative half of a group ending early: a body that ignores the
+abort signal (or a tool that never checks it) is interrupted by lparallel and its
+worker thread is replaced.  Pending tasks are not affected; submissions never
+exceed the in-flight cap, so a group normally has none.
+
+Answers the number of killed tasks (0 when nothing was running).  CATEGORY NIL is a
+no-op: killing the `:default' category would take out unrelated work."
+  (when (and category pool)
+    (let ((kernel (%pool-kernel pool)))
+      (when kernel
+        (let ((lparallel:*kernel* kernel))
+          (lparallel:kill-tasks category))))))
 
 (defun dispatch-pool-receive (channel)
   "The next settled submission on CHANNEL, as `(KEY :SETTLED . VALUE)' or

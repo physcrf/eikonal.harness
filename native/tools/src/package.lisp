@@ -390,6 +390,9 @@
    #:dispatch-pool-dispose
    #:dispatch-pool-receive
    #:dispatch-pool-try-receive
+   #:dispatch-pool-open
+   #:dispatch-pool-submit
+   #:dispatch-pool-cancel-group
    #:dump-all-thread-backtraces
    #:*dispatch-timeout-seconds*
    #:*dump-thread-backtraces-on-timeout*
