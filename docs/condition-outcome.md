@@ -3,7 +3,7 @@
 > 状态：2026-11-06 建立。对应 roadmap §4.4 切片 6（config/errors）与 §5.2（outcome / recovery），
 > 把「仓内给 condition + restarts，跨界给 outcome」写成一张投影表，避免长出第三套错误语义。
 > 相关：[`../RESTARTS-AND-TYPED-BOUNDARIES.md`](../RESTARTS-AND-TYPED-BOUNDARIES.md)（先例）、
-> [`../docs/platform-contract.md`](platform-contract.md)（跨仓词汇）。
+> [`platform-contract.md`](platform-contract.md)（跨仓词汇）。
 > 家族入口白名单（哪些家族允许带 `:info`）见
 > [`error-projection.md`](error-projection.md)。
 
@@ -15,15 +15,15 @@
 
 ## 1. 现状（已经对了的部分）
 
-- 基类 `harness.error`（`llm/llm/src/error.lisp:42`）带三个槽：`code`（机器路由）、
+- 基类 `harness.error`（`native/llm/src/error.lisp:47`）带三个槽：`code`（机器路由）、
   `message`（人读）、`cause`（原始条件）。文档写明「route on CODE, never by parsing MESSAGE」。
-- 投影函数 `%error-info`（`core/tools/src/index.lisp:235`）把任意 `harness.error` 变成
+- 投影函数 `%error-info`（`native/tools/src/index.lisp:255`）把任意 `harness.error` 变成
   `(:name <类名小写> :code <code>)`，`name` 之所以是字符串，是因为它要进 JSON。
-- code 不是散落的字符串：**33 个 `defparameter` + 78 个 `:code` 字面量**（多数在
-  `:default-initargs`），实测 **110 个唯一值**（`FS_*` 13 个、`GOAL_*` 16 个、`WEB_*` 13 个、
-  `SESSION_*` 10 个…）。
+- code 不是散落的字符串：`define-harness-error` 的注册表加 `:default-initargs`
+  里的字面量，去重后实测 **110 个唯一字符串 code**（`FS_*`、`GOAL_*`、`WEB_*`、
+  `SESSION_*` 等族）。
 - `handler-case` 仍是边界投影的主力；2026-12-03 P4 起手之后生产代码有 **11 个
-  `restart-case` 形式、24 条 restart**（口径见本节末）：工具体重试三件套在
+  `restart-case` 形式、26 个 clause / 21 条唯一 restart**（口径见本节末）：工具体重试三件套在
   `native/tools/src/execution-pipeline.lisp`，审批三件套（`request-approval` /
   `retry-approval` / `deny-approval`）在同文件的 `service-ask`，
   `retry-compaction`/`skip-compaction` 在 `native/compaction-basic`，
@@ -42,14 +42,14 @@
   `signal` 而不是 `error` 抛出，正是为了让 restart 可见——这个先例要保住。
   **计数口径：按 restart 条目（clause）计，不按 `restart-case` 形式计**，
   因为一次 `restart-case` 可以给出多个互相独立的恢复选择；形式数只是容器数。
-  P3 删除 `cordis/registry.lisp` 后，`skip-plugin` 不再是生产 restart。
+  旧的 `skip-plugin` 已随迁移退出生产；当前 restart 全集见 §5。
 
 ## 2. 三层
 
 | 层 | 形状 | 谁产生 | 谁消费 |
 |---|---|---|---|
 | **condition** | `harness.error` 子类 | 任何失败点 | image 内的 `handler-case` / 调试器 |
-| **tool-result** | 结构体（`core/tools/src/result.lisp`） | 工具执行器 | agent loop、present、durable log |
+| **tool-result** | 结构体（`native/tools/src/result.lisp`） | 工具执行器 | agent loop、present、durable log |
 | **outcome** | plist（roadmap §5.2） | 边界 codec | 跨仓（eikonal）、外部客户端 |
 
 wire 形状是第四种**表示**但不是第四层：它由 `tool-result-to-plist` 从第二层生成，
@@ -87,7 +87,7 @@ wire 形状是第四种**表示**但不是第四层：它由 `tool-result-to-pli
 recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一张表钉死。
 “谁 signal”列是建立 restart 并抛出可恢复条件的调用点；“生产 handler”列是仓库里
 真的会 `invoke-restart` 的策略；没有 handler 时按 fallback 列收尾，**不自动重试**。
-覆盖口径：24 条 restart 条目 / 11 个 `restart-case` 形式（P4，2026-12-03 第三轮）。
+覆盖口径：21 条唯一 restart / 26 个 clause / 11 个 `restart-case` 形式（P4，2026-12-03 第三轮）。
 
 | restart（image 内） | recovery | 谁 signal（建立 restart） | 生产 handler | 无 handler 时 fallback |
 |---|---|---|---|---|
@@ -154,13 +154,13 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
 - restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致（人工核对）；原
-  `check-restarts.py` 已随门禁撤销。当前 22 条 / 10 个 `restart-case`（P4，2026-12-03）。
+  `check-restarts.py` 已随门禁撤销。当前 21 条唯一 restart / 11 个 `restart-case` 形式（P4，2026-12-03）。
   新增 restart 必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试；三者缺一即视为未完成。
 
 ## 8. 两套关键字 code 的归属（D3.4，2026-12-01）
 
-`plan/plan-mode` 与 `jobs/tool-jobs` 的条件类把 `:code` 声明成关键字（例如
+`native/plan-mode` 与 `native/tool-jobs` 的条件类把 `:code` 声明成关键字（例如
 `:plan-mode-config-string`、`:unknown-job`），而不是 `harness.error` 的
 SCREAMING_SNAKE 字符串。D3.4 的二选一结论是**保留现状，并写明语义**：
 
@@ -181,6 +181,6 @@ SCREAMING_SNAKE 字符串。D3.4 的二选一结论是**保留现状，并写明
 
 - 不给 code 分级（error/warning）：现在没有消费者，分级会变成第二套语义。
 - 不把 `message` 纳入协议：它会被翻译、会被改文案。
-- 不在 KEEP 桶里改 condition：`fs` / `web` / `llm` 的 code 已经对，只加投影，不改抛出点。
-- 不做 `handler-case` 大清理：635 处里绝大多数是合法的边界捕获，切片 6 只动
+- 不在已稳定的能力模块里改 condition：`fs` / `web` / `llm` 的 code 已经对，只加投影，不改抛出点。
+- 不做 `handler-case` 大清理：611 处 `handler-case`（另有 4 处 `handler-bind`）里绝大多数是合法的边界捕获，切片 6 只动
   「用字符串代替 condition」的那部分。

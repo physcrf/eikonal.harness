@@ -1,6 +1,6 @@
 # Image 部署与热更新（P6）
 
-> 状态：P6 已交付（2026-12-03），P7 收尾中。本文对应
+> 状态：P6 已交付（2026-12-03），P7 已完成。本文对应
 > [`native-architecture.md`](native-architecture.md) 的 I6「部署是 image」与
 > [`native-roadmap.md`](native-roadmap.md) 的 P6，记录 prod/dev image 的构建与
 > 启动、命令行、配置文件和热更新契约。
@@ -136,7 +136,7 @@ system 查找、没有 `compile-file`。唯一的 `.lisp` 读是标准树自己�
 |---|---:|---|
 | 源码启动，warm fasl（3 次：6743/6727/6732 ms） | **6.73 s** | `sbcl --load tools/bootstrap.lisp` + `asdf:load-system` + `MAIN` |
 | 源码启动，空 fasl 缓存（1 次，含整图编译） | **39.5 s** | `HARNESS_FASL_DIR` 指向空目录；这是构建成本，不是启动成本 |
-| prod image 冷启动（10 次） | **229 ms**（min 226，max 233） | `./build/eikonal-harness --config ...` |
+| prod image 冷启动（10 次） | **232 ms**（min 226，max 239） | `./build/eikonal-harness --config ...` |
 | 比例 | **≈29×** | image 启动 = 进程加载 + 挂树；不含加载系统 |
 
 源码路径在空 fasl 缓存时还要加上整个依赖图的编译时间（这是构建成本，不是
@@ -152,10 +152,10 @@ image 体积（2026-12-03，未压缩 core）：
 
 | image | 字节 | 人类可读 |
 |---|---:|---:|
-| `build/eikonal-harness`（prod） | 84,455,856 | 81M |
-| `build/eikonal-harness-dev`（dev） | 84,521,408 | 81M |
+| `build/eikonal-harness`（prod） | 84,488,632 | 80.6 MiB |
+| `build/eikonal-harness-dev`（dev） | 84,455,856 | 80.6 MiB |
 
-构建时间（warm fasl）：prod/dev 均约 8.7 s。
+构建时间（warm fasl）：prod/dev 均约 7.2 s。
 
 ## 4. dev image、Slynk 与 debug policy
 
@@ -288,7 +288,7 @@ HOME=/home/crf sbcl --non-interactive --load tools/smoke-reload.lisp
 `tools/gate-image.sh` 在 `wire fixtures` 与 `bench-native` 之后、打印
 `CI-TESTS-OK` 之前跑，断言：进程退出 0、启动输出含 `inactive=0`、启动墙钟
 `<= CI_IMAGE_MAX_MS`（默认 2000 ms）、image 体积 `<= CI_IMAGE_MAX_MIB`（默认
-150 MiB）。它每次重新构建 prod image（构建约 9 s，是部署成本，单独计时并打印），
+150 MiB）。它每次重新构建 prod image（构建约 7.2 s，是部署成本，单独计时并打印），
 `CI_IMAGE_REUSE=1` 可复用现有 image；总耗时也打印在 `CI-IMAGE-OK` 行里。
 `CI_SKIP_IMAGE=1` 时包装器打印 `CI-IMAGE-SKIPPED` 并继续。
 
@@ -296,13 +296,12 @@ HOME=/home/crf sbcl --non-interactive --load tools/smoke-reload.lisp
 
 ```text
 CI-TESTS-OK 166/166 systems, 25,635 checks; WIRE-FIXTURES 8; BENCH-OK 9
-CI-IMAGE-OK build_ms=8557 start_ms=241 size_bytes=84521408 size_mib=80.6 cap_mib=150 total_ms=8838
-CI-WALL 144.44 s
+CI-IMAGE-OK build_ms=7205 start_ms=234 size_bytes=84488632 size_mib=80.6 cap_mib=150 total_ms=7478
 ```
 
-即 image 门禁给全量 CI 增加约 **8.8 s**（约 6.1%：构建 8.56 s + 启动 0.24 s +
-临时配置/统计），启动 241 ms 对 2000 ms 预算、体积 80.6 MiB 对 150 MiB 预算都
-有约 8×/1.9× 余量；同次 warnings 门禁 `WARNINGS-OK project=0`。
+即 image 门禁给全量 CI 增加约 **7.5 s**（构建 7.2 s + 启动 0.23 s + 临时配置/
+统计），启动 234 ms 对 2000 ms 预算、体积 80.6 MiB 对 150 MiB 预算都有约
+8.5×/1.9× 余量；同次 warnings 门禁 `WARNINGS-OK project=0`。
 
 P6 leftovers 已于 2026-12-03 全部进自动门禁：
 
@@ -313,4 +312,4 @@ P6 leftovers 已于 2026-12-03 全部进自动门禁：
   fail-closed（返回 1、不碰 debugger）与 `--debug` 到达 P4 `:invoke` 桩；
 - image 数字：`tools/gate-image.sh` 接进 `tools/ci-test.sh`，启动与体积都有预算。
 
-剩余 P6 范围之外的事项见 [`native-roadmap.md`](native-roadmap.md) 的 P7 清单。
+阶段、出口与证据见 [`native-roadmap.md`](native-roadmap.md)。

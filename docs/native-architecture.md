@@ -7,7 +7,7 @@
 >
 > 定位：2026-11-16 的「停止全局 Lisp 化」是**按收益**收口；本文是**按终态**
 > 重开。两者不矛盾：前者说“现在做不值”，后者说“如果要做，做到什么算完”。
-> 一旦按本文推进，[`lispification-status.md`](lispification-status.md) §10 的
+> 一旦按本文推进，[`history/lispification-status.md`](history/lispification-status.md) §10 的
 > 三件局部事被本文的七个不变量取代，§9.1 的「明确不做」条目仍有效。
 
 ## 0. 一句话
@@ -69,7 +69,8 @@
 ### I7 热路径有类型与基准
 
 - `deftype` 域类型 + 公共 API `ftype`；热循环有 `(declare (type ...))`。
-- 三条热路径（turn step、tool dispatch、JSONL append）有 benchmark。
+- 热路径（host event dispatch、session append/seq、tool lookup、JSONL encode、
+  tool-call/message conversion）有 benchmark。
 - benchmark 有基线并进门禁（相对阈值，不追绝对数）。
 
 ### 1.1 当前实现对照
@@ -79,11 +80,11 @@
 | 不变量 | 系统 / 文件 | 观察面 |
 |---|---|---|
 | I1 wire | `native/wire`，`fixtures/wire/` | 四个出口注册为对象；冻结 fixture 回放 |
-| I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；restart 表 19 行；fault-injection 套件 |
+| I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；restart 表 21 条（26 个 clause / 11 个 `restart-case`）；fault-injection 套件 |
 | I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；host context 的服务表；代码零 `context-get` |
-| I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图；零 `schemastery:` |
+| I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图；零第二套 schema 实现 |
 | I5 lifecycle | `native/service` 四泛函、`native/host` loader/lifecycle | `activate`/`deactivate`/`migrate-state`/`reload-service`；reload smoke |
-| I6 image | `boot/delivery`、`tools/build-image.sh`、`tools/smoke-image.sh` | `save-lisp-and-die`；启动不读 ASDF；229 ms |
+| I6 image | `boot/delivery`、`tools/build-image.sh`、`tools/smoke-image.sh` | `save-lisp-and-die`；启动不读 ASDF；当前数字见 [`bench-baseline.md`](bench-baseline.md) §7 |
 | I7 perf | `tools/bench.lisp`、`tools/bench-native.lisp`、`docs/type-conventions.md` | 12 个用例；`bench-native` 预算门禁在 `tools/ci-test.sh` |
 
 ## 2. 分层
@@ -102,7 +103,7 @@
               ↑ 只有这里允许 plist（codec 内部）
 ```
 
-- `native/host` 是替代 cordis + cordis-loader 的运行时，不是又一层 DSL；
+- `native/host` 是唯一的运行时容器，不是又一层 DSL；
   `native/service`、`native/config`、`native/wire` 是它挂载的协议层。
 - `caps` 是能力实现，它们本来就说外部协议的语言（POSIX、HTTP、JSON），
   不需要对象化内部形状。
@@ -128,7 +129,7 @@
 
 ## 4. 与既有决定的关系
 
-- **wire 兼容**：[`upstream-strategy.md`](upstream-strategy.md) §6 仍然有效——
+- **wire 兼容**：[`history/upstream-strategy.md`](history/upstream-strategy.md) §6 仍然有效——
   只保本仓自己的格式，不保 dsh 的。本仓格式的迁移走 `session-format-*` codec。
 - **平台**：SBCL + Linux 不变（[`README.md`](../README.md)）。I6/I7 正是钉在
   SBCL 上才成立；不为可移植性做 shim。
@@ -144,11 +145,11 @@
 
 1. 四个出口之外，生产代码的 `getf` 只出现在 codec 与显式标注的协议里；
 2. 协议层 `handler-case` 为 0，restart 覆盖表里每个可恢复失败都有测试；
-3. 代码零 `context-get`（协议读取用 `context-service`/`host-service`；`native.compat` 已删除）；
-4. 配置视图全是 CLOS 实例，`schemastery:` 引用为 0；
-5. 插件类零 `cordis:` 引用，reload 测试通过；
+3. 代码零 `context-get`（协议读取用 `context-service`/`host-service`）；
+4. 配置视图全是 CLOS 实例，没有第二套 schema 实现；
+5. 生产代码（剥掉注释与字符串）零旧容器符号，reload 测试通过；
 6. `save-lisp-and-die` 入口存在，冷启动不编译；
-7. 三条热路径有基线，`bench-native` 预算门禁在 `tools/ci-test.sh` 里。
+7. 热路径有基线，`bench-native` 预算门禁在 `tools/ci-test.sh` 里。
 
 这七条以 [`tools/audit-native.py`](../tools/audit-native.py)一次
 跑完并打印，不设预算——只报告，作为迁移进度的唯一口径。

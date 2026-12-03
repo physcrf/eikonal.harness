@@ -213,7 +213,7 @@ retry/fallback 在 `native/llm-deepseek/tests/adapter.lisp`，JSONL torn 降级�
 4. `native/llm-deepseek` 的 JSON parse 站点是 provider body / tool input /
    upload index 的边界 codec；坏 upload index 现在有 `upload-index-discarded`
    signal（§6），空索引 fallback 不变。
-5. `native/spill-policy`、`native/skills`、`native/jobs`、`native/schedule-runtime`
+5. `native/spill-policy`、`native/skill-filesystem`、`native/jobs`、`native/schedule-runtime`
    是仅有的 6 个真正静默吞失败的站点；已按 §6 转换并加行为断言。
 6. `boot/` 与 `test-support/` 只做标注，不改行为：`boot` 的 `host-service`
    查找是可选服务解析（留给 P6 的启动门禁），测试替身按 L5 保留。

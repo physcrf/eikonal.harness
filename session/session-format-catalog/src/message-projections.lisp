@@ -19,9 +19,8 @@
 
 (in-package #:eikonal.harness.session.session-format-catalog)
 
-(alexandria:define-constant +current-session-message-projections+ (vector +image-offload-projection+)
-  :test #'equalp
-  :documentation "The first-party message interpreters an installed current replay registers.
+(defparameter +current-session-message-projections+ (vector +image-offload-projection+)
+  "The first-party message interpreters an installed current replay registers.
 
 A session store registers these so the surface fold interprets their event types
 instead of refusing them; recovery listeners are mounted separately by the plugin

@@ -1,9 +1,14 @@
 # 原生路线图：从移植终态到 Lisp 原生系统
 
-> 状态：草案（2026-12-01）。目标见 [`native-architecture.md`](native-architecture.md)
-> 的七个不变量；每条纵切的做法见 [`migration-playbook.md`](migration-playbook.md)。
+> 状态：**P0–P7 已全部完成（2026-12-03）**。本文保留七阶段的顺序、出口与完成证据；
+> 带日期的「进展/快照」段落是**过程记录**，其中的系统和测试数是当时快照，不应当作
+> 当前事实——现状以 [`../README.md`](../README.md)、[`native-architecture.md`](native-architecture.md)
+> 与 §5.1 为准。
 >
-> 与 [`lispification-status.md`](lispification-status.md) §10 的关系：那一节按
+> 目标见 [`native-architecture.md`](native-architecture.md) 的七个不变量；每条纵切的做法见
+> [`migration-playbook.md`](migration-playbook.md)。
+>
+> 与 [`history/lispification-status.md`](history/lispification-status.md) §10 的关系：那一节按
 > **收益**停止全局迁移（2026-11-16）；本文按**终态**重开，前提是“终态正确，
 > 成本不是首要约束”。两条硬约束不变：每一步可回退，每一步 master 全绿。
 
@@ -82,7 +87,7 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `allow-parallel-in-progress` 变化、trim/非空/去重/并行校验、`present-call` 卡片、
 会话记录与 `todos` 投影；`native.tool-todo` 25 checks。`todo/tool-todo` 已**退役**：先摘掉 eikonal 的依赖并验证
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
-fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
+fixture 钉住（[`history/retire-candidates.md`](history/retire-candidates.md) §3）。
 
 **P3 第一百零一~一百零三个行（2026-12-02）**：再删三个 legacy 目录：`compaction/compaction`、
 `compaction/compaction-basic`、`compaction/compaction-tool-result-pruner`。
@@ -103,24 +108,24 @@ token-meter seam（key/类/泛函）全部 re-home 原生；`native/token-meter`
 **P4/P6 收尾（2026-12-03）**：`review` 队列 **390 → 0**（317 条 annotation 规则覆盖
 384 个合法站点，6 个真·吞异常改造为 typed condition，review 桶清空；inventory 变为
 sites=615, restart=17, resignal=248, codec=93, isolation=188, cleanup=63, test=6）。
-P6 残项全部关门：CI 增加 **image 门禁**（构建 8.5s、启动 247ms、80.6MiB，预算 2000ms/150MiB、
+P6 残项全部关门：CI 增加 **image 门禁**（构建 7.2s、启动 234ms、80.6MiB，预算 2000ms/150MiB、
 可 `CI_SKIP_IMAGE=1`），`:debug` 端到端故障注入（`--prod` fail-closed / `--debug` hook 命中，
 不依赖真实 debugger），Slynk 缺失回退测试。CI **CI-TESTS-OK**（166/166、25,635 checks）。
 
 **P5 第二轮 + P7（2026-12-03）**：`tool-call`/`message` 领域类型、`native.tools`/`native.llm`/
 `native.session`/`seq-ranges`/JSONL 的 ftype 与边界 check；`tool-runtime-get` 拆出
-`%visible-entries`（**tool-lookup −76.7%、tool-runtime-get −55.0%**），bench 扩到 9 用例
-并接进 CI 门禁（`BENCH-OK cases=9`）。P7：七不变量审计**全部 ✅**（I1 wire fixtures 8、
-I2 restart 11/restart 表 19 行、I3 context-get=0、I4 schemastery=0、I5 4/4 + rows 91、
+`%visible-entries`（**tool-lookup −76.7%、tool-runtime-get −55.0%**），bench 用例总数扩到 12
+（`bench-native` 9 + `bench.lisp` 3），`bench-native` 接进 CI 门禁（`BENCH-OK cases=9`）。P7：七不变量审计**全部 ✅**（I1 wire fixtures 8、
+I2 restart 21 条（11 个 `restart-case` 形式）、I3 context-get=0、I4 schemastery=0、I5 4/4 + rows 91、
 I6 image、I7 bench 12）；`core/scope` 删除 dead foreign-context 路径；README/architecture/
 playbook/image 文档重写为"当前架构"；~230 个 src 头注释去迁移残留（代码级 `cordis:` = 0）。
-CI **CI-TESTS-OK**（166/166、25,605 checks）。
+CI **CI-TESTS-OK**（166/166、25,635 checks）。
 
 **P4 第二轮 + P6（2026-12-03）**：LLM transport 类型化（disconnect/timeout/truncated +
 retry/fallback）、JSONL reader 类型化降级（torn zstd frame）、agent-loop/subagent 的
 nil 折叠审计与 typed 报告、token-budget 耗尽故障（fault kit 39 checks）、restart 覆盖表
-19 行/22 restart 条目、`util/debug-policy`（`DSH_DEBUG`/`*DEBUG-POLICY*` + 可选 Slynk）。
-P6：`boot/delivery` prod/dev image（81M、构建 8.7s、**冷启动 229ms vs 源码 6.73s ≈29×**、
+当时 19 行/22 条目（第三轮后 21 条/26 个 clause）、`util/debug-policy`（`DSH_DEBUG`/`*DEBUG-POLICY*` + 可选 Slynk）。
+P6：`boot/delivery` prod/dev image（80.6MiB、构建 7.2s、**冷启动 232ms vs 源码 6.73s ≈29×**、
 strace 零 asd/fasl）、`tools/build-image.{lisp,sh}`、`--config` CLI、热 reload 冒烟
 （store/session 身份保持、事件保留）、`docs/image-deployment.md`。CI **CI-TESTS-OK**（166/166）。
 
@@ -668,7 +673,7 @@ LLM 与 config 两个出口随各自切片接入。
 原生运行时的恢复语义同时收口：`context-start` 在 `service-activation-failed`
 上提供 `retry-service` / `skip-service` / `abort-start` 三个 restart，无 handler
 时仍是“回滚 + 原样抛出”；`native/service` 33 checks，REPL 演示写进
-[`repl-workflow.md`](repl-workflow.md) §4.1，策略表补进
+[`history/repl-workflow.md`](history/repl-workflow.md) §4.1，策略表补进
 [`recovery-policies.md`](recovery-policies.md)。
 
 **出口**：切片内零 `cordis:`；golden 回放一致；REPL 恢复演示；每 1000 行的
@@ -754,8 +759,8 @@ typed condition + restart 配方、命名/`:code`/cause 链/restart 导出约定
 `tools/build-image.sh --prod` 生成（`save-lisp-and-die`，toplevel 是
 `ENTRY-POINT`，入口把标准 driver 挂成 76 行、`0 inactive`）；启动不读 ASDF、不
 编译，strace 下启动路径零 `.asd`/`.fasl` 访问。同机实测源码 warm-fasl 启动
-**6.73 s → image 229 ms（10 次 median，min 226/max 233，≈29×）**，image
-81M。CLI 有 `--config/--workspace/--home/--permission-mode/.../--help`，配置
+**6.73 s → image 232 ms（10 次 median，min 226/max 239，≈29×）**，image
+80.6 MiB（84,488,632 bytes）。CLI 有 `--config/--workspace/--home/--permission-mode/.../--help`，配置
 文件是 `*read-eval*` 关掉的单个 plist（未知键/第二 form/`#.` 都拒绝），
 命令行 > 文件 > 环境。dev image 在构建机有 Slynk 时装入并默认 debug+hold
 （`--once`、`--slynk`、`--slynk-port` 文档化）；本机无 Slynk 的情况已验证为
@@ -819,18 +824,18 @@ boot 失败，`--prod` fail-closed / `--debug` 到达 P4 `:invoke` 桩）、imag
 
 ### 5.1 P7 审计：七不变量的当前证据（2026-12-03）
 
-`python3 tools/audit-native.py` 在 HEAD `aa39cfc` 的输出：**186 systems / 839 files /
-174,005 lines**。逐条证据如下（audit 只报数，判定按
+`python3 tools/audit-native.py` 在 HEAD `c6351b6` 的输出：**186 systems / 839 files /
+174,155 lines**。逐条证据如下（audit 只报数，判定按
 [`native-architecture.md`](native-architecture.md) §1）：
 
 | 不变量 | audit 行 | 证据 | 判定 |
 |---|---|---|---|
-| I1 wire | `getf=6620, wire fixtures=8` | `native/wire` 把四个出口注册成对象（名称/encoder/decoder/文档）；`fixtures/wire/` 8 个冻结样本由 `tools/ci-test.sh` 回放；边界定义见 [`plist-boundary.md`](plist-boundary.md)；decision plist 是 §4 的显式例外 | 满足 |
-| I2 failure | `restart=11 resignal=148 codec=9 isolation=57 review=390` | 每个域有 condition 根类与 typed `:code`；[`recovery-policies.md`](recovery-policies.md) 的 restart 表 19 行（18 有效 + 1 历史）；fault-injection 套件覆盖 provider 500 / JSONL 损坏 / 磁盘满 / PTY 断连；[`condition-protocol.md`](condition-protocol.md) 规定协议层边界 | 满足 |
+| I1 wire | `getf=6620, wire fixtures=8` | `native/wire` 把四个出口注册成对象（名称/encoder/decoder/文档）；`fixtures/wire/` 8 个冻结样本由 `tools/ci-test.sh` 回放；边界定义见 [`history/plist-boundary.md`](history/plist-boundary.md)；decision plist 是 §4 的显式例外 | 满足 |
+| I2 failure | `restart=17 resignal=248 codec=93 isolation=188 review=0` | 每个域有 condition 根类与 typed `:code`；[`recovery-policies.md`](recovery-policies.md) 的 restart 表 21 条（26 个 clause / 11 个 `restart-case` 形式）；fault-injection 套件覆盖 provider 500 / JSONL 损坏 / 磁盘满 / PTY 断连；[`condition-protocol.md`](condition-protocol.md) 规定协议层边界 | 满足 |
 | I3 services | `context-get=0 cordis: refs=6 defplugin-class=17` | 生产代码零 `context-get`；6 个 `cordis:` 与 17 个 `defplugin-class` **全部是上游 Cordis 形态的 provenance 注释/文档字符串**，没有一处本地符号；组合根持有 `native/host` context，依赖构造注入 | 满足 |
-| I4 config | `schemastery: refs=0` | [`native/config`](../native/config/) 的 schema 对象 + `defconfig`（native 源码 47 处声明）+ CLOS 视图；校验失败是 typed `validation-error`，无 resolver | 满足 |
-| I5 plugins | `native systems present: 4/4 …; native/* systems=127, driver rows=91` | `native/{service,config,wire,host}` 齐；`activate`/`deactivate`/`migrate-state`/`reload-service` 是泛函；两档驱动 76/17 行 `inactive=0`；`RELOAD-SMOKE-OK` 保 session/agent 身份；`native.compat` 已删 | 满足 |
-| I6 image | `save-lisp-and-die=4` | `boot/delivery` + `tools/build-image.sh` 产出 prod/dev image（81M）；冷启动 229 ms vs 源码 warm-fasl 6.73 s（≈29×）；strace 零 `.asd`/`.fasl`；`tools/smoke-image.sh` 本地断言 | 满足（体积/时间尚未进 CI） |
+| I4 config | `schemastery: refs=0` | [`native/config`](../native/config/) 的 schema 对象 + `defconfig` / `defconfig-view` + CLOS 视图；校验失败是 typed `validation-error`，无 resolver | 满足 |
+| I5 plugins | `native systems present: 4/4 …; native/* systems=127, driver rows=91` | `native/{service,config,wire,host}` 齐；`activate`/`deactivate`/`migrate-state`/`reload-service` 是泛函；两档驱动 76/17 行 `inactive=0`；`RELOAD-SMOKE-OK` 保 session/agent 身份；没有 host 之外的运行时 | 满足 |
+| I6 image | `save-lisp-and-die=4` | `boot/delivery` + `tools/build-image.sh` 产出 prod/dev image（80.6 MiB）；冷启动 232 ms（10 次 median）vs 源码 warm-fasl 6.73 s（≈29×）；strace 零 `.asd`/`.fasl`；`tools/smoke-image.sh` 本地断言 | 满足（体积/时间由 `tools/gate-image.sh` 门禁） |
 | I7 perf | `bench cases=12` | `tools/bench.lisp` 3 条行为基线 + `tools/bench-native.lisp` 9 条热路径/转换预算；P5 实测 dispatch-100 −23.3%、append+seq −32.9%；`bench-native` 已接入 `tools/ci-test.sh`，超预算 exit 1 | 满足 |
 
 `getf=6620` 是**全生产代码**计数，不是 I1 的违规数：I1 的判据是四个出口之外
@@ -847,7 +852,7 @@ boot 失败，`--prod` fail-closed / `--debug` 到达 P4 `:invoke` 桩）、imag
 python3 tools/audit-native.py                 # I1–I7 的计数，见 §5.1
 python3 tools/check-asd-coverage.py           # === ASDF-COVERAGE-OK ===
 python3 tools/generate-umbrellas.py --check   # 伞表与树一致
-HOME=/home/crf ./tools/ci-test.sh             # 168 套件 + wire fixtures + bench-native
+HOME=/home/crf ./tools/ci-test.sh             # 166 套件 + wire fixtures + bench-native + image 门禁
 HOME=/home/crf ./check-warnings.sh            # project=0
 ```
 
@@ -860,8 +865,8 @@ HOME=/home/crf ./check-warnings.sh            # project=0
   `context-service`/`host-service`）。
 - `schemastery:` 0；`native/{service,config,wire,host}` 四个核心系统齐。
 - 全量 CI（`HOME=/home/crf ./tools/ci-test.sh`）：**CI-TESTS-OK**，
-  `TESTS-SUMMARY selected=166 passed=166 failed=0`（25,605 checks）、
-  `WIRE-FIXTURES ok (8 samples)`、`BENCH-OK cases=9`。
+  `TESTS-SUMMARY selected=166 passed=166 failed=0`（25,635 checks）、
+  `WIRE-FIXTURES ok (8 samples)`、`BENCH-OK cases=9`；audit I7 计 12。
 - `HOME=/home/crf ./check-warnings.sh`（空缓存）：**WARNINGS-OK project=0**
   style=40 load=0 load-style=3 third-party=18 errors=0。
 - `core/scope` 的 foreign-container 死路径（`%foreign-*`、`%set-auto-isolate`、

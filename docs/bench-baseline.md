@@ -1,4 +1,4 @@
-# Benchmark 基线（P0）
+# Benchmark 基线
 
 > 由 `tools/bench.lisp` 生成，不要手改数字。重跑：
 > `HOME=$PWD/.scratch-home sbcl --non-interactive --load tools/bench.lisp`
@@ -16,9 +16,10 @@
 | `event-codec` | `encode-event` / `decode-event` 往返（user message） | 四个 wire 出口之一，对象化与框架替换都会碰 |
 | `tool-result-codec` | `tool-result-to-plist` / `tool-result-from-plist` 往返 | D1 的对象化边界，值语义的回归会先在这里显形 |
 
-还没进基线：**turn step**（需要 fake provider 与 agent 树）和 **JSONL append**
-（需要 session store）。两者随 P2 的回放夹具一起加；在那之前，本表只代表
-“单次调用”成本，不代表一回合的成本。
+P0 当时还没进基线的是 **turn step**（需要 fake provider 与 agent 树）和
+**JSONL append**（需要 session store）；P5 的 `bench-native` 后来覆盖了 JSONL
+encode、session append/seq 等 9 条热路径（§6），turn step 仍由端到端套件覆盖。
+§1 只代表“单次调用”成本，不代表一回合的成本。
 
 ## 2. 方法
 
@@ -54,7 +55,7 @@ BENCH tool-result-codec iterations=2500000 total-ms=506.03 per-call-us=0.202
 
 - **P1/P2 的每个切片**跑一遍，把新数字贴进切片 PR 描述；没有回归就不改本文件。
 - **框架替换（P3）**结束后整体重跑；tool-dispatch 是主指标。
-- **P5** 起，本表变成门禁输入：同一用例相对基线回退超过 20% 失败，需要写明原因。
+- **P5** 起，门禁输入是 `tools/bench-native.lisp` 的对应用例（相对基线回退超过预算即失败）；本文件的 `tools/bench.lisp` 三条行为基线仍是人工对照，不阻断构建。
 - 换机器时不要直接比较：先在同一台机器上重跑基线，再比较改动前后。
 
 ## 5. 局限
@@ -65,8 +66,8 @@ BENCH tool-result-codec iterations=2500000 total-ms=506.03 per-call-us=0.202
 
 ## 6. P5 类型/性能切片（2026-12-03）
 
-P5 起九条路径进入可失败的门禁（P5 pilot 六条，剩余三条），它是
-`tools/ci-test.sh` 在 wire fixtures 之后的最后一步，失败即 `CI-TESTS-FAILED
+`tools/bench-native.lisp` 的 9 条热路径（P5 pilot 六条 + 剩余三条）进入可失败门禁，
+它是 `tools/ci-test.sh` 在 wire fixtures 之后的步骤，失败即 `CI-TESTS-FAILED
 benchmarks`。脚本是 [`tools/bench-native.lisp`](../tools/bench-native.lisp)，
 方法、类型约定与清单见 [`type-conventions.md`](type-conventions.md)。
 
@@ -148,6 +149,13 @@ decode 出来的对象直接还源 plist。tool-call conversion 未改：十四�
 plist 能削掉大部分，但这是 observer 边界路径，没有测得的生产热调用者，留给
 后续切片。
 
+2026-12-03 门禁实测（`tools/ci-test.sh` 内的 `bench-native`，9 条全部 `status=ok`；
+audit I7 把 `bench.lisp` 的 3 条也算上，共 12）：`event-dispatch-1` 0.1572、
+`event-dispatch-10` 0.2262、`event-dispatch-100` 0.6532、`session-append+seq` 1.6420、
+`tool-lookup` 2.0657、`tool-runtime-get` 5.9843、`jsonl-encode` 3.5635、
+`tool-call-conversion` 0.5843、`message-conversion` 0.1112 µs/op。上表的
+before/after 是 P5 切片记录，不是今天的门禁输出。
+
 ## 7. P6 image 基线（2026-12-03）
 
 I6 的部署基线：同一个配置、同一棵树（76 行、`0 inactive`），源码启动与保存
@@ -168,7 +176,8 @@ tools/smoke-image.sh --no-build   # 输出 SMOKE-IMAGE-OK start_ms=...
 |---|---:|---:|---|
 | 源码启动（warm fasl） | 6.73 s | 6743 / 6732 ms | 不含空缓存时的编译 |
 | 源码启动（空 fasl 缓存） | 39.5 s | — | 含依赖图编译；构建成本，不是启动成本 |
-| prod image 启动 | **229 ms** | 226 / 233 ms | ≈29× 快于源码路径 |
+| prod image 启动 | **232 ms** | 226 / 239 ms | ≈29× 快于源码路径（10 次） |
 
-image 体积 84,455,856 bytes（81M，未压缩 core）；dev 84,521,408 bytes。构建
-时间（warm fasl）约 8.7 s。更换 SBCL/机器后先在同一台机上重跑，再比较。
+image 体积 84,488,632 bytes（80.6 MiB，未压缩 core）；dev 84,455,856 bytes
+（80.6 MiB）。构建时间（warm fasl）约 7.2 s。更换 SBCL/机器后先在同一台机上
+重跑，再比较。

@@ -6,7 +6,8 @@
 > **一个新行/服务怎样接进组合根**。为什么见 [`native-architecture.md`](native-architecture.md)，
 > 阶段与证据见 [`native-roadmap.md`](native-roadmap.md)。
 >
-> P3 之前的适配器配方已删除；需要查迁移史时看 roadmap 的 P3 段与 `log.md`。
+> P3 之前的适配器配方已删除；需要查迁移史时看 roadmap 的 P3 段与
+> [`history/log.md`](history/log.md)。
 
 ## 0. 为什么是纵切
 
@@ -30,7 +31,7 @@ persistence 五层。
 | 1 | **冻结合同** | 该能力的 wire 形状写成 fixture（输入/输出各一份） | fixture 回放通过 |
 | 2 | **定义对象** | 能力自己的协议数据用 `defclass` 表达（参数、结果、错误） | 对象能被 `print-object` 读懂 |
 | 3 | **定义 condition** | 失败分类：哪些可恢复（给 restart）、哪些是边界投影 | 每个错误路径有名字 |
-| 4 | **原生服务** | `define-service` + `:initarg` 注入依赖 | 不出现 `cordis:` 符号 |
+| 4 | **原生服务** | `define-service` + `:initarg` 注入依赖 | 不出现外部容器符号 |
 | 5 | **原生配置** | `defconfig` 生成 slot/默认值/校验 | 配置视图是实例，不是 plist |
 | 6 | **接进组合根** | driver 树里加 `define-hosted-service` 规则与 row；由 host 构造、按依赖序激活 | 标准/最小两档 `inactive=0` |
 | 7 | **恢复与基准** | 在 REPL 里制造一次失败并原地恢复；加 bench 用例 | 恢复成功；`BENCH-OK` |
@@ -42,7 +43,8 @@ persistence 五层。
 
 ### 2.1 冻结合同
 
-- fixture 存在 `fixtures/wire/`，一条能力一个 JSON 文本；见 [`wire-fixtures.md`](wire-fixtures.md)。
+- fixture 存在 `fixtures/wire/`，一条能力一个 JSON 文本；见
+  [`history/wire-fixtures.md`](history/wire-fixtures.md)。
 - fixture 必须是**真实样本**：从一条录制会话或一次真实调用里取，不手写理想形状。
 - fixture 回放通过是第 1 步的判据；不通过时先查 fixture 是不是真的取自真实调用。
 
@@ -132,7 +134,7 @@ persistence 五层。
 - 只注册监听器的服务用 host 的 `context-on`，在 `activate` 里收集 disposer，
   `deactivate` 逆序调用；`todo-tool` 与 `listener-service` 是样板。
 - **两个驱动都要查**（standard 与 minimal）；eikonal 侧按 id 打的 patch 也要同步。
-- 判据：两档驱动 `inactive=0`；`grep` 不到 `cordis:`/`native.compat` 代码引用；
+- 判据：两档驱动 `inactive=0`；生产代码没有旧容器/兼容层引用；
   新服务有 behavior 测试，而不是只断言插件元数据。
 
 ### 2.7 恢复与基准
@@ -185,8 +187,8 @@ P3 的“逐行迁移”历史阶段已经结束；现在新增能力直接按 �
 
 | 脚本 | 查什么 | 进 CI |
 |---|---|---|
-| `tools/ci-test.sh` | 全量 `/tests`、wire fixtures、`bench-native` 预算 | 是（本地包装器） |
-| `tools/run-tests.sh` | 全部 `/tests` 套件 | 被 ci-test 调用 |
+| `tools/ci-test.sh` | 全量 `/tests`、wire fixtures、`bench-native` 预算、image 门禁 | 是（本地包装器） |
+| `./run-tests.sh` | 全部 `/tests` 套件 | 被 ci-test 调用 |
 | `tools/audit-native.py` | 七个不变量的可数观察面（§6） | 只报告 |
 | `tools/classify-handler-case.py` | 把 `handler-case` 分四类，产出 inventory | 只报告 |
 | `tools/bench.lisp` / `tools/bench-native.lisp` | 行为基线与热路径预算 | bench-native 是门禁 |
@@ -199,8 +201,8 @@ P3 的“逐行迁移”历史阶段已经结束；现在新增能力直接按 �
 
 1. 源码规模与 `getf`（wire 出口外）+ `fixtures/wire/` 数量；
 2. `handler-case` 分桶（restart / resignal / codec / isolation / review）；
-3. `context-get` 与 `cordis:` / `defplugin-class` 的残留（现在只在注释/文档字符串）；
-4. `schemastery:` 引用数（0）；`defconfig` 的分布见各模块头；
+3. 旧容器符号（`context-get` 与上游 provenance 注释）的残留；生产代码命中为 0；
+4. 配置 schema 的旧框架引用数（0）；`defconfig` 的分布见各模块头；
 5. 原生核心系统是否齐（service/config/wire/host）、`native/*` 模块数、驱动行数；
 6. `save-lisp-and-die` 入口数；
 7. benchmark 用例数（`bench.lisp` + `bench-native.lisp`）。

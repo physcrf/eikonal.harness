@@ -7,7 +7,8 @@ TypeScript 的 `deepseek-harness`（分叉点 `dsh-0.2.2-alpha.2-351`）。
 
 **当前没有 Cordis、Cordis-loader、Schemastery 或 `native.compat`。** 服务、配置、
 loader 与事件都跑在本仓的 `native/host` 上；下面一节是当前结构，迁移史见
-[`docs/native-roadmap.md`](docs/native-roadmap.md)。
+[`docs/history/`](docs/history/README.md)，当前文档入口是
+[`docs/README.md`](docs/README.md)。
 
 ## 平台支持
 
@@ -47,7 +48,7 @@ loader 与事件都跑在本仓的 `native/host` 上；下面一节是当前结�
 ```
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh           # 168 个 /tests 套件 + wire fixtures + bench-native + image 门禁
+HOME=/home/crf ./tools/ci-test.sh           # 166 个 /tests 套件 + wire fixtures + bench-native + image 门禁
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞，生产 WARNING 必须为 0
 python3 tools/check-asd-coverage.py         # 每个 src 文件都在某个 system 里
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
@@ -71,7 +72,7 @@ python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文
   `llm-deepseek` 增加 chunk 回调并单独开一个 slice——当前不在计划内。
 - **跨 Lisp 实现 / 跨操作系统**：见上。
 - **兼容上游**：不追 dsh 的会话/工具结果格式，也不拿它做 golden fixture；
-  上游只作为语义参考（[`docs/upstream-strategy.md`](docs/upstream-strategy.md) §6）。
+  上游只作为语义参考（迁移期的 [`upstream-strategy.md`](docs/history/upstream-strategy.md) §6）。
 
 ## 结构
 
@@ -83,30 +84,39 @@ standard-driver、minimal、turn）；`util/` 是原生工具库；`session/` �
 
 ## 文档
 
+完整索引（按“架构 → 契约 → 操作”排序）见 [`docs/README.md`](docs/README.md)。
+
+**架构**
+
 - [`docs/architecture.md`](docs/architecture.md)：一页纸架构与阅读路径
 - [`docs/native-architecture.md`](docs/native-architecture.md)：Lisp 化的终态（七个不变量）
-- [`docs/image-deployment.md`](docs/image-deployment.md)：prod/dev image、CLI、配置文件与热更新
+- [`docs/native-roadmap.md`](docs/native-roadmap.md)：P0–P7 的阶段、出口与完成证据
 - [`docs/migration-playbook.md`](docs/migration-playbook.md)：当前形态下的纵切/加行配方
-- [`docs/native-roadmap.md`](docs/native-roadmap.md)：七阶段路线、P7 审计与完成证据
-- [`docs/bench-baseline.md`](docs/bench-baseline.md)：热路径基线；`tools/bench-native.lisp` 门禁
-- [`docs/condition-protocol.md`](docs/condition-protocol.md)：condition / restart 的边界约定
+
+**契约**
+
+- [`docs/condition-outcome.md`](docs/condition-outcome.md)：condition / tool-result / outcome 三层
+- [`docs/condition-protocol.md`](docs/condition-protocol.md)：`handler-case` 边界与 restart 约定
 - [`docs/recovery-policies.md`](docs/recovery-policies.md)：restart 的生产用户与策略表
-- [`docs/type-conventions.md`](docs/type-conventions.md)：`deftype` / `ftype` / 热循环声明
-- [`docs/hotspots.md`](docs/hotspots.md)：>800 行文件与拆分候选
+- [`docs/error-projection.md`](docs/error-projection.md)：条件家族 → code → 出口
 - [`docs/decision-protocols.md`](docs/decision-protocols.md)：三套 decision 的边界决定
-- [`log.md`](log.md)：当前状态、已知边界、未修缺陷
-- [`docs/condition-outcome.md`](docs/condition-outcome.md)：condition / outcome / recovery 词汇
-- [`docs/error-projection.md`](docs/error-projection.md)：错误投影与重试边界
-- [`docs/plist-boundary.md`](docs/plist-boundary.md)：四个 plist 出口的边界
-- [`docs/handler-case-inventory.md`](docs/handler-case-inventory.md)：handler 站点的分桶清单
-- [`docs/wire-fixtures.md`](docs/wire-fixtures.md)：四个 wire 出口的冻结字节与回放
-- [`docs/concurrency-contract.md`](docs/concurrency-contract.md)：单写者与锁规则
-- [`docs/upstream-strategy.md`](docs/upstream-strategy.md)：与上游的关系
-- [`docs/repl-workflow.md`](docs/repl-workflow.md)：起树、inspect、用 restart 恢复
-- [`docs/lispification-status.md`](docs/lispification-status.md)、
-  [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)、
-  [`docs/native-probe.md`](docs/native-probe.md)：迁移历史与决策记录
-- 其它切片计划多数已是历史，顶部有 banner。
+- [`docs/concurrency-contract.md`](docs/concurrency-contract.md)：单写者、锁与快照读
+- [`docs/type-conventions.md`](docs/type-conventions.md)：`deftype` / `ftype` / 热循环声明
+- [`docs/package-api.md`](docs/package-api.md)：生产只用导出符号，测试可白盒
+- [`docs/platform-contract.md`](docs/platform-contract.md)：跨仓平台契约与四档动作空间
+
+**操作**
+
+- [`docs/image-deployment.md`](docs/image-deployment.md)：prod/dev image、CLI、配置与热更新
+- [`docs/debug-policy.md`](docs/debug-policy.md)：`DSH_DEBUG` 与可选 Slynk
+- [`docs/bench-baseline.md`](docs/bench-baseline.md)：行为基线与热路径预算
+
+**生成物与历史**
+
+- [`docs/handler-case-inventory.md`](docs/handler-case-inventory.md) / [`docs/handler-case-inventory.tsv`](docs/handler-case-inventory.tsv)：handler 分桶清单（`tools/classify-handler-case.py` 生成）
+- [`docs/capabilities.sexp`](docs/capabilities.sexp)：`tools/export-capabilities.lisp` 导出的工具能力表
+- [`docs/command-scan-0.2.0.tsv`](docs/command-scan-0.2.0.tsv)：v0.2.0 的 91 条命令扫描（冻结附录）
+- [`docs/history/README.md`](docs/history/README.md)：2026-11 → 2026-12 迁移记录（非当前架构）
 
 ## License
 

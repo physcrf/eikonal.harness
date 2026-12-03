@@ -3,7 +3,7 @@
 > 状态：P4（2026-12-03）。实现在 `util/debug-policy/`，用一个开关把
 > **dev image** 的失败面从“静默包含”切到“进 debugger”，同时保证 prod 行为不变。
 > 相关：[`condition-protocol.md`](condition-protocol.md)（谁能处理什么）、
-> [`repl-workflow.md`](repl-workflow.md)（在 REPL 里手动恢复的流程）。
+> [`history/repl-workflow.md`](history/repl-workflow.md)（迁移期的 REPL 恢复流程）。
 
 ## 0. 一句话
 
@@ -60,7 +60,7 @@ hook 原样转交给它替换掉的 `*DEBUGGER-HOOK*`，所以 `--disable-debugg
 
 这个 hook 只接管“**没有 handler**”的条件。工具/LLM/loader 的 restart 都在
 handler 的动态范围内，正常恢复时不会走到 debugger。dev image 里想在一个 restart
-上停下来，仍然用 `repl-workflow.md` §3/§4 的 `handler-bind` +
+上停下来，仍然用 `handler-bind` +
 `(invoke-debugger condition)`，或者把 `DSH_DEBUG` 打开后让未处理分支进 debugger。
 
 ## 5. 验证

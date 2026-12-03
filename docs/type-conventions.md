@@ -9,7 +9,8 @@
 >
 > The benchmark is [`tools/bench-native.lisp`](../tools/bench-native.lisp); the
 > numbers and method are in §7 and in [`bench-baseline.md`](bench-baseline.md) §6.
-> It runs as the last step of `tools/ci-test.sh`; the budgets are per case and
+> It runs after the wire-fixture replay in `tools/ci-test.sh` (the image gate runs last);
+the budgets are per case and
 > configurable, and the four cases this tranche improved are budgeted below their
 > pre-tranche medians so a revert fails the gate.
 >
@@ -397,8 +398,8 @@ the fix for a slice with a caller that needs it.
 
 - [x] Convention (this file).
 - [x] `tools/bench-native.lisp`: nine cases, three-run median, per-case budgets,
-      non-zero exit on an over-budget median; it is now the last step of
-      `tools/ci-test.sh`.
+      non-zero exit on an over-budget median; it runs in `tools/ci-test.sh` after
+      wire fixtures and before the image gate.
 - [x] `native/host` event dispatch typed; measured fix (`events-emit`, persistent
       hook lists).
 - [x] `native/session` append/seq typed; three measured fixes.

@@ -2,6 +2,7 @@
 /.trae/
 *.fasl
 /_harness-fasl/
+_*fasl*
 
 /.fasl/
 
@@ -9,12 +10,16 @@
 __pycache__/
 *.pyc
 
-# 可写 HOME（run-tests.sh 的 fs-sandbox 套件用）
+# 可写 HOME / 临时目录（run-tests.sh 的 fs-sandbox 套件用）
 /.scratch-home/
+/.scratch-tmp/
 /.ci-home/
 
-# 本地测试/门禁日志
+# 本地测试/门禁日志（迁移期遗留的 _*.log 与退出码文件也在此列）
 /*.log
+/_*.log
+/ci-tests.log
+/_*.exit
 
 # 可执行 image（tools/build-image.sh 的产物）
 /build/

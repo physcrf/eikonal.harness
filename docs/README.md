@@ -1,0 +1,51 @@
+# 文档索引
+
+> 状态：2026-12-03，按迁移完成后的 native host 形态整理。
+> 读法：**架构 → 契约 → 操作**。迁移期的路线图、切片计划、清单与状态报告已移到
+> [`history/`](history/README.md)，那里的路径和数字是当时快照，不是当前事实。
+
+## 架构
+
+| 文档 | 一句话 |
+|---|---|
+| [`architecture.md`](architecture.md) | 一页纸：当前分层、一次回合、工具调用、wire 出口、并发与部署 |
+| [`native-architecture.md`](native-architecture.md) | Lisp 化的终态：七个不变量与逐条实现对照 |
+| [`native-roadmap.md`](native-roadmap.md) | P0–P7 的阶段、出口与完成证据；带日期的段落是过程记录 |
+| [`migration-playbook.md`](migration-playbook.md) | 当前形态下新增一条能力/接一条 row 的纵切配方 |
+
+## 契约
+
+| 文档 | 一句话 |
+|---|---|
+| [`condition-outcome.md`](condition-outcome.md) | condition / tool-result / outcome 三层与投影表 |
+| [`condition-protocol.md`](condition-protocol.md) | 生产代码里 `handler-case` 的合法边界与 restart 约定 |
+| [`recovery-policies.md`](recovery-policies.md) | 每条 restart 的生产用户、自动策略与证据 |
+| [`error-projection.md`](error-projection.md) | 条件家族 → code → 出口，以及哪些家族允许带 `:info` |
+| [`decision-protocols.md`](decision-protocols.md) | 三套 decision：哪套是对象、哪两套保留为协议 |
+| [`concurrency-contract.md`](concurrency-contract.md) | 单写者、叶子锁、快照读与已知不支持项 |
+| [`type-conventions.md`](type-conventions.md) | `deftype` / 边界 `check-type` / 公共 `ftype` / 热循环声明 |
+| [`package-api.md`](package-api.md) | 包边界规则：生产只用导出符号，测试可白盒 |
+| [`platform-contract.md`](platform-contract.md) | 跨仓平台契约：命令/工具、四档动作空间、审批与错误码 |
+
+## 操作
+
+| 文档 | 一句话 |
+|---|---|
+| [`image-deployment.md`](image-deployment.md) | prod/dev image 的构建、CLI、配置、启动预算与热更新 |
+| [`debug-policy.md`](debug-policy.md) | dev image 的 `DSH_DEBUG` 策略：未处理条件进 debugger，可选 Slynk |
+| [`bench-baseline.md`](bench-baseline.md) | 行为基线与 `bench-native` 热路径预算；重跑方法与当前数字 |
+
+## 生成物与冻结数据
+
+这些是可重新生成的数据快照，不是叙述文档；引用前先确认日期。
+
+| 文件 | 说明 |
+|---|---|
+| [`handler-case-inventory.md`](handler-case-inventory.md) / [`handler-case-inventory.tsv`](handler-case-inventory.tsv) | `python3 tools/classify-handler-case.py` 生成，`condition-protocol.md` 的分类真源 |
+| [`capabilities.sexp`](capabilities.sexp) | `tools/export-capabilities.lisp` 导出的工具能力表 |
+| [`command-scan-0.2.0.tsv`](command-scan-0.2.0.tsv) | v0.2.0 的 91 条 eikonal 命令扫描；`platform-contract.md` 的冻结附录 |
+
+## 历史
+
+[`history/README.md`](history/README.md) 是 2026-11 → 2026-12 迁移记录的入口：
+路线图与状态、切片计划、审计/清单、迁移期契约、上游对照与工作日志。

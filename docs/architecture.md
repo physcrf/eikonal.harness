@@ -15,8 +15,7 @@
 - 上游：TypeScript `deepseek-harness` 的语义参考；**不追 wire 兼容**。
 - 两个入口：`eikonal.harness`（核心伞）与 `eikonal.harness.host`（只服务进程外
   客户端）。两把伞都是 `tools/generate-umbrellas.py` 的生成物。
-- 运行时是 **`native/host`**：Cordis / Cordis-loader / Schemastery / `native.compat`
-  都已删除，不再有第二套容器。
+- 运行时是 **`native/host`**：全仓只有这一套容器，没有第二套框架或兼容层。
 
 ## 1. 当前架构
 
@@ -51,8 +50,7 @@ eikonal (GUI) → eikonal.chat.harness → eikonal.harness (core)
 ```
 
 `core/` 现在只剩 `scope`；`session/` 是 wire 格式迁移 codec；`util/` 是原生工具库。
-旧的 `core/agent-loop`、`core/tools`、`core/session` 等目录已不存在，对应实现在
-`native/`。
+其余业务目录都已是 `native/*` 的原生实现。
 
 ## 2. 一次回合
 
@@ -97,7 +95,8 @@ agent-loop
 
 ## 4. 四个 wire 出口
 
-`plist` 只在四个出口合法出现（[`plist-boundary.md`](plist-boundary.md)）：
+`plist` 只在四个出口合法出现（迁移期的详细规则见
+[`history/plist-boundary.md`](history/plist-boundary.md)；R1–R5 仍是评审准则）：
 
 1. 工具结果：`tool-runtime-execute` ↔ `tool-result-to-plist` / `from-plist`。
 2. 会话日志：JSONL 的 `encode-event` / `decode-event`。
@@ -134,7 +133,8 @@ agent-loop
 ## 7. 部署
 
 - prod image：`tools/build-image.sh --prod`，`save-lisp-and-die`，启动不读 ASDF、
-  不编译；冷启动约 229 ms（源码 warm-fasl 6.7 s），81M。构建与 CLI 契约见
+  不编译；冷启动 232 ms（10 次 median，min 226/max 239；源码 warm-fasl
+  6.7 s），80.6 MiB（84,488,632 bytes）。构建与 CLI 契约见
   [`image-deployment.md`](image-deployment.md)。
 - dev image：`--dev`，构建机有 Slynk 时装进 image；默认 debug + hold。
 - 配置优先级：命令行 > `--config` 单个 plist > 环境变量；`#.`/未知键拒绝。
@@ -160,11 +160,12 @@ python3 tools/audit-native.py               # 七个不变量的可数观察面�
   （`native/tool-fs/src/read.lisp` 或 `native/tool-bash/src/index.lisp`）。
 - 改 agent loop：`native/agent-loop/src/agent.lisp`、`native/agent-loop/src/index.lisp`。
 - 改持久化：`native/session-persistence-jsonl/src/format.lisp`、
-  [`session-event-boundary.md`](session-event-boundary.md)。
+  [`history/session-event-boundary.md`](history/session-event-boundary.md)（迁移期决定）。
 - 改服务/生命周期：`native/service/src/service.lisp`、`native/host/src/lifecycle.lisp`。
-- 大文件热点见 [`hotspots.md`](hotspots.md)。
+- 大文件热点跑 `python3 tools/stats.py`（旧清单已归档为
+  [`history/hotspots.md`](history/hotspots.md)）。
 
 ## 10. 明确的非目标
 
 流式、跨 Lisp 实现、跨 OS、上游 wire 兼容、GUI。见
-[`README.md`](../README.md) 与 [`upstream-strategy.md`](upstream-strategy.md)。
+[`README.md`](../README.md) 与 [`history/upstream-strategy.md`](history/upstream-strategy.md)。
