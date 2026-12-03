@@ -68,7 +68,6 @@
    #:sandbox-policy-extra-roots
    #:sandbox-policy-resolve
    #:sandbox-policy-override-of
-   #:sandbox-policy-disposers
 
    ;; the configuration
    #:+config-schema+

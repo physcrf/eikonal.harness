@@ -59,7 +59,6 @@
    #:working-directory-service-prompts
    #:working-directory-service-configuration
    #:working-directory-service-warn
-   #:working-directory-service-disposers
 
    ;; the consumer-facing operations
    #:working-directory-service-get

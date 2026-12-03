@@ -323,7 +323,8 @@ field."
 ;;; ---------------------------------------------------------------------------
 
 (define-service plan-mode-controller
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The plan-mode controller, published as the `plan-mode' service.
 
 Owns logged plan state, applies and narrates the selected state at step start, the
@@ -354,8 +355,7 @@ projection unit, and the tool together.")
    (pending :initform (make-hash-table :test #'eq :weakness :key)
             :accessor %pending)
    (disclosed :initform (make-hash-table :test #'eq :weakness :key)
-              :accessor %disclosed)
-   (disposers :initform '() :accessor plan-mode-controller-disposers)))
+              :accessor %disclosed)))
 
 (defmethod activate ((controller plan-mode-controller))
   "Validate the guidance, then install the listener, section, fold, and exit tool.
@@ -379,12 +379,9 @@ naming a dead service."
           (getf (resolve-config (plan-mode-controller-configuration controller))
                 :section)
           (%pending controller) (make-hash-table :test #'eq :weakness :key)
-          (%disclosed controller) (make-hash-table :test #'eq :weakness :key)
-          (plan-mode-controller-disposers controller) '())
-    (let ((disposers '()))
-      (labels ((keep (dispose)
-                 (setf disposers (append disposers (list dispose))
-                       (plan-mode-controller-disposers controller) disposers)))
+          (%disclosed controller) (make-hash-table :test #'eq :weakness :key))
+    (labels ((keep (dispose)
+               (service-add-disposer controller dispose)))
         (handler-case
             (progn
               ;; Pre-step is outside Session.append publication, so it can append
@@ -419,7 +416,7 @@ naming a dead service."
               controller)
           (error (condition)
             (deactivate controller)
-            (error condition)))))))
+            (error condition))))))
 
 (defmethod deactivate ((controller plan-mode-controller))
   "Run every registration's disposer, in reverse registration order.
@@ -427,10 +424,8 @@ naming a dead service."
 A failed ACTIVATE calls this too, so every step is safe after a partial start: an
 empty disposer list is a no-op, and a released projection handle is already
 disposed."
-  (dolist (dispose (reverse (plan-mode-controller-disposers controller)))
-    (funcall dispose))
-  (setf (plan-mode-controller-disposers controller) '()
-        (%pending controller) (make-hash-table :test #'eq :weakness :key)
+  (call-next-method)
+  (setf (%pending controller) (make-hash-table :test #'eq :weakness :key)
         (%disclosed controller) (make-hash-table :test #'eq :weakness :key))
   (values))
 

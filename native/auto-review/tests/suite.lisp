@@ -445,7 +445,7 @@
          (service (make-auto-review-service
                    :context ctx :llm nil :presets presets :sessions sessions)))
     (is (eq service (activate service)))
-    (is (= 3 (length (auto-review-service-disposers service))))
+    (is (= 3 (length (service-disposers service))))
     (is (= 1 (length (stub-presets-admits presets))))
     ;; The listener is on the pre-execute waterfall: a non-Auto preset passes the
     ;; sequence's own continuation through unchanged.
@@ -456,5 +456,5 @@
                        (list :kind :allow)))))
       (is (eq :allow (getf decision :kind))))
     (deactivate service)
-    (is (null (auto-review-service-disposers service)))
+    (is (null (service-disposers service)))
     (is (null (stub-presets-admits presets)))))

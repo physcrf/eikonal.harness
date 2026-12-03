@@ -122,5 +122,4 @@
    #:auto-review-service-presets
    #:auto-review-service-approval
    #:auto-review-service-sessions
-   #:auto-review-service-working-directory
-   #:auto-review-service-disposers))
+   #:auto-review-service-working-directory))

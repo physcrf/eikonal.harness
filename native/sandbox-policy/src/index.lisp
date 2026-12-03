@@ -207,7 +207,8 @@ An agentless assembly contributes the empty string rather than omitting the entr
 ;;; ---------------------------------------------------------------------------
 
 (define-service sandbox-policy
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The sandbox-policy service, registered as the `sandbox-policy' service.
 
 Owns the deployment default mode, the fallback workspace root, and the current
@@ -246,9 +247,7 @@ resolves the root first, so a relative root leaves no half-mounted service.")
    ;; The retained registration handle.  SANDBOX-POLICY-RESOLVE and
    ;; -OVERRIDE-OF read it, and DEACTIVATE clears it when the fold is released.
    (projection-handle :initform nil
-                      :accessor %projection-handle)
-   (disposers :initform '()
-              :accessor sandbox-policy-disposers)))
+                      :accessor %projection-handle)))
 
 (defmethod initialize-instance :after ((policy sandbox-policy) &key &allow-other-keys)
   "Validate the configuration and resolve the deployment root.
@@ -289,12 +288,9 @@ source's injection."
         (context (sandbox-policy-context policy)))
     (unless projections
       (error "sandbox-policy requires a :PROJECTIONS registry instance"))
-    (setf (sandbox-policy-disposers policy) '()
-          (%projection-handle policy) nil)
-    (let ((disposers '()))
-      (labels ((keep (dispose)
-                 (setf disposers (append disposers (list dispose))
-                       (sandbox-policy-disposers policy) disposers)))
+    (setf (%projection-handle policy) nil)
+    (labels ((keep (dispose)
+               (service-add-disposer policy dispose)))
         (handler-case
             (progn
               (let ((handle (session-projection-registry-register
@@ -314,17 +310,15 @@ source's injection."
               policy)
           (error (condition)
             (deactivate policy)
-            (error condition)))))))
+            (error condition))))))
 
 (defmethod deactivate ((policy sandbox-policy))
   "Run every registration's disposer, in reverse registration order.
 
 A failed ACTIVATE calls this too, so every step is safe after a partial start: an
 empty disposer list is a no-op and a released handle is already disposed."
-  (dolist (dispose (reverse (sandbox-policy-disposers policy)))
-    (funcall dispose))
-  (setf (sandbox-policy-disposers policy) '()
-        (%projection-handle policy) nil)
+  (call-next-method)
+  (setf (%projection-handle policy) nil)
   (values))
 
 ;;; ---------------------------------------------------------------------------

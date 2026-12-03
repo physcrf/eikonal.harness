@@ -225,7 +225,8 @@ SERVICES is a plist:
 ;;; ---------------------------------------------------------------------------
 
 (define-service auto-review-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The Auto-preset authorization gate on `tools/pre-execute'.
 
 CONTEXT is the registration context the listener, the Auto-preset registration,
@@ -246,8 +247,7 @@ context.")
    (sessions :initarg :sessions :reader auto-review-service-sessions)
    (working-directory :initarg :working-directory :initform nil
                       :reader auto-review-service-working-directory)
-   (services :initform nil :accessor auto-review-service-services)
-   (disposers :initform '() :accessor auto-review-service-disposers)))
+   (services :initform nil :accessor auto-review-service-services)))
 
 (defmethod activate ((service auto-review-service))
   "Build the gate over the injected services and install its three registrations."
@@ -278,35 +278,34 @@ context.")
                 (approval-service-override-of (getf services :approval) session)
                 nil)))
     (setf (auto-review-service-services service) services)
-    (let ((disposers '()))
-      ;; Registration order is the original's: the listener first, then the Auto
-      ;; registration, then the lifecycle effect.  DEACTIVATE reverses it, so the
-      ;; lifecycle effect that refuses new reviews runs first and the listener is
-      ;; withdrawn last.
-      (push (host:context-on context 'tools/pre-execute
-                               (lambda (exec next)
-                                 (review-exec services exec next))
-                               :prepend t)
-            disposers)
-      (push (permission-preset-service-register-auto
-             presets context
-             (lambda ()
-               (unless (getf services :accepting)
-                 (%auto-review-error "auto-review: integration is closing"))))
-            disposers)
-      (push (host:context-effect context
-                                   (lambda ()
-                                     (lambda () (%shutdown context services)))
-                                   "auto-review lifecycle")
-            disposers)
-      (setf (auto-review-service-disposers service) (nreverse disposers)))
+    ;; Registration order is the original's: the listener first, then the Auto
+    ;; registration, then the lifecycle effect.  DEACTIVATE drains newest-first,
+    ;; so the lifecycle effect that refuses new reviews runs first and the
+    ;; listener is withdrawn last.
+    (service-add-disposer
+     service
+     (host:context-on context 'tools/pre-execute
+                      (lambda (exec next)
+                        (review-exec services exec next))
+                      :prepend t))
+    (service-add-disposer
+     service
+     (permission-preset-service-register-auto
+      presets context
+      (lambda ()
+        (unless (getf services :accepting)
+          (%auto-review-error "auto-review: integration is closing")))))
+    (service-add-disposer
+     service
+     (host:context-effect context
+                          (lambda ()
+                            (lambda () (%shutdown context services)))
+                          "auto-review lifecycle"))
     service))
 
 (defmethod deactivate ((service auto-review-service))
   "Withdraw the listener, the Auto registration, and the lifecycle effect,
 in reverse registration order."
-  (dolist (dispose (reverse (auto-review-service-disposers service)))
-    (funcall dispose))
-  (setf (auto-review-service-disposers service) '()
-        (auto-review-service-services service) nil)
+  (call-next-method)
+  (setf (auto-review-service-services service) nil)
   (values))

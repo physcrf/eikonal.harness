@@ -80,7 +80,6 @@
    #:plan-mode-controller-projections
    #:plan-mode-controller-agents
    #:plan-mode-controller-configuration
-   #:plan-mode-controller-disposers
    #:plan-mode-controller-section
    #:plan-mode-controller-get
    #:plan-mode-controller-set

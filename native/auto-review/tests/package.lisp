@@ -34,8 +34,7 @@
                 #:make-auto-review-decision
                 #:+auto-review-failed-code+
                 #:auto-review-service
-                #:make-auto-review-service
-                #:auto-review-service-disposers)
+                #:make-auto-review-service)
   (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:session-create
@@ -58,6 +57,7 @@
   (:import-from #:eikonal.harness.native.tools
                 #:execution-signal)
   (:import-from #:eikonal.harness.native.service
+                #:service-disposers
                 #:activate
                 #:deactivate)
   (:import-from #:eikonal.harness.native.permission-presets

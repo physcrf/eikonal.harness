@@ -134,7 +134,8 @@ model-facing text and the stored value carry."
 ;;; ---------------------------------------------------------------------------
 
 (define-service working-directory-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "One owner for each Session's effective directory, registered as `working-directory'.
 
 SET validates and commits an explicit change, ENSURE validates the current value
@@ -162,9 +163,7 @@ the deployment fallback travels as data.")
    (configuration :initarg :configuration :initform nil
                   :reader working-directory-service-configuration)
    (warn :initarg :warn
-         :reader working-directory-service-warn)
-   (disposers :initform '()
-              :accessor working-directory-service-disposers)))
+         :reader working-directory-service-warn)))
 
 (defmethod activate ((service working-directory-service))
   "Resolve the fallback, then install the projection and context units.
@@ -183,9 +182,8 @@ registration that fails half way still withdraws it through DEACTIVATE."
              (working-directory-service-projections service)
              context
              (working-directory-projection-definition))))
-      (setf (working-directory-service-projection-handle service) handle
-            (working-directory-service-disposers service)
-            (list (lambda () (projection-handle-dispose handle))))
+      (setf (working-directory-service-projection-handle service) handle)
+      (service-add-disposer service (lambda () (projection-handle-dispose handle)))
       (handler-case
           (let ((prompt-disposer
                   (system-prompt-context
@@ -200,9 +198,7 @@ registration that fails half way still withdraws it through DEACTIVATE."
             ;; Registration order is projection then prompt, so reverse teardown
             ;; withdraws the prompt first, exactly as the plugin's fiber effects
             ;; unwound.
-            (setf (working-directory-service-disposers service)
-                  (append (working-directory-service-disposers service)
-                          (list prompt-disposer)))
+            (service-add-disposer service prompt-disposer)
             service)
         (error (condition)
           (deactivate service)
@@ -213,10 +209,8 @@ registration that fails half way still withdraws it through DEACTIVATE."
 
 A failed ACTIVATE calls this too, so every step is safe after a partial start: a
 missing handle and an already-disposed registration are both harmless."
-  (dolist (dispose (reverse (working-directory-service-disposers service)))
-    (funcall dispose))
-  (setf (working-directory-service-disposers service) '()
-        (working-directory-service-projection-handle service) nil)
+  (call-next-method)
+  (setf (working-directory-service-projection-handle service) nil)
   (values))
 
 ;;; ---------------------------------------------------------------------------
