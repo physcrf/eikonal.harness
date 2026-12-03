@@ -120,6 +120,11 @@ agent-loop
 
 - 服务是 `define-service` 生成的 CLOS 类；依赖是构造参数（`:initarg`），
   `activate` / `deactivate` / `migrate-state` / `reload-service` 是泛型函数。
+- 服务自己拥有的注册用 `disposable-service-mixin`：
+  `(define-service ... (:mixins disposable-service-mixin) ...)`，`activate` 里通过
+  `service-add-disposer` / `service-add-disposers` 记录；mixin 的 `activate :before`
+  清空列表，`deactivate` 按 newest-first drain。需要额外 teardown 的方法在原来
+  drain 的位置调用 `call-next-method`。
 - 组合根（driver）持有 `native/host` 的 context；context 的哈希表就是服务表。
   loader 接受 Lisp 数据行，支持 group、`:inject`、`:provide`、patch 与
   hosted-service 构造规则。

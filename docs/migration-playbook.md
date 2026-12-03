@@ -64,15 +64,17 @@ persistence 五层。
 ### 2.4 原生服务
 
 ```lisp
-(define-service todo-tool (:dependencies :store)
+(define-service todo-tool (:mixins disposable-service-mixin :dependencies :store)
   ((store :initarg :store :reader todo-tool-store)
    (config :initarg :config :reader todo-tool-config)))
 
 (defmethod activate ((service todo-tool))
-  (register-todo-tool (todo-tool-store service) service))
+  (service-add-disposers
+   service
+   (register-todo-tool (todo-tool-store service) service)))
 
-(defmethod deactivate ((service todo-tool))
-  (unregister-todo-tool (todo-tool-store service)))
+;; No DEACTIVATE unless there is teardown beyond the drain; when there is,
+;; call (call-next-method) exactly where the drain belongs.
 ```
 
 - `define-service` 生成类、`make-todo-tool` 构造器、`:name`（keyword）与
@@ -83,6 +85,7 @@ persistence 五层。
   真实组合用 `native/host` 的 `make-host-context` + loader（§2.6）。
   两者都按依赖顺序激活，失败回滚已启动的服务。
 - `activate` 只做注册/订阅；`deactivate` 只做撤销，且必须能处理“部分启动”；
+  注册的 disposer 交给 `disposable-service-mixin` 统一保管和逆序 drain。
   状态迁移放 `migrate-state`，`reload-service` 保证对象身份不变。
 
 ### 2.5 原生配置
