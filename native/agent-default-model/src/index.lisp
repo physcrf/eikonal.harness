@@ -163,7 +163,8 @@ the composition entry return when the provider detaches."
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-default-model-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Owns the default model selection independently of any Host or transport.
 
 CONTEXT is the registration context the injection fiber lives under; SETTINGS is
@@ -182,8 +183,7 @@ DISPOSERS is what ACTIVATE registered and DEACTIVATE runs in reverse.")
                   :reader agent-default-model-service-configuration)
    (entry :initform nil :accessor agent-default-model-service-entry)
    (injection :initform nil :accessor agent-default-model-service-injection)
-   (source :initform nil :accessor agent-default-model-service-source)
-   (disposers :initform '() :accessor agent-default-model-service-disposers)))
+   (source :initform nil :accessor agent-default-model-service-source)))
 
 (defmethod activate ((service agent-default-model-service))
   "Validate the composition entry, then install the settings section if any.
@@ -205,7 +205,7 @@ disposer so DEACTIVATE withdraws it in reverse."
       (let ((fiber (%install-settings-section service settings entry)))
         (setf (agent-default-model-service-injection service) fiber)
         (push (lambda () (host:fiber-dispose fiber)) disposers)))
-    (setf (agent-default-model-service-disposers service) (nreverse disposers))
+    (setf (service-disposers service) disposers)
     service))
 
 (defmethod deactivate ((service agent-default-model-service))
@@ -213,9 +213,7 @@ disposer so DEACTIVATE withdraws it in reverse."
 
 Safe after a partial ACTIVATE: the list holds only what landed, and a service
 with no provider has nothing to withdraw."
-  (dolist (dispose (reverse (agent-default-model-service-disposers service)))
-    (funcall dispose))
-  (setf (agent-default-model-service-disposers service) '())
+  (call-next-method)
   (let ((entry (agent-default-model-service-entry service)))
     (when entry
       (setf (agent-default-model-service-source service) (lambda () entry))))

@@ -193,7 +193,8 @@ The answer is a partial alist of (KEY . VALUE) pairs, each key declared in
 ;;; ---------------------------------------------------------------------------
 
 (define-service shell-env-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "Registry (`ctx.shellEnv') for trusted, per-execution `DSH_*' variables.
 
 The namespace is rebuilt for every model shell call: ambient `DSH_*' values are
@@ -212,8 +213,7 @@ runs in reverse.")
                  :reader shell-env-service-contributors)
    (key-owners :initform (make-hash-table :test #'equal)
                :reader shell-env-service-key-owners)
-   (dsh-home :initform nil :accessor shell-env-service-dsh-home)
-   (disposers :initform '() :accessor shell-env-service-disposers)))
+   (dsh-home :initform nil :accessor shell-env-service-dsh-home)))
 
 (defmethod initialize-instance :after ((service shell-env-service)
                                        &key &allow-other-keys)
@@ -227,27 +227,14 @@ constructed."
           (resolve-dsh-home (getf config :dsh-home))))
   nil)
 
-(defmethod activate ((service shell-env-service))
-  "Start the registry.
-
-The registry owns no registration of its own: contributors are registered by
-consumers through SHELL-ENV-REGISTRY-REGISTER, and every disposer those calls
-answer is kept on the service so DEACTIVATE withdraws it.  The stack starts empty
-here, which is the same contract every native service keeps for the registrations
-it does own."
-  (setf (shell-env-service-disposers service) '())
-  service)
-
 (defmethod deactivate ((service shell-env-service))
   "Withdraw every contributor this service still owns, in reverse order.
 
 A failed ACTIVATE calls this too, so an empty stack is a no-op.  Clearing both
 tables afterwards leaves no contribution reachable through a stale reference."
-  (dolist (dispose (reverse (shell-env-service-disposers service)))
-    (funcall dispose))
+  (call-next-method)
   (clrhash (shell-env-service-contributors service))
   (clrhash (shell-env-service-key-owners service))
-  (setf (shell-env-service-disposers service) '())
   (values))
 
 (defun %unregister (service contributor)
@@ -281,8 +268,7 @@ BLANK-VARIABLE-DESCRIPTION-ERROR, or BASH-ENV-KEY-CONFLICT-ERROR."
     (dolist (pair (bash-env-contributor-variables contributor))
       (setf (gethash (car pair) (shell-env-service-key-owners registry)) name))
     (let ((dispose (lambda () (%unregister registry contributor))))
-      (setf (shell-env-service-disposers registry)
-            (append (shell-env-service-disposers registry) (list dispose)))
+      (service-add-disposer registry dispose)
       dispose)))
 
 (defun shell-env-registry-collect (registry execution)

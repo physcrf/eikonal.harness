@@ -10,7 +10,6 @@
                 #:agent-instructions-service-on
                 #:agent-instructions-service-warn
                 #:agent-instructions-service-configuration
-                #:agent-instructions-service-disposers
                 #:agent-instructions-service-resolved
                 #:+config-schema+
                 #:validate-config

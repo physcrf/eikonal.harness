@@ -47,7 +47,6 @@
    #:agent-default-model-service-entry
    #:agent-default-model-service-injection
    #:agent-default-model-service-source
-   #:agent-default-model-service-disposers
    ;; the selection view and its two operations
    #:selection-config
    #:selection-config-p

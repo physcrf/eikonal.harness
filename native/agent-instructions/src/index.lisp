@@ -491,7 +491,8 @@ whose ACTIVATE signalled."
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-instructions-service
-    (:documentation
+    (:mixins disposable-service-mixin
+     :documentation
      "The workspace instruction loader: discovery, rendering, and inbox injection.
 
 AGENTS is the agent registry that owns turn state, which is how the loader tells
@@ -524,8 +525,7 @@ injected but never read is not a constructor argument.")
    (execution-touches :initform nil
                       :accessor agent-instructions-service-execution-touches)
    (projection-lifecycle :initform nil
-                         :accessor agent-instructions-service-projection-lifecycle)
-   (disposers :initform '() :accessor agent-instructions-service-disposers)))
+                         :accessor agent-instructions-service-projection-lifecycle)))
 
 (defmethod activate ((service agent-instructions-service))
   "Resolve the configuration, then start the loader's three listeners.
@@ -544,8 +544,8 @@ refuses registers nothing at all."
         (make-hash-table :test 'eq)
         (agent-instructions-service-projection-lifecycle service)
         (eikonal.harness.util.timeout:make-abort-signal))
-  (setf (agent-instructions-service-disposers service)
-        (register-agent-instructions-listeners service))
+  (service-add-disposers service
+                         (register-agent-instructions-listeners service))
   service)
 
 (defmethod deactivate ((service agent-instructions-service))
@@ -553,9 +553,7 @@ refuses registers nothing at all."
 
 Safe after a partial ACTIVATE: the listener list only holds what landed, and a
 missing lifecycle is a no-op."
-  (dolist (dispose (reverse (agent-instructions-service-disposers service)))
-    (funcall dispose))
-  (setf (agent-instructions-service-disposers service) '())
+  (call-next-method)
   (let ((lifecycle (agent-instructions-service-projection-lifecycle service)))
     (when lifecycle
       (eikonal.harness.util.timeout:abort-signal-abort lifecycle

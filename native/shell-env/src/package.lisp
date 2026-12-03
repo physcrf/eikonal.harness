@@ -44,7 +44,6 @@
    #:shell-env-service-contributors
    #:shell-env-service-key-owners
    #:shell-env-service-dsh-home
-   #:shell-env-service-disposers
    #:shell-env-registry-register
    #:shell-env-registry-collect
    #:shell-env-registry-list
