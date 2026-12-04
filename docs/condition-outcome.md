@@ -1,6 +1,6 @@
 # 失败与结果：condition / tool-result / outcome 三层
 
-> 状态：2026-11-06 建立。对应 roadmap §4.4 切片 6（config/errors）与 §5.2（outcome / recovery），
+> 状态：2026-11-06 建立；2026-12-04 复核 code 表。对应 roadmap §4.4 切片 6（config/errors）与 §5.2（outcome / recovery），
 > 把「仓内给 condition + restarts，跨界给 outcome」写成一张投影表，避免长出第三套错误语义。
 > 相关：[`history/RESTARTS-AND-TYPED-BOUNDARIES.md`](history/2026-12-harness-history.tar.gz)（先例）、
 > [`platform-contract.md`](platform-contract.md)（跨仓词汇）。
@@ -77,7 +77,7 @@ wire 形状是第四种**表示**但不是第四层：它由 `tool-result-to-pli
 | 取消 | `ABORTED`、`ABORTED_BEFORE_DISPATCH`、`FS_ABORTED`、`WEB_ABORTED`、`ASK_ABORTED` | — |
 | 文件系统 | `FS_NOT_FOUND`、`FS_NOT_OBSERVED`、`FS_STALE_VERSION`、`FS_SANDBOX_DENIED`、`FS_AMBIGUOUS_EDIT` | `FS_IO_ERROR` |
 | 会话 | `SESSION_NOT_FOUND`、`SESSION_NOT_LIVE`、`OPEN_TURN`、`SESSION_ALREADY_EXISTS` | `UNKNOWN` |
-| 模型/凭据 | `QUOTA`、`RATE_LIMIT`、`CONTEXT_WINDOW_EXCEEDED`、`EMPTY_RESPONSE`、`INVALID_CREDENTIAL`、`MODEL_UNSUPPORTED` | `UNKNOWN` |
+| 模型/凭据 | `QUOTA`、`RATE_LIMIT`、`CONTEXT_WINDOW_EXCEEDED`、`EMPTY_RESPONSE`、`INVALID_CREDENTIAL`、`IMAGE_OFFLOAD_REQUIRED` | `UNKNOWN` |
 | Web | `WEB_INVALID_URL`、`WEB_BLOCKED_URL`、`WEB_PROVIDER_UNAVAILABLE`、`WEB_FETCH_TOO_LARGE` | `WEB_PROVIDER_ERROR` |
 
 `UNKNOWN` 是唯一允许的兜底；**不要**为兜底新造 `GENERIC_ERROR` 之类的同义词。
@@ -168,7 +168,7 @@ SCREAMING_SNAKE 字符串。D3.4 的二选一结论是**保留现状，并写明
   工具层，jobs 的调用方是 `jobs-local` 与工具层），不进入 `tool-result` 的 wire
   `error.code`，也不被模型或 eikonal 读取；
 - 它们已经是**条件类型上的槽**，不是散落的字符串；真正跨界的失败仍在工具边界被
-  `%error-info` 投影成稳定字符串 code（`UNKNOWN_JOB` 等），所以不需要再把它们并回
+  `%error-info` 投影成稳定字符串 code（`TOOL_JOBS_INVALID_JOB_ID` 等），所以不需要再把它们并回
   `harness.error` 家族；
 - 新增同类 code 的规则：如果它可能到达模型或跨仓，必须用 `harness.error` 的字符串
   code；如果只服务本进程的 `case`/`handler-case`，关键字 code 允许，并在声明处写

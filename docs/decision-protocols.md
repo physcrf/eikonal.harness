@@ -1,6 +1,6 @@
 # 三套 decision：哪一套是对象，哪两套保留为协议
 
-> 状态：决定（2026-12-01，P2 收口）。回答 `tools/stats.py` 里 `decision getf = 44`
+> 状态：决定（2026-12-01，P2 收口；2026-12-04 复核 producer 路径）。回答 `tools/stats.py` 里 `decision getf = 44`
 > 为什么不再作为迁移目标。相关的边界规则见
 > [`history/plist-boundary.md`](history/2026-12-harness-history.tar.gz)、错误投影见
 > [`condition-outcome.md`](condition-outcome.md)。
@@ -16,7 +16,7 @@
 | 协议 | 产生者 | 消费者 | 形状 | 现状 |
 |---|---|---|---|---|
 | `tools/pre-execute` | 审批/策略 listener | `prepare-execution` | `TOOL-DECISION`（kind/reason/info/source/ask） | **对象**，D1.3 |
-| `agent/pre-step` | 预步骤 listener | `core/agent-loop`、skill/goal/plan/context 等 | plist：`:kind`（`:enter`/`:reject`）、`:messages`、`:assembly`、`:starts-request-series` | **plist** |
+| `agent/pre-step` | 预步骤 listener | `native/agent-loop`、skill/goal/plan/context 等 | plist：`:kind`（`:enter`/`:reject`）、`:messages`、`:assembly`、`:starts-request-series` | **plist** |
 | `tools/post-execute` | post 策略 listener | `post-execute` | plist：`:kind`（`:accept`/`:block`）、`:content`、`:value`、`:feedback`、`:additional-contexts` | **plist** |
 
 ## 2. 为什么后两套不对象化
