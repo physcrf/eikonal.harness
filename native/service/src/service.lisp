@@ -83,14 +83,39 @@ answers several disposers at once."
     (service-add-disposer service disposer))
   service)
 
+(defun service-remove-disposer (service disposer)
+  "Remove DISPOSER from SERVICE's list without running it; answer SERVICE.
+
+For a disposer that must unregister itself before running its teardown (a timer
+that fires, is disposed, and is drained by DEACTIVATE must not cancel twice)."
+  (setf (service-disposers service)
+        (delete disposer (service-disposers service) :test #'eq))
+  service)
+
+(defun service-clear-disposers (service)
+  "Drop every recorded disposer without running it; answer SERVICE.
+
+Used by custom DEACTIVATE methods that drain the list themselves (to collect
+failures) and by an ACTIVATE that replaces a rollback-only registration with the
+final ordered list."
+  (setf (service-disposers service) '())
+  service)
+
 (defmethod activate :before ((service disposable-service-mixin))
   (setf (service-disposers service) '()))
 
 (defmethod deactivate ((service disposable-service-mixin))
-  "Run every disposer SERVICE owns, newest first, then empty the list."
-  (let ((disposers (shiftf (service-disposers service) '())))
+  "Run every disposer SERVICE owns, newest first, then empty the list.
+
+Every disposer runs even when an earlier one signals; the first failure is
+re-signalled after the drain (the reverse-teardown rule the whole port follows)."
+  (let ((disposers (shiftf (service-disposers service) '()))
+        (failure nil))
     (dolist (dispose disposers)
-      (funcall dispose)))
+      (handler-case (funcall dispose)
+        (error (condition)
+          (unless failure (setf failure condition)))))
+    (when failure (error failure)))
   (values))
 
 (defgeneric migrate-state (service)

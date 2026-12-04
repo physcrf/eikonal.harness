@@ -205,7 +205,7 @@ disposer so DEACTIVATE withdraws it in reverse."
       (let ((fiber (%install-settings-section service settings entry)))
         (setf (agent-default-model-service-injection service) fiber)
         (push (lambda () (host:fiber-dispose fiber)) disposers)))
-    (setf (service-disposers service) disposers)
+    (service-add-disposers service (reverse disposers))
     service))
 
 (defmethod deactivate ((service agent-default-model-service))

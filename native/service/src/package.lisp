@@ -15,6 +15,7 @@
    ;; the disposable-service mixin and its registration helpers
    #:disposable-service-mixin
    #:service-disposers #:service-add-disposer #:service-add-disposers
+   #:service-clear-disposers #:service-remove-disposer
    ;; lifecycle
    #:activate #:deactivate #:migrate-state #:reload-service
    ;; context

@@ -491,10 +491,13 @@ closes it through DEACTIVATE."
           (progn
             ;; Drain order is the plugin's: close the domain, clear the dirty
             ;; table, then the three listeners newest-first.
-            (setf (service-disposers service)
-                  (list* (lambda () (domain-close domain))
-                         (lambda () (clrhash (%dirty service)))
-                         (reverse (%install-write-path service))))
+            (let ((listeners (%install-write-path service)))
+              (service-clear-disposers service)
+              (service-add-disposers
+               service
+               (reverse (list* (lambda () (domain-close domain))
+                               (lambda () (clrhash (%dirty service)))
+                               (reverse listeners)))))
             service)
         (error (condition)
           (deactivate service)

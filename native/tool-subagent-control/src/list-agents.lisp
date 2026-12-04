@@ -256,11 +256,12 @@ and keeps its disposer; DEACTIVATE runs it.")
                (tool-subagent-list-agents-service-subagents service)
                (tool-subagent-list-agents-service-agents service))
     (error "native tool-subagent-list-agents requires :CONTEXT, :TOOLS, :SUBAGENTS, and :AGENTS"))
-  (setf (service-disposers service)
-        (list (apply-tool-subagent-list-agents
-               (tool-subagent-list-agents-service-context service)
-               (tool-subagent-list-agents-service-tools service)
-               (tool-subagent-list-agents-service-subagents service)
-               (tool-subagent-list-agents-service-agents service)
-               (tool-subagent-list-agents-service-configuration service))))
+  (service-add-disposers
+   service
+   (list (apply-tool-subagent-list-agents
+          (tool-subagent-list-agents-service-context service)
+          (tool-subagent-list-agents-service-tools service)
+          (tool-subagent-list-agents-service-subagents service)
+          (tool-subagent-list-agents-service-agents service)
+          (tool-subagent-list-agents-service-configuration service))))
   service)

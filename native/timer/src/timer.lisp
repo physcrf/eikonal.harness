@@ -182,8 +182,7 @@ the registration at once: a helper called after disposal leaves nothing behind."
           (lambda ()
             (unless disposed
               (setf disposed t)
-              (setf (service-disposers service)
-                    (delete disposer (service-disposers service) :test #'eq))
+              (service-remove-disposer service disposer)
               (funcall cancel))))
     (service-add-disposer service disposer)
     (when (%stopped-p service)

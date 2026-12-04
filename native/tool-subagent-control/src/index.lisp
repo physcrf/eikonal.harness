@@ -219,11 +219,11 @@ DEACTIVATE runs them in reverse.")
                (tool-subagent-control-service-tools service)
                (tool-subagent-control-service-subagents service))
     (error "native tool-subagent-control requires :CONTEXT, :TOOLS, and :SUBAGENTS"))
-  (setf (service-disposers service)
-        (nreverse
-         (apply-tool-subagent-control
-          (tool-subagent-control-service-context service)
-          (tool-subagent-control-service-tools service)
-          (tool-subagent-control-service-subagents service)
-          (tool-subagent-control-service-configuration service))))
+  (service-add-disposers
+   service
+   (apply-tool-subagent-control
+    (tool-subagent-control-service-context service)
+    (tool-subagent-control-service-tools service)
+    (tool-subagent-control-service-subagents service)
+    (tool-subagent-control-service-configuration service)))
   service)

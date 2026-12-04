@@ -118,8 +118,9 @@ three are constructor arguments, so no body resolves a service out of the tree."
     (let ((settings (subagent-model-selection-config-settings service)))
       (when settings
         (let ((scope (host:context-scope ctx)))
-          (setf (service-disposers service)
-                (list (lambda () (host:fiber-dispose scope))))
+          (service-add-disposers
+           service
+           (list (lambda () (host:fiber-dispose scope))))
           (settings-install-section
            settings (host:fiber-ctx scope)
            +subagent-model-selection-namespace+

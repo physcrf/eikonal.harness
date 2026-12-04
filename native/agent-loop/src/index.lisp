@@ -560,21 +560,6 @@ registrations that exist."
     (%start-configured-agents service)
     (values)))
 
-(defmethod deactivate ((service agent-loop-service))
-  "Run every registration SERVICE owns in reverse, collecting the first failure.
-
-Safe after a partial ACTIVATE: the list holds exactly what was registered, and each
-entry is idempotent.  Every disposer runs before a failure is re-signalled, which is
-the reverse-teardown rule the whole port follows."
-  (let ((failure nil))
-    (dolist (dispose (service-disposers service))
-      (handler-case (funcall dispose)
-        (error (condition)
-          (unless failure (setf failure condition)))))
-    (setf (service-disposers service) '())
-    (when failure (error failure)))
-  (values))
-
 (defun %agent-option (context reader)
   "The agent's option CONTEXT names, read through READER.
 

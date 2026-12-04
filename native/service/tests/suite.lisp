@@ -93,6 +93,8 @@
    (list (note-disposal :first)
          (note-disposal :second))))
 
+(define-service failing-disposable (:mixins disposable-service-mixin) ())
+
 (define-service custom-disposable (:mixins disposable-service-mixin) ())
 
 (defmethod activate ((service custom-disposable))
@@ -266,3 +268,15 @@
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests service-suite "Native service protocol")
+
+(test deactivate-collects-first-failure-and-runs-every-disposer
+  (let ((service (make-failing-disposable))
+        (ran nil))
+    (service-add-disposers
+     service
+     (list (lambda () (error "the first disposer fails"))
+           (lambda () (setf ran t))))
+    (signals error (deactivate service))
+    (is (eq t ran))
+    (is (null (service-disposers service)))))
+
