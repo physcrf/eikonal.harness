@@ -122,7 +122,7 @@ standard-driver、minimal、turn）；`util/` 是原生工具库；`session/` �
 - [`docs/handler-case-inventory.md`](docs/handler-case-inventory.md) / [`docs/handler-case-inventory.tsv`](docs/handler-case-inventory.tsv)：handler 分桶清单（`tools/classify-handler-case.py` 生成）
 - [`docs/capabilities.sexp`](docs/capabilities.sexp)：`tools/export-capabilities.lisp` 导出的工具能力表
 - [`docs/command-scan-0.2.0.tsv`](docs/command-scan-0.2.0.tsv)：v0.2.0 的 91 条命令扫描（冻结附录）
-- [`docs/history/README.md`](docs/history/README.md)：2026-11 → 2026-12 迁移记录（非当前架构）
+- [`docs/history/README.md`](docs/history/README.md)：2026-11 → 2026-12 迁移记录（非当前架构）；30 份原文在 [`docs/history/2026-12-harness-history.tar.gz`](docs/history/2026-12-harness-history.tar.gz)
 
 ## License
 

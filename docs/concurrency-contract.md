@@ -37,12 +37,12 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 - **R5 快照读**：跨线程读共享结构时，取一份不可变快照（列表/结构的副本）再遍历，
   不要边读边等写者改。
 - **R6 取消是轮询信号**：`util/timeout` 的可轮询信号不是 `AbortSignal`
-  （`history/log.md` §4.4），工作线程必须自己在明确窗口里检查。
+  （`history/2026-12-harness-history.tar.gz`（log.md §4.4）），工作线程必须自己在明确窗口里检查。
 
 ## 3. 已知的不支持
 
 - 并发 `activate` / `deactivate` 同一棵 context 树；
-- 多线程直接写 host context 的服务表（无锁，见 `history/log.md` §4.4）；事件总线
+- 多线程直接写 host context 的服务表（无锁，见 `history/2026-12-harness-history.tar.gz`（log.md §4.4））；事件总线
   的 hook 表有锁，但监听器回调本身不得阻塞；
 - 在持锁回调里再次进入同一把非递归锁。
 

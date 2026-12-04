@@ -4,6 +4,8 @@
 > [`2026-12-harness-history.tar.gz`](2026-12-harness-history.tar.gz)；本页保留
 > 索引与文件名，条目链接指向包。P0–P7 已完成、P8 仍是现行计划，所以
 > `../native-roadmap.md` 不归档。引用具体 § 时先解包（包内文件名与索引一致）。
+> 代码/文档里出现的 `log.md`、`docs/<slice-plan>.md`、`hotspots.md` 等旧路径，
+> 指的都是包内同名文件。
 
 本目录保存 2026-11 → 2026-12 从 Cordis / Cordis-loader / Schemastery /
 `native.compat` 迁移到 `native/host` 期间的记录：路线图与状态报告、切片计划、
