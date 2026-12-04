@@ -302,8 +302,6 @@ session/session-format/src/chain.lisp	emit-run	.*	resignal	reviewed: re-signals 
 session/session-format/src/chain.lisp	session-format-chain-create-stream	.*	resignal	reviewed: re-signals or refuses with a typed outcome after the guard
 test-support/agent-loop-testkit/src/index.lisp	optional-host-service	.*	test	reviewed: L5 test double, not production code
 test-support/commands-testkit/src/index.lisp	mount-native-commands	.*	test	reviewed: L5 test double, not production code
-test-support/sandbox-policy-testkit/src/index.lisp	%mounted-service	.*	test	reviewed: L5 test double, not production code
-test-support/subagent-testkit/src/index.lisp	optional-host-service	.*	test	reviewed: L5 test double, not production code
 util/atomic-write/src/atomic-write.lisp	%create-exclusive	.*	isolation	reviewed: L3 documented isolation/fallback, not a swallowed recovery
 util/atomic-write/src/atomic-write.lisp	%lock-holder-alive-p	.*	cleanup	reviewed: L2 cleanup/rollback path, not a recoverable production step
 util/atomic-write/src/atomic-write.lisp	%lock-pid	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
@@ -319,3 +317,5 @@ util/launch-environment/src/launch-environment.lisp	launch-environment-of	.*	iso
 util/test-support/src/support.lisp	%test-mount-in	.*	test	reviewed: L5 test double, not production code
 util/test-support/src/support.lisp	condition-of	.*	test	reviewed: L5 test double, not production code
 util/workspace-path/src/file-address.lisp	parse-file-address	.*	codec	reviewed: L1 boundary projection/codec, keep handler-case
+native/service/src/service.lisp	deactivate	.*	cleanup	reviewed: L2 collects the first failure, drains every disposer, then re-signals
+util/atomic-write/src/atomic-write.lisp	ensure-directory-tree	.*	cleanup	reviewed: L2 EEXIST race cleanup; other errno is re-signalled

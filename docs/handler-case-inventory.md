@@ -13,24 +13,23 @@
 |---|---:|---|
 | restart | 17 | 调用 restart 或 `handler-bind`：可恢复失败，P4 优先看 |
 | resignal | 248 | 处理体里重抛/包装 condition：断言与重抛的候选 |
-| codec | 93 | 处理体构造/解析值：边界投影，保留 `handler-case` |
-| isolation | 188 | 只记日志后继续：有意的隔离，保留 |
-| cleanup | 63 | 只做清理/回滚后继续或重抛：合法形态 L2 |
-| test | 6 | 测试替身：不进生产代码 |
+| codec | 92 | 处理体构造/解析值：边界投影，保留 `handler-case` |
+| isolation | 138 | 只记日志后继续：有意的隔离，保留 |
+| cleanup | 64 | 只做清理/回滚后继续或重抛：合法形态 L2 |
+| test | 2 | 测试替身：不进生产代码 |
 | review | 0 | 启发式判不出，需人工看 |
-| **合计** | **615** | |
+| **合计** | **561** | |
 
-其中 `handler-bind` 4 处（全部归 restart 桶），`handler-case` 611 处；人工复核标注 384 处（`tools/handler-case-annotations.tsv`）。
+其中 `handler-bind` 4 处（全部归 restart 桶），`handler-case` 557 处；人工复核标注 329 处（`tools/handler-case-annotations.tsv`）。
 
 ## 按目录
 
 | 目录 | 站点 |
 |---|---:|
-| `native` | 516 |
-| `boot` | 62 |
-| `util` | 16 |
+| `native` | 513 |
+| `util` | 18 |
 | `session` | 14 |
-| `test-support` | 4 |
+| `boot` | 13 |
 | `core` | 2 |
 | `experimental` | 1 |
 
@@ -55,9 +54,8 @@
 
 | 文件 | 站点 |
 |---|---:|
-| `boot/standard-driver/src/tree.lisp` | 42 |
 | `native/session-persistence-jsonl/src/index.lisp` | 21 |
-| `native/agent-loop/src/index.lisp` | 17 |
+| `native/agent-loop/src/index.lisp` | 16 |
 | `native/session-persistence-jsonl/src/generation.lisp` | 16 |
 | `native/terminal-bash/src/session.lisp` | 15 |
 | `native/fs-local/src/fsio.lisp` | 13 |
@@ -68,8 +66,9 @@
 | `native/subprocess-local/src/spawn.lisp` | 10 |
 | `native/tools/src/execution-pipeline.lisp` | 10 |
 | `native/goal-round-driver/src/index.lisp` | 9 |
-| `native/session-persistence-jsonl/src/lease.lisp` | 9 |
 | `native/spill-local/src/cleanup.lisp` | 9 |
+| `native/attachment-local/src/store.lisp` | 8 |
+| `native/session-persistence-jsonl/src/lease.lisp` | 8 |
 
 ## P4 转换记录（2026-12-03）
 
