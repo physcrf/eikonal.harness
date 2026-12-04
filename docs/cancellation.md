@@ -37,7 +37,6 @@
 | agent loop | `native/agent-loop/src/index.lisp`：owner abort、turn abort、creation/resume 前检查 | 一次回合的取消是 fuse 后的一向 token |
 | workflow | `native/workflow-ptc/src/engine.lisp` 在节点间检查；abort → `CANCELLED` | 已跑的节点不回收，后续不再开始 |
 | jobs/skills/attachments 等 | `abort-signal-listen` 注册清理回调 | 取消时撤注册，避免悬挂资源 |
-| 部署/协议 | `native/sdk-protocol` 的 transport listen | 客户端断开 → abort → 正在跑的回合收到取消 |
 
 ## 3. 合作式边界（明确不承诺）
 
