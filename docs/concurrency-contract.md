@@ -1,14 +1,16 @@
 # 并发契约：单写者、叶子锁、快照读
 
-> 状态：contract（2026-11-07 建立）。回答 `eikonal/documentation/archive/2026-11-refoundation-roadmap.md`
+> 状态：contract（2026-11-07 建立；2026-12-04 复核锁持有者清单）。回答 `eikonal/documentation/archive/2026-11-refoundation-roadmap.md`
 > §4.6 P2 的第三条：把「每服务单写者 + 锁序」写下来，并给出可复跑的检查。
 > 背景事实见 [`history/log.md`](history/2026-12-harness-history.tar.gz) §4.4（同步化与并发带来的差异）。
 
 ## 0. 一句话
 
 harness 是**单写者**模型：注册表与插件状态只由拥有上下文的那个线程（boot/driver）
-写；其它线程只做只读访问或提交消息。框架内部的锁只有 `util/threads` 那几把，
-彼此不嵌套，**持锁期间不调用用户代码**。
+写；其它线程只做只读访问或提交消息。锁统一走 `util/threads` 的 `make-mutex`
+（`native/host` 的 event bus / logger 直接用 `sb-thread:make-mutex`），持有者分布在
+host、subprocess、terminal-bash、session 存储等模块；锁彼此不嵌套，
+**持锁期间不调用用户代码**。
 
 ## 1. 线程与所有权
 
