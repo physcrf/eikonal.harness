@@ -1,6 +1,6 @@
 # 原生架构：Lisp 化的终态
 
-> 状态：P7 刷新（2026-12-03）；2026-12-04 把预算“门禁”措辞改为探针。本文定义「Lisp 化完成」的判据，不描述迁移步骤——
+> 状态：P7 刷新（2026-12-03）；2026-12-04 复核 I3 的 `context-get` 计数并把预算“门禁”措辞改为探针。本文定义「Lisp 化完成」的判据，不描述迁移步骤——
 > 当前形态见 [`architecture.md`](architecture.md) §1，配方见
 > [`migration-playbook.md`](migration-playbook.md)，阶段与审计证据见
 > [`native-roadmap.md`](native-roadmap.md) §5。
@@ -41,8 +41,8 @@
 
 - 服务 = `defclass`，依赖是 `:initarg`；`make-instance` 时注入，不在运行时
   从全局 context 查找。
-- 组合根（boot）持有 context 对象，context 的 slot 就是服务表；没有
-  `context-get` 式的字符串查找。
+- 组合根（boot）持有 context 对象，context 的 slot 就是服务表；服务依赖走构造注入，
+  不通过 `context-get` 名称查找（生产仍有 4 处边界例外，见 §1.1，2026-12-04 扫描）。
 - 插件之间不通过名字互取；跨插件通信走显式协议对象或事件。
 
 ### I4 配置是数据 + 类型
@@ -81,7 +81,7 @@
 |---|---|---|
 | I1 wire | `native/wire`，`fixtures/wire/` | 四个出口注册为对象；冻结 fixture 回放 |
 | I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；restart 表 21 条（26 个 clause / 11 个 `restart-case`）；fault-injection 套件 |
-| I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；host context 的服务表；代码零 `context-get` |
+| I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；host context 的服务表；生产 `context-get` 剩 4 处边界例外（command-goal / agent-loop / session-title / agent projections） |
 | I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图；零第二套 schema 实现 |
 | I5 lifecycle | `native/service` 四泛函、`native/host` loader/lifecycle | `activate`/`deactivate`/`migrate-state`/`reload-service`；reload smoke |
 | I6 image | `boot/delivery`、`tools/build-image.sh`、`tools/smoke-image.sh` | `save-lisp-and-die`；启动不读 ASDF；当前数字见 [`bench-baseline.md`](bench-baseline.md) §7 |
@@ -145,7 +145,8 @@
 
 1. 四个出口之外，生产代码的 `getf` 只出现在 codec 与显式标注的协议里；
 2. 协议层 `handler-case` 为 0，restart 覆盖表里每个可恢复失败都有测试；
-3. 代码零 `context-get`（协议读取用 `context-service`/`host-service`）；
+3. 服务依赖走构造注入（协议读取用 `context-service`/`host-service`）；生产 `context-get`
+   只剩 4 处边界例外，不再新增；
 4. 配置视图全是 CLOS 实例，没有第二套 schema 实现；
 5. 生产代码（剥掉注释与字符串）零旧容器符号，reload 测试通过；
 6. `save-lisp-and-die` 入口存在，冷启动不编译；

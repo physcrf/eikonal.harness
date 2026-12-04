@@ -138,7 +138,8 @@ agent-loop
 - 插件 reload 显式走 `reload-service`；live session 的 `session-store` 身份由
   `boot/delivery/tests` 与 `tools/smoke-reload.lisp` 钉住。
 - 规则：服务之间不通过 `context-get` 互取；需要宿主服务的 hosted rule 用
-  `host-service`，tool body 用构造注入。
+  `host-service`，tool body 用构造注入。当前生产仍有 4 处边界例外（见
+  [`native-architecture.md`](native-architecture.md) §1.1）。
 
 ## 7. 部署
 
