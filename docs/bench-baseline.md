@@ -55,7 +55,8 @@ BENCH tool-result-codec iterations=2500000 total-ms=506.03 per-call-us=0.202
 
 - **P1/P2 的每个切片**跑一遍，把新数字贴进切片 PR 描述；没有回归就不改本文件。
 - **框架替换（P3）**结束后整体重跑；tool-dispatch 是主指标。
-- **P5** 起，门禁输入是 `tools/bench-native.lisp` 的对应用例（相对基线回退超过预算即失败）；本文件的 `tools/bench.lisp` 三条行为基线仍是人工对照，不阻断构建。
+- **P5** 起，预算输入是 `tools/bench-native.lisp` 的对应用例（相对基线回退超过预算即报失败；
+  它是证据，不是合并门禁）；本文件的 `tools/bench.lisp` 三条行为基线仍是人工对照，不阻断构建。
 - 换机器时不要直接比较：先在同一台机器上重跑基线，再比较改动前后。
 
 ## 5. 局限
@@ -66,7 +67,7 @@ BENCH tool-result-codec iterations=2500000 total-ms=506.03 per-call-us=0.202
 
 ## 6. P5 类型/性能切片（2026-12-03）
 
-`tools/bench-native.lisp` 的 9 条热路径（P5 pilot 六条 + 剩余三条）进入可失败门禁，
+`tools/bench-native.lisp` 的 9 条热路径（P5 pilot 六条 + 剩余三条）进入可失败预算探针，
 它是 `tools/ci-test.sh` 在 wire fixtures 之后的步骤，失败即 `CI-TESTS-FAILED
 benchmarks`。脚本是 [`tools/bench-native.lisp`](../tools/bench-native.lisp)，
 方法、类型约定与清单见 [`type-conventions.md`](type-conventions.md)。
@@ -101,7 +102,7 @@ BENCH_BUDGETS="session-append+seq=3.0;tool-lookup=20" \
 ```
 
 两个被优化的用例预算低于 before median：在干净 `HEAD` 上重跑会得到
-`BENCH-FAILED over-budget=event-dispatch-100,session-append+seq`，即门禁阻止
+`BENCH-FAILED over-budget=event-dispatch-100,session-append+seq`，即预算探针报红
 这次改动被无声回退。`session-next-seq` 不单列：它是 7 ns 的投影，单独的
 type check 比工作本身还贵，而 seq 赋值已经在 `session-append+seq` 内。
 
@@ -149,7 +150,7 @@ decode 出来的对象直接还源 plist。tool-call conversion 未改：十四�
 plist 能削掉大部分，但这是 observer 边界路径，没有测得的生产热调用者，留给
 后续切片。
 
-2026-12-03 门禁实测（`tools/ci-test.sh` 内的 `bench-native`，9 条全部 `status=ok`；
+2026-12-03 预算探针实测（`tools/ci-test.sh` 内的 `bench-native`，9 条全部 `status=ok`；
 audit I7 把 `bench.lisp` 的 3 条也算上，共 12）：`event-dispatch-1` 0.1572、
 `event-dispatch-10` 0.2262、`event-dispatch-100` 0.6532、`session-append+seq` 1.6420、
 `tool-lookup` 2.0657、`tool-runtime-get` 5.9843、`jsonl-encode` 3.5635、

@@ -239,6 +239,6 @@ retry/fallback 在 `native/llm-deepseek/tests/adapter.lisp`，JSONL torn 降级�
 python3 tools/classify-handler-case.py  # 重新生成 inventory（restart 桶应增加）
 python3 tools/generate-umbrellas.py
 python3 tools/check-asd-coverage.py
-HOME=/home/crf ./tools/ci-test.sh       # 全量门禁（PTY flake 有文档化重试）
+HOME=/home/crf ./tools/ci-test.sh       # 全量证据套件（PTY flake 有文档化重试）
 HOME=/home/crf ./check-warnings.sh      # project=0
 ```

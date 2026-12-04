@@ -48,8 +48,8 @@ loader 与事件都跑在本仓的 `native/host` 上；下面一节是当前结�
 ```
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh           # 166 个 /tests 套件 + wire fixtures + bench-native + image 门禁
-HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞，生产 WARNING 必须为 0
+HOME=/home/crf ./tools/ci-test.sh           # 166 个 /tests 套件 + wire fixtures + bench-native + image 构建探针
+HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞；生产 WARNING 目标为 0
 python3 tools/check-asd-coverage.py         # 每个 src 文件都在某个 system 里
 python3 tools/check-doc-drift.py            # 文档链接与源码路径必须能落地（历史目录除外）
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
@@ -60,8 +60,8 @@ python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文
 本地可复跑的全量包装器是 [`tools/ci-test.sh`](tools/ci-test.sh)：先跑全量，只对
 已知的 `terminal-bash` PTY flake 重试一次，不掩盖其它失败；全绿后回放
 `fixtures/wire/`、跑 `tools/bench-native.lisp`（超预算 exit 1），再由
-`tools/gate-image.sh` 构建 prod image 并断言启动与体积预算（受限机器用
-`CI_SKIP_IMAGE=1` 跳过）。没有托管 CI，也不设行数预算。
+`tools/gate-image.sh` 跑 prod image 探针（启动与体积预算；失败是证据，不是合并
+门禁；受限机器用 `CI_SKIP_IMAGE=1` 跳过）。没有托管 CI，也不设行数预算。
 
 **验证哲学**：harness 是库，这套全量套件是**证据/探针**（ported semantics 还在不在），
 不是提交/合并门禁；红了先修、记账或删，不要为了绿放宽断言。编辑器一侧更严格：
