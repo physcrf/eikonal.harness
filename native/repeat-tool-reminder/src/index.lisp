@@ -377,7 +377,8 @@ service withdraws both listeners in DEACTIVATE.")
    (on :initarg :on :reader repeat-tool-reminder-on)))
 
 (defmethod activate ((service repeat-tool-reminder))
-  (setf (service-disposers service)
-        (%install (resolve-config (repeat-tool-reminder-config service))
-                  (repeat-tool-reminder-on service)))
+  (service-add-disposers
+   service
+   (reverse (%install (resolve-config (repeat-tool-reminder-config service))
+                      (repeat-tool-reminder-on service))))
   service)

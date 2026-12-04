@@ -110,6 +110,8 @@ deployed, which is what the row-level `:inject' states.")
    (on :initarg :on :reader checkpoint-policy-on)))
 
 (defmethod activate ((service checkpoint-policy))
-  (setf (service-disposers service)
-        (%install (checkpoint-policy-store service) (checkpoint-policy-on service)))
+  (service-add-disposers
+   service
+   (reverse (%install (checkpoint-policy-store service)
+                      (checkpoint-policy-on service))))
   service)
