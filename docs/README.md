@@ -23,6 +23,7 @@
 | [`error-projection.md`](error-projection.md) | 条件家族 → code → 出口，以及哪些家族允许带 `:info` |
 | [`decision-protocols.md`](decision-protocols.md) | 三套 decision：哪套是对象、哪两套保留为协议 |
 | [`concurrency-contract.md`](concurrency-contract.md) | 单写者、叶子锁、快照读与已知不支持项 |
+| [`cancellation.md`](cancellation.md) | C2：abort-signal、fuse、各层检查点与合作式边界 |
 | [`type-conventions.md`](type-conventions.md) | `deftype` / 边界 `check-type` / 公共 `ftype` / 热循环声明 |
 | [`package-api.md`](package-api.md) | 包边界规则：生产只用导出符号，测试可白盒 |
 | [`platform-contract.md`](platform-contract.md) | 跨仓平台契约：命令/工具、四档动作空间、审批与错误码 |
