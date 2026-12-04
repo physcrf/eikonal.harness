@@ -7,7 +7,7 @@
 >
 > 定位：2026-11-16 的「停止全局 Lisp 化」是**按收益**收口；本文是**按终态**
 > 重开。两者不矛盾：前者说“现在做不值”，后者说“如果要做，做到什么算完”。
-> 一旦按本文推进，[`history/lispification-status.md`](history/lispification-status.md) §10 的
+> 一旦按本文推进，[`history/lispification-status.md`](history/2026-12-harness-history.tar.gz) §10 的
 > 三件局部事被本文的七个不变量取代，§9.1 的「明确不做」条目仍有效。
 
 ## 0. 一句话
@@ -129,7 +129,7 @@
 
 ## 4. 与既有决定的关系
 
-- **wire 兼容**：[`history/upstream-strategy.md`](history/upstream-strategy.md) §6 仍然有效——
+- **wire 兼容**：[`history/upstream-strategy.md`](history/2026-12-harness-history.tar.gz) §6 仍然有效——
   只保本仓自己的格式，不保 dsh 的。本仓格式的迁移走 `session-format-*` codec。
 - **平台**：SBCL + Linux 不变（[`README.md`](../README.md)）。I6/I7 正是钉在
   SBCL 上才成立；不为可移植性做 shim。

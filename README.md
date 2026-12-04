@@ -78,7 +78,7 @@ python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文
   `llm-deepseek` 增加 chunk 回调并单独开一个 slice——当前不在计划内。
 - **跨 Lisp 实现 / 跨操作系统**：见上。
 - **兼容上游**：不追 dsh 的会话/工具结果格式，也不拿它做 golden fixture；
-  上游只作为语义参考（迁移期的 [`upstream-strategy.md`](docs/history/upstream-strategy.md) §6）。
+  上游只作为语义参考（迁移期的 [`upstream-strategy.md`](docs/history/2026-12-harness-history.tar.gz) §6）。
 
 ## 结构
 

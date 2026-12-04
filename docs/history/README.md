@@ -1,9 +1,9 @@
 # 迁移历史归档
 
-> 2026-12-04 审计：本目录 31 份 `.md` 全部在下文索引内；P0–P7 已完成，P8 仍是
-> 现行计划，所以 `../native-roadmap.md` 不归档。打包成大包会打断 29 处现行文档
-> 对具体历史文件的引用（含章节锚点），本轮保持散文件可读；新增历史文件仍按
-> 本页索引补行。
+> 2026-12-04 压缩：30 份历史 `.md` 已打包进
+> [`2026-12-harness-history.tar.gz`](2026-12-harness-history.tar.gz)；本页保留
+> 索引与文件名，条目链接指向包。P0–P7 已完成、P8 仍是现行计划，所以
+> `../native-roadmap.md` 不归档。引用具体 § 时先解包（包内文件名与索引一致）。
 
 本目录保存 2026-11 → 2026-12 从 Cordis / Cordis-loader / Schemastery /
 `native.compat` 迁移到 `native/host` 期间的记录：路线图与状态报告、切片计划、
@@ -19,32 +19,32 @@
 
 ## 路线图与状态
 
-- [`deepening-roadmap.md`](deepening-roadmap.md)：D1–D4 深入路线图（已完成）。
-- [`lispification-status.md`](lispification-status.md)：2026-11 的 Lisp 化收尾快照与决定。
-- [`lisp-ification-inventory.md`](lisp-ification-inventory.md)：四桶清单与 2026-11 基线。
-- [`native-probe.md`](native-probe.md)：D2 探针（不用框架的 tool authoring 替代实现）。
-- [`hotspots.md`](hotspots.md)：2026-12-01 的 >800 行文件快照；当前列表跑
+- [`deepening-roadmap.md`](2026-12-harness-history.tar.gz)：D1–D4 深入路线图（已完成）。
+- [`lispification-status.md`](2026-12-harness-history.tar.gz)：2026-11 的 Lisp 化收尾快照与决定。
+- [`lisp-ification-inventory.md`](2026-12-harness-history.tar.gz)：四桶清单与 2026-11 基线。
+- [`native-probe.md`](2026-12-harness-history.tar.gz)：D2 探针（不用框架的 tool authoring 替代实现）。
+- [`hotspots.md`](2026-12-harness-history.tar.gz)：2026-12-01 的 >800 行文件快照；当前列表跑
   `python3 tools/stats.py`。
-- [`log.md`](log.md)：迁移工作日志（原根目录 `log.md`），按日期记录决定、批次与当时数字。
+- [`log.md`](2026-12-harness-history.tar.gz)：迁移工作日志（原根目录 `log.md`），按日期记录决定、批次与当时数字。
 
 ## 切片计划
 
-- [`agent-loop-slice-plan.md`](agent-loop-slice-plan.md)
-- [`config-errors-slice-plan.md`](config-errors-slice-plan.md)
-- [`events-slice-plan.md`](events-slice-plan.md)
-- [`messages-slice-plan.md`](messages-slice-plan.md)
-- [`plugins-slice-plan.md`](plugins-slice-plan.md)
-- [`registry-objectification-plan.md`](registry-objectification-plan.md)
-- [`tools-slice-plan.md`](tools-slice-plan.md)
+- [`agent-loop-slice-plan.md`](2026-12-harness-history.tar.gz)
+- [`config-errors-slice-plan.md`](2026-12-harness-history.tar.gz)
+- [`events-slice-plan.md`](2026-12-harness-history.tar.gz)
+- [`messages-slice-plan.md`](2026-12-harness-history.tar.gz)
+- [`plugins-slice-plan.md`](2026-12-harness-history.tar.gz)
+- [`registry-objectification-plan.md`](2026-12-harness-history.tar.gz)
+- [`tools-slice-plan.md`](2026-12-harness-history.tar.gz)
 
 ## 审计、清单与退役
 
-- [`dead-code-report.md`](dead-code-report.md)
-- [`plugins-inventory.md`](plugins-inventory.md)
-- [`retire-candidates.md`](retire-candidates.md)
-- [`image-observation-start-gate.md`](image-observation-start-gate.md)
-- [`platform-introspection-plan.md`](platform-introspection-plan.md)
-- [`action-space-modes-plan.md`](action-space-modes-plan.md)
+- [`dead-code-report.md`](2026-12-harness-history.tar.gz)
+- [`plugins-inventory.md`](2026-12-harness-history.tar.gz)
+- [`retire-candidates.md`](2026-12-harness-history.tar.gz)
+- [`image-observation-start-gate.md`](2026-12-harness-history.tar.gz)
+- [`platform-introspection-plan.md`](2026-12-harness-history.tar.gz)
+- [`action-space-modes-plan.md`](2026-12-harness-history.tar.gz)
 
 ## 迁移期契约与决定
 
@@ -52,13 +52,13 @@
 [`../native-architecture.md`](../native-architecture.md) 的七不变量与
 [`../migration-playbook.md`](../migration-playbook.md) 取代：
 
-- [`plist-boundary.md`](plist-boundary.md)：四个 plist 出口的早期规则与已撤销的棘轮。
-- [`session-event-boundary.md`](session-event-boundary.md)：wire 存储 + typed reader 的早期决定。
-- [`plugin-lifecycle-concurrency.md`](plugin-lifecycle-concurrency.md)：Cordis → ASDF + scope 的迁移期设计。
-- [`wire-fixtures.md`](wire-fixtures.md)：P0 冻结 wire 字节的记录（当前回放仍由
+- [`plist-boundary.md`](2026-12-harness-history.tar.gz)：四个 plist 出口的早期规则与已撤销的棘轮。
+- [`session-event-boundary.md`](2026-12-harness-history.tar.gz)：wire 存储 + typed reader 的早期决定。
+- [`plugin-lifecycle-concurrency.md`](2026-12-harness-history.tar.gz)：Cordis → ASDF + scope 的迁移期设计。
+- [`wire-fixtures.md`](2026-12-harness-history.tar.gz)：P0 冻结 wire 字节的记录（当前回放仍由
   `tools/wire-fixtures.lisp` 执行）。
-- [`repl-workflow.md`](repl-workflow.md)：D4 的 REPL 演示，代码示例用的是迁移期 API。
-- [`RESTARTS-AND-TYPED-BOUNDARIES.md`](RESTARTS-AND-TYPED-BOUNDARIES.md)：移植期的
+- [`repl-workflow.md`](2026-12-harness-history.tar.gz)：D4 的 REPL 演示，代码示例用的是迁移期 API。
+- [`RESTARTS-AND-TYPED-BOUNDARIES.md`](2026-12-harness-history.tar.gz)：移植期的
   condition/restart 与 typed boundary 交接记录；路径是 port 期树（`core/tools/...`），
   现已由 `native/tools/` 承担，当前契约见
   [`../condition-outcome.md`](../condition-outcome.md) 与
@@ -66,11 +66,11 @@
 
 ## 上游与参考
 
-- [`upstream-strategy.md`](upstream-strategy.md)
-- [`upstream-drift-checklist.md`](upstream-drift-checklist.md)
-- [`upstream-upgrade-guides.md`](upstream-upgrade-guides.md)
-- [`reference-code-notes.md`](reference-code-notes.md)
-- [`schedule-migration-plan.md`](schedule-migration-plan.md)
+- [`upstream-strategy.md`](2026-12-harness-history.tar.gz)
+- [`upstream-drift-checklist.md`](2026-12-harness-history.tar.gz)
+- [`upstream-upgrade-guides.md`](2026-12-harness-history.tar.gz)
+- [`reference-code-notes.md`](2026-12-harness-history.tar.gz)
+- [`schedule-migration-plan.md`](2026-12-harness-history.tar.gz)
 
 ## 生成物不在本目录
 

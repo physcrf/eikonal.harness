@@ -9,7 +9,7 @@
 > 目标见 [`native-architecture.md`](native-architecture.md) 的七个不变量；每条纵切的做法见
 > [`migration-playbook.md`](migration-playbook.md)。
 >
-> 与 [`history/lispification-status.md`](history/lispification-status.md) §10 的关系：那一节按
+> 与 [`history/lispification-status.md`](history/2026-12-harness-history.tar.gz) §10 的关系：那一节按
 > **收益**停止全局迁移（2026-11-16）；本文按**终态**重开，前提是“终态正确，
 > 成本不是首要约束”。两条硬约束不变：每一步可回退，每一步 master 全绿。
 
@@ -88,7 +88,7 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `allow-parallel-in-progress` 变化、trim/非空/去重/并行校验、`present-call` 卡片、
 会话记录与 `todos` 投影；`native.tool-todo` 25 checks。`todo/tool-todo` 已**退役**：先摘掉 eikonal 的依赖并验证
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
-fixture 钉住（[`history/retire-candidates.md`](history/retire-candidates.md) §3）。
+fixture 钉住（[`history/retire-candidates.md`](history/2026-12-harness-history.tar.gz) §3）。
 
 **P3 第一百零一~一百零三个行（2026-12-02）**：再删三个 legacy 目录：`compaction/compaction`、
 `compaction/compaction-basic`、`compaction/compaction-tool-result-pruner`。
@@ -674,7 +674,7 @@ LLM 与 config 两个出口随各自切片接入。
 原生运行时的恢复语义同时收口：`context-start` 在 `service-activation-failed`
 上提供 `retry-service` / `skip-service` / `abort-start` 三个 restart，无 handler
 时仍是“回滚 + 原样抛出”；`native/service` 33 checks，REPL 演示写进
-[`history/repl-workflow.md`](history/repl-workflow.md) §4.1，策略表补进
+[`history/repl-workflow.md`](history/2026-12-harness-history.tar.gz) §4.1，策略表补进
 [`recovery-policies.md`](recovery-policies.md)。
 
 **出口**：切片内零 `cordis:`；golden 回放一致；REPL 恢复演示；每 1000 行的
@@ -934,7 +934,7 @@ wire fixtures、`BENCH-OK`、doc drift、image 门禁）；`check-warnings.sh` �
 
 | 不变量 | audit 行 | 证据 | 判定 |
 |---|---|---|---|
-| I1 wire | `getf=6620, wire fixtures=8` | `native/wire` 把四个出口注册成对象（名称/encoder/decoder/文档）；`fixtures/wire/` 8 个冻结样本由 `tools/ci-test.sh` 回放；边界定义见 [`history/plist-boundary.md`](history/plist-boundary.md)；decision plist 是 §4 的显式例外 | 满足 |
+| I1 wire | `getf=6620, wire fixtures=8` | `native/wire` 把四个出口注册成对象（名称/encoder/decoder/文档）；`fixtures/wire/` 8 个冻结样本由 `tools/ci-test.sh` 回放；边界定义见 [`history/plist-boundary.md`](history/2026-12-harness-history.tar.gz)；decision plist 是 §4 的显式例外 | 满足 |
 | I2 failure | `restart=17 resignal=248 codec=93 isolation=188 review=0` | 每个域有 condition 根类与 typed `:code`；[`recovery-policies.md`](recovery-policies.md) 的 restart 表 21 条（26 个 clause / 11 个 `restart-case` 形式）；fault-injection 套件覆盖 provider 500 / JSONL 损坏 / 磁盘满 / PTY 断连；[`condition-protocol.md`](condition-protocol.md) 规定协议层边界 | 满足 |
 | I3 services | `context-get=0 cordis: refs=6 defplugin-class=17` | 生产代码零 `context-get`；6 个 `cordis:` 与 17 个 `defplugin-class` **全部是上游 Cordis 形态的 provenance 注释/文档字符串**，没有一处本地符号；组合根持有 `native/host` context，依赖构造注入 | 满足 |
 | I4 config | `schemastery: refs=0` | [`native/config`](../native/config/) 的 schema 对象 + `defconfig` / `defconfig-view` + CLOS 视图；校验失败是 typed `validation-error`，无 resolver | 满足 |

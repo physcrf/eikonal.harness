@@ -3,8 +3,8 @@
 > 状态：跨仓契约（2026-10-31 建立，2026-12-03 复核）。本文固定 eikonal ↔ harness
 > 的词汇、工具面、审批与错误码口径；具体注册以两边代码和测试为准。
 > §7 的 91 条命令扫描是 v0.2.0 的冻结快照，不是当前命令清单。
-> 迁移期的详细规划见 [`history/platform-introspection-plan.md`](history/platform-introspection-plan.md)
-> 与 [`history/action-space-modes-plan.md`](history/action-space-modes-plan.md)。
+> 迁移期的详细规划见 [`history/platform-introspection-plan.md`](history/2026-12-harness-history.tar.gz)
+> 与 [`history/action-space-modes-plan.md`](history/2026-12-harness-history.tar.gz)。
 > 目的：把「暴露 / 审批 / 回退」三件事的词汇、工具面、命令元数据与错误码固定下来，
 > 让 E1–E4 的实现只填内容、不改口径。
 
@@ -84,7 +84,7 @@
 > `lisp-load-file` 仍逐次走审批（安全级 ≠ 审批这条不变）。它也不是沙箱：harness 自带的
 > `bash` / `read` / `write` 仍在。会话投影记一条 log-only 事件 `:action-space/selected`
 > （读取端取最后一条），Tier A/B 指纹包含模式。实现、审计与遗留见
-> [`history/action-space-modes-plan.md`](history/action-space-modes-plan.md) §5 与文末「结果」。
+> [`history/action-space-modes-plan.md`](history/2026-12-harness-history.tar.gz) §5 与文末「结果」。
 
 ---
 

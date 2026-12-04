@@ -7,7 +7,7 @@
 > 阶段与证据见 [`native-roadmap.md`](native-roadmap.md)。
 >
 > P3 之前的适配器配方已删除；需要查迁移史时看 roadmap 的 P3 段与
-> [`history/log.md`](history/log.md)。
+> [`history/log.md`](history/2026-12-harness-history.tar.gz)。
 
 ## 0. 为什么是纵切
 
@@ -44,7 +44,7 @@ persistence 五层。
 ### 2.1 冻结合同
 
 - fixture 存在 `fixtures/wire/`，一条能力一个 JSON 文本；见
-  [`history/wire-fixtures.md`](history/wire-fixtures.md)。
+  [`history/wire-fixtures.md`](history/2026-12-harness-history.tar.gz)。
 - fixture 必须是**真实样本**：从一条录制会话或一次真实调用里取，不手写理想形状。
 - fixture 回放通过是第 1 步的判据；不通过时先查 fixture 是不是真的取自真实调用。
 

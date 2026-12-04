@@ -2,7 +2,7 @@
 
 > 状态：contract（2026-11-07 建立）。回答 `eikonal/documentation/archive/2026-11-refoundation-roadmap.md`
 > §4.6 P2 的第三条：把「每服务单写者 + 锁序」写下来，并给出可复跑的检查。
-> 背景事实见 [`history/log.md`](history/log.md) §4.4（同步化与并发带来的差异）。
+> 背景事实见 [`history/log.md`](history/2026-12-harness-history.tar.gz) §4.4（同步化与并发带来的差异）。
 
 ## 0. 一句话
 

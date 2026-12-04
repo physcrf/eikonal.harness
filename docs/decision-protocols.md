@@ -2,7 +2,7 @@
 
 > 状态：决定（2026-12-01，P2 收口）。回答 `tools/stats.py` 里 `decision getf = 44`
 > 为什么不再作为迁移目标。相关的边界规则见
-> [`history/plist-boundary.md`](history/plist-boundary.md)、错误投影见
+> [`history/plist-boundary.md`](history/2026-12-harness-history.tar.gz)、错误投影见
 > [`condition-outcome.md`](condition-outcome.md)。
 
 ## 0. 一句话
@@ -50,6 +50,6 @@
 
 D1 的出口是“`exec getf` 为 0；审批 decision 为对象”。这两项都已达成。
 `decision getf 44` 统计的是另外两套协议；D1 文档与
-[`history/deepening-roadmap.md`](history/deepening-roadmap.md) 已把它标成已知、非 D1.3 范围。
+[`history/deepening-roadmap.md`](history/2026-12-harness-history.tar.gz) 已把它标成已知、非 D1.3 范围。
 本文件把“保留”从一句注释升级为决定：不是暂缓，而是**有意保留**，直到 §3 的
 条件出现。

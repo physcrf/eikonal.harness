@@ -1,7 +1,7 @@
 # 错误投影表：条件家族 → code → 出口
 
 > 状态：decided（2026-11-16）。回答迁移期
-> [`history/lispification-status.md`](history/lispification-status.md) §10.3 的第二件
+> [`history/lispification-status.md`](history/2026-12-harness-history.tar.gz) §10.3 的第二件
 > 局部债：`native/tools` 的 `tools-error` 与 `plan-mode` / `guard` / `jobs` 的关键字
 > code 家族是**协议决策**，不是漏迁移。
 > 2026-12-01：机器真源 `tools/error-projection.sexp` 与检查脚本已随静态门禁删除；

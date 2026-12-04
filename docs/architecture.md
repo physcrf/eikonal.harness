@@ -99,7 +99,7 @@ agent-loop
 ## 4. 四个 wire 出口
 
 `plist` 只在四个出口合法出现（迁移期的详细规则见
-[`history/plist-boundary.md`](history/plist-boundary.md)；R1–R5 仍是评审准则）：
+[`history/plist-boundary.md`](history/2026-12-harness-history.tar.gz)；R1–R5 仍是评审准则）：
 
 1. 工具结果：`tool-runtime-execute` ↔ `tool-result-to-plist` / `from-plist`。
 2. 会话日志：JSONL 的 `encode-event` / `decode-event`。
@@ -170,12 +170,12 @@ python3 tools/audit-native.py               # 七个不变量的可数观察面�
   （`native/tool-fs/src/read.lisp` 或 `native/tool-bash/src/index.lisp`）。
 - 改 agent loop：`native/agent-loop/src/agent.lisp`、`native/agent-loop/src/index.lisp`。
 - 改持久化：`native/session-persistence-jsonl/src/format.lisp`、
-  [`history/session-event-boundary.md`](history/session-event-boundary.md)（迁移期决定）。
+  [`history/session-event-boundary.md`](history/2026-12-harness-history.tar.gz)（迁移期决定）。
 - 改服务/生命周期：`native/service/src/service.lisp`、`native/host/src/lifecycle.lisp`。
 - 大文件热点跑 `python3 tools/stats.py`（旧清单已归档为
-  [`history/hotspots.md`](history/hotspots.md)）。
+  [`history/hotspots.md`](history/2026-12-harness-history.tar.gz)）。
 
 ## 10. 明确的非目标
 
 流式、跨 Lisp 实现、跨 OS、上游 wire 兼容、GUI。见
-[`README.md`](../README.md) 与 [`history/upstream-strategy.md`](history/upstream-strategy.md)。
+[`README.md`](../README.md) 与 [`history/upstream-strategy.md`](history/2026-12-harness-history.tar.gz)。

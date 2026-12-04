@@ -3,7 +3,7 @@
 > 状态：P4（2026-12-03）。实现在 `util/debug-policy/`，用一个开关把
 > **dev image** 的失败面从“静默包含”切到“进 debugger”，同时保证 prod 行为不变。
 > 相关：[`condition-protocol.md`](condition-protocol.md)（谁能处理什么）、
-> [`history/repl-workflow.md`](history/repl-workflow.md)（迁移期的 REPL 恢复流程）。
+> [`history/repl-workflow.md`](history/2026-12-harness-history.tar.gz)（迁移期的 REPL 恢复流程）。
 
 ## 0. 一句话
 
