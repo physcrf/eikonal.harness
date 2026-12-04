@@ -1,6 +1,6 @@
 # 迁移手册：一条纵切怎么做
 
-> 状态：2026-12-03 按 P7 当前形态刷新。P3 已完成：Cordis / Cordis-loader /
+> 状态：2026-12-03 按 P7 当前形态刷新；2026-12-04 把检查表里的“CI/门禁”改为证据套件/探针。P3 已完成：Cordis / Cordis-loader /
 > Schemastery / `native.compat` 全部删除，服务、配置、loader 与事件都在
 > `native/host` 上。本文现在回答两个问题：**新增一条能力按什么顺序做**，以及
 > **一个新行/服务怎样接进组合根**。为什么见 [`native-architecture.md`](native-architecture.md)，
@@ -188,13 +188,13 @@ P3 的“逐行迁移”历史阶段已经结束；现在新增能力直接按 �
 
 ## 5. 检查脚本
 
-| 脚本 | 查什么 | 进 CI |
+| 脚本 | 查什么 | 进证据套件 |
 |---|---|---|
-| `tools/ci-test.sh` | 全量 `/tests`、wire fixtures、`bench-native` 预算、image 门禁 | 是（本地包装器） |
+| `tools/ci-test.sh` | 全量 `/tests`、wire fixtures、`bench-native` 预算、image 探针 | 是（本地证据套件） |
 | `./run-tests.sh` | 全部 `/tests` 套件 | 被 ci-test 调用 |
 | `tools/audit-native.py` | 七个不变量的可数观察面（§6） | 只报告 |
 | `tools/classify-handler-case.py` | 把 `handler-case` 分四类，产出 inventory | 只报告 |
-| `tools/bench.lisp` / `tools/bench-native.lisp` | 行为基线与热路径预算 | bench-native 是门禁 |
+| `tools/bench.lisp` / `tools/bench-native.lisp` | 行为基线与热路径预算 | bench-native 是预算探针 |
 | `tools/wire-fixtures.lisp` | 回放 `fixtures/wire/` 的往返 | 是（ci-test 调用） |
 | `tools/check-asd-coverage.py` / `generate-umbrellas.py` | source/ASD 覆盖与伞表 | 是（--check） |
 

@@ -1,6 +1,6 @@
 # Image 部署与热更新（P6）
 
-> 状态：P6 已交付（2026-12-03），P7 已完成。本文对应
+> 状态：P6 已交付（2026-12-03），P7 已完成；2026-12-04 把“门禁”措辞改为探针。本文对应
 > [`native-architecture.md`](native-architecture.md) 的 I6「部署是 image」与
 > [`native-roadmap.md`](native-roadmap.md) 的 P6，记录 prod/dev image 的构建与
 > 启动、命令行、配置文件和热更新契约。
@@ -21,7 +21,7 @@
 | `tools/build-image.sh` | 构建 prod/dev image 的包装（`--prod` / `--dev` / `--output` / `--compression`） |
 | `tools/build-image.lisp` | SBCL 侧的构建脚本；唯一走 ASDF 的步骤 |
 | `tools/smoke-image.sh` | 构建并启动 prod image，断言 `0 inactive`、`inactive=0`、启动不访问 `.asd`/`.fasl` |
-| `tools/gate-image.sh` | CI 门禁：构建 prod image、最小配置启动、断言 `inactive=0` 且启动/体积在预算内；`CI_SKIP_IMAGE=1` 可跳过 |
+| `tools/gate-image.sh` | image 构造探针（历史名保留）：构建 prod image、最小配置启动、断言 `inactive=0` 且启动/体积在预算内；`CI_SKIP_IMAGE=1` 可跳过 |
 | `tools/smoke-reload.lisp` | 在真实标准树上跑一次 `CONTEXT-RELOAD`，断言 session/agent 状态不丢 |
 | `boot/delivery/tests/` | CLI/配置文件、replaced-definition reload、live session reload 的断言 |
 
@@ -272,13 +272,13 @@ agent、追加一个 session event，reload `:sessions`，断言：
 ```sh
 HOME=/home/crf ./tools/ci-test.sh           # suites + wire fixtures + bench-native + image gate
 CI_SKIP_IMAGE=1 HOME=/home/crf ./tools/ci-test.sh
-                                            # 受限机器：跳过 image 门禁，其余照跑
+                                            # 受限机器：跳过 image 探针，其余照跑
 python3 tools/check-asd-coverage.py
 python3 tools/generate-umbrellas.py --check
 HOME=/home/crf ./check-warnings.sh          # project=0
 python3 tools/audit-native.py               # I6 的 save-lisp-and-die 计数
 
-tools/gate-image.sh                         # 单独重跑 image 门禁
+tools/gate-image.sh                         # 单独重跑 image 探针
 CI_IMAGE_REUSE=1 tools/gate-image.sh        # 已有 image 时只跳过构建
 tools/build-image.sh --prod
 tools/smoke-image.sh --no-build             # 断言 inactive=0 且不读 .asd/.fasl
@@ -299,11 +299,11 @@ CI-TESTS-OK 166/166 systems, 25,635 checks; WIRE-FIXTURES 8; BENCH-OK 9
 CI-IMAGE-OK build_ms=7205 start_ms=234 size_bytes=84488632 size_mib=80.6 cap_mib=150 total_ms=7478
 ```
 
-即 image 门禁给全量 CI 增加约 **7.5 s**（构建 7.2 s + 启动 0.23 s + 临时配置/
+即 image 探针给全量证据套件增加约 **7.5 s**（构建 7.2 s + 启动 0.23 s + 临时配置/
 统计），启动 234 ms 对 2000 ms 预算、体积 80.6 MiB 对 150 MiB 预算都有约
-8.5×/1.9× 余量；同次 warnings 门禁 `WARNINGS-OK project=0`。
+8.5×/1.9× 余量；同次 warnings 探针 `WARNINGS-OK project=0`。
 
-P6 leftovers 已于 2026-12-03 全部进自动门禁：
+P6 leftovers 已于 2026-12-03 全部进证据套件：
 
 - Slynk 冒烟：`util/debug-policy` 套件的
   `maybe-start-slynk-loads-it-when-asdf-can-find-it` 只查 ASDF，无网络/Quicklisp

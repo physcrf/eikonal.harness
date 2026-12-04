@@ -1,6 +1,6 @@
 # 原生架构：Lisp 化的终态
 
-> 状态：P7 刷新（2026-12-03）。本文定义「Lisp 化完成」的判据，不描述迁移步骤——
+> 状态：P7 刷新（2026-12-03）；2026-12-04 把预算“门禁”措辞改为探针。本文定义「Lisp 化完成」的判据，不描述迁移步骤——
 > 当前形态见 [`architecture.md`](architecture.md) §1，配方见
 > [`migration-playbook.md`](migration-playbook.md)，阶段与审计证据见
 > [`native-roadmap.md`](native-roadmap.md) §5。
@@ -71,7 +71,7 @@
 - `deftype` 域类型 + 公共 API `ftype`；热循环有 `(declare (type ...))`。
 - 热路径（host event dispatch、session append/seq、tool lookup、JSONL encode、
   tool-call/message conversion）有 benchmark。
-- benchmark 有基线并进门禁（相对阈值，不追绝对数）。
+- benchmark 有基线并进证据套件（相对阈值，不追绝对数）。
 
 ### 1.1 当前实现对照
 
@@ -85,7 +85,7 @@
 | I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图；零第二套 schema 实现 |
 | I5 lifecycle | `native/service` 四泛函、`native/host` loader/lifecycle | `activate`/`deactivate`/`migrate-state`/`reload-service`；reload smoke |
 | I6 image | `boot/delivery`、`tools/build-image.sh`、`tools/smoke-image.sh` | `save-lisp-and-die`；启动不读 ASDF；当前数字见 [`bench-baseline.md`](bench-baseline.md) §7 |
-| I7 perf | `tools/bench.lisp`、`tools/bench-native.lisp`、`docs/type-conventions.md` | 12 个用例；`bench-native` 预算门禁在 `tools/ci-test.sh` |
+| I7 perf | `tools/bench.lisp`、`tools/bench-native.lisp`、`docs/type-conventions.md` | 12 个用例；`bench-native` 预算探针在 `tools/ci-test.sh` |
 
 ## 2. 分层
 
@@ -149,7 +149,7 @@
 4. 配置视图全是 CLOS 实例，没有第二套 schema 实现；
 5. 生产代码（剥掉注释与字符串）零旧容器符号，reload 测试通过；
 6. `save-lisp-and-die` 入口存在，冷启动不编译；
-7. 热路径有基线，`bench-native` 预算门禁在 `tools/ci-test.sh` 里。
+7. 热路径有基线，`bench-native` 预算探针在 `tools/ci-test.sh` 里。
 
 这七条以 [`tools/audit-native.py`](../tools/audit-native.py)一次
 跑完并打印，不设预算——只报告，作为迁移进度的唯一口径。
