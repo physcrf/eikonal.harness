@@ -71,7 +71,7 @@ handler 在 `native/tools/src/execution-pipeline.lisp`，默认策略只重试
 ./run-tests.sh fault-injection   # P4 的故障注入行为用例（provider/JSONL/磁盘/PTY/预算）
 ./run-tests.sh native.host/tests # loader 的 retry/skip/abort
 # eikonal 侧
-cd ../eikonal && ./dev/check-all.sh --changed
+cd ../eikonal && make test
 ```
 
 `check-restarts.py` 已随静态门禁撤销；restart 名与
