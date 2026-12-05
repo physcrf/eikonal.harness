@@ -97,6 +97,14 @@ eikonal-harness [options]
 优先级：**命令行 > 配置文件 > 环境变量**。`config-options` 把命令行 plist 放
 在文件 plist 之前，`RESOLVE-CONFIG` 的 `getf` 读第一个出现者。
 
+两个**程序内**部署策略键放在 `:config-overrides` 里（不写进配置文件）：
+`:compaction-policy`（`compaction-basic` 的 `:threshold-ratio` / `:retain-tokens`
+/ `:headroom-tokens` …）与 `:tool-result-pruner-policy`（`:threshold-chars` /
+`:head-chars` / `:tail-chars`）。标准驱动的 `agent-rows` 把它们分别交给
+`compaction-basic` 与 `tool-result-pruner` 两行的 `:config`；键缺失时两行仍用服务自身默认值，
+行为与上游相同（只是多一个 `:config NIL`）。agent face 是**独立的 preset 树**，按 id 的
+patch 到不了里面，所以部署要调这两行只能走这里。
+
 退出码：
 
 | 码 | 含义 |

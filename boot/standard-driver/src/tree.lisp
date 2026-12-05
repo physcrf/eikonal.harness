@@ -1526,9 +1526,13 @@ configuration object."
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.
 
-CONFIG is accepted so a deployment-specific value has one home if a row ever needs
-one; every row of the standard preset is the same for every deployment."
-  (declare (ignore config))
+CONFIG is the resolved driver plist.  The rows read exactly two deployment
+policies from it — `:compaction-policy' and `:tool-result-pruner-policy' — and
+pass each to its service as that row's `:config'; a deployment that states
+neither gets the services' own defaults, exactly as upstream.  Those two are the only per-deployment values in the face today; any new
+one belongs here rather than in a host patch, because the face is a separate
+preset tree and id-patches do not reach into it."
+  (declare (ignorable config))
   (list
    (row "agent-instructions" "native-context-plugin"
         (list :services (vector :agent-instructions-service)
@@ -1588,7 +1592,14 @@ one; every row of the standard preset is the same for every deployment."
           (list (row "compaction-basic" "native-context-plugin"
                      (list :services (vector :basic-compaction-engine)
                            :provide (list (cons :basic-compaction-engine
-                                                eikonal.harness.native.compaction:+compaction-service-name+)))
+                                                eikonal.harness.native.compaction:+compaction-service-name+))
+                           ;; Deployment policy, absent by default: a host that
+                           ;; needs a tighter budget states it in the resolved
+                           ;; driver plist (`:compaction-policy'), and the row
+                           ;; passes it to the engine.  Without the key the row
+                           ;; keeps the service's own defaults, exactly as upstream
+                           ;; does.
+                           :config (getf config :compaction-policy))
                      :inject eikonal.harness.native.compaction-basic:+compaction-inject+)
                 (row "command-compact" "native-context-plugin"
                      (list :services (vector :command-compact-service) :provide nil)
@@ -1597,7 +1608,8 @@ one; every row of the standard preset is the same for every deployment."
                 (row "tool-result-pruner" "native-context-plugin"
                      (list :services (vector :tool-result-pruner)
                            :provide (list (cons :tool-result-pruner
-                                                eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
+                                                eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
+                           :config (getf config :tool-result-pruner-policy))
                      :inject (list eikonal.harness.native.compaction-basic:+token-meter-service-name+)))
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))

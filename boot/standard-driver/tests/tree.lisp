@@ -52,6 +52,30 @@ whole face from 0.2.1.")
     (is (equal +agent-face-ids+ (mapcar (lambda (entry) (getf entry :id)) mounted)))
     (is (null (intersection ids omitted :test #'equal)))))
 
+(test a-deployment-policy-reaches-the-compaction-rows
+  ;; The agent face is a separate preset tree, so id-patches cannot reach it.  A
+  ;; deployment states its budget in the resolved driver plist instead, and the
+  ;; two rows must carry it (and carry nothing when it is absent).
+  (labels ((find-row (rows id)
+             (loop for entry in (flatten-rows rows)
+                   when (equal id (getf entry :id)) return entry)))
+    (let* ((plain (agent-rows (test-config)))
+           (compaction (find-row plain "compaction-basic"))
+           (pruner (find-row plain "tool-result-pruner")))
+      (is (null (getf (getf compaction :config) :config)))
+      (is (null (getf (getf pruner :config) :config))))
+    (let* ((config (append (test-config)
+                           (list :compaction-policy (list :threshold-ratio 0.2
+                                                          :retain-tokens 50000)
+                                 :tool-result-pruner-policy (list :threshold-chars 4096
+                                                                  :head-chars 2048
+                                                                  :tail-chars 512))))
+           (rows (agent-rows config)))
+      (is (equal (list :threshold-ratio 0.2 :retain-tokens 50000)
+                 (getf (getf (find-row rows "compaction-basic") :config) :config)))
+      (is (equal (list :threshold-chars 4096 :head-chars 2048 :tail-chars 512)
+                 (getf (getf (find-row rows "tool-result-pruner") :config) :config))))))
+
 (test no-row-id-repeats-across-the-two-faces
   ;; A repeated id would be the same entry twice; a repeated *service* is what the
   ;; host-face omissions exist to prevent, and the boot test below proves that.
