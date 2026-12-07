@@ -44,3 +44,40 @@
                (is (eq :settled (second report)))
                (is (= 42 (cddr report))))))
       (dispatch-pool-dispose pool))))
+
+(test a-hung-body-is-bounded-by-the-group-timeout
+  ;; RH1.1 chaos: a body that ignores every deadline must make the group's
+  ;; bounded receive answer (NIL NIL), not block the turn forever.
+  (let* ((pool (make-dispatch-pool :limit (lambda () 1)))
+         (channel (dispatch-pool-open pool))
+         (category (gensym "HUNG-TEST-"))
+         (started (sb-thread:make-semaphore :count 0)))
+    (unwind-protect
+         (let ((*dump-thread-backtraces-on-timeout* nil))
+           (dispatch-pool-submit
+            pool channel :hang
+            (lambda ()
+              (sb-thread:signal-semaphore started)
+              (loop (sleep 1)))
+            :category category)
+           (is (sb-thread:wait-on-semaphore started :timeout 2))
+           (multiple-value-bind (report presentp)
+               (dispatch-pool-try-receive channel 0.15)
+             (is (not presentp) "the group gives up instead of waiting forever")
+             (is (null report)))
+           (is (>= (dispatch-pool-cancel-group pool category) 1)))
+      (dispatch-pool-dispose pool))))
+
+(test a-settled-body-answers-before-the-group-timeout
+  (let* ((pool (make-dispatch-pool :limit (lambda () 1)))
+         (channel (dispatch-pool-open pool)))
+    (unwind-protect
+         (progn
+           (dispatch-pool-submit pool channel :fast (lambda () :done))
+           (multiple-value-bind (report presentp)
+               (dispatch-pool-try-receive channel 2)
+             (is (eq t presentp))
+             (is (eq :fast (first report)))
+             (is (eq :settled (second report)))
+             (is (eq :done (cddr report)))))
+      (dispatch-pool-dispose pool))))
