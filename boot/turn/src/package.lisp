@@ -42,5 +42,6 @@
    ;; one turn and its transcript
    #:run-turn
    #:turn-metrics
+   #:last-turn-checkpoint
    #:turn-transcript
    #:session-answer))

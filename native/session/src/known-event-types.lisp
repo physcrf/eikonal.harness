@@ -78,6 +78,7 @@
                     :tool/ptc-dispatch
                     :tool/ptc-dispatch-start
                     :tool/result
+                    :turn/checkpoint
                     :turn/end
                     :turn/start
                     :user/message

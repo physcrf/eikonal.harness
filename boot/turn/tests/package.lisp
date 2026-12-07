@@ -5,6 +5,8 @@
   (:import-from #:eikonal.harness.boot.turn
                 #:normalize-agent-preset
                 #:run-turn
+                #:last-turn-checkpoint
+                #:turn-metrics
                 #:turn-transcript
                 #:session-answer)
   (:export #:run-tests #:turn-suite))

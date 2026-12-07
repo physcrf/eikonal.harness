@@ -15,7 +15,8 @@
 
 (test the-embedding-api-is-exported
   (dolist (name '("NORMALIZE-AGENT-PRESET" "CREATE-AGENT" "RESUME-AGENT"
-                  "RUN-TURN" "TURN-METRICS" "TURN-TRANSCRIPT" "SESSION-ANSWER"))
+                  "RUN-TURN" "TURN-METRICS" "LAST-TURN-CHECKPOINT"
+                  "TURN-TRANSCRIPT" "SESSION-ANSWER"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.boot.turn)
       (is (not (null symbol)))
@@ -98,6 +99,16 @@
     (is (= 15 (eikonal.harness.native.agent-loop::%turn-used-tokens session 1)))
     (is (= 30 (eikonal.harness.native.agent-loop::%turn-used-tokens session 2)))
     (is (= 0 (eikonal.harness.native.agent-loop::%turn-used-tokens session 3)))))
+
+(test a-turn-checkpoint-marker-is-readable
+  (let* ((ctx (host:make-context))
+         (_ (eikonal.harness.test-support.session-testkit:mount-native-session ctx))
+         (store (host:context-get ctx eikonal.harness.native.session:+sessions-service-name+))
+         (session (eikonal.harness.native.session:session-store-create
+                   store ctx "checkpoint-test")))
+    (eikonal.harness.native.session:session-append
+     session :turn/checkpoint (list :reason :pre-turn))
+    (is (equal '(:reason :pre-turn) (last-turn-checkpoint session)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset

@@ -146,6 +146,19 @@ does; the persisted session's own event history is restored independently."
 ;;; One turn
 ;;; ---------------------------------------------------------------------------
 
+(defun last-turn-checkpoint (session &optional events)
+  "The data of the most recent `turn/checkpoint' row, or NIL.
+
+This is a marker, not a rollback: the durable log is still append-only."
+  (let ((events (or events
+                    (eikonal.harness.native.session:session-events
+                     session 0 nil :decode t))))
+    (loop for index from (1- (length events)) downto 0
+          for event = (aref events index)
+          when (eq (eikonal.harness.native.session:event-type event)
+                   :turn/checkpoint)
+            return (eikonal.harness.native.session:event-data event))))
+
 (defun turn-metrics (session &optional events)
   "Read the last closed turn's observation: turn number, steps, wall time, reason.
 
@@ -188,7 +201,7 @@ NIL.  A session whose last turn never closed has no `turn/end' and answers NIL."
               :reason (getf data :reason))))))
 
 (defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
-                                    max-cost prices)
+                                    max-cost prices checkpoint)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
 
 MAX-STEPS / MAX-WALL-MS / MAX-TOKENS / MAX-COST, when non-NIL, bound the turn's
@@ -211,6 +224,10 @@ the transcript."
         (eikonal.harness.native.agent-loop:*turn-max-tokens* max-tokens)
         (eikonal.harness.native.agent-loop:*turn-max-cost* max-cost)
         (eikonal.harness.native.agent-loop:*turn-prices* prices))
+    (when checkpoint
+      (eikonal.harness.native.session:session-append
+       (agent-session agent) :turn/checkpoint
+       (list :reason :pre-turn)))
     (agent-followup agent
                     (create-user-message (vector (list :type :text :text prompt))
                                          (list :kind :user)))
