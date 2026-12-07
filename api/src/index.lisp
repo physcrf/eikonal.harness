@@ -14,9 +14,12 @@
   "Register TOOL in RUNTIME for CTX."
   (eikonal.harness.native.tools:tool-runtime-register runtime ctx tool))
 
-(defun on-event (ctx name listener)
-  "Subscribe LISTENER to the event NAME on CTX's host event bus."
-  (eikonal.harness.native.host:context-on ctx name listener))
+(defun on-event (ctx name listener &key prepend global)
+  "Subscribe LISTENER to the event NAME on CTX's host event bus.
+
+PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
+  (eikonal.harness.native.host:context-on ctx name listener
+                                          :prepend prepend :global global))
 
 (defun approve (session policy)
   "Set SESSION's approval policy (:always/:never/:on-write/…, see the approval vocabulary)."

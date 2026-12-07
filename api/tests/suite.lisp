@@ -26,7 +26,18 @@
                               (declare (ignore arguments))
                               (incf calls)))
     (eikonal.harness.native.host:context-emit ctx :api/test)
-    (is (= 1 calls))))
+    (is (= 1 calls))
+    ;; PREPEND is forwarded, not silently dropped.
+    (let ((order '()))
+      (on-event ctx :api/order (lambda (&rest arguments)
+                                 (declare (ignore arguments))
+                                 (push :late order)))
+      (on-event ctx :api/order (lambda (&rest arguments)
+                                 (declare (ignore arguments))
+                                 (push :early order))
+                :prepend t)
+      (eikonal.harness.native.host:context-emit ctx :api/order)
+      (is (equal '(:late :early) order)))))
 
 (test define-context-provider-delegates
   (let ((eikonal.harness.native.context-provider:*context-providers* '()))
