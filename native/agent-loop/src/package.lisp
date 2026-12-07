@@ -220,6 +220,8 @@
    #:*turn-max-steps*
    #:*turn-max-wall-ms*
    #:*turn-max-tokens*
+   #:*turn-max-cost*
+   #:*turn-prices*
 
    ;; errors.lisp --- the refusals the loop signals on its own behalf
    #:agent-loop-error

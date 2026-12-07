@@ -624,6 +624,44 @@ condition result must not revive a registration the step already approved."
           :limit *turn-max-tokens*
           :used (%turn-used-tokens session turn))))
 
+(defvar *turn-max-cost* nil
+  "Bound by the embedding caller: max priced cost in one turn.
+
+  Cost is computed from the turn's recorded usage and *TURN-PRICES*; reaching
+  the cap appends `turn/end' with `:kind :budget :budget :max-cost'.")
+
+(defvar *turn-prices* nil
+  "Price plist for *TURN-MAX-COST*: :input/:output/:cache-read/:cache-write,
+  in currency units per million tokens.  Missing keys price at zero.")
+
+(defun %turn-used-cost (session turn prices)
+  (let ((cost 0.0))
+    (flet ((price (key tokens)
+             (let ((per-million (getf prices key)))
+               (if per-million (* tokens (/ per-million 1000000.0)) 0.0))))
+      (loop for event across (eikonal.harness.native.session:session-events
+                              session 0 nil :decode t)
+            for data = (eikonal.harness.native.session:event-data event)
+            when (and (eq (eikonal.harness.native.session:event-type event)
+                          :assistant/message)
+                      (eql turn (getf data :turn)))
+              do (let ((usage (getf data :usage)))
+                   (when usage
+                     (incf cost (price :input (or (getf usage :input-tokens) 0)))
+                     (incf cost (price :output (or (getf usage :output-tokens) 0)))
+                     (incf cost (price :cache-read
+                                       (or (getf usage :cache-read-tokens) 0)))
+                     (incf cost (price :cache-write
+                                       (or (getf usage :cache-write-tokens) 0)))))))
+    cost))
+
+(defun %turn-cost-budget-reason (session turn)
+  (when (and *turn-max-cost* *turn-prices*)
+    (let ((used (%turn-used-cost session turn *turn-prices*)))
+      (when (>= used *turn-max-cost*)
+        (list :kind :budget :budget :max-cost
+              :limit *turn-max-cost* :used used)))))
+
 (defun %turn-elapsed-ms (start)
   (round (* 1000 (- (get-internal-real-time) start))
          internal-time-units-per-second))
@@ -681,6 +719,8 @@ condition result must not revive a registration the step already approved."
                   (let ((budget (or (%turn-budget-reason turn-start
                                                           (phase-step-number phase))
                                     (%turn-token-budget-reason
+                                     session (turn-number turn))
+                                    (%turn-cost-budget-reason
                                      session (turn-number turn)))))
                     (when budget
                       (setf turn-ends budget)

@@ -187,11 +187,12 @@ NIL.  A session whose last turn never closed has no `turn/end' and answers NIL."
               :wall (and start-time end-time (- end-time start-time))
               :reason (getf data :reason))))))
 
-(defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens)
+(defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
+                                    max-cost prices)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
 
-MAX-STEPS / MAX-WALL-MS / MAX-TOKENS, when non-NIL, bound the turn's steps /
-wall clock / recorded prompt+completion tokens;
+MAX-STEPS / MAX-WALL-MS / MAX-TOKENS / MAX-COST, when non-NIL, bound the turn's
+steps / wall clock / recorded prompt+completion tokens / priced usage;
 reaching one appends `turn/end' with `:kind :budget' and the exhausted
 budget (:budget :max-steps or :max-wall-ms) instead of opening another
 step.  The wall budget is checked at step boundaries, not inside a
@@ -207,7 +208,9 @@ a host that wants to distinguish them reads this value instead of guessing from
 the transcript."
   (let ((eikonal.harness.native.agent-loop:*turn-max-steps* max-steps)
         (eikonal.harness.native.agent-loop:*turn-max-wall-ms* max-wall-ms)
-        (eikonal.harness.native.agent-loop:*turn-max-tokens* max-tokens))
+        (eikonal.harness.native.agent-loop:*turn-max-tokens* max-tokens)
+        (eikonal.harness.native.agent-loop:*turn-max-cost* max-cost)
+        (eikonal.harness.native.agent-loop:*turn-prices* prices))
     (agent-followup agent
                     (create-user-message (vector (list :type :text :text prompt))
                                          (list :kind :user)))

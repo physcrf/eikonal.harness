@@ -39,7 +39,13 @@
       (find-symbol "*TURN-MAX-TOKENS*" '#:eikonal.harness.native.agent-loop)
     (is (not (null symbol)))
     (is (eq status :external))
-    (is (null (symbol-value symbol)))))
+    (is (null (symbol-value symbol))))
+  (dolist (name '("*TURN-MAX-COST*" "*TURN-PRICES*"))
+    (multiple-value-bind (symbol status)
+        (find-symbol name '#:eikonal.harness.native.agent-loop)
+      (is (not (null symbol)))
+      (is (eq status :external))
+      (is (null (symbol-value symbol))))))
 
 (test the-first-exhausted-budget-is-the-reason
   (let ((eikonal.harness.native.agent-loop:*turn-max-steps* 2)
