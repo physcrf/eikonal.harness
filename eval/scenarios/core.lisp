@@ -120,3 +120,101 @@
   :expect ((:turn-status :aborted)
            (:tool-calls 1)
            (:closed-turn)))
+
+(define-scenario :text-then-tool
+  :description "an answer may carry text and a tool call in one assistant message"
+  :tags (:deterministic :tools)
+  :tools ((:name "greet" :reply "hello"))
+  :script ((:tool-call "c1" "greet" () "thinking about it")
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:closed-turn)
+           (:answer-contains "done")))
+
+(define-scenario :empty-answer-completes
+  :description "a completed turn with no answer text is still a closed turn"
+  :tags (:deterministic :smoke)
+  :tools ()
+  :script ((:text ""))
+  :expect ((:turn-status :completed)
+           (:tool-calls 0)
+           (:event-count :assistant/message 1)
+           (:closed-turn)))
+
+(define-scenario :approval-granted-once
+  :description "an allowed-once approval runs the tool after one ask"
+  :tags (:deterministic :approval)
+  :tools ((:name "asked" :reply "ran" :requires-approval t))
+  :approval-outcomes (:allowed-once)
+  :script ((:tool-call "c1" "asked" ())
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:event-count :approval/asked 1)
+           (:closed-turn)))
+
+(define-scenario :approval-rejected-is-a-result-error
+  :description "a rejected approval is a tool result error, asked once"
+  :tags (:deterministic :approval)
+  :tools ((:name "asked" :reply "ran" :requires-approval t))
+  :approval-outcomes (:rejected)
+  :script ((:tool-call "c1" "asked" ())
+           (:text "saw the rejection"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" t)
+           (:event-count :approval/asked 1)
+           (:closed-turn)))
+
+(define-scenario :retry-budget-is-bounded
+  :description "a tool that keeps failing exhausts the retry budget, not the loop"
+  :tags (:deterministic :recovery)
+  :tools ((:name "flaky" :reply "never" :fail-times 5 :error-code "TIMEOUT"))
+  :script ((:tool-call "c1" "flaky" ())
+           (:text "saw the error"))
+  :recovery :retry-transient
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" t)
+           (:closed-turn)))
+
+(define-scenario :token-budget-stops-the-turn
+  :description "max-tokens 1 stops after the first step's usage"
+  :tags (:deterministic :budget)
+  :tools ((:name "greet" :reply "hello"))
+  :script ((:tool-call "c1" "greet" ())
+           (:text "never reached"))
+  :max-tokens 1
+  :expect ((:turn-status :budget)
+           (:tool-calls 1)
+           (:closed-turn)))
+
+(define-scenario :two-tools-across-steps
+  :description "two model answers, one tool call each, both execute in order"
+  :tags (:deterministic :tools)
+  :tools ((:name "alpha" :reply "a") (:name "beta" :reply "b"))
+  :script ((:tool-call "c1" "alpha" ())
+           (:tool-call "c2" "beta" ())
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 2)
+           (:tool-result-error "c1" nil)
+           (:tool-result-error "c2" nil)
+           (:closed-turn)
+           (:answer-contains "done")))
+
+(define-scenario :approval-cancelled-is-a-result-error
+  :description "a cancelled approval is a tool result error, asked once"
+  :tags (:deterministic :approval)
+  :tools ((:name "asked" :reply "ran" :requires-approval t))
+  :approval-outcomes (:cancelled)
+  :script ((:tool-call "c1" "asked" ())
+           (:text "saw the cancellation"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" t)
+           (:event-count :approval/asked 1)
+           (:closed-turn)))

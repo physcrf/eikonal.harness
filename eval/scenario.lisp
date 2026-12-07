@@ -14,5 +14,6 @@
         (and value (string= value "1"))))
 
 (let ((summary (eikonal.harness.test-support.scenario:run-scenario-files
-                (list (merge-pathnames "scenarios/core.lisp" *load-truename*)))))
+                (list (merge-pathnames "scenarios/core.lisp" *load-truename*)
+                      (merge-pathnames "scenarios/smoke.sexp" *load-truename*)))))
   (uiop:quit (if (zerop (getf summary :failed)) 0 1)))

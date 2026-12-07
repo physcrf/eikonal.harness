@@ -88,27 +88,32 @@ forms are quoted, so a scenario stays data a reader can diff."
                                           :output-tokens (length text)))
           (list :type :finish :reason (list :kind :stop))))
 
-(defun tool-call-chunks (call-id name arguments)
+(defun tool-call-chunks (call-id name arguments &optional text)
+  "One answer calling NAME, optionally after streaming TEXT first."
   (let* ((json (eikonal.harness.util.json:json-stringify arguments))
-         (split (min 5 (length json))))
-    (vector (list :type :block-start :index 0 :block-type :tool-call)
-            (list :type :tool-call-delta :index 0 :id call-id :name name
-                  :arguments-delta (subseq json 0 split))
-            (list :type :tool-call-delta :index 0 :id call-id :name name
-                  :arguments-delta (subseq json split))
-            (list :type :block-end :index 0
-                  :block (list :type :tool-call :id call-id :name name
-                               :arguments json))
-            (list :type :usage :usage (list :input-tokens 10 :output-tokens 5))
-            (list :type :finish :reason (list :kind :tool-calls)))))
-
-(defun error-chunks (message code)
-  (declare (ignore code))
-  ;; The runtime normalizes a signalled LLM error into the terminal error finish,
-  ;; so a scripted failure is a function of the request that signals.
-  (lambda (options)
-    (declare (ignore options))
-    (error (eikonal.harness.native.llm:make-llm-error message code))))
+         (split (min 5 (length json)))
+         (index (if text 1 0)))
+    (coerce (append (when text
+                      (list (list :type :block-start :index 0 :block-type :text)
+                            (list :type :text-delta :index 0 :text text)
+                            (list :type :block-end :index 0
+                                  :block (list :type :text :text text))))
+                    (list (list :type :block-start :index index
+                                :block-type :tool-call)
+                          (list :type :tool-call-delta :index index
+                                :id call-id :name name
+                                :arguments-delta (subseq json 0 split))
+                          (list :type :tool-call-delta :index index
+                                :id call-id :name name
+                                :arguments-delta (subseq json split))
+                          (list :type :block-end :index index
+                                :block (list :type :tool-call :id call-id
+                                             :name name :arguments json))
+                          (list :type :usage :usage (list :input-tokens 10
+                                                          :output-tokens 5))
+                          (list :type :finish
+                                :reason (list :kind :tool-calls))))
+            'vector)))
 
 (defun tool-calls-chunks (calls)
   "One assistant answer carrying several tool calls, one block each."
@@ -137,6 +142,12 @@ forms are quoted, so a scenario stays data a reader can diff."
                           (list :type :finish :reason (list :kind :tool-calls))))
             'vector)))
 
+(defun error-chunks (message code)
+  "A scripted provider failure: the runtime normalizes the signalled error."
+  (lambda (options)
+    (declare (ignore options))
+    (error (eikonal.harness.native.llm:make-llm-error message code))))
+
 (defun script-entry (form agent)
   "Turn one scenario script form into a chunk vector (or a signalling lambda).
 
@@ -146,7 +157,8 @@ the stream frame, which is the same window a user's Esc lands in."
     (:text (text-chunks (second form)))
     (:tool-call (tool-call-chunks (second form) (third form)
                                   (or (fourth form)
-                                      eikonal.harness.util.json:+empty-object+)))
+                                      eikonal.harness.util.json:+empty-object+)
+                                  (fifth form)))
     (:tool-calls (tool-calls-chunks (rest form)))
     (:error (error-chunks (second form) (third form)))))
 
@@ -232,6 +244,8 @@ skipped scenario is reported as SKIP, never FAIL (RH2.2 acceptance).")
   (eikonal.harness.boot.turn:run-turn
    agent (or (getf scenario :prompt) "go")
    :max-steps (getf scenario :max-steps)
+   :max-tokens (getf scenario :max-tokens)
+   :max-cost (getf scenario :max-cost)
    :recovery-policy (%recovery-policy scenario)))
 
 (defun %session-events (session)
