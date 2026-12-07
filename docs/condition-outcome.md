@@ -30,7 +30,7 @@
   `retry-checkpoint`/`skip-checkpoint` 在 `native/checkpoint-policy`，
   服务启动三件套 `retry-service`/`skip-service`/`abort-start` 在
   `native/service/src/context.lisp`，P4 新增的 `retry-retention`/`use-inline-content` 在
-  `native/spill-policy/src/index.lisp`，`retry-append`/`abort-append` 在
+  `native/spill/src/spill-policy-index.lisp`，`retry-append`/`abort-append` 在
   `native/session-persistence-jsonl/src/storage.lisp`、
   `retry-model-request`/`use-fallback-chunks` 在
   `native/llm/src/service.lisp`、host loader 的
@@ -110,7 +110,7 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 | `use-fallback-chunks` | `:use-value` | 同上 | 无默认 policy；宿主给降级 chunk | 同上 |
 | `retry-transport-request` | `:retry` | `native/llm-deepseek/src/chat-adapter.lisp`、`messages-adapter.lisp` 的 `%chat-dispatch` / `%messages-dispatch`（`transport-failure` 一族） | 无默认 policy；adapter 级重发（不经 waterfall） | 继续上抛 typed transport failure，由 `native.llm` 投影成 terminal `:finish` |
 | `use-transport-fallback` | `:use-value` | 同上 | 无默认 policy；宿主给 chunk 向量 | 同上 |
-| `retry-retention` | `:retry` | `native/spill-policy/src/index.lisp` 的 `%bound`（`spill-retention-failed`，signal-only） | 无默认 policy；宿主可重试保留 | 记 warning 并保留 inline content（结果不失败） |
+| `retry-retention` | `:retry` | `native/spill/src/spill-policy-index.lisp` 的 `%bound`（`spill-retention-failed`，signal-only） | 无默认 policy；宿主可重试保留 | 记 warning 并保留 inline content（结果不失败） |
 | `use-inline-content` | `:use-value` | 同上 | 无默认 policy | 同上 |
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
