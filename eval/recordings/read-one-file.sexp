@@ -1,2 +1,5 @@
-((:event :tool-call :name :read-file)
- (:event :turn/status :status :complete))
+((:EVENT :TOOL-CALL :NAME :READ-FILE) (:EVENT :TURN/END :KIND :COMPLETED)
+ (:EVENT :TURN/STATUS :STATUS :COMPLETE)
+ (:EVENT :FILE :PATH "README.md" :CONTENT "first line hello
+second line
+"))

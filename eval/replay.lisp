@@ -30,7 +30,33 @@
       (:turn-status (let ((e (find-event events :turn/status))) (and e (eq (getf e :status) arg))))
       (:turn-end (let ((e (find-event events :turn/end))) (and e (eq (getf e :kind) arg))))
       (:approval-count (= arg (count :approval/asked events :key #'event-name)))
+      (:tool-call-count (= arg (count :tool-call events :key #'event-name)))
+      (:tool-result
+       (not (null (find-if (lambda (e) (and (eq (event-name e) :tool-result)
+                                            (eq (getf e :is-error) arg)))
+                           events))))
+      (:no-half-turn
+       (let ((e (find-event events :turn/status)))
+         (and e (eq (getf e :status) :complete))))
+      (:child-count
+       (= arg (count-if (lambda (e)
+                          (and (eq (event-name e) :tool-call)
+                               (member (getf e :name) '(:subagent :task))))
+                        events)))
+      (:workflow-plan
+       (not (null (find-event events :tool-call :name-value :workflow))))
       (:no-tool-called (null (find-event events :tool-call)))
+      (:file-contains
+       (let ((e (find-if (lambda (event)
+                           (and (eq (event-name event) :file)
+                                (equal (getf event :path) arg)))
+                         events)))
+         (and e (search (third expect) (getf e :content)))))
+      (:file-missing
+       (null (find-if (lambda (event)
+                        (and (eq (event-name event) :file)
+                             (equal (getf event :path) arg)))
+                      events)))
       (otherwise :unsupported))))
 (defun main ()
   (let ((run 0) (passed 0) (skipped 0) (failed 0))
