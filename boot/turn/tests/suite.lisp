@@ -34,6 +34,11 @@
       (find-symbol "*TURN-MAX-WALL-MS*" '#:eikonal.harness.native.agent-loop)
     (is (not (null symbol)))
     (is (eq status :external))
+    (is (null (symbol-value symbol))))
+  (multiple-value-bind (symbol status)
+      (find-symbol "*TURN-MAX-TOKENS*" '#:eikonal.harness.native.agent-loop)
+    (is (not (null symbol)))
+    (is (eq status :external))
     (is (null (symbol-value symbol)))))
 
 (test the-first-exhausted-budget-is-the-reason

@@ -595,6 +595,35 @@ condition result must not revive a registration the step already approved."
   single in-flight request/tool is not interrupted by this budget yet.  Reaching
   it appends `turn/end' with `:kind :budget :budget :max-wall-ms'.")
 
+(defvar *turn-max-tokens* nil
+  "Bound by the embedding caller: max prompt+completion tokens in one turn.
+
+  Sums the turn's recorded :assistant/message :usage rows at step boundaries;
+  reaching it appends `turn/end' with `:kind :budget :budget :max-tokens'.")
+
+(defun %turn-used-tokens (session turn)
+  "Sum the turn's recorded usage (input/output/cache read+write)."
+  (loop for event across (eikonal.harness.native.session:session-events
+                          session 0 nil :decode t)
+        for data = (eikonal.harness.native.session:event-data event)
+        when (and (eq (eikonal.harness.native.session:event-type event)
+                      :assistant/message)
+                  (eql turn (getf data :turn)))
+          sum (let ((usage (getf data :usage)))
+                (if usage
+                    (+ (or (getf usage :input-tokens) 0)
+                       (or (getf usage :output-tokens) 0)
+                       (or (getf usage :cache-read-tokens) 0)
+                       (or (getf usage :cache-write-tokens) 0))
+                    0))))
+
+(defun %turn-token-budget-reason (session turn)
+  (when (and *turn-max-tokens*
+             (>= (%turn-used-tokens session turn) *turn-max-tokens*))
+    (list :kind :budget :budget :max-tokens
+          :limit *turn-max-tokens*
+          :used (%turn-used-tokens session turn))))
+
 (defun %turn-elapsed-ms (start)
   (round (* 1000 (- (get-internal-real-time) start))
          internal-time-units-per-second))
@@ -649,8 +678,10 @@ condition result must not revive a registration the step already approved."
                   (%throw-if-aborted signal)
                   ;; The step/wall budgets are checked before opening another
                   ;; step, so a max turn never makes the (N+1)-th request.
-                  (let ((budget (%turn-budget-reason turn-start
-                                                     (phase-step-number phase))))
+                  (let ((budget (or (%turn-budget-reason turn-start
+                                                          (phase-step-number phase))
+                                    (%turn-token-budget-reason
+                                     session (turn-number turn)))))
                     (when budget
                       (setf turn-ends budget)
                       (return)))
