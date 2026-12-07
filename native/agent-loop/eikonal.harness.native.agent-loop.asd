@@ -69,6 +69,7 @@ re-homed in the native package too."
                "eikonal.harness.test-support"
                "eikonal.harness.test-support"
                "eikonal.harness.native.agent-loop"
+               "eikonal.harness.boot.turn"
 
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
@@ -108,6 +109,7 @@ re-homed in the native package too."
                              (:file "interception")
                              (:file "coverage-edges")
                              (:file "agent-initiator")
+                             (:file "recovery-turn")
                              (:file "budget"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.agent-loop/tests '#:run-tests)))
