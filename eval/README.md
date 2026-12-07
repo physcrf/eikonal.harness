@@ -1,7 +1,7 @@
 # RH1 评测骨架
 
 > 状态：2026-12-07。**40 条任务已用真实 DeepSeek 路由跑完并录制**；
-> baseline：**6 PASS / 31 FAIL / 3 SKIP-UNSUPPORTED**（仅剩 context-section 断言头未实现）。
+> before/after 基线（40 条同任务、同模型）：**before 7 PASS / 30 FAIL / 3 SKIP；after 6 PASS / 31 FAIL / 3 SKIP**。
 > 计划：[`../docs/replan-2026-12.md`](../docs/replan-2026-12.md)。
 
 ## 0. 目标
@@ -55,6 +55,21 @@ raw event type 和少量 phase/code/name/status。31 条 FAIL 是真实行为不
 未实现。逐条结果见 `baseline-2026-12-07.txt`。
 
 录制入口：用 capture.lisp 接收 task id 和事件文件。
+
+## 2.0.1 before/after（2026-12-07）
+
+| 版本 | PASS | FAIL | SKIP |
+| :--- | ---: | ---: | ---: |
+| before（`port-freeze-2026-12`） | 7 | 30 | 3 |
+| after（当前 HEAD） | 6 | 31 | 3 |
+
+变化：
+
+- `RESUME-AFTER-CRASH`：PASS → FAIL
+- `TRIM-PRESERVE-SYSTEM`：PASS → FAIL
+- `TOKEN-BUDGET`：FAIL → PASS
+
+3 条 SKIP 是 `:context-section`（标准树没有编辑器 context provider）。
 
 ## 2.1 压缩保真基线（2026-12-07）
 
