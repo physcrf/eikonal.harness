@@ -14,6 +14,7 @@ same answer."
                "eikonal.harness.native.tools"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.session"
+               "eikonal.harness.native.user-approval"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.host"
                "eikonal.harness.util.json")

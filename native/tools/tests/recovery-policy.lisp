@@ -107,3 +107,43 @@
     (let ((result (with-tool-recovery (policy) (call ctx "asked"))))
       (is (getf result :is-error))
       (is (= 1 asks)))))
+
+(defclass deny-approval-policy (recovery-policy)
+  ()
+  (:documentation "Deny a refused approval without asking again."))
+
+(defmethod decide-approval-recovery ((policy deny-approval-policy) condition)
+  (declare (ignore condition))
+  :deny)
+
+(defclass continue-approval-policy (recovery-policy)
+  ()
+  (:documentation "Accept the call without asking again."))
+
+(defmethod decide-approval-recovery ((policy continue-approval-policy) condition)
+  (declare (ignore condition))
+  (values :continue :allowed-once))
+
+(test approval-policy-can-deny-without-asking-again
+  (let ((asks 0)
+        (ctx (asking (lambda (request)
+                       (declare (ignore request))
+                       (incf asks)
+                       :unavailable)))
+        (policy (make-instance 'deny-approval-policy)))
+    (let ((result (with-tool-recovery (policy) (call ctx "asked"))))
+      (is (getf result :is-error))
+      ;; DENY-APPROVAL takes no arguments; the scenario test guards the same
+      ;; restart through the turn, this one pins the direct path.
+      (is (= 1 asks)))))
+
+(test approval-policy-can-accept-without-asking-again
+  (let ((asks 0)
+        (ctx (asking (lambda (request)
+                       (declare (ignore request))
+                       (incf asks)
+                       :unavailable)))
+        (policy (make-instance 'continue-approval-policy)))
+    (let ((result (with-tool-recovery (policy) (call ctx "asked"))))
+      (is (not (getf result :is-error)))
+      (is (= 1 asks)))))

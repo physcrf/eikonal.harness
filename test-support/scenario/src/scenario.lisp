@@ -137,8 +137,11 @@ forms are quoted, so a scenario stays data a reader can diff."
                           (list :type :finish :reason (list :kind :tool-calls))))
             'vector)))
 
-(defun script-entry (form)
-  "Turn one scenario script form into a chunk vector (or a signalling lambda)."
+(defun script-entry (form agent)
+  "Turn one scenario script form into a chunk vector (or a signalling lambda).
+
+`:CANCEL' needs the agent, so the caller passes it: the entry cancels from inside
+the stream frame, which is the same window a user's Esc lands in."
   (ecase (first form)
     (:text (text-chunks (second form)))
     (:tool-call (tool-call-chunks (second form) (third form)
@@ -151,12 +154,16 @@ forms are quoted, so a scenario stays data a reader can diff."
 ;;; The tools
 ;;; ---------------------------------------------------------------------------
 
-(defun register-scenario-tool (runtime ctx spec)
-  "Register one tool from SPEC; its body follows the declared failure budget."
+(defun register-scenario-tool (runtime ctx spec agent-box)
+  "Register one tool from SPEC; its body follows the declared failure budget.
+
+AGENT-BOX is filled once the agent exists; a tool with `:CANCEL T' uncancels the
+turn from inside its body, the same window a user's Esc reaches during execution."
   (let* ((name (getf spec :name))
          (reply (or (getf spec :reply) (format nil "ran:~a" name)))
          (fail-times (or (getf spec :fail-times) 0))
          (code (or (getf spec :error-code) "SERVICE_UNAVAILABLE"))
+         (cancel (getf spec :cancel))
          (attempt 0))
     (eikonal.harness.native.tools:tool-runtime-register
      runtime ctx
@@ -167,6 +174,9 @@ forms are quoted, so a scenario stays data a reader can diff."
             :execute (lambda (args exec)
                        (declare (ignore args exec))
                        (incf attempt)
+                       (when cancel
+                         (eikonal.harness.native.agent:agent-cancel
+                          (aref agent-box 0) '(:kind :user)))
                        (cond ((<= attempt fail-times)
                               (error (eikonal.harness.native.llm:make-llm-error
                                       "scenario-injected failure" code)))
@@ -176,11 +186,27 @@ forms are quoted, so a scenario stays data a reader can diff."
 ;;; Running one scenario
 ;;; ---------------------------------------------------------------------------
 
+(defclass scenario-approval-retry-policy
+    (eikonal.harness.native.tools:retry-transient-policy)
+  ()
+  (:documentation
+   "Retry a transient tool failure AND re-ask when the approval channel is
+:unavailable.  The re-ask is the host's chance to route the question to a human
+after the channel said nobody was there."))
+
+(defmethod eikonal.harness.native.tools:decide-approval-recovery
+    ((policy scenario-approval-retry-policy) condition)
+  (when (eq (eikonal.harness.native.tools:tool-approval-refused-outcome condition)
+            :unavailable)
+    :retry))
+
 (defun %recovery-policy (scenario)
   (ecase (or (getf scenario :recovery) :fail-fast)
     (:fail-fast (make-instance 'eikonal.harness.native.tools:fail-fast-policy))
     (:retry-transient
-     (make-instance 'eikonal.harness.native.tools:retry-transient-policy))))
+     (make-instance 'eikonal.harness.native.tools:retry-transient-policy))
+    (:retry-approval
+     (make-instance 'scenario-approval-retry-policy))))
 
 (defvar *bwrap-ok-p* nil
   "Whether this process can run a bwrap sandbox, set by the caller.
@@ -198,7 +224,8 @@ skipped scenario is reported as SKIP, never FAIL (RH2.2 acceptance).")
           return tag))
 
 (defun %run-turn (scenario ctx harness agent)
-  (let ((script (mapcar #'script-entry (getf scenario :script))))
+  (let ((script (mapcar (lambda (form) (script-entry form agent))
+                        (getf scenario :script))))
     (eikonal.harness.native.llm:llm-register-adapter
      ctx (list "scenario")
      (make-instance 'scenario-adapter :script script)))
@@ -282,23 +309,63 @@ failure is either the structured :ERROR or the message's :IS-ERROR flag."
                   (list :check (first check) :ok (and ok t) :detail message))))
 
 (defun %mount (scenario)
-  "Mount a fresh in-process tree for SCENARIO; answer (VALUES CTX HARNESS AGENT)."
+  "Mount a fresh in-process tree for SCENARIO; answer (VALUES CTX HARNESS AGENT).
+
+When a tool declares `:REQUIRES-APPROVAL T', the tool runtime gets an approval
+service whose answers come from `:APPROVAL-OUTCOMES' (consumed per ask, default
+:unavailable so an unscripted ask fails closed), and a pre-execute listener asks
+before those tools run."
   (let* ((ctx (eikonal.harness.native.host:make-context))
-         (harness (progn
-                    (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-dependencies
-                     ctx)
-                    (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-harness
-                     ctx)))
-         (runtime (eikonal.harness.native.host:context-get
-                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
-    (dolist (spec (getf scenario :tools))
-      (register-scenario-tool runtime ctx spec))
-    (let ((agent (eikonal.harness.test-support.agent-loop-testkit:harness.create
-                  harness
-                  (format nil "scenario-~a-~a"
-                          (getf scenario :id) (random 1000000))
-                  (list :provider "scenario" :model "scenario"))))
-      (values ctx harness agent))))
+         (approval-needed (some (lambda (spec) (getf spec :requires-approval))
+                                (getf scenario :tools)))
+         (approval nil))
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
+    (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt
+     ctx :configuration '())
+    (eikonal.harness.test-support.agent-testkit:mount-native-agent ctx)
+    (when approval-needed
+      (let* ((projections
+               (eikonal.harness.native.host:context-get
+                ctx
+                eikonal.harness.native.session-projection:+session-projections-service-name+))
+             (service
+               (eikonal.harness.native.user-approval:make-approval-service
+                :context ctx :projections projections :configuration nil))
+             (outcomes (copy-list (getf scenario :approval-outcomes))))
+        (setf approval service)
+        (eikonal.harness.native.host:context-mount-bundle
+         ctx (list service)
+         :provide (list (cons (eikonal.harness.native.service:service-name service)
+                              eikonal.harness.native.user-approval:+approval-service-name+)))
+        (eikonal.harness.native.host:context-on
+         ctx 'approval/request
+         (lambda (request next)
+           (declare (ignore request next))
+           (or (pop outcomes) :unavailable)))
+        (eikonal.harness.native.host:context-on
+         ctx 'tools/pre-execute
+         (lambda (exec next)
+           (declare (ignore exec next))
+           (list :kind :ask :reason "scenario approval")))))
+    (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime
+     ctx :configuration '() :approval approval)
+    (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
+    (let ((harness (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-harness
+                    ctx))
+          (runtime (eikonal.harness.native.host:context-get
+                    ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
+          (agent-box (make-array 1 :initial-element nil)))
+      (dolist (spec (getf scenario :tools))
+        (register-scenario-tool runtime ctx spec agent-box))
+      (let ((agent (eikonal.harness.test-support.agent-loop-testkit:harness.create
+                    harness
+                    (format nil "scenario-~a-~a"
+                            (getf scenario :id) (random 1000000))
+                    (list :provider "scenario" :model "scenario"))))
+        (setf (aref agent-box 0) agent)
+        (values ctx harness agent)))))
 
 (defun run-scenario (scenario)
   "Run SCENARIO and answer a result plist (:id :status :checks)."

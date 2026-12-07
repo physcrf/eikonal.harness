@@ -130,9 +130,9 @@ declined signal falls through to the pipeline's canonical result."
            (multiple-value-bind (action value)
                (decide-approval-recovery policy condition)
              (case action
-               (:retry (retry-approval "recovery policy asked again"))
-               (:continue (accept-approval "recovery policy accepted"))
-               (:deny (deny-approval "recovery policy denied"))
+               (:retry (retry-approval))
+               (:continue (request-approval (or value :allowed-once)))
+               (:deny (deny-approval))
                (:debugger (invoke-debugger condition))
                (t nil))))))
     (funcall function)))

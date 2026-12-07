@@ -97,3 +97,26 @@
   :expect ((:turn-status :budget)
            (:tool-calls 1)
            (:closed-turn)))
+
+(define-scenario :approval-unavailable-is-re-asked
+  :description "an unavailable approval channel is re-asked by the turn policy"
+  :tags (:deterministic :approval)
+  :tools ((:name "asked" :reply "ran" :requires-approval t))
+  :approval-outcomes (:unavailable :allowed-once)
+  :script ((:tool-call "c1" "asked" ())
+           (:text "done"))
+  :recovery :retry-approval
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:event-count :approval/asked 2)
+           (:closed-turn)))
+
+(define-scenario :cancel-inside-a-tool-aborts-the-turn
+  :description "a cancel from a running tool body aborts the turn cleanly"
+  :tags (:deterministic :cancel)
+  :tools ((:name "hang" :cancel t :reply "stopped"))
+  :script ((:tool-call "c1" "hang" ()))
+  :expect ((:turn-status :aborted)
+           (:tool-calls 1)
+           (:closed-turn)))
