@@ -21,7 +21,10 @@
                   "EXECUTION-CALL-ID"
                   "SESSION-ID" "SESSION-DERIVE-MESSAGES" "SESSION-HEADER"
                   "SESSION-HEADER-AGENT-PRESET" "SESSION-APPEND"
-                  "HOST-TREE-P" "CONTEXT-FIBER" "FIBER-PARENT"))
+                  "HOST-TREE-P" "CONTEXT-FIBER" "FIBER-PARENT"
+                  "SYSTEM-PROMPT-SECTION" "SYSTEM-PROMPT-GET-SECTION-ORDER"
+                  "SYSTEM-PROMPT-ASSEMBLE"
+                  "TOOL-RUNTIME-RESOLVE" "TOOL-RUNTIME-RESTRICT"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api)
       (is (not (null symbol)))

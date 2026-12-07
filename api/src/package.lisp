@@ -15,4 +15,6 @@
    #:execution-agent #:execution-name #:execution-arguments #:execution-call-id
    #:session-id #:session-derive-messages #:session-header
    #:session-header-agent-preset #:session-append
-   #:host-tree-p #:context-fiber #:fiber-parent))
+   #:host-tree-p #:context-fiber #:fiber-parent
+   #:system-prompt-section #:system-prompt-get-section-order #:system-prompt-assemble
+   #:tool-runtime-resolve #:tool-runtime-restrict))

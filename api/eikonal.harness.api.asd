@@ -14,7 +14,8 @@ approve (native.user-approval) and define-context-provider
                "eikonal.harness.native.session"
                "eikonal.harness.native.tools"
                "eikonal.harness.native.user-approval"
-               "eikonal.harness.native.context-provider")
+               "eikonal.harness.native.context-provider"
+               "eikonal.harness.native.system-prompt")
   :serial t
   :components ((:module "src"
                 :serial t

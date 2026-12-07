@@ -100,3 +100,24 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
 
 (defun fiber-parent (fiber)
   (eikonal.harness.native.host:fiber-parent fiber))
+
+
+(defun system-prompt-section (registry ctx section)
+  (eikonal.harness.native.system-prompt:system-prompt-section
+   registry ctx section))
+
+(defun system-prompt-get-section-order (registry name)
+  (eikonal.harness.native.system-prompt:system-prompt-get-section-order
+   registry name))
+
+(defun system-prompt-assemble (registry &rest arguments)
+  (apply #'eikonal.harness.native.system-prompt:system-prompt-assemble
+         registry arguments))
+
+(defun tool-runtime-resolve (runtime name &rest arguments)
+  (apply #'eikonal.harness.native.tools:tool-runtime-resolve
+         runtime name arguments))
+
+(defun tool-runtime-restrict (runtime names &rest arguments)
+  (apply #'eikonal.harness.native.tools:tool-runtime-restrict
+         runtime names arguments))
