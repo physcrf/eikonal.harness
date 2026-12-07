@@ -14,7 +14,6 @@ approve (native.user-approval) and define-context-provider
                "eikonal.harness.native.session"
                "eikonal.harness.native.tools"
                "eikonal.harness.native.user-approval"
-               "eikonal.harness.native.context-provider"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.goal"
                "eikonal.harness.native.permission-presets"
@@ -39,6 +38,8 @@ approve (native.user-approval) and define-context-provider
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "context-package")
+                             (:file "context-index")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.api/tests"))))
 
@@ -52,6 +53,8 @@ approve (native.user-approval) and define-context-provider
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
-                             (:file "suite"))))
+                             (:file "suite")
+                             (:file "context-package")
+                             (:file "context-suite"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.api/tests '#:run-tests)))

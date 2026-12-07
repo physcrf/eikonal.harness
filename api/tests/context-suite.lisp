@@ -60,3 +60,12 @@
                         (make-context-section :diagnostics "error at 1:1"))))
     (is (equal (format nil "## buffer~%line one~%~%## diagnostics~%error at 1:1")
                (context-prompt sections)))))
+
+(defun eikonal.harness.api/tests::run-tests ()
+  "Run both the API suite and the merged context-provider suite."
+  (let ((api (run 'eikonal.harness.api/tests::api-suite))
+        (context (run 'context-provider-suite)))
+    (explain! api)
+    (explain! context)
+    (unless (and (results-status api) (results-status context))
+      (error "api tests failed."))))
