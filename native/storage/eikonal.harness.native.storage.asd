@@ -127,3 +127,31 @@ the consumer-visible `storage' symbol by the adapter's provide mapping."
              (declare (ignore operation component))
              (symbol-call '#:eikonal.harness.native.storage-protocol/tests
  '#:run-tests)))
+
+;;;; RH2.6: storage-domain tests; the package lives in native/storage/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.storage.
+(defsystem "eikonal.harness.native.storage/storage-domain/tests"
+  :description "FiveAM test suite for the native storage domain"
+  :depends-on ("eikonal.harness.native.storage"
+
+               "eikonal.harness.native.storage"
+               "eikonal.harness.native.storage"
+               "eikonal.harness.native.storage"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.config"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "storage-domain"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "memory-backend")
+                                           (:file "domain")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.storage-domain/tests '#:run-tests)))

@@ -11,15 +11,5 @@
   (1096 . "native/session-persistence-jsonl/src/index.lisp")
   (1075 . "native/tool-bundle/src/tool-subagent-index.lisp")
   (1067 . "native/session-title/src/index.lisp"))
- :test-only-directory-count 5 :test-only-directories
- (("/home/crf/.quicklisp/local-projects/eikonal.harness/native/command-feedback/"
-   ("eikonal.harness.native.command-feedback.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/persona/"
-   ("eikonal.harness.native.persona.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/spill-local/"
-   ("eikonal.harness.native.spill-local.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/spill-policy/"
-   ("eikonal.harness.native.spill-policy.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/storage-domain/"
-   ("eikonal.harness.native.storage-domain.tests")))
- :tree-lines 1631 :v0-codec-lines 1492)
+ :test-only-directory-count 0 :test-only-directories nil :tree-lines 1631
+ :v0-codec-lines 1492)

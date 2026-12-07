@@ -177,3 +177,56 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (symbol-call '#:eikonal.harness.native.repeat-tool-reminder/tests '#:run-tests)))
+
+;;;; RH2.6: command-feedback tests; the package lives in native/commands/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.commands.
+(defsystem "eikonal.harness.native.commands/command-feedback/tests"
+  :description "FiveAM test suite for the native session-feedback services"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.commands"
+
+               "eikonal.harness.native.service"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.commands"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.workspace-path"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "command-feedback"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.command-feedback/tests '#:run-tests)))
+
+;;;; RH2.6: persona tests; the package lives in native/commands/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.commands.
+(defsystem "eikonal.harness.native.commands/persona/tests"
+  :description "FiveAM suite for the native persona row"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.native.commands"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "persona"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "persona")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.persona/tests '#:run-tests)))
