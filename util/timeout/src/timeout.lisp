@@ -46,6 +46,19 @@
 
 (in-package #:eikonal.harness.util.timeout)
 
+(defparameter +default-tool-timeout-ms+ 600000
+  "The default budget for one tool call that does not declare `timeout-ms' (10 minutes).
+
+Shared by the timeout policy (which enforces it) and the tool dispatch pool
+(which waits for the group), so the two no longer disagree at 180 s vs 600 s.")
+
+(defparameter +dispatch-timeout-margin-ms+ 20000
+  "How much longer the dispatch group waits than one tool's budget (20 seconds).
+
+The group must outlive the tool's own deadline so the structured tool timeout,
+not the group's dispatch timeout, is the failure the caller sees.")
+
+
 (defun %positive-finite-number-p (value)
   "Return T when VALUE is a real greater than zero, with no infinity and no NaN.
 

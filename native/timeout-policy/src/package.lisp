@@ -10,6 +10,7 @@
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.timeout
+                #:+default-tool-timeout-ms+
                 #:deadline-dispose
                 #:deadline-signal
                 #:make-deadline

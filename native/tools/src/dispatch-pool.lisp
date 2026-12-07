@@ -68,7 +68,10 @@ reads it through a thunk so a committed settings change caps the next group.")
 value, which would resolve every dispatched call's tool definition against no
 initiator at all, so the submitting thread's value is carried across by hand.")
 
-(defparameter *dispatch-timeout-seconds* 180
+(defparameter *dispatch-timeout-seconds*
+    (/ (+ eikonal.harness.util.timeout:+default-tool-timeout-ms+
+          eikonal.harness.util.timeout:+dispatch-timeout-margin-ms+)
+       1000)
   "How long one parallel tool group waits without a settled dispatch before it gives up.
 
 A tool body that never returns would otherwise block the group — and the whole
@@ -78,13 +81,16 @@ turn would never reach `turn/end' and the surface would show nothing.  On expiry
 the group fails with `DISPATCH-TIMEOUT-ERROR` and the turn ends, so a hung body
 costs one bounded wait and a visible error instead of a silent dead turn.
 
-Deliberately shorter than the eikonal turn-stall watchdog's 300 s, so this
-structured failure wins over the watchdog's plain note.  A real tool that runs
-this long without producing any result is indistinguishable from a hung one
-without a live stack, so the bound is generous; raise it here for a deployment
-whose tools legitimately run longer.  A `DEFPARAMETER` rather than a slot because
-the group runs on whatever thread drove the turn, and a test rebinds it globally
-to reach the expiry path quickly.")
+The group waits `+DISPATCH-TIMEOUT-MARGIN-MS+` longer than the tool budget
+(`+DEFAULT-TOOL-TIMEOUT-MS+`, 600 s), so the structured per-tool timeout is the
+failure the caller normally sees, not this group guard.  The constants live in
+`EIKONAL.HARNESS.UTIL.TIMEOUT` because both the dispatch pool and the timeout
+policy read them; 180 s vs 600 s was a real inconsistency (RH1.1).  A real tool
+that runs this long without producing any result is indistinguishable from a
+hung one without a live stack; raise the shared budget for a deployment whose
+tools legitimately run longer.  A `DEFPARAMETER` rather than a slot because the
+group runs on whatever thread drove the turn, and a test rebinds it globally to
+reach the expiry path quickly.")
 
 (defstruct (dispatch-pool (:constructor %make-dispatch-pool)
                           (:conc-name %pool-)

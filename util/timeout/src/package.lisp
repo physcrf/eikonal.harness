@@ -12,6 +12,9 @@
    #:timeout-reason #:timeout-reason-code #:timeout-reason-seconds
    #:timeout-of
    #:clamp-timeout
+   ;; the one tool-dispatch budget shared by tools and timeout-policy
+   #:+default-tool-timeout-ms+
+   #:+dispatch-timeout-margin-ms+
    ;; failure
    #:timeout-error #:timeout-error-code
    #:invalid-timeout-error #:invalid-timeout-error-name

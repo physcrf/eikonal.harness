@@ -14,7 +14,7 @@
   :documentation "The code owned by this policy, used to classify its own deadline
 and to label the replacement result.")
 
-(defparameter +default-dispatch-timeout-ms+ 600000
+(defparameter +default-dispatch-timeout-ms+ +default-tool-timeout-ms+
   "Default budget for a tool that does not declare `timeout-ms' (10 minutes).
 
 B3：每次 dispatch 都要有预算，不能因为工具没声明就无限等。工具自己的
