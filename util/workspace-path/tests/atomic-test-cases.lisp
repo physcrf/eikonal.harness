@@ -175,3 +175,15 @@
         (with-file-lock (target :wait-seconds 0.05) :never))
       (is (probe-file lock))
       (is (string= (format nil "~a~%" (sb-posix:getpid)) (read-file lock))))))
+
+
+(defun eikonal.harness.util.workspace-path/tests::run-tests ()
+  "Run workspace-path, home-paths and atomic-write suites."
+  (let ((workspace (run 'eikonal.harness.util.workspace-path/tests::workspace-path-suite))
+        (home (run 'eikonal.harness.util.workspace-path/tests::home-paths-suite))
+        (atomic (run 'eikonal.harness.util.workspace-path/tests::atomic-write-suite)))
+    (explain! workspace)
+    (explain! home)
+    (explain! atomic)
+    (unless (and (results-status workspace) (results-status home) (results-status atomic))
+      (error "path util tests failed."))))

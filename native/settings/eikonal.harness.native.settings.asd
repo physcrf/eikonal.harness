@@ -31,7 +31,7 @@ LEGACY, FILE-LAYER, INDEX, PROVIDER."
                "eikonal.harness.native.service"
                "eikonal.harness.util.json"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.atomic-write"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.workspace-path")
   :serial t
   :components ((:module "src"
@@ -55,7 +55,7 @@ LEGACY, FILE-LAYER, INDEX, PROVIDER."
                "eikonal.harness.test-support.settings-testkit"
                "eikonal.harness.util.test-support"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.atomic-write"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.native.host"
                "fiveam")
   :serial t

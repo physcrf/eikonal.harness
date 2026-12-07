@@ -149,7 +149,6 @@ eikonal.harness.test-support.subprocess-testkit	no	no	no	none
 eikonal.harness.test-support.system-prompt-testkit	no	no	no	none
 eikonal.harness.test-support.tools-testkit	no	no	no	none
 eikonal.harness.test-support.web-testkit	no	no	no	none
-eikonal.harness.util.atomic-write	yes	yes	no	gui+cli
 eikonal.harness.util.buffer	no	no	no	none
 eikonal.harness.util.chunked-list	no	no	no	none
 eikonal.harness.util.closed-set	yes	no	no	gui

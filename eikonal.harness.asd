@@ -185,7 +185,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.test-support.tools-testkit"
                "eikonal.harness.test-support.web-testkit"
                ;; utilities (port-owned)
-               "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.buffer"
                "eikonal.harness.util.chunked-list"
                "eikonal.harness.util.closed-set"
