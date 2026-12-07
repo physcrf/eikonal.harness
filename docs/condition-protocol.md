@@ -191,8 +191,7 @@ L3 是唯一允许"继续"的形态，但有两条硬约束：
 retry/fallback 在 `native/llm-deepseek/tests/adapter.lisp`，JSONL torn 降级在
 `native/session-persistence-jsonl/tests/zstd.lisp`。本轮新增的五个通知各有断言：
 `native/jobs/tests/events.lisp`、`native/spill-policy/tests/index.lisp`、
-`native/skill-filesystem/tests/discovery.lisp`、`native/llm-deepseek/tests/files.lisp`、
-`native/schedule-runtime/tests/suite.lisp`。
+`native/skill-filesystem/tests/discovery.lisp`、`native/llm-deepseek/tests/files.lisp`。
 
 ## 7. P4 review 桶复核结果（2026-12-03 第三轮）
 
