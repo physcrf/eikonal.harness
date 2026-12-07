@@ -142,6 +142,8 @@ stops."
                 :components ((:file "package")
                              (:file "plan-section")
                              (:file "tree")
+                             (:file "tree-host")
+                             (:file "tree-agent")
                              (:file "deployment")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.boot.standard-driver/tests"))))

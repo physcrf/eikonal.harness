@@ -1,6 +1,5 @@
 (:date "2026-12-08" :large-file-count 24 :largest
- ((1631 . "boot/standard-driver/src/tree.lisp")
-  (1492 . "session/session-format-v3-to-v4/src/v0-payload-validation.lisp")
+ ((1492 . "session/session-format-v3-to-v4/src/v0-payload-validation.lisp")
   (1444 . "native/fs/src/fs-local-fsio.lisp")
   (1349 . "native/llm/src/service.lisp")
   (1291 . "native/tool-bundle/src/tool-web-html-to-markdown.lisp")
@@ -9,7 +8,8 @@
   (1106 . "native/skill/src/index.lisp")
   (1106 . "native/shell/src/terminal-bash-session.lisp")
   (1096 . "native/session-persistence-jsonl/src/index.lisp")
+  (1084 . "boot/standard-driver/src/tree-agent.lisp")
   (1075 . "native/tool-bundle/src/tool-subagent-index.lisp")
   (1067 . "native/session-title/src/index.lisp"))
- :test-only-directory-count 0 :test-only-directories nil :tree-lines 1631
+ :test-only-directory-count 0 :test-only-directories nil :tree-lines 90
  :v0-codec-lines 1492)
