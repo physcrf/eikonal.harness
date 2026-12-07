@@ -33,6 +33,7 @@ eikonal.harness.native.compaction-image-offload	no	yes	no	cli
 eikonal.harness.native.compaction-tool-result-pruner	no	yes	no	cli
 eikonal.harness.native.computer-use	no	no	no	none
 eikonal.harness.native.config	yes	yes	no	gui+cli
+eikonal.harness.native.context-provider	no	no	no	none
 eikonal.harness.native.credentials	no	yes	no	cli
 eikonal.harness.native.credentials-local	no	yes	no	cli
 eikonal.harness.native.deepseek-account	no	no	no	none
