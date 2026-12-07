@@ -19,9 +19,10 @@
                                    (declare (ignore arguments))
                                    (incf calls)))
     (context-emit host :mixed-name)
-    (context-emit host "mixed-name")
     (context-emit host 'mixed-name)
-    (is (= 3 calls))))
+    (is (= 2 calls))
+    ;; RH1.2: a string would intern arbitrary runtime text into the keyword package.
+    (signals type-error (context-emit host "mixed-name"))))
 
 (test a-prepended-listener-runs-first
   (let ((host (make-host-context))

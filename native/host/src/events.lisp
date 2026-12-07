@@ -22,8 +22,8 @@
 ;;; a behavior change, not a type declaration.
 
 (deftype event-name ()
-  "A caller's spelling of an event name: keyword, symbol, or string."
-  '(or symbol string))
+  "A caller's spelling of an event name: a keyword or other symbol."
+  'symbol)
 
 (deftype event-listener ()
   "A callback the event bus can FUNCALL: a function designator, not NIL."
@@ -61,14 +61,14 @@ emit from a worker thread while the driver registers or disposes a listener."
 (defun event-key (name)
   "Canonical hash key for the event NAME: a keyword.
 
-A caller may spell an event as a keyword, a symbol of its own package, or a
-string; all three reach the same listeners."
+A caller spells an event as a keyword or a symbol of its own package; both reach
+the same listeners. Strings are refused (RH1.2): interning arbitrary runtime text
+into the keyword package is both a memory leak and an invisible event namespace."
   (declare (optimize (speed 3) (safety 1))
            (type event-name name))
   (etypecase name
     (keyword name)
-    (symbol (intern (symbol-name name) :keyword))
-    (string (intern (string-upcase name) :keyword))))
+    (symbol (intern (symbol-name name) :keyword))))
 
 (defun %listeners (bus key)
   "The listener functions registered under the canonical KEY, in dispatch order.
