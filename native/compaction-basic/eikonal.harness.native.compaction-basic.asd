@@ -32,17 +32,23 @@ seam's generics."
                "eikonal.harness.native.host"
                "eikonal.harness.native.service"
                "eikonal.harness.native.compaction"
-               "eikonal.harness.native.compaction-tool-result-pruner"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
+               "eikonal.harness.native.compaction-image-offload"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components ((:file "pruner-package")
+                             (:file "pruner-errors")
+                             (:file "pruner-config")
+                             (:file "pruner-index")
+                             (:file "package")
                              (:file "errors")
                              (:file "types")
                              (:file "config")
@@ -63,6 +69,8 @@ seam's generics."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.compaction"
+               "eikonal.harness.native.compaction-image-offload"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"
                "fiveam")
@@ -74,6 +82,9 @@ seam's generics."
                              (:file "config")
                              (:file "summarizer")
                              (:file "region")
-                             (:file "engine"))))
+                             (:file "engine")
+                             (:file "pruner-test-package")
+                             (:file "pruner-test-suite")
+                             (:file "pruner-test-cases"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.compaction-basic/tests '#:run-tests)))

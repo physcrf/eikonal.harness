@@ -230,3 +230,13 @@
                            (session-derive-messages replay)))
       (is (= (surface-manager-replace-generation (session-surface session))
              (surface-manager-replace-generation (session-surface replay)))))))
+
+
+(defun eikonal.harness.native.compaction-basic/tests::run-tests ()
+  "Run the basic-compaction and pruner suites."
+  (let ((basic (run 'eikonal.harness.native.compaction-basic/tests::basic-compaction-suite))
+        (pruner (run 'eikonal.harness.native.compaction-tool-result-pruner/tests::pruner-suite)))
+    (explain! basic)
+    (explain! pruner)
+    (unless (and (results-status basic) (results-status pruner))
+      (error "compaction tests failed."))))
