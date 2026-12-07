@@ -36,3 +36,32 @@
       (is (eq :budget (getf reason :kind)))
       (is (eq :max-wall-ms (getf reason :budget)))
       (is (null (first-request adapter))))))
+
+(test max-tokens-zero-stops-before-the-first-request
+  (let* ((adapter (make-instance 'mock-adapter
+                                 :script (list (text-response "done"))))
+         (ctx (plugin-ctx))
+         (agent (plugin-agent ctx "budget-tokens" adapter)))
+    (let ((*turn-max-tokens* 0))
+      (agent-followup agent (user-text "go")))
+    (let ((reason (last-turn-end-reason agent)))
+      (is (eq :budget (getf reason :kind)))
+      (is (eq :max-tokens (getf reason :budget)))
+      (is (= 0 (getf reason :limit)))
+      (is (= 0 (getf reason :used)))
+      (is (null (first-request adapter))))))
+
+(test max-cost-zero-stops-before-the-first-request
+  (let* ((adapter (make-instance 'mock-adapter
+                                 :script (list (text-response "done"))))
+         (ctx (plugin-ctx))
+         (agent (plugin-agent ctx "budget-cost" adapter)))
+    (let ((*turn-max-cost* 0)
+          (*turn-prices* (list :input 1.0 :output 1.0)))
+      (agent-followup agent (user-text "go")))
+    (let ((reason (last-turn-end-reason agent)))
+      (is (eq :budget (getf reason :kind)))
+      (is (eq :max-cost (getf reason :budget)))
+      (is (zerop (getf reason :limit)))
+      (is (zerop (getf reason :used)))
+      (is (null (first-request adapter))))))
