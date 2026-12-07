@@ -70,7 +70,17 @@ The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
-                             (:file "policy"))))
+                             (:file "policy")
+                             ;; RF1.2: the sandbox-local sub-module's cases were
+                             ;; only present as files; the system never compiled
+                             ;; them, so the network-isolation suite had no
+                             ;; executed evidence (2026-12-07 review).
+                             (:file "local-test-package")
+                             (:file "local-test-suite")
+                             (:file "local-test-profiles")
+                             (:file "local-test-local"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.sandbox-policy/tests
+                          '#:run-tests)
+             (symbol-call '#:eikonal.harness.native.sandbox-local/tests
                           '#:run-tests)))

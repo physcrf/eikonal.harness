@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-asd-coverage.py --- every `src/*.lisp` must belong to a system.
+"""check-asd-coverage.py --- every `src/*.lisp` and `tests/*.lisp` is a component.
 
 A source file that no `.asd` lists is not compiled, not tested, and not seen by
 any guard: it merely sits in the tree looking authoritative.  Two such files
@@ -7,10 +7,14 @@ were found in this checkout after the Schedule and auto-review refactors, one of
 them still defining seven names its live successor also defines, so a reader
 could easily edit the copy that never runs.
 
-For each production `src` directory this script locates the nearest enclosing
-`.asd` and requires the file to appear as a `(:file "...")` component of it.
-Tests, docs, `vendor`, `_reference`, and the upstream `deepseek-harness` tree
-are skipped; that tree is not this port and has no `.asd` files.
+For each production `src` directory and each `tests` directory this script
+locates the nearest enclosing `.asd` and requires the file to appear as a
+`(:file "...")` component of it.  The `tests` half was added by RF1.2: seven
+test files survived the merge with the `.asd` entries that compiled them, so
+`run-tests.sh` reported "all green" over suites that never ran.
+
+Docs, `vendor`, `_reference`, and the upstream `deepseek-harness` tree are
+skipped; that tree is not this port and has no `.asd` files.
 
     tools/check-asd-coverage.py
 
@@ -74,16 +78,47 @@ def components(asds):
     return referenced
 
 
+def uncovered_files(directory, files):
+    """Test files in DIRECTORY that no governing `.asd` lists as a component."""
+    asds = nearest_asds(directory)
+    referenced = components(asds) if asds else set()
+    failures = []
+    for filename in sorted(files):
+        if not filename.endswith(".lisp"):
+            continue
+        base = filename[:-len(".lisp")]
+        relative = os.path.relpath(os.path.join(directory, filename), directory)
+        relative = relative[:-len(".lisp")].replace("\\", "/")
+        if base in referenced or relative in referenced:
+            continue
+        if not asds:
+            detail = "no .asd above it"
+        else:
+            detail = "not a (:file ...) component of " + ", ".join(
+                os.path.relpath(asd, ROOT) for asd in asds)
+        failures.append(
+            f"{os.path.relpath(os.path.join(directory, filename), ROOT)}: {detail}")
+    return failures
+
+
 def main() -> int:
     failures = []
     for directory, subdirectories, files in os.walk(ROOT):
         parts = directory.split(os.sep)
         relative_parts = os.path.relpath(directory, ROOT).split(os.sep)
-        if "src" not in parts or any(ignored_directory(part)
-                                     for part in relative_parts):
+        if any(ignored_directory(part) for part in relative_parts):
+            continue
+        is_src = "src" in parts
+        is_tests = os.path.basename(directory) == "tests"
+        if not (is_src or is_tests):
+            subdirectories[:] = [part for part in subdirectories
+                                 if not ignored_directory(part)]
             continue
         subdirectories[:] = [part for part in subdirectories
                              if not ignored_directory(part)]
+        if is_tests:
+            failures.extend(uncovered_files(directory, files))
+            continue
         asds = nearest_asds(directory)
         src_index = len(parts) - 1 - parts[::-1].index("src")
         source_directory = os.path.join(*parts[:src_index + 1])

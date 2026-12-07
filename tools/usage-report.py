@@ -14,6 +14,13 @@ The rule is a dependency-closure probe, not a runtime profiler:
 
 A system reachable from both GUI and CLI says so; it is not evidence that both
 surfaces call it, only that their entry points pull it in.
+
+Parsing (RF1.3, 2026-12-08): a plain `:depends-on( ... )` regex stops at the
+first `)` even inside a `;;` comment — `native.subagent`'s comment "(a context
+resolves a service name …)" truncated its dependency list, which is how
+`util.chunked-list` ended up marked `none`.  The reader now walks the parens with
+string/comment awareness, and visits **every** `defsystem` in a file instead of
+only the first.
 """
 
 import argparse
@@ -25,7 +32,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "usage.tsv")
 DEFSYSTEM_RE = re.compile(r'\(defsystem\s+"([^"]+)"', re.I)
-DEPENDS_RE = re.compile(r":depends-on\s*\(([^)]*)\)", re.I | re.S)
+DEPENDS_RE = re.compile(r":depends-on\s*\(", re.I)
 STRING_RE = re.compile(r'"([^"]+)"')
 
 GUI_ROOTS = {
@@ -56,28 +63,69 @@ def asd_files():
         yield path
 
 
-def read_system(path):
+def form_end(text, start):
+    """Index just past the parenthesised form whose `(' is at START.
+
+    Strings, `;' line comments and `#| |#' block comments are skipped so a `)'
+    inside any of them does not end the form.
+    """
+    depth = 0
+    index = start
+    length = len(text)
+    in_string = False
+    while index < length:
+        char = text[index]
+        if in_string:
+            if char == "\\":
+                index += 2
+                continue
+            if char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char == ";":
+            newline = text.find("\n", index)
+            index = length if newline < 0 else newline + 1
+            continue
+        elif char == "#" and text.startswith("#|", index):
+            close = text.find("|#", index + 2)
+            index = length if close < 0 else close + 2
+            continue
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        index += 1
+    return length
+
+
+def read_systems(path):
+    """Every (NAME, DEPENDS) pair in one `.asd' file, in file order."""
     with open(path, encoding="utf-8", errors="replace") as handle:
         text = handle.read()
-    match = DEFSYSTEM_RE.search(text)
-    if not match:
-        return None, []
-    name = match.group(1)
-    dep_match = DEPENDS_RE.search(text, match.end())
-    deps = STRING_RE.findall(dep_match.group(1)) if dep_match else []
-    return name, deps
+    systems = []
+    for match in DEFSYSTEM_RE.finditer(text):
+        end = form_end(text, match.start())
+        body = text[match.end():end]
+        dep_match = DEPENDS_RE.search(body)
+        deps = []
+        if dep_match:
+            dep_start = match.end() + dep_match.end() - 1
+            deps = STRING_RE.findall(text[dep_start:form_end(text, dep_start)])
+        systems.append((match.group(1), deps))
+    return systems
 
 
 def graph():
     edges, names, tests = {}, {}, set()
     for path in asd_files():
-        name, deps = read_system(path)
-        if not name:
-            continue
-        names[name] = path
-        edges[name] = deps
-        if name.endswith("/tests") or name.endswith(".tests"):
-            tests.add(name)
+        for name, deps in read_systems(path):
+            names[name] = path
+            edges[name] = deps
+            if name.endswith("/tests") or name.endswith(".tests"):
+                tests.add(name)
     return edges, names, tests
 
 

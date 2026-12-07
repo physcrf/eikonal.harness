@@ -38,8 +38,9 @@
 (in-package #:cl-user)
 
 (asdf:load-system "eikonal.harness.native.session-persistence-jsonl")
-(asdf:load-system "eikonal.harness.test-support.system-prompt-testkit")
-(asdf:load-system "eikonal.harness.test-support.tools-testkit")
+;; RF1.3: the 20 testkit systems were merged into eikonal.harness.test-support
+;; (RH1.2); the package names survived, the system names did not.
+(asdf:load-system "eikonal.harness.test-support")
 
 (defparameter *runs* 3
   "How many independent timed runs each case gets; the median is reported.")

@@ -46,3 +46,33 @@ namespace）；argv 由 sandbox-local/tests 钉住。
 - 压缩保真：`before=1650 after=338 messages=20->4`
 - `usage-report --check`：78 systems
 - `check-doc-drift`：OK
+
+## RF1.2 / RF1.3 复跑（2026-12-08）
+
+2026-12-07 的 `selected=113` 之后，合并丢了 5 个测试目录的 `.asd` 条目、
+sandbox-local 的 4 个 `local-test-*.lisp` 也没进 components；RF1.2 补回后用
+`tools/check-asd-coverage.py` 的 tests 半边把这类漏洞变成可发现。
+
+```
+./run-tests.sh                      # selected=118 passed=118 failed=0（原 113）
+python3 tools/check-asd-coverage.py # ASDF-COVERAGE-OK（src + tests）
+python3 tools/usage-report.py --check  # usage.tsv OK (78 systems)
+sbcl --load tools/bench-native.lisp # BENCH-OK cases=9
+```
+
+| 套件 | 检查数 |
+| :--- | ---: |
+| native.jobs.tests（重新接回） | 23 |
+| native.shell.tests（重新接回） | 19 |
+| native.spill.tests（重新接回） | 12 |
+| native.web.tests（重新接回） | 33 |
+| native.workspace.tests（重新接回） | 43 |
+| sandbox-policy/tests（含 sandbox-local 91） | 109 + 91 |
+
+`sandbox-local` 的 `every-sandboxed-profile-unshares-the-network` 现在**真的执行**
+（原文件在树里但从未编译；RH1.4 的 91 checks 证据到这时才成立）。真 bwrap 仍按本机
+namespace 限制 SKIP。
+
+`usage.tsv` 的 `tests` 列按修好的解析器重算：24 行变化，`util.chunked-list` 从
+`none` 变 `gui+cli`，`none` 行数归零；78 个源系统的 64 个「消失」系统有
+[合并审计](system-merge-audit-2026-12.md) 作删除证据（0 个活依赖）。
