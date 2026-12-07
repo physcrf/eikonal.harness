@@ -17,7 +17,6 @@ eikonal.harness.native.agent-preset-registry	yes	yes	no	gui+cli
 eikonal.harness.native.anonymous-user-id	yes	yes	no	gui+cli
 eikonal.harness.native.attachment	yes	yes	no	gui+cli
 eikonal.harness.native.attachment-local	no	yes	no	cli
-eikonal.harness.native.auto-review	no	no	no	none
 eikonal.harness.native.bash-local	no	no	no	none
 eikonal.harness.native.bash-sandbox	no	yes	no	cli
 eikonal.harness.native.checkpoint-policy	no	yes	no	cli
@@ -26,12 +25,9 @@ eikonal.harness.native.command-feedback	no	yes	no	cli
 eikonal.harness.native.command-goal	no	no	no	none
 eikonal.harness.native.commands	yes	yes	no	gui+cli
 eikonal.harness.native.compaction-basic	yes	yes	no	gui+cli
-eikonal.harness.native.computer-use	no	no	no	none
 eikonal.harness.native.config	yes	yes	no	gui+cli
 eikonal.harness.native.credentials	yes	yes	no	gui+cli
 eikonal.harness.native.credentials-local	no	yes	no	cli
-eikonal.harness.native.deepseek-account	no	no	no	none
-eikonal.harness.native.deepseek-account-platform	no	no	no	none
 eikonal.harness.native.deepseek-llm-api-extensions	yes	yes	no	gui+cli
 eikonal.harness.native.fs	yes	yes	no	gui+cli
 eikonal.harness.native.fs-local	no	yes	no	cli
@@ -46,14 +42,12 @@ eikonal.harness.native.jobs-local	no	yes	no	cli
 eikonal.harness.native.llm	yes	yes	no	gui+cli
 eikonal.harness.native.llm-deepseek	yes	yes	no	gui+cli
 eikonal.harness.native.llm-retry	no	yes	no	cli
-eikonal.harness.native.mcp-client	no	no	no	none
 eikonal.harness.native.mcp-resources	no	yes	no	cli
 eikonal.harness.native.open-in-app	yes	no	no	gui
 eikonal.harness.native.permission-presets	yes	yes	no	gui+cli
 eikonal.harness.native.persona	no	no	no	none
 eikonal.harness.native.plan-mode	yes	yes	no	gui+cli
 eikonal.harness.native.ptc-runtime	yes	yes	no	gui+cli
-eikonal.harness.native.ptc-runtime-node	no	no	no	none
 eikonal.harness.native.repeat-tool-reminder	no	yes	no	cli
 eikonal.harness.native.sandbox	yes	yes	no	gui+cli
 eikonal.harness.native.sandbox-local	no	yes	no	cli
@@ -82,14 +76,12 @@ eikonal.harness.native.storage	no	yes	no	cli
 eikonal.harness.native.storage-domain	no	yes	no	cli
 eikonal.harness.native.storage-json	no	yes	no	cli
 eikonal.harness.native.storage-protocol	no	yes	no	cli
-eikonal.harness.native.storage-sqlite	no	no	no	none
 eikonal.harness.native.subagent	yes	yes	no	gui+cli
 eikonal.harness.native.subagent-fork-in-process	yes	no	no	gui
 eikonal.harness.native.subagent-spawn-in-process	yes	no	no	gui
 eikonal.harness.native.subprocess	yes	yes	no	gui+cli
 eikonal.harness.native.subprocess-local	no	yes	no	cli
 eikonal.harness.native.system-prompt	yes	yes	no	gui+cli
-eikonal.harness.native.telemetry-otel	no	no	no	none
 eikonal.harness.native.terminal	no	yes	no	cli
 eikonal.harness.native.terminal-bash	no	yes	no	cli
 eikonal.harness.native.timeout-policy	no	yes	no	cli
@@ -121,7 +113,6 @@ eikonal.harness.native.user-questions	yes	yes	no	gui+cli
 eikonal.harness.native.web	no	yes	no	cli
 eikonal.harness.native.web-fetch-http	no	yes	no	cli
 eikonal.harness.native.web-search-deepseek	no	yes	no	cli
-eikonal.harness.native.wire	no	no	no	none
 eikonal.harness.native.workflow	yes	yes	no	gui+cli
 eikonal.harness.native.workflow-ptc	yes	yes	no	gui+cli
 eikonal.harness.native.working-directory	yes	yes	no	gui+cli
@@ -157,7 +148,6 @@ eikonal.harness.util.crypto	yes	yes	no	gui+cli
 eikonal.harness.util.http	yes	yes	no	gui+cli
 eikonal.harness.util.json	yes	yes	no	gui+cli
 eikonal.harness.util.launch-environment	yes	yes	no	gui+cli
-eikonal.harness.util.official-bundles	no	no	no	none
 eikonal.harness.util.output-retention	no	yes	no	cli
 eikonal.harness.util.test-support	no	yes	no	cli
 eikonal.harness.util.threads	yes	yes	no	gui+cli
