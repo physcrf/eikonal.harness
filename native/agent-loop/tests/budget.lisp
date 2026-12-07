@@ -65,3 +65,23 @@
       (is (zerop (getf reason :limit)))
       (is (zerop (getf reason :used)))
       (is (null (first-request adapter))))))
+
+(test one-hundred-scripted-turns-all-close
+  ;; RH1.1 fuzz: 100 turns, each one text-only step. No turn may be unbounded
+  ;; or leave the driver holding a queued message.
+  (let* ((adapter (make-instance 'mock-adapter
+                                 :script (loop repeat 100
+                                               collect (text-response "ok"))))
+         (ctx (plugin-ctx))
+         (agent (plugin-agent ctx "fuzz-100" adapter)))
+    (dotimes (i 100)
+      (agent-followup agent (user-text (format nil "turn ~d" i))))
+    (let ((reasons '()))
+      (loop for event across (session-events (agent-session agent) 0 nil :decode t)
+            when (eq (event-type event) :turn/end)
+              do (push (getf (event-data event) :reason) reasons))
+      (is (= 100 (length reasons)) "every turn closes exactly once")
+      (is (every (lambda (reason) (eq :completed (getf reason :kind))) reasons)
+          "text-only turns complete")
+      (is (zerop (length (inbox-next-step (agent-inbox agent))))
+          "the inbox is empty after the fuzz"))))
