@@ -21,28 +21,28 @@ namespace）；argv 由 sandbox-local/tests 钉住。
 
 | 切片 | 证据 |
 | :--- | :--- |
-| RH1.0 定标 | `usage-report --check` 184 系统；doc-drift OK；tag `port-freeze-2026-12` |
+| RH1.0 定标 | 初始 `usage-report --check` 184 系统；doc-drift OK；tag `port-freeze-2026-12` |
 | RH1.1 预算 | boot.turn/tests 68 checks；agent-loop/tests 2542 checks（四类零预算、100 回合 fuzz、abort/cancel 已有套件） |
 | RH1.1 deadline | util.timeout 88 / timeout-policy 12 / native.tools 2235 checks；600s+20s 单一预算 |
 | RH1.1 chaos | 挂死 dispatch body 组超时用例；100 回合 fuzz；fork 回滚 |
 | RH1.2 事件名 | native.host/tests 189 checks；字符串事件名 type error |
-| RH1.2 API | api/tests 17 checks；eikonal `code/chat/harness` 13 处改走 API |
-| RH1.3 协议 | context-provider/tests 10 checks；184 系统 |
+| RH1.2 API | api/tests **155 + 10** checks；eikonal `code/chat/harness` 全走 API（`make api-only`）；system **78** |
+| RH1.3 协议 | context-provider 测试并入 api/tests（10 checks）；编辑器 7 providers、`context-providers` 12/0 |
 | RH1.4 边界 | sandbox-local/tests 91 checks；两档 bwrap 均 `--unshare-net`，无 `--share-net` |
+| RH1.3 eval | 40 条真实录制；before 7/30/3、after 6/31/3；压缩 1650→338 |
 
-## 未完成
+## 已知 limits
 
-- RH1.1：原地 rollback（fork 回滚已可用）、OOM/子 agent 专项混沌。
-- RH1.2：剩余 216 处 GUI native.* 引用、system 合并、context-get 清零。
-- RH1.3：编辑器 provider、prompt-section registry、压缩评测。
-- RH1.4：approval 策略、真 bwrap 红队（本机无法创建 namespace）。
+- RH1.1：原地截断回滚不做（append-only，fork 回滚已可用）；OOM/子 agent 未单列混沌。
+- RH1.3：3 条 `:context-section` 在标准树没有编辑器 context provider，保留 SKIP。
+- RH1.4：真 bwrap 红队在本机 namespace 限制下 SKIP；approval 策略文档见 `docs/approval-policy.md`。
 
 
 ## RH1 收口快照（2026-12-07，system 78）
 
 - `HOME=/home/crf ./run-tests.sh`：`selected=113 passed=113 failed=0`
 - `eval/check-tasks.py`：`TASKS-OK: 40 unique tasks`
-- `eval/replay.lisp`：`REPLAY run=3 passed=3 failed=0 skipped=37`
+- `eval/replay.lisp`：before `7/30/3`，after `6/31/3`（40 条真实录制）
 - 压缩保真：`before=1650 after=338 messages=20->4`
 - `usage-report --check`：78 systems
 - `check-doc-drift`：OK
