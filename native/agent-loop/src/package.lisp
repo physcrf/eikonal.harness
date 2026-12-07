@@ -218,6 +218,7 @@
 
    ;; agent.lisp --- the embedding caller's turn budget
    #:*turn-max-steps*
+   #:*turn-max-wall-ms*
 
    ;; errors.lisp --- the refusals the loop signals on its own behalf
    #:agent-loop-error

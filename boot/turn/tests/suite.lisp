@@ -29,7 +29,29 @@
     (is (not (null symbol)))
     (is (eq status :external))
     ;; Default is unbounded: existing callers must not acquire a cap.
+    (is (null (symbol-value symbol))))
+  (multiple-value-bind (symbol status)
+      (find-symbol "*TURN-MAX-WALL-MS*" '#:eikonal.harness.native.agent-loop)
+    (is (not (null symbol)))
+    (is (eq status :external))
     (is (null (symbol-value symbol)))))
+
+(test the-first-exhausted-budget-is-the-reason
+  (let ((eikonal.harness.native.agent-loop:*turn-max-steps* 2)
+        (eikonal.harness.native.agent-loop:*turn-max-wall-ms* nil))
+    (is (equal '(:kind :budget :budget :max-steps :limit 2)
+               (eikonal.harness.native.agent-loop::%turn-budget-reason 0 2))))
+  (let ((eikonal.harness.native.agent-loop:*turn-max-steps* 2)
+        (eikonal.harness.native.agent-loop:*turn-max-wall-ms* 1))
+    ;; Steps win when both are exhausted: the turn/end reason must be one item.
+    (is (equal '(:kind :budget :budget :max-steps :limit 2)
+               (eikonal.harness.native.agent-loop::%turn-budget-reason 0 2))))
+  (let ((eikonal.harness.native.agent-loop:*turn-max-steps* nil)
+        (eikonal.harness.native.agent-loop:*turn-max-wall-ms* 0))
+    (let ((reason (eikonal.harness.native.agent-loop::%turn-budget-reason 0 0)))
+      (is (eq :budget (getf reason :kind)))
+      (is (eq :max-wall-ms (getf reason :budget)))
+      (is (integerp (getf reason :elapsed))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset

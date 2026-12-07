@@ -146,12 +146,14 @@ does; the persisted session's own event history is restored independently."
 ;;; One turn
 ;;; ---------------------------------------------------------------------------
 
-(defun run-turn (agent prompt &key max-steps)
+(defun run-turn (agent prompt &key max-steps max-wall-ms)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
 
-MAX-STEPS, when non-NIL, bounds the turn's steps; reaching it appends
-`turn/end' with `:kind :budget :budget :max-steps' instead of running
-another model step.  NIL keeps the previous unbounded behavior.
+MAX-STEPS / MAX-WALL-MS, when non-NIL, bound the turn's steps / wall clock;
+reaching one appends `turn/end' with `:kind :budget' and the exhausted
+budget (:budget :max-steps or :max-wall-ms) instead of opening another
+step.  The wall budget is checked at step boundaries, not inside a
+single request/tool.  NIL keeps the previous unbounded behavior.
 
 A driver's wake-up is synchronous in this port, so the turn has run to its end by
 the time this returns.
@@ -161,7 +163,8 @@ one.  A synchronous driver contains failures at its boundary, so the session
 alone cannot tell a caller whether the turn completed, errored, or was aborted;
 a host that wants to distinguish them reads this value instead of guessing from
 the transcript."
-  (let ((eikonal.harness.native.agent-loop:*turn-max-steps* max-steps))
+  (let ((eikonal.harness.native.agent-loop:*turn-max-steps* max-steps)
+        (eikonal.harness.native.agent-loop:*turn-max-wall-ms* max-wall-ms))
     (agent-followup agent
                     (create-user-message (vector (list :type :text :text prompt))
                                          (list :kind :user)))

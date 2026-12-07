@@ -588,6 +588,28 @@ condition result must not revive a registration the step already approved."
   `:kind :budget :budget :max-steps :limit N' — the durable reason a reader
   routes on — instead of taking another model step.")
 
+(defvar *turn-max-wall-ms* nil
+  "Bound by the embedding caller: max wall-clock milliseconds in one turn.
+
+  Checked at step boundaries (before opening a step and after one settles); a
+  single in-flight request/tool is not interrupted by this budget yet.  Reaching
+  it appends `turn/end' with `:kind :budget :budget :max-wall-ms'.")
+
+(defun %turn-elapsed-ms (start)
+  (round (* 1000 (- (get-internal-real-time) start))
+         internal-time-units-per-second))
+
+(defun %turn-budget-reason (start step-number)
+  "The first exhausted budget as a `turn/end' reason plist, or NIL."
+  (cond
+    ((and *turn-max-steps* (>= step-number *turn-max-steps*))
+     (list :kind :budget :budget :max-steps :limit *turn-max-steps*))
+    ((and *turn-max-wall-ms*
+          (>= (%turn-elapsed-ms start) *turn-max-wall-ms*))
+     (list :kind :budget :budget :max-wall-ms
+           :limit *turn-max-wall-ms* :elapsed (%turn-elapsed-ms start)))
+    (t nil)))
+
 (defun %turn (agent)
   "Open one turn, run its steps, and answer whether queued work remains."
   (unless (eq (phase-kind (%agent-phase agent)) :running)
@@ -597,7 +619,8 @@ condition result must not revive a registration the step already approved."
          (signal (phase-signal phase))
          (session (agent-session agent)))
     (%throw-if-aborted signal)
-    (let ((turn (make-turn :number (1+ (phase-turn-number phase)))))
+    (let ((turn (make-turn :number (1+ (phase-turn-number phase))))
+          (turn-start (get-internal-real-time)))
       (handler-case (session-append session :turn/start
                                     (list :turn (turn-number turn)))
         (error (condition) (%throw-error agent condition)))
@@ -624,14 +647,13 @@ condition result must not revive a registration the step already approved."
             (handler-case
                 (loop
                   (%throw-if-aborted signal)
-                  ;; The step budget is checked before opening another step, so
-                  ;; a max-steps turn never makes the (N+1)-th model request.
-                  (when (and *turn-max-steps*
-                             (>= (phase-step-number phase) *turn-max-steps*))
-                    (setf turn-ends (list :kind :budget
-                                          :budget :max-steps
-                                          :limit *turn-max-steps*))
-                    (return))
+                  ;; The step/wall budgets are checked before opening another
+                  ;; step, so a max turn never makes the (N+1)-th request.
+                  (let ((budget (%turn-budget-reason turn-start
+                                                     (phase-step-number phase))))
+                    (when budget
+                      (setf turn-ends budget)
+                      (return)))
                   (let* ((step (make-step :turn turn
                                           :number (1+ (phase-step-number phase))))
                          (decision (%pre-step agent target
