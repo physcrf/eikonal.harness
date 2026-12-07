@@ -10,7 +10,8 @@ HOME=/home/crf ./run-tests.sh
 === TESTS-SUMMARY selected=164 passed=164 failed=0 ===
 ```
 
-（在 event-name/API/context-service 改动之后又跑了一次，结果相同。）
+（在 event-name/API/context-service 改动之后又跑了两次，结果相同；API 套件用
+`asdf:test-system "eikonal.harness.api/tests"` 单独跑，60 checks。）
 
 退出 0。包含生产系统 + 各 `/tests` 套件；不含 image 构建、bench-native。
 真 bwrap 红队 `tools/red-team-sandbox.sh` 在本机 **SKIP**（无法创建 user
