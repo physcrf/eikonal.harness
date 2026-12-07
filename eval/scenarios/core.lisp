@@ -218,3 +218,27 @@
            (:tool-result-error "c1" t)
            (:event-count :approval/asked 1)
            (:closed-turn)))
+
+(define-scenario :fs-write-denied-in-read-only
+  :description "read-only policy denies a real write with FS_SANDBOX_DENIED"
+  :tags (:deterministic :fs :sandbox)
+  :fs (:mode :read-only)
+  :tools ()
+  :script ((:tool-call "c1" "write" (file_path "x.txt" content "hi"))
+           (:text "saw the denial"))
+  :expect ((:turn-status :completed)
+           (:tool-result-code "c1" "FS_SANDBOX_DENIED")
+           (:file-exists "x.txt" nil)
+           (:closed-turn)))
+
+(define-scenario :fs-write-allowed-in-workspace-write
+  :description "workspace-write policy lets the real write tool create the file"
+  :tags (:deterministic :fs :sandbox)
+  :fs (:mode :workspace-write)
+  :tools ()
+  :script ((:tool-call "c1" "write" (file_path "x.txt" content "hi"))
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-result-code "c1" nil)
+           (:file-content "x.txt" "hi")
+           (:closed-turn)))

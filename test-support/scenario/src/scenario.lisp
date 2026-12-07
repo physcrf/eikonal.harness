@@ -277,7 +277,7 @@ failure is either the structured :ERROR or the message's :IS-ERROR flag."
         (or (getf data :error)
             (and (getf message :is-error) :error))))))
 
-(defun %check (events end session check)
+(defun %check (scenario events end session check)
   "Evaluate one assertion form against the turn, answering (VALUES OK MESSAGE)."
   (ecase (first check)
     (:turn-status
@@ -298,6 +298,26 @@ failure is either the structured :ERROR or the message's :IS-ERROR flag."
                  ((nil) (null error))
                  ((t) (not (null error))))
                (format nil "call ~a error=~s, expected ~s" call-id error expected))))
+    (:tool-result-code
+     (let* ((call-id (second check))
+            (expected (third check))
+            (error (%tool-result-error events call-id))
+            (code (getf error :code)))
+       (values (equal code expected)
+               (format nil "call ~a code=~s, expected ~s" call-id code expected))))
+    (:file-exists
+     (let* ((path *fs-root*)
+            (target (and path (merge-pathnames (second check) path)))
+            (exists (and target (probe-file target))))
+       (values (eq (not (null exists)) (not (null (third check))))
+               (format nil "~a exists=~s" (second check) (not (null exists))))))
+    (:file-content
+     (let* ((path *fs-root*)
+            (target (and path (merge-pathnames (second check) path)))
+            (content (and target (probe-file target)
+                          (uiop:read-file-string target))))
+       (values (equal content (third check))
+               (format nil "~a content=~s" (second check) content))))
     (:event-count
      (let ((actual (count (second check)
                           events
@@ -317,10 +337,70 @@ failure is either the structured :ERROR or the message's :IS-ERROR flag."
        (values (search (second check) answer)
                (format nil "answer ~s" answer))))))
 
-(defun %run-assertions (events end session checks)
+(defun %run-assertions (scenario events end session checks)
   (loop for check in checks
-        collect (multiple-value-bind (ok message) (%check events end session check)
+        collect (multiple-value-bind (ok message)
+                    (%check scenario events end session check)
                   (list :check (first check) :ok (and ok t) :detail message))))
+
+(defvar *fs-root* nil
+  "The scratch workspace of the scenario currently running, or NIL.")
+
+(defun %mount-fs (ctx scenario)
+  "Mount the native filesystem stack for SCENARIO's `:FS' spec.
+
+The scratch workspace under the system temporary directory is the sandbox root;
+the policy mode comes from `:FS :MODE' (default `:READ-ONLY').  The real
+`read'/`write'/`edit' tools are registered through tool-bundle, so a denied write
+is the same code path a user hits, not a stub."
+  (let* ((spec (getf scenario :fs))
+         (mode (or (getf spec :mode) :read-only))
+         (root (namestring
+                (ensure-directories-exist
+                 (merge-pathnames (format nil "eikonal-scenario-~a-~a/"
+                                          (getf scenario :id) (random 1000000))
+                                  (uiop:temporary-directory)))))
+         (local (eikonal.harness.native.fs-local:make-local-file-system
+                 :name :scenario-fs-local
+                 :configuration
+                 (eikonal.harness.native.fs-local:validate-config (list :cwd root))))
+         (policy (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
+                  ctx (list :mode mode :workspace-root root)))
+         (sandboxed (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
+                     :base local :policy policy :configuration (list :cwd root))))
+    (eikonal.harness.test-support.fs-testkit:mount-native-fs ctx sandboxed)
+    (let* ((fs (eikonal.harness.native.host:host-service
+                ctx eikonal.harness.native.fs:+fs-service-name+))
+           (wd (eikonal.harness.native.working-directory:make-working-directory-service
+                :context ctx :filesystem fs
+                :projections
+                (eikonal.harness.native.host:host-service
+                 ctx eikonal.harness.native.session-projection:+session-projections-service-name+)
+                :prompts
+                (eikonal.harness.native.host:host-service
+                 ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                :warn (lambda (&rest arguments)
+                        (declare (ignore arguments))
+                        nil)
+                :configuration nil)))
+      (eikonal.harness.native.host:context-mount-bundle
+       ctx (list wd)
+       :provide (list (cons :working-directory-service
+                            eikonal.harness.native.working-directory:+working-directory-service-name+)))
+      (eikonal.harness.native.tool-fs:register-tool-fs
+       ctx (list :tools (eikonal.harness.native.host:context-get
+                         ctx eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 :prompts
+                 (eikonal.harness.native.host:host-service
+                  ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 :fs fs
+                 :working-directory
+                 (eikonal.harness.native.host:host-service
+                  ctx eikonal.harness.native.working-directory:+working-directory-service-name+)
+                 :sandbox-policy policy)
+       '()))
+    (setf *fs-root* root)
+    root))
 
 (defun %mount (scenario)
   "Mount a fresh in-process tree for SCENARIO; answer (VALUES CTX HARNESS AGENT).
@@ -366,6 +446,8 @@ before those tools run."
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime
      ctx :configuration '() :approval approval)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
+    (when (getf scenario :fs)
+      (%mount-fs ctx scenario))
     (let ((harness (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-harness
                     ctx))
           (runtime (eikonal.harness.native.host:context-get
@@ -381,30 +463,45 @@ before those tools run."
         (setf (aref agent-box 0) agent)
         (values ctx harness agent)))))
 
+(defun %remove-fs-root ()
+  (when *fs-root*
+    (ignore-errors
+      (uiop:delete-directory-tree
+       (uiop:ensure-directory-pathname (uiop:parse-native-namestring *fs-root*))
+       :validate t :if-does-not-exist :ignore))
+    (setf *fs-root* nil)))
+
 (defun run-scenario (scenario)
   "Run SCENARIO and answer a result plist (:id :status :checks)."
-  (let ((requirement (%requires-unsatisfied scenario)))
-    (if requirement
-        (list :id (getf scenario :id) :status :skip
-              :checks (list (list :check requirement :ok :skip :detail "requirement")))
-        (handler-case
-            (multiple-value-bind (ctx harness agent) (%mount scenario)
-              (declare (ignore harness))
-              (let (events end session)
-                (multiple-value-bind (s e metrics)
-                    (%run-turn scenario ctx harness agent)
-                  (declare (ignore metrics))
-                  (setf session s end e events (%session-events s)))
-                (let ((checks (%run-assertions events end session
-                                               (getf scenario :expect))))
-                  (list :id (getf scenario :id)
-                        :status (if (every (lambda (check) (getf check :ok)) checks)
-                                    :pass :fail)
-                        :checks checks))))
-          (error (condition)
-            (list :id (getf scenario :id) :status :fail
-                  :checks (list (list :check :no-error :ok nil
-                                      :detail (princ-to-string condition)))))))))
+  (let ((*fs-root* nil)
+        (requirement (%requires-unsatisfied scenario)))
+    (unwind-protect
+         (if requirement
+             (list :id (getf scenario :id) :status :skip
+                   :checks (list (list :check requirement :ok :skip
+                                       :detail "requirement")))
+             (handler-case
+                 (multiple-value-bind (ctx harness agent) (%mount scenario)
+                   (declare (ignore harness))
+                   (let (events end session)
+                     (multiple-value-bind (s e metrics)
+                         (%run-turn scenario ctx harness agent)
+                       (declare (ignore metrics))
+                       (setf session s end e events (%session-events s)))
+                     (let ((checks (%run-assertions
+                                    scenario events end session
+                                    (getf scenario :expect))))
+                       (list :id (getf scenario :id)
+                             :status (if (every (lambda (check)
+                                                  (getf check :ok))
+                                                checks)
+                                         :pass :fail)
+                             :checks checks))))
+               (error (condition)
+                 (list :id (getf scenario :id) :status :fail
+                       :checks (list (list :check :no-error :ok nil
+                                           :detail (princ-to-string condition)))))))
+      (%remove-fs-root))))
 
 (defun run-scenarios (&optional (scenarios (scenarios)))
   "Run every registered scenario and answer the summary plist."
