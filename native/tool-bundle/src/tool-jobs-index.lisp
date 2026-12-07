@@ -530,7 +530,7 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
         (wait-cap (getf config :max-wait-timeout-ms)))
     (define-tool
      (list
-      :name "job_output"
+      :name "job_output" :safety :read
       :description +job-output-description+
       :parameters
       (list "job_id"
@@ -600,7 +600,7 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
 (defun %job-list-tool (jobs)
   "Build the registry-ready `job_list' tool bound to the deployment."
   (define-tool
-    (list :name "job_list"
+    (list :name "job_list" :safety :read
           :description +job-list-description+
           :parameters +empty-object+
           :output
@@ -632,7 +632,7 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
 (defun %job-kill-tool (jobs output-limits)
   "Build the registry-ready `job_kill' tool bound to the deployment."
   (define-tool
-    (list :name "job_kill"
+    (list :name "job_kill" :safety :execute
           :description +job-kill-description+
           :parameters
           (list "job_id"

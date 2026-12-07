@@ -191,7 +191,7 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
   :documentation "The `read' output contract, as the author value-schema DSL spells it.")
 
 (define-tool read
-    (:name "read"
+    (:name "read" :safety :read
      :description "Read a UTF-8 text file and return line-numbered content."
      :slots ((ctx) (filesystem) (max-limit) (max-line-length) (max-bytes)
              (stream-min-size)))

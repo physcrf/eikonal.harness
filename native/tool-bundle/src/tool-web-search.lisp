@@ -388,7 +388,7 @@ batch signal and re-signals the first failure."
   "Build the registry-ready `web_search' definition bound to RUNTIME, the web seam."
   (define-tool
    (list
-      :name "web_search"
+      :name "web_search" :safety :network
       :description (format nil "Search the web for current information. Provide 1–~d queries in the required queries array. Returns an optional summary answer and a list of source URLs."
                            max-queries)
       :parameters

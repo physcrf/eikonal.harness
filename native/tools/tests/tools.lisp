@@ -1671,3 +1671,39 @@ the object the tree provides under +APPROVAL-SERVICE-NAME+."
                                                (declare (ignore args value))
                                                (vector)))
                        :execute (lambda (args exec) (declare (ignore args exec)) "x")))))
+
+;;; ---------------------------------------------------------------------------
+;;; Declared safety classes (RH2.4)
+;;; ---------------------------------------------------------------------------
+
+(test a-definition-publishes-its-declared-safety
+  (let ((definition (eikonal.harness.native.tools::make-tool-definition
+                     (list :name "safety-probe"
+                           :description "a probe"
+                           :parameters +empty-object+
+                           :output (list :schema (list "type" "string")
+                                         :render (lambda (args value)
+                                                   (declare (ignore args))
+                                                   value))
+                           :execute (lambda (args exec)
+                                      (declare (ignore args exec))
+                                      "ok")
+                           :safety :read))))
+    (is (eq :read
+            (getf (eikonal.harness.native.tools::schema-of definition t)
+                  :safety)))))
+
+(test an-unknown-safety-class-is-refused-at-definition-time
+  (signals error
+    (eikonal.harness.native.tools::make-tool-definition
+     (list :name "safety-bogus"
+           :description "a probe"
+           :parameters +empty-object+
+           :output (list :schema (list "type" "string")
+                         :render (lambda (args value)
+                                   (declare (ignore args))
+                                   value))
+           :execute (lambda (args exec)
+                      (declare (ignore args exec))
+                      "ok")
+           :safety :bogus))))

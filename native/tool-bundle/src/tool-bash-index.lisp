@@ -536,7 +536,7 @@ closed, so the canonical value is exactly one of the two shapes."
                                       "runnerFailed" (list "type" "boolean"))))))))
 
 (define-tool bash
-    (:name +tool-name+
+    (:name +tool-name+ :safety :execute
      :slots ((shell) (shell-env) (jobs) (approval) (background-enabled-p)
              (escalation-modes) (sandbox-policy)))
   ((command string :required t

@@ -424,6 +424,7 @@
    ;; batch.lisp --- one assistant step's calls, scheduled
    #:execute-tool-batch
    #:tool-name
+   #:tool-safety
    #:uncommitted-tool-calls-error
    #:dispatch-timeout-error
    #:dispatch-timeout-error-call-ids

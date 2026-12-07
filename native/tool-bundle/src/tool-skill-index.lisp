@@ -225,7 +225,7 @@ exactly as this agent's composition sees it."
                   (list "content" (skill-definition-content skill))))))))
 
 (define-tool skill
-    (:name +tool-name+
+    (:name +tool-name+ :safety :read
      :slots ((registry)))
   ()
   (%execute (skill-tool-registry tool) (tool-argument-raw args) exec))

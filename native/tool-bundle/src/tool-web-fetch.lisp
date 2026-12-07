@@ -68,7 +68,7 @@ budget is deployment policy, not a model argument."
 ;;; output projections.
 
 (define-tool web-fetch
-    (:name "web_fetch"
+    (:name "web_fetch" :safety :network
      :description "Fetch the content of a specific HTTP(S) URL and return it decoded to text."
      :slots ((runtime)))
   ((url string :required t

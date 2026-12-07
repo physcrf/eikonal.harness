@@ -251,7 +251,7 @@ each with a required `id', a required `selected' array of strings, and an option
                                 "custom" (list "type" "string")))))))
 
 (define-tool ask-user
-    (:name +tool-name+
+    (:name +tool-name+ :safety :read
      :slots ((ctx) (service)))
   ()
   (%execute (ask-user-tool-ctx tool)

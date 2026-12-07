@@ -101,7 +101,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
   :documentation "The `write' output contract, as the author value-schema DSL spells it.")
 
 (define-tool write
-    (:name "write"
+    (:name "write" :safety :write
      :slots ((ctx) (sandbox) (filesystem)))
   ((file-path string :required t :wire "file_path"
               :description "Path to write, resolved by the filesystem backend.")

@@ -275,7 +275,7 @@ sees the committed outcome."
               (list "turn" turn "files" value-files))))))))
 
 (define-tool present
-    (:name +present-tool-name+
+    (:name +present-tool-name+ :safety :write
      :slots ((services) (pending) (max-files)))
   ()
   (%execute-present (present-tool-services tool)

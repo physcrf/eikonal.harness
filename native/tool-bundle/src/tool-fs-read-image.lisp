@@ -394,7 +394,7 @@ runtime; a missing store still refuses defensively for a direct caller."
         :locations (vector (list :path (%wire args "file_path")))))
 
 (define-tool read-image
-    (:name "read_image"
+    (:name "read_image" :safety :read
      :slots ((ctx) (filesystem) (attachments) (llm)))
   ((file-path string :required t :wire "file_path"
               :description "Path to the image file, resolved by the filesystem backend."))

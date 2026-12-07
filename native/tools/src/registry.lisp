@@ -647,6 +647,8 @@ one assembly's mutations from reaching the next one's."
       (append (list :name name
                     :description (%tool-description definition)
                     :parameters detached)
+              (let ((safety (%field definition "safety")))
+                (when safety (list :safety safety)))
               ;; A definition that asks for deferred loading states it, and one
               ;; that does not stays the three-member shape every consumer reads.
               (when (%field definition "defer-loading")

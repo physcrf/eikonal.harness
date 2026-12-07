@@ -53,7 +53,7 @@
 
 (defun %definition (service tool-name)
   (define-tool
-   (list :name tool-name
+   (list :name tool-name :safety :write
          :description +description+
          :parameters (%parameters-spec)
          :output (list :schema (%output-schema-spec)

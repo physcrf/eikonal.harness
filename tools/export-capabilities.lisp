@@ -17,39 +17,15 @@
 
 (asdf:load-system "eikonal.harness.boot.standard-driver")
 
-(defparameter +capability-safety+
-  '(("ask_user_question" . :read)
-    ("bash" . :execute)
-    ("create_goal" . :write)
-    ("edit" . :write)
-    ("exit_plan_mode" . :write)
-    ("get_goal" . :read)
-    ("glob" . :read)
-    ("grep" . :read)
-    ("job_kill" . :execute)
-    ("job_list" . :read)
-    ("job_output" . :read)
-    ("present" . :write)
-    ("read" . :read)
-    ("read_image" . :read)
-    ("skill" . :read)
-    ("todo_write" . :write)
-    ("update_goal" . :write)
-    ("web_fetch" . :network)
-    ("web_search" . :network)
-    ("working_directory" . :write)
-    ("write" . :write))
-  "The safety class of every standard-tree tool, by model-facing name.
+(defun capability-safety (schema)
+  "SAFETY from the definition's own declaration; a tool must state one.
 
-The class states what a call can touch: `:read' observes, `:write' changes
-durable or session state, `:execute' runs a subprocess or signal, and `:network'
-leaves the host.  A tool without a row is an authoring error in the exporter, not
-a default: a new tool must state its class here before the snapshot can build.")
-
-(defun capability-safety (name)
-  "The safety class NAME declares, signalling when the table lacks it."
-  (or (cdr (assoc name +capability-safety+ :test #'equal))
-      (error "export-capabilities: no safety class for tool ~s" name)))
+RH2.4 moved safety from this exporter's hand-kept table to the tool definition
+(MAKE-TOOL-DEFINITION accepts :SAFETY and SCHEMA-OF publishes it).  A tool that
+does not declare one is an authoring error here, not a silent :unknown."
+  (or (getf schema :safety)
+      (error "export-capabilities: tool ~s declares no :SAFETY"
+             (getf schema :name))))
 
 (defun generate-capabilities ()
   "Boot the standard tree and answer the capability plist it registers."
@@ -69,7 +45,7 @@ a default: a new tool must state its class here before the snapshot can build.")
                                    (lambda (schema)
                                      (let ((name (getf schema :name)))
                                        (list :name name
-                                             :safety (capability-safety name)
+                                             :safety (capability-safety schema)
                                              :approval :deployment
                                              :description (getf schema :description)
                                              :parameters (getf schema :parameters))))

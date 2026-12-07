@@ -48,6 +48,7 @@ reads by hand."))
 
 (defclass tool ()
   ((name :initarg :name :reader tool-name)
+   (safety :initarg :safety :initform :unknown :reader tool-safety)
    (description :initarg :description :reader tool-description)
    (parameters :initarg :parameters :reader %typed-tool-parameters)
    (output :initarg :output :reader %typed-tool-output)
@@ -434,6 +435,7 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                (name (or (%option-value options :name)
                          (string-downcase (symbol-name first))))
                (description (%option-value options :description))
+               (safety (%option-value options :safety))
                (slots (%option-value options :slots))
                ;; Compile here, at macroexpansion, so an unsupported parameter
                ;; type is an author error in the defining file rather than a
@@ -492,6 +494,7 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                  (let ((tool (apply #'make-instance ',tool-class
                                     (list* :name name
                                            :description description
+                                           :safety ,safety
                                            :args-class ',args-class
                                            :args-decoder #',decoder
                                            :args-validator
@@ -502,6 +505,7 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                    (setf (%typed-tool-definition-options tool)
                          (list* :name name
                                 :description description
+                                :safety ,safety
                                 :parameters (%typed-tool-parameters tool)
                                 :execute (lambda (arguments execution)
                                            ;; The parameter specs are the same

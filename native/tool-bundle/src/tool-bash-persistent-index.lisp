@@ -670,7 +670,7 @@ the previous send while its exit event is still in flight."
   :documentation "What the `command' parameter is described as, verbatim.")
 
 (define-tool persistent-bash
-    (:name +tool-name+
+    (:name +tool-name+ :safety :execute
      :slots ((shells) (config)))
   ((command string :required t
             :description +command-parameter-description+))

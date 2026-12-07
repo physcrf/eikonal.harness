@@ -324,7 +324,11 @@ Answers the definition.  A definition carries live functions, so it is not a JSO
 value and is never handed to a JSON writer as one."
   (let ((name (getf options :name))
         (output (getf options :output))
+        (safety (getf options :safety))
         (timeout-ms (getf options :timeout-ms)))
+    (when (and safety (not (member safety '(:read :write :execute :network))))
+      (error "tool ~s: :SAFETY must be :read, :write, :execute or :network; got ~s"
+             name safety))
     (when (and timeout-ms
                (or (not (%json-number-p timeout-ms)) (not (plusp timeout-ms))))
       (error 'define-tool-timeout-error :name name))
@@ -358,6 +362,7 @@ value and is never handed to a JSON writer as one."
                            (when violations
                              (error (make-tool-args-error violations))))
                          (funcall execute args exec)))
+       (when safety (list "safety" safety))
        (when timeout-ms (list "timeout-ms" timeout-ms))
        (when (member :retryable options)
          (list "retryable" retryable))

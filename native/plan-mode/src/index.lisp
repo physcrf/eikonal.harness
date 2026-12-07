@@ -642,7 +642,7 @@ pretending a plan was reviewed."
 (defun %exit-plan-mode-tool (controller)
   "Build the registry-ready exit tool bound to CONTROLLER."
   (define-tool
-   (list :name +exit-plan-mode-name+
+   (list :name +exit-plan-mode-name+ :safety :write
          :description +exit-plan-mode-description+
          :parameters
          (list "plan" (list "type" "string" "required" t

@@ -318,7 +318,7 @@ The spill artifact holds the COMPLETE result, so no inline cap applies here."
           'vector))
 
 (define-tool grep
-    (:name "grep"
+    (:name "grep" :safety :read
      :slots ((ctx) (caps) (subprocess)))
   ((pattern string :required t
             :description +grep-pattern-description+)

@@ -150,7 +150,7 @@ check, and still needs its own read."
         t))))
 
 (define-tool edit
-    (:name "edit"
+    (:name "edit" :safety :write
      :slots ((ctx) (sandbox) (filesystem)))
   ((file-path string :required t :wire "file_path"
               :description "Path to edit, resolved by the filesystem backend.")

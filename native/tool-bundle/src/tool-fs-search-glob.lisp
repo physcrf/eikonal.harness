@@ -336,7 +336,7 @@ NIL so a UI falls back to the generic card."
      over-cap)))
 
 (define-tool glob
-    (:name "glob"
+    (:name "glob" :safety :read
      :slots ((ctx) (caps) (subprocess)))
   ((pattern string :required t
             :description +glob-pattern-description+)
