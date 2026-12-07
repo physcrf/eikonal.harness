@@ -29,8 +29,8 @@ approve (native.user-approval) and define-context-provider
                "eikonal.harness.native.token-meter"
                "eikonal.harness.native.tool-subagent"
                "eikonal.harness.native.workflow"
-               "eikonal.harness.native.subagent-spawn-in-process"
-               "eikonal.harness.native.subagent-fork-in-process"
+               "eikonal.harness.native.subagent"
+               "eikonal.harness.native.subagent"
                "eikonal.harness.native.tool-subagent-control"
                "eikonal.harness.native.workflow-ptc"
                "eikonal.harness.native.tool-workflow")

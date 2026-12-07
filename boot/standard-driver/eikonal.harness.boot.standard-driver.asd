@@ -113,8 +113,8 @@ stops."
                "eikonal.harness.native.persona"
                "eikonal.harness.native.agent-preset-registry"
                "eikonal.harness.native.tool-bash"
-               "eikonal.harness.native.subagent-spawn-in-process"
-               "eikonal.harness.native.subagent-fork-in-process"
+               "eikonal.harness.native.subagent"
+               "eikonal.harness.native.subagent"
                ;; Eikonal mounts these two through EXTRA-ROWS; the hosted rules
                ;; that construct them live in this driver, so their classes must
                ;; be defined when the tree is configured.

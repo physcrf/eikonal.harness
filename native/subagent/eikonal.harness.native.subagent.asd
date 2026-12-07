@@ -92,7 +92,11 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                              (:file "continuation")
                              (:file "index")
                              (:file "directory")
-                             (:file "activation"))))
+                             (:file "activation")
+                             (:file "subagent-spawn-in-process-package")
+                             (:file "subagent-spawn-in-process-index")
+                             (:file "subagent-fork-in-process-package")
+                             (:file "subagent-fork-in-process-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.subagent/tests"))))
 
 (defsystem "eikonal.harness.native.subagent/tests"
@@ -128,6 +132,12 @@ control surface's condition classes.  See src/index.lisp for the deviations."
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
+                             (:file "subagent-spawn-in-process-test-package")
+                             (:file "subagent-spawn-in-process-test-suite")
+                             (:file "subagent-spawn-in-process-test-provider")
+                             (:file "subagent-fork-in-process-test-package")
+                             (:file "subagent-fork-in-process-test-suite")
+                             (:file "subagent-fork-in-process-test-provider")
                              (:file "suite")
                              (:file "internal")
                              (:file "harness")

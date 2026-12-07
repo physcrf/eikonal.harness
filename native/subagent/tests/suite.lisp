@@ -238,9 +238,15 @@ reported and, when the suite itself passed, signalled too."
         (passed nil)
         (leaked nil))
     (unwind-protect
-         (let* ((results (run 'subagent-suite)))
-           (setf passed (results-status results))
+         (let* ((results (run 'subagent-suite))
+                (spawn (run 'eikonal.harness.native.subagent-spawn-in-process/tests::spawn-suite))
+                (fork (run 'eikonal.harness.native.subagent-fork-in-process/tests::fork-suite)))
+           (setf passed (and (results-status results)
+                             (results-status spawn)
+                             (results-status fork)))
            (explain! results)
+           (explain! spawn)
+           (explain! fork)
            (format t "~&~:[FAILED~;PASSED~]: Harness subagent seam Common Lisp port~%"
                    passed)
            (unless passed
