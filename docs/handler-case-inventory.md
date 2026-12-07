@@ -46,7 +46,6 @@
 | `native/jobs/src/events.lisp` | 1 |
 | `native/llm-deepseek/src/upload-index.lisp` | 1 |
 | `native/llm/src/service.lisp` | 1 |
-| `native/schedule-runtime/src/runtime.lisp` | 1 |
 | `native/session-persistence-jsonl/src/format.lisp` | 1 |
 | `native/spill-policy/src/index.lisp` | 1 |
 
