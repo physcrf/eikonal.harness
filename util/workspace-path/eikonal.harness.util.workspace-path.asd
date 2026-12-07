@@ -23,7 +23,9 @@ letters, and refuses a malformed escape the way `decodeURIComponent` does."
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components ((:file "home-package")
+                             (:file "home-paths")
+                             (:file "package")
                              (:file "errors")
                              (:file "file-address")
                              (:file "workspace-path"))))
@@ -39,6 +41,9 @@ letters, and refuses a malformed escape the way `decodeURIComponent` does."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "file-address")
-                             (:file "workspace-path"))))
+                             (:file "workspace-path")
+                             (:file "home-test-package")
+                             (:file "home-test-suite")
+                             (:file "home-test-cases"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.util.workspace-path/tests '#:run-tests)))

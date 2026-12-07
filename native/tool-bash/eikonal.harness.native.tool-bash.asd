@@ -28,7 +28,7 @@ The components load in the order PACKAGE, ERRORS, RENDER, BACKGROUND, INDEX."
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.jobs"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.json"
                "eikonal.harness.util.threads")
   :serial t

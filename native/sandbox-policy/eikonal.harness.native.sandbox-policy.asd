@@ -32,7 +32,7 @@ The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.json"
                "uiop")
   :serial t

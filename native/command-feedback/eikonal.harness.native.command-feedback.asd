@@ -52,7 +52,7 @@ in-context."
                "eikonal.harness.native.commands"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "fiveam")
   :serial t
   :components ((:module "tests"

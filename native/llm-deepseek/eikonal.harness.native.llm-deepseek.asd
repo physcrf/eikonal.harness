@@ -48,7 +48,7 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.http"
                "eikonal.harness.util.atomic-write"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.launch-environment")
   :serial t
   :components ((:module "src"

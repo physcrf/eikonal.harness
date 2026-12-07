@@ -22,7 +22,7 @@ The components load in the order PACKAGE, ERRORS, YAML, INDEX."
                "eikonal.harness.native.fs"
                "eikonal.harness.native.fs-local"
                "eikonal.harness.native.llm"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.workspace-path")
   :serial t
@@ -44,7 +44,7 @@ The components load in the order PACKAGE, ERRORS, YAML, INDEX."
                "eikonal.harness.native.fs"
                "eikonal.harness.native.fs-local"
                "eikonal.harness.test-support.fs-testkit"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.timeout"
                "eikonal.harness.native.host"
                "fiveam")

@@ -157,7 +157,6 @@ eikonal.harness.util.code-language	no	no	no	none
 eikonal.harness.util.crypto	yes	yes	no	gui+cli
 eikonal.harness.util.debug-policy	no	yes	no	cli
 eikonal.harness.util.deque	no	no	no	none
-eikonal.harness.util.home-paths	yes	yes	no	gui+cli
 eikonal.harness.util.http	yes	yes	no	gui+cli
 eikonal.harness.util.json	yes	yes	no	gui+cli
 eikonal.harness.util.launch-environment	yes	yes	no	gui+cli

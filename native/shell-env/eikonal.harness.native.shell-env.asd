@@ -22,7 +22,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.shell"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session")
   :serial t
@@ -38,7 +38,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :depends-on ("eikonal.harness.native.shell-env"
 
                "eikonal.harness.util.test-support"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
                "eikonal.harness.native.host"

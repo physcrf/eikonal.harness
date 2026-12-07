@@ -9,7 +9,7 @@ Not ported (yet): the catalog, the platform probes, the launch itself, and the H
 Components load in the order PACKAGE, RESOLVER."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "uiop" "eikonal.harness.util.home-paths")
+  :depends-on ("alexandria" "uiop" "eikonal.harness.util.workspace-path")
   :serial t
   :components ((:module "src"
                 :serial t

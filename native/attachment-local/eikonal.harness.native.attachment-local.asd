@@ -38,7 +38,7 @@ NORMALIZATION, REQUEST-IMAGE, STORE, FILE-STORE, INDEX."
                "eikonal.harness.native.attachment"
                "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.workspace-path")

@@ -28,7 +28,7 @@ stops."
                "eikonal.harness.native.host"
                "eikonal.harness.util.debug-policy"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                ;; the host face's systems
                "eikonal.harness.native.llm"
                "eikonal.harness.native.skill"

@@ -33,7 +33,7 @@ REPAIR, INDEX, PREPARATION, STORE."
                "eikonal.harness.util.threads"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.workspace-path"
                "eikonal.harness.native.llm"
                "eikonal.harness.core.scope")
   :serial t

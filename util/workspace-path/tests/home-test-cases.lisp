@@ -90,3 +90,13 @@
   ;; The default spelling is recognised even while $DSH_HOME points at it.
   (with-dsh-home ((default-dsh-home))
     (is (string= +default-dsh-home-display+ (eikonal.harness.home-display (resolve-dsh-home))))))
+
+
+(defun eikonal.harness.util.workspace-path/tests::run-tests ()
+  "Run the workspace-path and home-paths suites."
+  (let ((workspace (run 'eikonal.harness.util.workspace-path/tests::workspace-path-suite))
+        (home (run 'eikonal.harness.util.workspace-path/tests::home-paths-suite)))
+    (explain! workspace)
+    (explain! home)
+    (unless (and (results-status workspace) (results-status home))
+      (error "path util tests failed."))))
