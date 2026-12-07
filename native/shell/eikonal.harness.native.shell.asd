@@ -37,7 +37,7 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, RENDER, INDEX."
 (defsystem "eikonal.harness.native.shell/tests"
   :description "FiveAM test suite for the native bash execution seam"
   :depends-on ("eikonal.harness.native.shell"
-               "eikonal.harness.test-support.shell-testkit"
+               "eikonal.harness.test-support"
 
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.subprocess"

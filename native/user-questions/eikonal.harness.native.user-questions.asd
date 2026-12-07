@@ -32,7 +32,7 @@ The components load in the order PACKAGE, ERRORS, TIMED, INDEX."
 
 (defsystem "eikonal.harness.native.user-questions/tests"
   :description "FiveAM suite for the native user-questions service"
-  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.native.user-questions"
 
                "eikonal.harness.util.test-support"

@@ -54,7 +54,7 @@ The components load in the order PACKAGE, ERRORS, FSIO, INDEX."
   :depends-on ("eikonal.harness.native.fs-local"
                "eikonal.harness.native.fs"
 
-               "eikonal.harness.test-support.fs-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.host"

@@ -47,7 +47,7 @@ approve (native.user-approval) and define-context-provider
   :description "FiveAM tests for the embedding API surface"
   :depends-on ("eikonal.harness.api"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.test-support.session-testkit"
+               "eikonal.harness.test-support"
                "fiveam")
   :serial t
   :components ((:module "tests"

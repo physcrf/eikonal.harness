@@ -26,7 +26,7 @@ DEACTIVATE withdraws it."
 
 (defsystem "eikonal.harness.native.session-log-deepseek/tests"
   :description "FiveAM suite for the native session-log DeepSeek service"
-  :depends-on ("eikonal.harness.test-support.session-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.native.session-log-deepseek"
                "eikonal.harness.native.service"
 

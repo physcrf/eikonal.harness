@@ -35,7 +35,7 @@ The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
 (defsystem "eikonal.harness.native.fs/tests"
   :description "FiveAM test suite for the native filesystem seam"
   :depends-on ("eikonal.harness.native.fs"
-               "eikonal.harness.test-support.fs-testkit"
+               "eikonal.harness.test-support"
 
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.llm"

@@ -39,7 +39,7 @@ The components load in the order PACKAGE, ERRORS, POLICY, PROVIDER, INDEX."
 
 (defsystem "eikonal.harness.native.web-fetch-http/tests"
   :description "FiveAM suite for the native public HTTP(S) fetch provider"
-  :depends-on ("eikonal.harness.test-support.web-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.web-fetch-http"
 

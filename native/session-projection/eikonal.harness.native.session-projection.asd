@@ -32,7 +32,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 
 (defsystem "eikonal.harness.native.session-projection/tests"
   :description "FiveAM suite for the native session-projection registry"
-  :depends-on ("eikonal.harness.test-support.session-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.native.session-projection"
 
                "eikonal.harness.util.test-support"

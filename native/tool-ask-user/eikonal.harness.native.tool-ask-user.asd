@@ -21,9 +21,9 @@ are injected."
 
 (defsystem "eikonal.harness.native.tool-ask-user/tests"
   :description "FiveAM suite for the native ask_user_question tool"
-  :depends-on ("eikonal.harness.test-support.tools-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
-               "eikonal.harness.test-support.session-projection-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.tool-ask-user"
 
                "eikonal.harness.util.test-support"

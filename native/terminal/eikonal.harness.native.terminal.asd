@@ -36,7 +36,7 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, INDEX."
 (defsystem "eikonal.harness.native.terminal/tests"
   :description "FiveAM test suite for the native PTY session seam"
   :depends-on ("eikonal.harness.native.terminal"
-               "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.test-support"
 
                "eikonal.harness.native.service"
                "eikonal.harness.util.test-support"

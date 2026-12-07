@@ -52,7 +52,7 @@ LEGACY, FILE-LAYER, INDEX, PROVIDER."
   :description "FiveAM suite for the native user-settings seam"
   :depends-on ("eikonal.harness.native.settings"
 
-               "eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.util.json"
                "eikonal.harness.util.workspace-path"

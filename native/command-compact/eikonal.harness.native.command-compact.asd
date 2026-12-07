@@ -21,7 +21,7 @@ mapping are unchanged; the command registry and the compaction engine are inject
 
 (defsystem "eikonal.harness.native.command-compact/tests"
   :description "FiveAM suite for the native /compact command"
-  :depends-on ("eikonal.harness.test-support.commands-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.native.command-compact"
 
                "eikonal.harness.util.test-support"

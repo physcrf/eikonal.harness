@@ -27,17 +27,17 @@ instance."
 
 (defsystem "eikonal.harness.native.tool-present/tests"
   :description "FiveAM suite for the native present tool"
-  :depends-on ("eikonal.harness.test-support.tools-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.fs"
                "eikonal.harness.native.fs-local"
-               "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.tool-present"
 
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.host"
                "fiveam")
   :serial t

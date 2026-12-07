@@ -37,8 +37,8 @@ The components load in the order PACKAGE, ERRORS, EFFECT, RENDER, TOOLS, INDEX."
 
 (defsystem "eikonal.harness.native.mcp-resources/tests"
   :description "FiveAM suite for the native scoped MCP resource tools"
-  :depends-on ("eikonal.harness.test-support.tools-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.mcp-resources"
 

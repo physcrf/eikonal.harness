@@ -24,7 +24,7 @@ service whose listener capability arrives as a constructor argument."
   :depends-on ("eikonal.harness.native.repeat-tool-reminder"
 
                "eikonal.harness.util.test-support"
-               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.test-support"
                "fiveam")
   :serial t
   :components ((:module "tests"

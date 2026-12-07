@@ -35,7 +35,7 @@ registration site, so a test can hold one."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
                "eikonal.harness.native.tools"
-               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.test-support"
                "fiveam")
   :serial t
   :components ((:module "tests"

@@ -45,8 +45,8 @@ The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
 (defsystem "eikonal.harness.native.session-title/tests"
   :description "FiveAM suite for the native session-title service"
   :depends-on (
-               "eikonal.harness.test-support.session-testkit"
-               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support" "eikonal.harness.test-support"
                "eikonal.harness.native.session-title"
 
                "eikonal.harness.util.test-support"

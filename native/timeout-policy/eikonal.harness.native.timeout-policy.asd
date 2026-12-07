@@ -25,8 +25,8 @@ constructor arguments."
 
 (defsystem "eikonal.harness.native.timeout-policy/tests"
   :description "FiveAM suite for the native timeout policy"
-  :depends-on ("eikonal.harness.test-support.tools-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.timeout-policy"
 
                "eikonal.harness.native.system-prompt"

@@ -45,9 +45,9 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 
 (defsystem "eikonal.harness.native.user-approval/tests"
   :description "FiveAM suite for the native approval service"
-  :depends-on ("eikonal.harness.test-support.session-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
-               "eikonal.harness.test-support.session-projection-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.user-approval"
 

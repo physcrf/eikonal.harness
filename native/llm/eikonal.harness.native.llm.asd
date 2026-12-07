@@ -70,7 +70,7 @@ file headers for the shapes and for every deliberate difference."
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.native.llm"
 
-               "eikonal.harness.test-support.llm-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.host"
                "eikonal.harness.util.timeout"
                "fiveam")

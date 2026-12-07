@@ -52,9 +52,9 @@ The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
 
 (defsystem "eikonal.harness.native.sandbox-policy/tests"
   :description "FiveAM suite for the native sandbox policy service"
-  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
-               "eikonal.harness.test-support.session-projection-testkit"
-               "eikonal.harness.test-support.sandbox-policy-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.sandbox-policy"
 

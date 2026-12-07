@@ -47,9 +47,9 @@ TURN-USAGE, INDEX."
 
 (defsystem "eikonal.harness.native.token-meter/tests"
   :description "FiveAM suite for the native token-meter service"
-  :depends-on ("eikonal.harness.test-support.session-testkit"
-               "eikonal.harness.test-support.llm-testkit"
-               "eikonal.harness.test-support.session-projection-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.token-meter"
 

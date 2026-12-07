@@ -20,7 +20,7 @@ disposers are withdrawn on deactivate."
 
 (defsystem "eikonal.harness.native.persona/tests"
   :description "FiveAM suite for the native persona row"
-  :depends-on ("eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.native.persona"
 
                "eikonal.harness.util.test-support"

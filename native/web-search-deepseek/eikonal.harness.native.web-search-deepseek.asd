@@ -45,7 +45,7 @@ The components load in the order PACKAGE, PROVIDER, INDEX."
 
 (defsystem "eikonal.harness.native.web-search-deepseek/tests"
   :description "FiveAM suite for the native DeepSeek web search provider"
-  :depends-on ("eikonal.harness.test-support.web-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.web-search-deepseek"
 

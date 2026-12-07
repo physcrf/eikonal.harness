@@ -86,10 +86,10 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
 (defsystem "eikonal.harness.native.llm-deepseek/tests"
   :description "FiveAM suite for the native DeepSeek LLM provider"
   :depends-on (
-               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.native.llm-deepseek"
+               "eikonal.harness.test-support" "eikonal.harness.native.llm-deepseek"
 
                "eikonal.harness.native.settings"
-               "eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.deepseek-llm-api-extensions"

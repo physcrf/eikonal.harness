@@ -48,9 +48,9 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 
 (defsystem "eikonal.harness.native.plan-mode/tests"
   :description "FiveAM test suite for the native plan-mode controller"
-  :depends-on ("eikonal.harness.test-support.tools-testkit"
-               "eikonal.harness.test-support.session-projection-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.plan-mode"
 

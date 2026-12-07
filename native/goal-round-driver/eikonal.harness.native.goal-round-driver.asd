@@ -31,7 +31,7 @@ disposers."
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.native.goal-round-driver"
 
-               "eikonal.harness.test-support.goal-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
@@ -41,7 +41,7 @@ disposers."
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.goal"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.host"
                "fiveam")
   :serial t

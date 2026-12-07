@@ -26,7 +26,7 @@ the tool body and its wire contract are unchanged."
                "eikonal.harness.native.tool-working-directory"
 
                "eikonal.harness.native.system-prompt"
-               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.host"
                "fiveam")

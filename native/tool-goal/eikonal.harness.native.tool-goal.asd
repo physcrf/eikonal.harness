@@ -30,16 +30,16 @@ and the registration's disposers are withdrawn on deactivate."
 
 (defsystem "eikonal.harness.native.tool-goal/tests"
   :description "FiveAM suite for the native goal tools"
-  :depends-on ("eikonal.harness.test-support.tools-testkit"
-               "eikonal.harness.test-support.session-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
-               "eikonal.harness.test-support.session-projection-testkit"
-               "eikonal.harness.test-support.goal-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.tool-goal"
 
                "eikonal.harness.native.tool-executor"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.host"
                "fiveam")
   :serial t

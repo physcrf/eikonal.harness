@@ -36,8 +36,8 @@ The components load in the order PACKAGE, RESULT, INDEX."
 
 (defsystem "eikonal.harness.native.tool-workflow/tests"
   :description "FiveAM suite for the native workflow tool"
-  :depends-on ("eikonal.harness.test-support.tools-testkit"
-               "eikonal.harness.test-support.system-prompt-testkit"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
                "eikonal.harness.native.tool-workflow"
 
                "eikonal.harness.native.tool-executor"

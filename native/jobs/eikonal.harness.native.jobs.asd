@@ -42,7 +42,7 @@ COMPLETION, EVENTS, INDEX."
 (defsystem "eikonal.harness.native.jobs/tests"
   :description "FiveAM test suite for the native job-registry seam"
   :depends-on ("eikonal.harness.native.jobs"
-               "eikonal.harness.test-support.jobs-testkit"
+               "eikonal.harness.test-support"
 
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.host"

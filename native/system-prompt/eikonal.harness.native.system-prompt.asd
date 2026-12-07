@@ -45,7 +45,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 (defsystem "eikonal.harness.native.system-prompt/tests"
   :description "FiveAM test suite for the native system-prompt seam"
   :depends-on ("eikonal.harness.native.system-prompt"
-               "eikonal.harness.test-support.system-prompt-testkit"
+               "eikonal.harness.test-support"
 
                "eikonal.harness.util.test-support"
                "eikonal.harness.core.scope"

@@ -37,7 +37,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 
 (defsystem "eikonal.harness.native.commands/tests"
   :description "FiveAM suite for the native human-command registry"
-  :depends-on ("eikonal.harness.test-support.session-testkit"
+  :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.native.commands"
 
                "eikonal.harness.util.test-support"

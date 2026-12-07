@@ -39,7 +39,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :description "FiveAM test suite for the native agent skill provider registry"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.native.skill"
-               "eikonal.harness.test-support.skill-testkit"
+               "eikonal.harness.test-support"
 
                "eikonal.harness.core.scope"
                "eikonal.harness.util.timeout"
