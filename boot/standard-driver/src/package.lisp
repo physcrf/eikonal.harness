@@ -45,6 +45,7 @@
    #:audit-tree
    ;; the entry points
    #:start
+   #:default-recovery-policy
    #:stop
    #:report
    #:main))

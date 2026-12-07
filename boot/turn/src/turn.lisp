@@ -228,6 +228,17 @@ NIL.  A session whose last turn never closed has no `turn/end' and answers NIL."
               :wall (and start-time end-time (- end-time start-time))
               :reason (getf data :reason))))))
 
+(defun %check-turn-budget (name value)
+  "Signal unless VALUE is NIL or a positive number.
+
+RF1.7 ②: a zero budget is not a smaller turn, it is a turn that cannot open a
+step.  `MAX-STEPS 0' used to leave the user message unclaimed in the inbox, so the
+next RUN-TURN answered the old prompt instead of the new one.  The contract is now
+explicit: budgets are positive; a caller that wants no work should not start a
+turn."
+  (when (and value (or (not (realp value)) (not (plusp value))))
+    (error "~a must be a positive number or NIL; got ~s" name value)))
+
 (defun %turn-number-of (event)
   "The turn number an event carries, or NIL for events outside a turn."
   (case (eikonal.harness.native.session:event-type event)
@@ -275,11 +286,19 @@ RECOVERY-POLICY, when stated, is an
 by the policy instead of only producing the canonical error result.  NIL keeps the
 old behaviour (no handler installed).
 
+Budgets must be positive when stated: a zero MAX-STEPS is refused instead of
+starting a turn that can never open a step (RF1.7 ② — that turn used to leave the
+user message unclaimed in the inbox).
+
 The second value is **this turn's** `turn/end' reason, or NIL when the turn never
 closed one (a queued/rejected turn no longer answers the previous turn's reason).  A synchronous driver contains failures at its boundary, so the session
 alone cannot tell a caller whether the turn completed, errored, or was aborted;
 a host that wants to distinguish them reads this value instead of guessing from
 the transcript."
+  (%check-turn-budget "MAX-STEPS" max-steps)
+  (%check-turn-budget "MAX-WALL-MS" max-wall-ms)
+  (%check-turn-budget "MAX-TOKENS" max-tokens)
+  (%check-turn-budget "MAX-COST" max-cost)
   (let ((eikonal.harness.native.agent-loop:*turn-max-steps* max-steps)
         (eikonal.harness.native.agent-loop:*turn-max-wall-ms* max-wall-ms)
         (eikonal.harness.native.agent-loop:*turn-max-tokens* max-tokens)

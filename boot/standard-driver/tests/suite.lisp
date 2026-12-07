@@ -88,3 +88,13 @@ SBCL run both report the failure through their exit status."
     (dolist (directory *scratch-dirs*)
       (ignore-errors (remove-tree directory)))
     (setf *scratch-dirs* '())))
+
+(test default-recovery-policy-follows-the-debug-policy
+  ;; RH2.1：dev/debug 默认 :interactive（restart 进 debugger），生产默认
+  ;; :fail-fast（行为与不装策略一致）。
+  (let ((eikonal.harness.util.debug-policy:*debug-policy* :debug))
+    (is (typep (eikonal.harness.boot.standard-driver:default-recovery-policy)
+               'eikonal.harness.native.tools:interactive-policy)))
+  (let ((eikonal.harness.util.debug-policy:*debug-policy* :production))
+    (is (typep (eikonal.harness.boot.standard-driver:default-recovery-policy)
+               'eikonal.harness.native.tools:fail-fast-policy))))

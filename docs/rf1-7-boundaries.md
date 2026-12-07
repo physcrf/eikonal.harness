@@ -26,7 +26,7 @@
 - **归属**：RH2.1（预算与消息归属）；修复方向是让预算跟着**消息**走
   （消息上带 policy），而不是跟着调用者的动态绑定。
 
-### 1.2 `max-steps 0` 后 prompt 留在 inbox
+### 1.2 `max-steps 0` 后 prompt 留在 inbox（2026-12-08 收敛为契约）
 
 - **现象**：`max-steps 0` 时预算检查在开第一步之前就命中
   （`agent.lisp:722-733`），`turn-exit` 从 `%turn` 返回，cleanup 写
@@ -40,6 +40,9 @@
   2. 再 `run-turn "next"`，断言模型只看到 "next"；
      当前会看到两条。需要脚本化 provider 记录 request messages。
 - **归属**：RH2.1，与 1.1 同窗（消息归属是同一个数据结构问题）。
+- **状态**：已收敛为契约（RH2.1 第二片）。`run-turn` 要求预算为正数：`max-steps 0`
+  在碰 agent 之前报参数错误，不会再有「0 步回合」把消息留在 inbox。真正执行预算的
+  仍是 agent-loop 的 special；「预算跟着消息走」留给 1.1。
 
 ### 1.3 `run-turn` 返回旧回合的 reason（2026-12-08 已修）
 

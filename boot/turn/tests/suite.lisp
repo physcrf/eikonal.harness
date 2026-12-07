@@ -44,6 +44,22 @@
                  (getf (eikonal.harness.boot.turn:turn-metrics session events :turn 1)
                        :reason))))))
 
+(test zero-budgets-are-refused-before-the-agent-is-touched
+  ;; RF1.7 ②：max-steps 0 不再是「跑一个 0 步的回合、把 prompt 留在 inbox」，
+  ;; 而是在碰 agent 之前拒绝（下面的 AGENT 是 NIL，参数检查必须先发生）。
+  (signals error
+    (eikonal.harness.boot.turn:run-turn nil "x" :max-steps 0))
+  (signals error
+    (eikonal.harness.boot.turn:run-turn nil "x" :max-wall-ms 0))
+  (signals error
+    (eikonal.harness.boot.turn:run-turn nil "x" :max-tokens -1))
+  ;; 正数预算能过检查（仍然会因为 agent 是 NIL 报错，但不是 budget 的错）。
+  (handler-case
+      (eikonal.harness.boot.turn:run-turn nil "x" :max-steps 1)
+    (error (condition)
+      (is (not (search "MAX-STEPS must be"
+                       (princ-to-string condition)))))))
+
 (test the-turn-step-budget-is-exported
   (multiple-value-bind (symbol status)
       (find-symbol "*TURN-MAX-STEPS*" '#:eikonal.harness.native.agent-loop)

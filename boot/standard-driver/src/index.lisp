@@ -40,6 +40,18 @@ configured tree."
              (t (error "standard-driver: unknown option ~s" flag)))
         finally (return options)))
 
+(defun default-recovery-policy ()
+  "The turn recovery policy this deployment defaults to.
+
+Dev/debug (`DSH_DEBUG' truthy or `*DEBUG-POLICY*' enabled) gets
+`:INTERACTIVE', so a failed tool call's restarts show up at the debugger; a
+production boot gets `:FAIL-FAST', which declines every signal and is behaviourally
+identical to not installing a policy at all.  Callers pass the instance as
+RUN-TURN's `:recovery-policy'."
+  (if (eikonal.harness.util.debug-policy:debug-policy-enabled-p)
+      (make-instance 'eikonal.harness.native.tools:interactive-policy)
+      (make-instance 'eikonal.harness.native.tools:fail-fast-policy)))
+
 (defun start (&optional options)
   "Mount the standard tree over OPTIONS and answer the driver.
 
