@@ -41,5 +41,6 @@
    #:resume-agent
    ;; one turn and its transcript
    #:run-turn
+   #:turn-metrics
    #:turn-transcript
    #:session-answer))

@@ -146,6 +146,47 @@ does; the persisted session's own event history is restored independently."
 ;;; One turn
 ;;; ---------------------------------------------------------------------------
 
+(defun turn-metrics (session &optional events)
+  "Read the last closed turn's observation: turn number, steps, wall time, reason.
+
+EVENTS may be passed when the caller already read them (RUN-TURN does).  Wall
+time is the difference between the durable `turn/start' and `turn/end' event
+times, in the same unit the session log uses; NIL time on either row answers
+NIL.  A session whose last turn never closed has no `turn/end' and answers NIL."
+  (let* ((events (or events
+                     (eikonal.harness.native.session:session-events
+                      session 0 nil :decode t)))
+         (end (loop for index from (1- (length events)) downto 0
+                    for event = (aref events index)
+                    when (eq (eikonal.harness.native.session:event-type event) :turn/end)
+                      return event)))
+    (when end
+      (let* ((data (eikonal.harness.native.session:event-data end))
+             (turn (getf data :turn))
+             (start (loop for index from (1- (length events)) downto 0
+                          for event = (aref events index)
+                          when (and (eq (eikonal.harness.native.session:event-type event)
+                                        :turn/start)
+                                    (eql turn
+                                         (getf (eikonal.harness.native.session:event-data
+                                                event)
+                                               :turn)))
+                            return event))
+             (start-time (and start
+                              (eikonal.harness.native.session:event-time start)))
+             (end-time (eikonal.harness.native.session:event-time end))
+             (steps (loop for event across events
+                          count (and (eq (eikonal.harness.native.session:event-type event)
+                                         :step/start)
+                                     (eql turn
+                                          (getf (eikonal.harness.native.session:event-data
+                                                 event)
+                                                :turn))))))
+        (list :turn turn
+              :steps steps
+              :wall (and start-time end-time (- end-time start-time))
+              :reason (getf data :reason))))))
+
 (defun run-turn (agent prompt &key max-steps max-wall-ms)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
 
@@ -174,7 +215,8 @@ the transcript."
               (loop for index from (1- (length events)) downto 0
                     for event = (aref events index)
                     when (eq (eikonal.harness.native.session:event-type event) :turn/end)
-                      return (eikonal.harness.native.session:event-data event))))))
+                      return (eikonal.harness.native.session:event-data event))
+              (turn-metrics session events)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a turn back

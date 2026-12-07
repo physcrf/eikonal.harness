@@ -15,7 +15,7 @@
 
 (test the-embedding-api-is-exported
   (dolist (name '("NORMALIZE-AGENT-PRESET" "CREATE-AGENT" "RESUME-AGENT"
-                  "RUN-TURN" "TURN-TRANSCRIPT" "SESSION-ANSWER"))
+                  "RUN-TURN" "TURN-METRICS" "TURN-TRANSCRIPT" "SESSION-ANSWER"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.boot.turn)
       (is (not (null symbol)))
