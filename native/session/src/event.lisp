@@ -174,6 +174,8 @@ class without changing the call site."))
 ;;; The five core event types
 ;;; ---------------------------------------------------------------------------
 
+(declaim (inline %event-data-field))
+
 (defun %event-data-field (data key)
   "DATA's KEY and whether it is stated, as two values."
   (json-object-field data key))

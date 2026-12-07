@@ -106,6 +106,8 @@ source plist unchanged."))
     table)
   "Role keyword to the class DECODE-MESSAGE builds.")
 
+(declaim (inline %message-field))
+
 (defun %message-field (plist key)
   "PLIST's value for KEY, the keyword-keyed member the wire uses here.
 
