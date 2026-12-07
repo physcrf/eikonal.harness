@@ -7,8 +7,8 @@
                "eikonal.harness.native.tool-bundle"
 
                "eikonal.harness.test-support"
-               "eikonal.harness.native.terminal"
-               "eikonal.harness.native.terminal-bash"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.shell"
                "eikonal.harness.native.subprocess"
                "eikonal.harness.native.subprocess-local"
                "eikonal.harness.test-support"

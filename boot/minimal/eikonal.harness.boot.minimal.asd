@@ -51,8 +51,8 @@ only."
                "eikonal.harness.native.tool-bundle"
                "eikonal.harness.native.subprocess"
                "eikonal.harness.native.subprocess-local"
-               "eikonal.harness.native.terminal"
-               "eikonal.harness.native.terminal-bash"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.shell"
                "eikonal.harness.util.crypto"
                ;; TREE.LISP names the HTTP transport as a symbol the llm row reads
                ;; back from the data file, so the package has to exist at read time.

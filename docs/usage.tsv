@@ -13,8 +13,6 @@ eikonal.harness.native.agent-preset-registry	yes	yes	yes	gui+cli
 eikonal.harness.native.anonymous-user-id	yes	yes	yes	gui+cli
 eikonal.harness.native.attachment	yes	yes	yes	gui+cli
 eikonal.harness.native.attachment-local	no	yes	no	cli
-eikonal.harness.native.bash-local	no	no	yes	tests-only
-eikonal.harness.native.bash-sandbox	no	yes	no	cli
 eikonal.harness.native.commands	yes	yes	yes	gui+cli
 eikonal.harness.native.compaction-basic	yes	yes	yes	gui+cli
 eikonal.harness.native.config	yes	yes	yes	gui+cli
@@ -47,7 +45,6 @@ eikonal.harness.native.session-query	yes	no	no	gui
 eikonal.harness.native.session-title	no	yes	no	cli
 eikonal.harness.native.settings	yes	yes	yes	gui+cli
 eikonal.harness.native.shell	yes	yes	yes	gui+cli
-eikonal.harness.native.shell-env	yes	yes	yes	gui+cli
 eikonal.harness.native.skill	yes	yes	yes	gui+cli
 eikonal.harness.native.skill-filesystem	no	yes	no	cli
 eikonal.harness.native.spill	yes	yes	yes	gui+cli
@@ -56,8 +53,6 @@ eikonal.harness.native.subagent	yes	yes	yes	gui+cli
 eikonal.harness.native.subprocess	yes	yes	yes	gui+cli
 eikonal.harness.native.subprocess-local	no	yes	yes	cli
 eikonal.harness.native.system-prompt	yes	yes	yes	gui+cli
-eikonal.harness.native.terminal	yes	yes	yes	gui+cli
-eikonal.harness.native.terminal-bash	no	yes	yes	cli
 eikonal.harness.native.timeout-policy	no	yes	no	cli
 eikonal.harness.native.timer	no	yes	no	cli
 eikonal.harness.native.token-meter	yes	yes	yes	gui+cli
