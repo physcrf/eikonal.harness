@@ -168,7 +168,7 @@ python3 tools/audit-native.py               # 七个不变量的可数观察面�
 - 组合与行：`boot/standard-driver/src/tree.lisp`、`boot/minimal/src/tree.lisp`、
   `native/host/src/loader.lisp`。
 - 新工具作者：`native/tools/src/tool.lisp` 的 `define-tool`，再看一个真实工具
-  （`native/tool-fs/src/read.lisp` 或 `native/tool-bash/src/index.lisp`）。
+  （`native/tool-bundle/src/tool-fs-read.lisp` 或 `native/tool-bundle/src/tool-bash-index.lisp`）。
 - 改 agent loop：`native/agent-loop/src/agent.lisp`、`native/agent-loop/src/index.lisp`。
 - 改持久化：`native/session-persistence-jsonl/src/format.lisp`、
   [`history/session-event-boundary.md`](history/2026-12-harness-history.tar.gz)（迁移期决定）。

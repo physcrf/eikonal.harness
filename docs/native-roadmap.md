@@ -82,7 +82,7 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 注入原生工具，`fs_read` 的正常读取、`FS_NOT_FOUND`、超过配置上限的
 `FS_TOO_LARGE` 都由 registry 的 outcome 投影产生——切片里没有一个 `cordis:` 符号。
 与移植版 `read` 的差异（无行窗口、无流式阈值、无图片、不发 `fs/observed`）写在
-`native/tool-fs/src/index.lisp` 头部，工具名用 `fs_read`，避免被误认为已对齐。
+`native/tool-bundle/src/tool-fs-index.lisp` 头部，工具名用 `fs_read`，避免被误认为已对齐。
 
 **P3 进展（2026-12-01）**：原生 todo 已补齐行为对齐——描述随
 `allow-parallel-in-progress` 变化、trim/非空/去重/并行校验、`present-call` 卡片、
