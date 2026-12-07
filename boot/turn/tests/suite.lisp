@@ -23,6 +23,14 @@
       ;; An exported name is only a contract if it also names a function.
       (is (fboundp symbol)))))
 
+(test the-turn-step-budget-is-exported
+  (multiple-value-bind (symbol status)
+      (find-symbol "*TURN-MAX-STEPS*" '#:eikonal.harness.native.agent-loop)
+    (is (not (null symbol)))
+    (is (eq status :external))
+    ;; Default is unbounded: existing callers must not acquire a cap.
+    (is (null (symbol-value symbol)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset
 ;;; ---------------------------------------------------------------------------

@@ -216,6 +216,9 @@
    ;; constants.lisp --- the scheduler default
    #:+default-max-parallel-tool-calls+
 
+   ;; agent.lisp --- the embedding caller's turn budget
+   #:*turn-max-steps*
+
    ;; errors.lisp --- the refusals the loop signals on its own behalf
    #:agent-loop-error
    #:agent-loop-error-code
