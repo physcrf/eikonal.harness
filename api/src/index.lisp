@@ -154,3 +154,16 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
 
 (defun plan-mode-controller-set (&rest arguments)
   (apply #'eikonal.harness.native.plan-mode:plan-mode-controller-set arguments))
+
+
+(defun context-service (context name &rest arguments)
+  (apply #'eikonal.harness.native.host:context-service context name arguments))
+
+(defun context-sections (ctx &rest arguments)
+  (apply #'eikonal.harness.native.context-provider:context-sections ctx arguments))
+
+(defun context-prompt (sections &rest arguments)
+  (apply #'eikonal.harness.native.context-provider:context-prompt sections arguments))
+
+(defun execution-signal (execution)
+  (eikonal.harness.native.tools:execution-signal execution))

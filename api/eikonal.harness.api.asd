@@ -18,7 +18,8 @@ approve (native.user-approval) and define-context-provider
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.goal"
                "eikonal.harness.native.permission-presets"
-               "eikonal.harness.native.plan-mode")
+               "eikonal.harness.native.plan-mode"
+               "eikonal.harness.native.user-questions")
   :serial t
   :components ((:module "src"
                 :serial t

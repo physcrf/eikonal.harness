@@ -28,7 +28,11 @@
                   "GOAL-SERVICE-GET" "GOAL-SERVICE-CREATE" "GOAL-SERVICE-CLEAR"
                   "GOAL-SERVICE-PAUSE" "GOAL-SERVICE-RESUME" "GOAL-SERVICE-EDIT"
                   "PERMISSION-PRESET-SERVICE-CURRENT" "PERMISSION-PRESET-SERVICE-SET"
-                  "PLAN-MODE-CONTROLLER-GET" "PLAN-MODE-CONTROLLER-SET"))
+                  "PLAN-MODE-CONTROLLER-GET" "PLAN-MODE-CONTROLLER-SET"
+                  "CONTEXT-SERVICE" "CONTEXT-SECTIONS" "CONTEXT-PROMPT"
+                  "EXECUTION-SIGNAL"
+                  "USER-QUESTION-ERROR" "TOOL-APPROVAL-REFUSED" "TOOL-APPROVAL-REFUSED-OUTCOME"
+                  "PLAN-MODE-ERROR" "GOAL-ERROR"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api)
       (is (not (null symbol)))
