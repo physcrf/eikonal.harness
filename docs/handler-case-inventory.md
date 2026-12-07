@@ -57,7 +57,7 @@
 | `native/agent-loop/src/index.lisp` | 16 |
 | `native/session-persistence-jsonl/src/generation.lisp` | 16 |
 | `native/terminal-bash/src/session.lisp` | 15 |
-| `native/fs-local/src/fsio.lisp` | 13 |
+| `native/fs/src/fs-local-fsio.lisp` | 13 |
 | `native/skill-filesystem/src/index.lisp` | 13 |
 | `native/subagent/src/continuation-activation.lisp` | 12 |
 | `native/subprocess-local/src/terminal.lisp` | 12 |
