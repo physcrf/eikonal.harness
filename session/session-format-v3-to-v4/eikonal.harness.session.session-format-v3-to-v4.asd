@@ -36,13 +36,20 @@ does not exist yet."
                "eikonal.harness.util.values"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.session.session-format"
-               "eikonal.harness.session.session-format-v0-to-v1"
                "sb-md5"
                "eikonal.harness.native.llm")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "v1-package")
+                :components ((:file "v0-package")
+                             (:file "v0-dispositions")
+                             (:file "v0-validation-helpers")
+                             (:file "v0-validation")
+                             (:file "v0-payload-validation")
+                             (:file "v0-relationships")
+                             (:file "v0-migration")
+                             (:file "v0-codec")
+                             (:file "v1-package")
                              (:file "v1-helpers")
                              (:file "v1-validation")
                              (:file "v1-dispositions")
@@ -83,6 +90,8 @@ does not exist yet."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
+                             (:file "v0-test-package")
+                             (:file "v0-test-suite")
                              (:file "v1-test-package")
                              (:file "v1-test-suite")
                              (:file "v1-test-codec")
