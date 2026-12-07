@@ -430,3 +430,31 @@ listeners themselves were registered on CTX by its ACTIVATE."
                  (lambda ()
                    (compaction-engine-summarize engine nil (stub-agent session) nil))))))
     (is (equal 2 (flaky-summary-engine-attempts engine)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Compression fidelity (RH1.3)
+;;; ---------------------------------------------------------------------------
+
+(test compression-reduces-tokens-and-preserves-the-latest-turn
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :auto nil :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 10))
+         (meter (stub-meter))
+         (before (token-meter-measure meter session))
+         (before-messages (session-derive-messages session))
+         (result (compaction-engine-compact-if-needed engine (stub-agent session)
+                                                      :pressure (make-abort-signal)))
+         (after (token-meter-measure meter session))
+         (after-messages (session-derive-messages session))
+         (last-message (and (plusp (length after-messages)) (aref after-messages (1- (length after-messages)))))
+         (last-text (and last-message (princ-to-string (message-content last-message)))))
+    (format t "~&COMPRESSION-METRIC before=~d after=~d result=~s messages=~d->~d~%"
+            (token-measurement-total-tokens before)
+            (token-measurement-total-tokens after)
+            (not (null result))
+            (length before-messages) (length after-messages))
+    (is (not (null result)))
+    (is (< (token-measurement-total-tokens after)
+           (token-measurement-total-tokens before)))
+    (is (search "assistant 10" last-text))
+    (is (>= (length after-messages) 2))))
