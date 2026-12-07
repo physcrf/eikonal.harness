@@ -1,0 +1,35 @@
+PROFILE date=2026-12-08 suite=run-turn/text mode=cpu samples=343
+
+
+Number of samples:   343
+Sample interval:     0.001 seconds
+Total sampling time: 0.34300002 seconds
+Graph cycles:        0
+Sampled threads:
+   #<THREAD tid=7 "main thread" RUNNING {1201160003}> (86408/1048576 bytes, 306 hash buckets)
+
+           Self        Total        Cumul
+  Nr  Count     %  Count     %  Count     %    Calls  Function
+------------------------------------------------------------------------
+   2     55  16.0     99  28.9     55  16.0        -  EIKONAL.HARNESS.UTIL.JSON:JSON-OBJECT-FIELD
+   4     24   7.0     24   7.0     79  23.0        -  (LABELS SB-IMPL::EQUAL-NOT-INLINE :IN EQUAL)
+   6     19   5.5     19   5.5     98  28.6        -  EQUAL
+   8      8   2.3      8   2.3    106  30.9        -  EIKONAL.HARNESS.NATIVE.LLM::%MESSAGE-FIELD
+  10      7   2.0      7   2.0    113  32.9        -  (LAMBDA (SB-PCL::.ARG0.) :IN "SYS:SRC;PCL;DLISP3.LISP")
+  12      6   1.7     29   8.5    119  34.7        -  SB-SPROF::UNAVAILABLE-FRAMES
+  14      6   1.7      9   2.6    125  36.4        -  SB-PCL::ENSURE-CACHED-CTOR
+  16      6   1.7      6   1.7    131  38.2        -  EIKONAL.HARNESS.NATIVE.SESSION::%EVENT-DATA-FIELD
+  18      5   1.5    154  44.9    136  39.7        -  (FLET SB-IMPL::F :IN SB-IMPL::VECTOR-MAP-INTO/SIMPLE-VECTOR)
+  20      4   1.2    186  54.2    140  40.8        -  EIKONAL.HARNESS.NATIVE.SESSION:DECODE-EVENT
+  22      4   1.2      7   2.0    144  42.0        -  (FLET SB-C::VALUES-TYPE-CHECK :IN EIKONAL.HARNESS.NATIVE.SESSION:DECODE-EVENT)
+  24      4   1.2      4   1.2    148  43.1        -  foreign function pthread_sigmask
+  26      4   1.2      4   1.2    152  44.3        -  (MAKE-INSTANCE EIKONAL.HARNESS.NATIVE.SESSION:USER-MESSAGE-EVENT)
+  28      4   1.2      4   1.2    156  45.5        -  (MAKE-INSTANCE EIKONAL.HARNESS.NATIVE.LLM:ASSISTANT-MESSAGE)
+  30      3   0.9      4   1.2    159  46.4        -  (MAKE-INSTANCE EIKONAL.HARNESS.NATIVE.SESSION:STEP-END-EVENT)
+  32      3   0.9      3   0.9    162  47.2        -  (MAKE-INSTANCE EIKONAL.HARNESS.NATIVE.SESSION:ASSISTANT-MESSAGE-EVENT)
+  34      3   0.9      3   0.9    165  48.1        -  (SB-VM::OPTIMIZED-DATA-VECTOR-REF T)
+  36      3   0.9      3   0.9    168  49.0        -  (MAKE-INSTANCE EIKONAL.HARNESS.NATIVE.SESSION:STEP-START-EVENT)
+  38      3   0.9      3   0.9    171  49.9        -  (LAMBDA (SB-PCL::.ARG0.) :IN "SYS:SRC;PCL;BRAID.LISP")
+  40      3   0.9      3   0.9    174  50.7        -  (MAKE-INSTANCE EIKONAL.HARNESS.NATIVE.SESSION::INBOX-SPLICED-EVENT)
+------------------------------------------------------------------------
+         42  12.2                                     elsewhere
