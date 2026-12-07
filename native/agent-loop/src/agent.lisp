@@ -727,7 +727,10 @@ condition result must not revive a registration the step already approved."
                                      session (turn-number turn)))))
                     (when budget
                       (setf turn-ends budget)
-                      (return)))
+                      ;; A budget-exhausted turn stops the driver; it must not
+                      ;; re-enter with the same pending inbox message (the
+                      ;; max-steps=0 case looped forever).
+                      (funcall turn-exit nil)))
                   (let* ((step (make-step :turn turn
                                           :number (1+ (phase-step-number phase))))
                          (decision (%pre-step agent target

@@ -107,6 +107,7 @@ re-homed in the native package too."
                              (:file "cancel")
                              (:file "interception")
                              (:file "coverage-edges")
-                             (:file "agent-initiator"))))
+                             (:file "agent-initiator")
+                             (:file "budget"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.agent-loop/tests '#:run-tests)))
