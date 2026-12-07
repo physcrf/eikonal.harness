@@ -63,6 +63,10 @@ python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文
 `tools/gate-image.sh` 跑 prod image 探针（启动与体积预算；失败是证据，不是合并
 门禁；受限机器用 `CI_SKIP_IMAGE=1` 跳过）。没有托管 CI，也不设行数预算。
 
+RH1 重规划（2026-12）见 [`docs/replan-2026-12.md`](docs/replan-2026-12.md)：
+冻结基线、回合事务、收窄 API、活上下文与信任边界；评测骨架在
+[`eval/README.md`](eval/README.md)。
+
 **验证哲学**：harness 是库，这套全量套件是**证据/探针**（ported semantics 还在不在），
 不是提交/合并门禁；红了先修、记账或删，不要为了绿放宽断言。编辑器一侧更严格：
 [`eikonal/documentation/no-gates.md`](../eikonal/documentation/no-gates.md) 明确不设任何
