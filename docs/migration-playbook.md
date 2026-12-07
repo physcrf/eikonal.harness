@@ -19,7 +19,7 @@
 模型看到结果”，它穿过 authoring → registry → execution → projection →
 persistence 五层。
 
-样板：`native/tool-todo`（配置对象 → 服务 → 注册 → 执行 → 会话记录 →
+样板：`native/tool-bundle/tests/tool-todo`（配置对象 → 服务 → 注册 → 执行 → 会话记录 →
 投影 fold）与它依赖的 `native/config`、`native/host`。
 
 ## 1. 一条纵切的固定步骤

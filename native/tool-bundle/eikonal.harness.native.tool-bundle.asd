@@ -82,3 +82,28 @@
                              (:file "tool-workflow-index")
                              (:file "tool-working-directory-package")
                              (:file "tool-working-directory-index")))))
+
+;;;; RH2.6: the tool-todo tests lived in a test-only directory
+;;;; (native/tool-todo/{asd,tests}); they belong to the bundle that provides the
+;;;; package, so the test system is a secondary system here and the directory is
+;;;; gone.  A secondary system named <bundle>/tool-todo/tests: ASDF finds it
+;;;; through eikonal.harness.native.tool-bundle.asd, and the /tests suffix keeps
+;;;; the isolated-suite discovery unchanged.
+(defsystem "eikonal.harness.native.tool-bundle/tool-todo/tests"
+  :description "FiveAM suite for the native todo_write tool"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-todo"
+                              :serial t
+                              :components ((:file "package")
+                                           (:file "suite"))))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-todo/tests '#:run-tests)))
