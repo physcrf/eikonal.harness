@@ -23,7 +23,7 @@ current-artifact validators pass through."
   :depends-on ("alexandria" "eikonal.harness.session.session-format"
                "eikonal.harness.session.session-format-v0-to-v1"
                "eikonal.harness.session.session-format-v1-to-v2"
-               "eikonal.harness.session.session-format-v2-to-v3"
+               "eikonal.harness.session.session-format-v3-to-v4"
                "eikonal.harness.session.session-format-v3-to-v4"
                "eikonal.harness.native.session"
                "eikonal.harness.native.compaction-basic")

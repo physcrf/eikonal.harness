@@ -166,7 +166,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.session.session-format-catalog"
                "eikonal.harness.session.session-format-v0-to-v1"
                "eikonal.harness.session.session-format-v1-to-v2"
-               "eikonal.harness.session.session-format-v2-to-v3"
                "eikonal.harness.session.session-format-v3-to-v4"
                ;; test support
                "eikonal.harness.test-support.agent-loop-testkit"

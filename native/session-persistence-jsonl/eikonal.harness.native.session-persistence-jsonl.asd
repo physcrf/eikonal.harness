@@ -39,7 +39,7 @@ GENERATION, MIGRATION-VERIFIER, INDEX."
                "eikonal.harness.native.session"
                "eikonal.harness.session.session-format"
                "eikonal.harness.session.session-format-catalog"
-               "eikonal.harness.session.session-format-v2-to-v3"
+               "eikonal.harness.session.session-format-v3-to-v4"
                "eikonal.harness.session.session-format-v3-to-v4"
                "eikonal.harness.native.session-persistence"
                "eikonal.harness.util.threads")

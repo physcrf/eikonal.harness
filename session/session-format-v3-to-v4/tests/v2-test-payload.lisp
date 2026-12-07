@@ -453,3 +453,13 @@
                      (lambda ()
                        (run-stage (v2-header :id "structural-regressions") 0
                                   (dense (append prefix (list unknown)))))))))
+
+
+(defun eikonal.harness.session.session-format-v3-to-v4/tests::run-tests ()
+  "Run the V3-to-V4 and merged V2-to-V3 suites."
+  (let ((v3 (run 'eikonal.harness.session.session-format-v3-to-v4/tests::session-format-v3-to-v4-suite))
+        (v2 (run 'eikonal.harness.session.session-format-v2-to-v3/tests::v2-to-v3-suite)))
+    (explain! v3)
+    (explain! v2)
+    (unless (and (results-status v3) (results-status v2))
+      (error "session format tests failed."))))

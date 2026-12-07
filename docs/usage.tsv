@@ -132,7 +132,6 @@ eikonal.harness.session.session-format	yes	yes	no	gui+cli
 eikonal.harness.session.session-format-catalog	yes	yes	no	gui+cli
 eikonal.harness.session.session-format-v0-to-v1	yes	yes	no	gui+cli
 eikonal.harness.session.session-format-v1-to-v2	yes	yes	no	gui+cli
-eikonal.harness.session.session-format-v2-to-v3	yes	yes	no	gui+cli
 eikonal.harness.session.session-format-v3-to-v4	yes	yes	no	gui+cli
 eikonal.harness.test-support.agent-loop-testkit	no	no	no	none
 eikonal.harness.test-support.agent-testkit	no	no	no	none

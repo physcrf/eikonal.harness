@@ -36,12 +36,20 @@ does not exist yet."
                "eikonal.harness.util.values"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.session.session-format"
-               "eikonal.harness.session.session-format-v2-to-v3"
-               "eikonal.harness.session.session-format-v1-to-v2")
+               "eikonal.harness.session.session-format-v0-to-v1"
+               "eikonal.harness.session.session-format-v1-to-v2"
+               "sb-md5")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components ((:file "v2-package")
+                             (:file "v2-helpers")
+                             (:file "v2-references")
+                             (:file "v2-validation")
+                             (:file "v2-payload")
+                             (:file "v2-migration")
+                             (:file "v2-codec")
+                             (:file "package")
                              (:file "helpers")
                              (:file "sources")
                              (:file "message-sources")
@@ -69,6 +77,11 @@ does not exist yet."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
+                             (:file "v2-test-package")
+                             (:file "v2-test-suite")
+                             (:file "v2-test-payload")
+                             (:file "v2-test-codec")
+                             (:file "v2-test-migration")
                              (:file "sources")
                              (:file "message-sources")
                              (:file "content")
