@@ -22,14 +22,34 @@ The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.llm"
-               "eikonal.harness.native.service")
+               "eikonal.harness.native.service"
+               "eikonal.harness.native.config"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.workspace-path"
+               "uiop"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.native.sandbox-policy")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
-                             (:file "errors")
-                             (:file "types")
-                             (:file "service"))))
+                :components ((:file "fs-package")
+                             (:file "fs-errors")
+                             (:file "fs-types")
+                             (:file "fs-service")
+                             (:file "fs-local-package")
+                             (:file "fs-local-errors")
+                             (:file "fs-local-fsio")
+                             (:file "fs-local-index")
+                             (:file "fs-observation-package")
+                             (:file "fs-observation-gate")
+                             (:file "fs-observation-service")
+                             (:file "fs-sandbox-package")
+                             (:file "fs-sandbox-containment")
+                             (:file "fs-sandbox-index")
+                             (:file "fs-patch-package")
+                             (:file "fs-patch-parse")
+                             (:file "fs-patch-apply"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.fs/tests"))))
 
 (defsystem "eikonal.harness.native.fs/tests"

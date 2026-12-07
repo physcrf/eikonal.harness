@@ -45,7 +45,7 @@ The components load in the order PACKAGE, SUPPORT, ERRORS, PROJECTION, SERVICE."
                "eikonal.harness.native.working-directory"
 
                "eikonal.harness.native.fs"
-               "eikonal.harness.native.fs-local"
+               "eikonal.harness.native.fs"
                "eikonal.harness.test-support"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"

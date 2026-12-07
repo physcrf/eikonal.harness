@@ -7,7 +7,6 @@ eikonal.harness.boot.standard-driver	no	yes	no	cli
 eikonal.harness.boot.turn	yes	no	no	gui
 eikonal.harness.core.scope	yes	yes	yes	gui+cli
 eikonal.harness.experimental.tool-session-query	yes	no	no	gui
-eikonal.harness.fs.fs-patch	yes	yes	yes	gui+cli
 eikonal.harness.native.agent	yes	yes	yes	gui+cli
 eikonal.harness.native.agent-loop	yes	yes	yes	gui+cli
 eikonal.harness.native.agent-preset-registry	yes	yes	yes	gui+cli
@@ -23,9 +22,6 @@ eikonal.harness.native.credentials	yes	yes	yes	gui+cli
 eikonal.harness.native.credentials-local	no	yes	no	cli
 eikonal.harness.native.deepseek-llm-api-extensions	yes	yes	no	gui+cli
 eikonal.harness.native.fs	yes	yes	yes	gui+cli
-eikonal.harness.native.fs-local	no	yes	yes	cli
-eikonal.harness.native.fs-observation	no	yes	yes	cli
-eikonal.harness.native.fs-sandbox	no	yes	no	cli
 eikonal.harness.native.goal	yes	yes	yes	gui+cli
 eikonal.harness.native.goal-round-driver	no	yes	no	cli
 eikonal.harness.native.host	yes	yes	yes	gui+cli

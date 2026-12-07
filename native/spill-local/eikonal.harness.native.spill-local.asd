@@ -24,7 +24,7 @@ The components load in the order PACKAGE, STORE, CLEANUP, INDEX."
                "eikonal.harness.native.service"
                "eikonal.harness.native.spill"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.native.fs-local")
+               "eikonal.harness.native.fs")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -39,7 +39,7 @@ The components load in the order PACKAGE, STORE, CLEANUP, INDEX."
   :depends-on ("eikonal.harness.native.spill-local"
 
                "eikonal.harness.native.spill"
-               "eikonal.harness.native.fs-local"
+               "eikonal.harness.native.fs"
                "eikonal.harness.native.host"
                "fiveam")
   :serial t

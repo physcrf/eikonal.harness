@@ -98,7 +98,7 @@ EXECUTOR, TESTING, RUN-CODE."
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.ptc-runtime"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.native.fs-local"
+               "eikonal.harness.native.fs"
                "eikonal.harness.native.fs"
                "fiveam")
   :serial t

@@ -1,7 +1,7 @@
 (defsystem "eikonal.harness.native.tool-working-directory.tests"
   :description "FiveAM suite for the native working-directory tool"
   :depends-on ("eikonal.harness.native.fs"
-               "eikonal.harness.native.fs-local"
+               "eikonal.harness.native.fs"
                "eikonal.harness.native.tool-bundle"
 
                "eikonal.harness.native.system-prompt"

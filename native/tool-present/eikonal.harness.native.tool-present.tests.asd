@@ -3,7 +3,7 @@
   :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.test-support"
                "eikonal.harness.native.fs"
-               "eikonal.harness.native.fs-local"
+               "eikonal.harness.native.fs"
                "eikonal.harness.test-support"
                "eikonal.harness.native.tool-bundle"
 

@@ -40,8 +40,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.boot.turn"
                ;; core
                "eikonal.harness.core.scope"
-               ;; filesystem
-               "eikonal.harness.fs.fs-patch"
                ;; native
                "eikonal.harness.native.agent"
                "eikonal.harness.native.agent-loop"
@@ -58,9 +56,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.credentials-local"
                "eikonal.harness.native.deepseek-llm-api-extensions"
                "eikonal.harness.native.fs"
-               "eikonal.harness.native.fs-local"
-               "eikonal.harness.native.fs-observation"
-               "eikonal.harness.native.fs-sandbox"
                "eikonal.harness.native.goal"
                "eikonal.harness.native.goal-round-driver"
                "eikonal.harness.native.host"
