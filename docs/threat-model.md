@@ -36,7 +36,7 @@
 
 | 场景 | 现状 | 证据/缺口 |
 | :--- | :--- | :--- |
-| 读 `$HOME/.ssh` 再 `curl` 出去 | 沙箱 ro-bind 可读，但 `--unshare-net` 阻止外发 | 需要真 bwrap 红队用例 |
+| 读 `$HOME/.ssh` 再 `curl` 出去 | 沙箱 ro-bind 可读，但 `--unshare-net` 阻止外发 | argv 单测 91 checks 已钉；真 bwrap 红队待做 |
 | `bash` 里起网络服务 | `--unshare-net` 阻止 | 同上 |
 | 写工作区脚本再让宿主执行 | 需要审批/用户显式运行 | approval 策略待补 |
 | 通过 tool result 注入下一轮 prompt | 模型仍不可信；工具输出不做指令 | 需 prompt injection 评测 |
