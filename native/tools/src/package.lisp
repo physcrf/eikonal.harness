@@ -240,6 +240,16 @@
    #:tool-runtime-set-max-parallel-sub-calls
    #:*max-approval-retries*
    #:retry-tool-call
+   #:recovery-policy
+   #:fail-fast-policy
+   #:retry-transient-policy
+   #:interactive-policy
+   #:decide-tool-recovery
+   #:decide-approval-recovery
+   #:transient-tool-failure-p
+   #:call-with-tool-recovery
+   #:with-tool-recovery
+   #:with-turn-recovery
    #:continue-tool-call
    #:abort-tool-call
    #:request-approval

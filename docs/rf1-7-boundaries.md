@@ -41,7 +41,7 @@
      当前会看到两条。需要脚本化 provider 记录 request messages。
 - **归属**：RH2.1，与 1.1 同窗（消息归属是同一个数据结构问题）。
 
-### 1.3 `run-turn` 返回旧回合的 reason
+### 1.3 `run-turn` 返回旧回合的 reason（2026-12-08 已修）
 
 - **现象**：`run-turn` 的第二返回值从**整条会话**末尾往前找最后一个
   `turn/end`（`turn.lisp:256-262`），没有按本次调用开启的回合号过滤。
@@ -55,6 +55,9 @@
   3. 可直接断言「第二值的 `:turn` 等于本次调用产生的 turn 号」。
 - **归属**：RH2.1；修复方向是 `run-turn` 扫描时从 `turn-number` 边界开始，
   或由驱动把本次 reason 直接回传。
+- **状态**：已修（RH2.1 第一片）。`run-turn` 起回合前算 `expected-turn`，第二值只
+  匹配该 turn 的 `turn/end`；`turn-metrics` 加 `:turn` 过滤。测试
+  `turn-reason-is-about-the-call-s-turn`（boot.turn/tests）。
 
 ## 2. RH2.4 的 API 清单
 

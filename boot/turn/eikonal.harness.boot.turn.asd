@@ -23,6 +23,7 @@ knows which profile built it."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.agent-preset-registry"
+               "eikonal.harness.native.tools"
                "eikonal.harness.util.closed-set"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.json")

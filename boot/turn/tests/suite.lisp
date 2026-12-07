@@ -24,6 +24,26 @@
       ;; An exported name is only a contract if it also names a function.
       (is (fboundp symbol)))))
 
+(test turn-reason-is-about-the-call-s-turn
+  ;; RF1.7 ③：run-turn 的第二值必须是**本次调用**的 turn/end，没开回合就是 NIL，
+  ;; 不能是上一个回合的 reason（TURN-METRICS 的 :TURN 过滤同理）。
+  (let ((session (eikonal.harness.native.session:session-create "turn-reason-probe")))
+    (eikonal.harness.native.session:session-append
+     session :turn/start (list :turn 1))
+    (eikonal.harness.native.session:session-append
+     session :turn/end (list :turn 1 :reason (list :kind :completed)))
+    (let ((events (eikonal.harness.native.session:session-events
+                   session 0 nil :decode t)))
+      (is (equal '(:kind :completed)
+                 (getf (eikonal.harness.boot.turn::%turn-end-for events 1)
+                       :reason)))
+      (is (null (eikonal.harness.boot.turn::%turn-end-for events 2)))
+      (is (= 1 (eikonal.harness.boot.turn::%last-turn-number events)))
+      (is (null (eikonal.harness.boot.turn:turn-metrics session events :turn 2)))
+      (is (equal '(:kind :completed)
+                 (getf (eikonal.harness.boot.turn:turn-metrics session events :turn 1)
+                       :reason))))))
+
 (test the-turn-step-budget-is-exported
   (multiple-value-bind (symbol status)
       (find-symbol "*TURN-MAX-STEPS*" '#:eikonal.harness.native.agent-loop)

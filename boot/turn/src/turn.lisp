@@ -181,8 +181,11 @@ when CHILD-ID is omitted."
   (eikonal.harness.native.session:session-store-fork
    store ctx session checkpoint-seq child-id))
 
-(defun turn-metrics (session &optional events)
+(defun turn-metrics (session &optional events &key turn)
   "Read the last closed turn's observation: turn number, steps, wall time, reason.
+
+TURN, when stated, restricts the answer to that turn number: a caller that just
+started turn N wants N's metrics, not the last closed turn's (RF1.7 ③).
 
 EVENTS may be passed when the caller already read them (RUN-TURN does).  Wall
 time is the difference between the durable `turn/start' and `turn/end' event
@@ -193,7 +196,10 @@ NIL.  A session whose last turn never closed has no `turn/end' and answers NIL."
                       session 0 nil :decode t)))
          (end (loop for index from (1- (length events)) downto 0
                     for event = (aref events index)
-                    when (eq (eikonal.harness.native.session:event-type event) :turn/end)
+                    when (and (eq (eikonal.harness.native.session:event-type event)
+                                  :turn/end)
+                              (or (null turn)
+                                  (eql turn (%turn-number-of event))))
                       return event)))
     (when end
       (let* ((data (eikonal.harness.native.session:event-data end))
@@ -222,8 +228,35 @@ NIL.  A session whose last turn never closed has no `turn/end' and answers NIL."
               :wall (and start-time end-time (- end-time start-time))
               :reason (getf data :reason))))))
 
+(defun %turn-number-of (event)
+  "The turn number an event carries, or NIL for events outside a turn."
+  (case (eikonal.harness.native.session:event-type event)
+    ((:turn/start :turn/end)
+     (getf (eikonal.harness.native.session:event-data event) :turn))
+    (t nil)))
+
+(defun %last-turn-number (events)
+  "The highest turn number in EVENTS; 0 when there is none."
+  (loop for event across events
+        for number = (%turn-number-of event)
+        when number maximize number into highest
+        finally (return (or highest 0))))
+
+(defun %turn-end-for (events turn)
+  "The `turn/end' data whose :TURN is TURN, or NIL.
+
+RUN-TURN's second value used to be the last `turn/end' in the whole session, so a
+call that never opened its turn answered the previous turn's reason (RF1.7 ③).
+Filtering by the turn this call was going to open makes the answer about this call
+only: no turn means no reason."
+  (loop for index from (1- (length events)) downto 0
+        for event = (aref events index)
+        when (and (eq (eikonal.harness.native.session:event-type event) :turn/end)
+                  (eql turn (%turn-number-of event)))
+          return (eikonal.harness.native.session:event-data event)))
+
 (defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
-                                    max-cost prices checkpoint)
+                                    max-cost prices checkpoint recovery-policy)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
 
 MAX-STEPS / MAX-WALL-MS / MAX-TOKENS / MAX-COST, when non-NIL, bound the turn's
@@ -236,8 +269,14 @@ single request/tool.  NIL keeps the previous unbounded behavior.
 A driver's wake-up is synchronous in this port, so the turn has run to its end by
 the time this returns.
 
-The second value is the last `turn/end' reason, or NIL when the turn never closed
-one.  A synchronous driver contains failures at its boundary, so the session
+RECOVERY-POLICY, when stated, is an
+`eikonal.harness.native.tools:recovery-policy'; the turn runs inside
+`WITH-TURN-RECOVERY', so a failed tool call can be retried, continued or aborted
+by the policy instead of only producing the canonical error result.  NIL keeps the
+old behaviour (no handler installed).
+
+The second value is **this turn's** `turn/end' reason, or NIL when the turn never
+closed one (a queued/rejected turn no longer answers the previous turn's reason).  A synchronous driver contains failures at its boundary, so the session
 alone cannot tell a caller whether the turn completed, errored, or was aborted;
 a host that wants to distinguish them reads this value instead of guessing from
 the transcript."
@@ -250,17 +289,23 @@ the transcript."
       (eikonal.harness.native.session:session-append
        (agent-session agent) :turn/checkpoint
        (list :reason :pre-turn)))
-    (agent-followup agent
-                    (create-user-message (vector (list :type :text :text prompt))
-                                         (list :kind :user)))
     (let* ((session (agent-session agent))
-           (events (eikonal.harness.native.session:session-events session 0 nil :decode t)))
-      (values session
-              (loop for index from (1- (length events)) downto 0
-                    for event = (aref events index)
-                    when (eq (eikonal.harness.native.session:event-type event) :turn/end)
-                      return (eikonal.harness.native.session:event-data event))
-              (turn-metrics session events)))))
+           (events-before (eikonal.harness.native.session:session-events
+                           session 0 nil :decode t))
+           ;; The turn this call is about to open: numbers are 1-based and the
+           ;; session keeps them across resumes, so one past the highest seen.
+           (expected-turn (1+ (%last-turn-number events-before)))
+           (message (create-user-message (vector (list :type :text :text prompt))
+                                         (list :kind :user))))
+      (if recovery-policy
+          (eikonal.harness.native.tools:with-turn-recovery (recovery-policy)
+            (agent-followup agent message))
+          (agent-followup agent message))
+      (let ((events (eikonal.harness.native.session:session-events
+                     session 0 nil :decode t)))
+        (values session
+                (%turn-end-for events expected-turn)
+                (turn-metrics session events :turn expected-turn))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a turn back
