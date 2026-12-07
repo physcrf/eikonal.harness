@@ -1,6 +1,7 @@
 # RH1 评测骨架
 
-> 状态：2026-12-07，**骨架**。runner、记录格式与基线数字尚未落地。
+> 状态：2026-12-07。**40 条任务已就绪**（`eval/check-tasks.py` 校验）；
+> record/replay runner 与基线数字仍未落地。
 > 计划：[`../docs/replan-2026-12.md`](../docs/replan-2026-12.md)。
 
 ## 0. 目标
@@ -17,7 +18,8 @@
 
 | 路径 | 作用 |
 | :--- | :--- |
-| `tasks.sexp` | 任务清单：id、prompt、允许工具、期望断言 |
+| `tasks.sexp` | 40 条任务：id、prompt、允许工具、期望断言 |
+| `check-tasks.py` | 校验 40 条任务的结构/唯一 id/已知断言头 |
 | `runs/` | 每次运行的 wire JSONL（gitignore） |
 | `recordings/` | 可回放的固定输入（网络/时钟替身），按任务 id 命名 |
 | `README.md` | 本文件；基线数字也写在这里 |
