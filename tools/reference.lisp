@@ -25,7 +25,13 @@
   '(("eikonal.harness.native.tools"
      :packages ("EIKONAL.HARNESS.NATIVE.TOOLS"))
     ("eikonal.harness.boot.turn"
-     :packages ("EIKONAL.HARNESS.BOOT.TURN")))
+     :packages ("EIKONAL.HARNESS.BOOT.TURN"))
+    ("eikonal.harness.native.host"
+     :packages ("EIKONAL.HARNESS.NATIVE.HOST"))
+    ("eikonal.harness.native.session"
+     :packages ("EIKONAL.HARNESS.NATIVE.SESSION"))
+    ("eikonal.harness.native.user-approval"
+     :packages ("EIKONAL.HARNESS.NATIVE.USER-APPROVAL")))
   "The systems this slice documents, with the packages their exports live in.")
 
 (defun first-line (string)
