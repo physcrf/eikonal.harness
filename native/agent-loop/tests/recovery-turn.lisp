@@ -66,3 +66,22 @@ though a retry does not add another model-facing tool/call."
       (is (= 1 (count :tool/call (event-types session))))
       (is (= 1 (aref counter 0)))
       (is (result-error-p session "c1")))))
+
+(test a-crashed-model-call-leaves-a-closed-balanaced-turn
+  ;; RH2.1 验收③：回合中途的模型崩溃不能留下半个回合 —— turn/end 一定落行，
+  ;; step/start 与 step/end 配平，重放看到的是一个闭合的失败回合。
+  (let* ((adapter (make-instance
+                   'mock-adapter
+                   :script (list (failed-response "provider down"
+                                                  "SERVICE_UNAVAILABLE"))))
+         (ctx (plugin-ctx))
+         (agent (plugin-agent ctx "recovery-crash" adapter)))
+    (multiple-value-bind (session end)
+        (eikonal.harness.boot.turn:run-turn
+         agent "go"
+         :recovery-policy (make-instance 'eikonal.harness.native.tools:fail-fast-policy))
+      (is (eq :error (getf (getf end :reason) :kind)))
+      (let ((types (event-types session)))
+        (is (= (count :step/start types) (count :step/end types)))
+        (is (eq :turn/end (car (last types))))
+        (is (not (member :tool/call types)))))))

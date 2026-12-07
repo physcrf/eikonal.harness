@@ -68,3 +68,42 @@
         (eikonal.harness.native.tools::retry-tool-call ()
           (setf retried t))))
     (is (not retried))))
+
+;;; ---------------------------------------------------------------------------
+;;; Approval: a policy re-asks after the channel reports :unavailable
+;;; ---------------------------------------------------------------------------
+
+(defclass retry-unavailable-approval-policy (recovery-policy)
+  ()
+  (:documentation "Answer :RETRY when the channel is :UNAVAILABLE (RH2.1)."))
+
+(defmethod decide-approval-recovery ((policy retry-unavailable-approval-policy) condition)
+  (when (eq (tool-approval-refused-outcome condition) :unavailable)
+    :retry))
+
+(test approval-unavailable-is-re-asked-by-the-policy
+  ;; RH2.1 验收②：审批通道第一次报 :unavailable；策略答 :retry 后重新问一次，
+  ;; 这次用户允许，工具正常执行。转发给用户的动作由宿主完成，这里验证的是
+  ;; 策略 → RETRY-APPROVAL → 工具继续这条链。
+  (let ((asks 0)
+        (ctx (asking (lambda (request)
+                       (declare (ignore request))
+                       (incf asks)
+                       (if (= asks 1) :unavailable :allowed-once))))
+        (policy (make-instance 'retry-unavailable-approval-policy)))
+    (let ((result (with-tool-recovery (policy) (call ctx "asked"))))
+      (is (not (getf result :is-error)))
+      (is (equal "ran:asked" (text-of result)))
+      (is (= 2 asks)))))
+
+(test approval-denial-is-not-re-asked-by-the-default-policy
+  ;; 默认策略不接管审批拒绝：用户说不行就一次结束，不重复打扰。
+  (let ((asks 0)
+        (ctx (asking (lambda (request)
+                       (declare (ignore request))
+                       (incf asks)
+                       :rejected)))
+        (policy (make-instance 'fail-fast-policy)))
+    (let ((result (with-tool-recovery (policy) (call ctx "asked"))))
+      (is (getf result :is-error))
+      (is (= 1 asks)))))
