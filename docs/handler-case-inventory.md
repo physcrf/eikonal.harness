@@ -38,10 +38,10 @@
 | 文件 | 站点 |
 |---|---:|
 | `native/tools/src/execution-pipeline.lisp` | 3 |
-| `native/checkpoint-policy/src/index.lisp` | 2 |
+| `native/commands/src/checkpoint-policy-index.lisp` | 2 |
 | `native/compaction-basic/src/index.lisp` | 2 |
 | `native/skill-filesystem/src/index.lisp` | 2 |
-| `native/command-compact/src/index.lisp` | 1 |
+| `native/commands/src/command-compact-index.lisp` | 1 |
 | `native/host/src/loader.lisp` | 1 |
 | `native/jobs/src/events.lisp` | 1 |
 | `native/llm-deepseek/src/upload-index.lisp` | 1 |

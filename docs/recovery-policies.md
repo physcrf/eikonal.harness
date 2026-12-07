@@ -30,7 +30,7 @@ handler 在 `native/tools/src/execution-pipeline.lisp`，默认策略只重试
 | `request-approval` | 审批通道拒绝/取消/不可用 | `native/tools/src/execution-pipeline.lisp` 的 `handler-bind` 记录拒绝并暴露 restart | 否；宿主用重启给出决定 | `native/tools/tests/tools.lisp` 的 `a-handler-can-answer-the-approval-request-directly` |
 | `retry-compaction` | 压缩 summarizer 失败 | `native/compaction-basic/src/index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `native/compaction-basic/tests/engine.lisp` 的两条 retry/re-signal 用例 |
 | `skip-compaction` | 压缩 summarizer 失败 | 无默认 policy | 否，宿主显式跳过本次压缩 | 同文件的 restart 可用性由 `retry-compaction` 用例覆盖 |
-| `retry-checkpoint` | durable flush 失败 | `native/checkpoint-policy/src/index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `native/checkpoint-policy/tests/suite.lisp` 的 `retries-a-transient-checkpoint-failure-once` |
+| `retry-checkpoint` | durable flush 失败 | `native/commands/src/checkpoint-policy-index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `native/checkpoint-policy/tests/suite.lisp` 的 `retries-a-transient-checkpoint-failure-once` |
 | `skip-checkpoint` | durable flush 失败 | 无默认 policy | 否，宿主显式跳过本次检查点 | 同文件的 retry 用例覆盖重新抛出路径 |
 | `retry-service` | 原生服务 `activate` 失败 | host loader 的 `entry-mount-failed` 让宿主决定（`native/host/src/loader.lisp`）；`native/service` 的 `context-start` 同义 | 否，组合决定 | `retry-service-re-enters-activation`；`fault-injection` 的 `a-pty-disconnect-…` |
 | `skip-service` | 原生服务 `activate` 失败 | 同上，宿主显式跳过 | 否，可选服务/行用降级 | `skip-service-lets-the-start-continue`；`fault-injection` 的同一用例 |

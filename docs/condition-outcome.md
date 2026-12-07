@@ -99,7 +99,7 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 | `deny-approval` | `:deny` | 同上 | 无默认 policy | 按拒绝收尾 |
 | `retry-compaction` | `:retry` | `native/compaction-basic/src/index.lisp` 的 `attempt`（`compaction-failed`） | 同文件 `handler-bind`，自动重试一次 | 重抛原 `compaction-failed` cause |
 | `skip-compaction` | `:cancel` | 同上 | 无默认 policy；宿主显式跳过 | 本次不压缩，继续原历史 |
-| `retry-checkpoint` | `:retry` | `native/checkpoint-policy/src/index.lisp` 的 `%flush-checkpoint`（`checkpoint-failed`） | 同文件 `handler-bind`，自动重试一次 | 重抛原 cause |
+| `retry-checkpoint` | `:retry` | `native/commands/src/checkpoint-policy-index.lisp` 的 `%flush-checkpoint`（`checkpoint-failed`） | 同文件 `handler-bind`，自动重试一次 | 重抛原 cause |
 | `skip-checkpoint` | `:cancel` | 同上 | 无默认 policy；宿主显式跳过 | 本次 checkpoint 未完成，继续 |
 | `retry-service` | `:retry` | `native/service/src/context.lisp` 的 `%activate-service`；`native/host/src/loader.lisp` 的 `%mount-service-entry`（`entry-mount-failed`，signal-only） | 宿主/composition；loader 的 `handler-bind` 可重挂 | service 启动失败重抛；loader entry 记 `:failed`（含 typed `entry-error`），兄弟继续 |
 | `skip-service` | `:skip` | 同上 | 宿主显式跳过 | service 保持 inactive；loader entry `:disabled` |
