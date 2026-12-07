@@ -11,7 +11,9 @@ Components load in the order PACKAGE, BUFFER."
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components ((:file "deque-package")
+                             (:file "deque")
+                             (:file "package")
                              (:file "buffer"))))
   :in-order-to ((test-op (test-op "eikonal.harness.util.buffer/tests"))))
 
@@ -22,6 +24,9 @@ Components load in the order PACKAGE, BUFFER."
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
-                             (:file "suite"))))
+                             (:file "suite")
+                             (:file "deque-test-package")
+                             (:file "deque-test-suite")
+                             (:file "deque-test-cases"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.util.buffer/tests '#:run-tests)))

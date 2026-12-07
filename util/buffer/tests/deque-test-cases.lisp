@@ -78,3 +78,13 @@
     (is (= 1 (deque-size deque)))
     (is (null (deque-pop-front deque)))
     (is (= 0 (deque-size deque)))))
+
+
+(defun eikonal.harness.util.buffer/tests::run-tests ()
+  "Run the buffer and deque suites."
+  (let ((buffer (run 'eikonal.harness.util.buffer/tests::buffer-suite))
+        (deque (run 'eikonal.harness.util.buffer/tests::deque-suite)))
+    (explain! buffer)
+    (explain! deque)
+    (unless (and (results-status buffer) (results-status deque))
+      (error "buffer/deque tests failed."))))
