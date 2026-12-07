@@ -47,3 +47,19 @@
                (eikonal.harness.native.context-provider:context-section-text
                 (first (eikonal.harness.native.context-provider:context-sections
                         nil)))))))
+
+(test approve-and-checkpoint-delegate-to-the-services
+  (let* ((ctx (eikonal.harness.native.host:make-context))
+         (_ (eikonal.harness.test-support.session-testkit:mount-native-session ctx))
+         (store (eikonal.harness.native.host:context-get
+                 ctx eikonal.harness.native.session:+sessions-service-name+))
+         (session (eikonal.harness.native.session:session-store-create
+                   store ctx "api-approve")))
+    (approve session :never)
+    (is (find :approval/policy
+              (eikonal.harness.native.session:session-events
+               session 0 nil :decode t)
+              :key #'eikonal.harness.native.session:event-type))
+    ;; No persistence listener is attached here, so the flush answers NIL but
+    ;; must not signal.
+    (is (null (checkpoint store session)))))
