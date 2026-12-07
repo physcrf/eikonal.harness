@@ -52,7 +52,7 @@
 | [`handler-case-inventory.md`](handler-case-inventory.md) / [`handler-case-inventory.tsv`](handler-case-inventory.tsv) | `python3 tools/classify-handler-case.py` 生成，`condition-protocol.md` 的分类真源 |
 | [`capabilities.sexp`](capabilities.sexp) | `tools/export-capabilities.lisp` 导出的工具能力表 |
 | [`command-scan-0.2.0.tsv`](command-scan-0.2.0.tsv) | v0.2.0 的 91 条 eikonal 命令扫描；`platform-contract.md` 的冻结附录 |
-| [`usage.tsv`](usage.tsv) | `python3 tools/usage-report.py` 生成：182 个源系统的 GUI/CLI/测试/无 用途（`none` 是删除候选） |
+| [`usage.tsv`](usage.tsv) | `python3 tools/usage-report.py` 生成：183 个源系统的 GUI/CLI/测试/无 用途（`none` 是删除候选） |
 
 ## 历史
 
