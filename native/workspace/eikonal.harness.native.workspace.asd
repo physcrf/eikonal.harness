@@ -18,3 +18,40 @@
                              (:file "working-directory-errors")
                              (:file "working-directory-projection")
                              (:file "working-directory-service")))))
+
+;;;; RH2.6: the tests .asd for this directory folded into the source system.
+(defsystem "eikonal.harness.native.workspace/tests"
+  :description "FiveAM suite for the native workspace service"
+  :depends-on ("eikonal.harness.native.workspace"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.session"
+               "eikonal.harness.test-support"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.util.workspace-path"
+               "cosmokit"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.workspace/tests '#:run-tests)))
+
+;;;; RH2.6: workspace-changes tests; the package lives in native/workspace/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.workspace.
+(defsystem "eikonal.harness.native.workspace/workspace-changes/tests"
+  :description "FiveAM test suite for the workspace-changes numstat parser"
+  :depends-on ("eikonal.harness.native.workspace" "fiveam" "eikonal.harness.util.test-support")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "workspace-changes"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.workspace-changes/tests '#:run-tests)))

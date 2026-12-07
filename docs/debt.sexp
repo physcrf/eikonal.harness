@@ -11,7 +11,7 @@
   (1096 . "native/session-persistence-jsonl/src/index.lisp")
   (1075 . "native/tool-bundle/src/tool-subagent-index.lisp")
   (1067 . "native/session-title/src/index.lisp"))
- :test-only-directory-count 28 :test-only-directories
+ :test-only-directory-count 19 :test-only-directories
  (("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-local/"
    ("eikonal.harness.native.bash-local.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-sandbox/"
@@ -24,10 +24,6 @@
    ("eikonal.harness.native.command-feedback.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/command-goal/"
    ("eikonal.harness.native.command-goal.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/jobs-local/"
-   ("eikonal.harness.native.jobs-local.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/jobs/"
-   ("eikonal.harness.native.jobs.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/persona/"
    ("eikonal.harness.native.persona.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/repeat-tool-reminder/"
@@ -36,14 +32,10 @@
    ("eikonal.harness.native.session-query-sqlite.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/shell-env/"
    ("eikonal.harness.native.shell-env.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/shell/"
-   ("eikonal.harness.native.shell.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/spill-local/"
    ("eikonal.harness.native.spill-local.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/spill-policy/"
    ("eikonal.harness.native.spill-policy.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/spill/"
-   ("eikonal.harness.native.spill.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/storage-domain/"
    ("eikonal.harness.native.storage-domain.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/storage-json/"
@@ -56,16 +48,6 @@
    ("eikonal.harness.native.terminal.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-subagent-control/"
    ("eikonal.harness.native.tool-subagent-control.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/web-fetch-http/"
-   ("eikonal.harness.native.web-fetch-http.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/web-search-deepseek/"
-   ("eikonal.harness.native.web-search-deepseek.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/web/"
-   ("eikonal.harness.native.web.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/working-directory/"
-   ("eikonal.harness.native.working-directory.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/workspace-changes/"
-   ("eikonal.harness.native.workspace-changes.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/workspace/"
-   ("eikonal.harness.native.workspace.tests")))
+   ("eikonal.harness.native.working-directory.tests")))
  :tree-lines 1631 :v0-codec-lines 1492)

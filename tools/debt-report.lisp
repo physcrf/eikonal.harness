@@ -56,14 +56,24 @@
            (uiop:string-suffix-p name ".tests"))))
 
 (defun test-only-directories ()
-  (let ((result '()))
+  "Directories that define at least one system and only test systems.
+
+A directory can hold several .asd files (a source system and a separate tests
+.asd).  Group the systems by directory first: counting each .asd on its own
+reported a directory as test-only when only its tests .asd was, which made the
+number look larger than the debt."
+  (let ((by-directory (make-hash-table :test #'equal)))
     (dolist (path (source-files "asd"))
-      (let ((names (asd-system-names path)))
-        (when (and names (every #'tests-system-name-p names))
-          (push (list (namestring (uiop:pathname-directory-pathname path))
-                      names)
-                result))))
-    (sort result #'string< :key #'first)))
+      (let ((directory (namestring (uiop:pathname-directory-pathname path))))
+        (dolist (name (asd-system-names path))
+          (pushnew name (gethash directory by-directory) :test #'string=))))
+    (let ((result '()))
+      (maphash (lambda (directory names)
+                 (when (and names (every #'tests-system-name-p names))
+                   (push (list directory (sort (copy-list names) #'string<))
+                         result)))
+               by-directory)
+      (sort result #'string< :key #'first))))
 
 (defun large-source-files (&optional (limit 800))
   (let ((rows '()))
