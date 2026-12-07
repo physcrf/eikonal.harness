@@ -587,7 +587,7 @@ registry through its hosted rule and the host loader's effect frame."
   (let* ((projections
            (if projections-p
                projections
-               (host:context-get ctx +session-projections-service-name+ :strict nil)))
+               (host:context-service ctx +session-projections-service-name+ :errorp nil)))
          (registry (make-agent-registry
                     :context ctx
                     :projections projections

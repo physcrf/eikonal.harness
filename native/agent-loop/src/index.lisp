@@ -305,7 +305,7 @@ is what the original's `toAbortError' builds."
 
 Read from the reflection store, which answers NIL for a property nothing
 provided — the closest the port has to the original's optional read."
-  (host:context-get ctx +configured-agent-identities-key+ :strict nil))
+  (host:context-service ctx +configured-agent-identities-key+ :errorp nil))
 
 (defun %without-keys (plist keys)
   "PLIST without any of KEYS, in order."
