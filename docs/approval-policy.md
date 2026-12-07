@@ -10,10 +10,12 @@
 
 ## 1. 预设
 
+<!-- BEGIN GENERATED: presets -->
 | 预设 | 沙箱 | 审批 |
 | :--- | :--- | :--- |
-| `workspace-write` | 工作区可写、宿主只读、无网络 | `:ask`（写/执行前问） |
-| `danger-full-access` | 无沙箱 | `:never`（不问） |
+| `workspace-write` | `:workspace-write` | `:ask` |
+| `danger-full-access` | `:danger-full-access` | `:never` |
+<!-- END GENERATED: presets -->
 
 `danger-full-access` 是**用户显式选择**的边界：它绕过 bwrap（因此有网络、可写宿主），
 不提供审批提示。把它当默认或在模型请求里静默切换，都是越界。
@@ -25,8 +27,8 @@
 
 ## 3. API
 
-`eikonal.harness.api:approve` 设置会话级 policy；`set-approval-policy` 是
-底层写入路径。一次具体工具的允许/拒绝由 approval service 在**回合内**决定，
+`eikonal.harness.api:set-approval-policy` 设置会话级 policy；`approve` 是它的
+deprecated 别名（旧名字暗示「对一次待批请求做决定」，实际只是设策略）。一次具体工具的允许/拒绝由 approval service 在**回合内**决定，
 并写 `approval/asked` + `approval/decided` 审计对；回合外请求直接拒绝（防止
 裸事件在重放时变成垃圾）。
 
