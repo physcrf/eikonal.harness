@@ -218,6 +218,9 @@
 
    ;; agent.lisp --- the embedding caller's turn budget
    #:*turn-max-steps*
+   #:agent-register-turn-options
+   #:agent-turn-options
+   #:agent-clear-turn-options
    #:*turn-max-wall-ms*
    #:*turn-max-tokens*
    #:*turn-max-cost*

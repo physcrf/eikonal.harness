@@ -246,7 +246,12 @@ structural type."
    ;; Surface generation at attachment or the preceding built request.
    (step-tool-set :initform nil :accessor %agent-step-tool-set)
    (assistant-stream-revision :initform 0 :accessor %agent-stream-revision)
-   (assistant-attempt-counter :initform 0 :accessor %agent-attempt-counter))
+   (assistant-attempt-counter :initform 0 :accessor %agent-attempt-counter)
+   ;; RF1.7 ①: the budget of a queued turn belongs to its message, not to the
+   ;; caller's dynamic extent.  RUN-TURN registers options keyed by the message it
+   ;; queued; the driver binds them around the turn that claims that message.
+   (turn-options :initform (make-hash-table :test #'eq)
+                 :reader %agent-turn-options))
   (:documentation
    "The default Agent: one session driven through turn and step boundaries.
 
@@ -361,6 +366,34 @@ splice observer cannot reclassify it."
                   most-positive-fixnum 0 (vector message))
     (when wakeup (%wake-driver agent waking-after-abort)))
   nil)
+
+(defun agent-register-turn-options (agent message options)
+  "Attach OPTIONS to the turn MESSAGE will open, and answer OPTIONS.
+
+A queued turn starts after the caller's dynamic bindings are gone (RF1.7 ①), so
+the budget has to travel with the message.  The driver reads and clears the entry
+when that message becomes the turn's waking message.  A NIL OPTIONS or MESSAGE is a
+no-op, so callers that do not budget pay nothing."
+  (when (and agent message options)
+    (setf (gethash message (%agent-turn-options agent)) options))
+  options)
+
+(defun agent-turn-options (agent message)
+  "The options registered for MESSAGE, or NIL."
+  (and agent message (%agent-turn-options agent)
+       (gethash message (%agent-turn-options agent))))
+
+(defun agent-clear-turn-options (agent message)
+  "Drop MESSAGE's registered options; safe when there are none."
+  (when (and agent message)
+    (remhash message (%agent-turn-options agent)))
+  nil)
+
+(defun %next-turn-head (agent)
+  "The message the next turn will wake for, or NIL."
+  (let* ((inbox (agent-inbox agent))
+         (pending (and inbox (inbox-next-turn inbox))))
+    (and pending (plusp (length pending)) (aref pending 0))))
 
 (defmethod agent-followup ((agent react-loop-agent) message)
   "Queue an ordinary follow-up turn and wake the driver."
@@ -486,7 +519,23 @@ boundary entered before its handler ran) is recorded through
 contained without an error record, as before."
   (let ((*reported-failure* nil))
     (unwind-protect
-         (handler-case (loop (unless (%turn agent) (return)))
+         (handler-case
+             (loop
+               (let* ((head (%next-turn-head agent))
+                      (options (and head (agent-turn-options agent head))))
+                 (let ((*turn-max-steps*
+                         (or (getf options :max-steps) *turn-max-steps*))
+                       (*turn-max-wall-ms*
+                         (or (getf options :max-wall-ms) *turn-max-wall-ms*))
+                       (*turn-max-tokens*
+                         (or (getf options :max-tokens) *turn-max-tokens*))
+                       (*turn-max-cost*
+                         (or (getf options :max-cost) *turn-max-cost*))
+                       (*turn-prices*
+                         (or (getf options :prices) *turn-prices*)))
+                   (let ((more (%turn agent)))
+                     (when head (agent-clear-turn-options agent head))
+                     (unless more (return))))))
            (error (condition)
              (unless (or (eq *reported-failure* condition)
                          (abort-signal-aborted-p (phase-signal (%agent-phase agent))))

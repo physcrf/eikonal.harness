@@ -7,7 +7,7 @@
 
 ## 1. 三条回合边界
 
-### 1.1 排队回合的预算随动态绑定丢失
+### 1.1 排队回合的预算随动态绑定丢失（2026-12-08 已修）
 
 - **现象**：`run-turn` 把 `*turn-max-steps*` / `*turn-max-wall-ms*` /
   `*turn-max-tokens*` / `*turn-max-cost*` / `*turn-prices*` 绑在 `let` 里
@@ -25,6 +25,14 @@
      当前会得到 `(:kind :completed)`（或不受限跑完）。
 - **归属**：RH2.1（预算与消息归属）；修复方向是让预算跟着**消息**走
   （消息上带 policy），而不是跟着调用者的动态绑定。
+- **状态**：已修（RH2.1 第三片）。`RUN-TURN` 把预算注册到它排队的消息上
+  （`AGENT-REGISTER-TURN-OPTIONS`，按消息对象 EQ 存），驱动的回合入口
+  （`%KICK`）在 `%TURN` 前按该消息的选项动态绑定预算 specials；消息被消费后
+  清除。排队回合因此拿到自己的预算，而不是 NIL。
+- **仍未做**：恢复策略（`:recovery-policy`）还是调用者动态范围；排队回合的策略
+  没有跟消息走。要修需要 agent-loop 认识 tools 的 policy，会引入依赖环；
+  目前排队回合用部署默认策略（`DEFAULT-RECOVERY-POLICY`）在下一回合也不生效，
+  记录为已知限制。
 
 ### 1.2 `max-steps 0` 后 prompt 留在 inbox（2026-12-08 收敛为契约）
 

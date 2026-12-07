@@ -724,3 +724,18 @@ non-interactive SBCL run both report the failure through their exit status."
     (unless passed
       (error "The harness agent-loop test suite failed."))
     passed))
+
+(test turn-options-are-keyed-by-the-waking-message
+  ;; RF1.7 ①：预算/策略跟着消息走，而不是跟着调用者的动态绑定。
+  (let ((agent (make-instance 'eikonal.harness.native.agent-loop::react-loop-agent
+                              :loop-ctx nil :phase nil
+                              :request-surface-generation 0
+                              :dispatch nil :scope nil)))
+    (let ((message (list :kind :user)))
+      (is (null (eikonal.harness.native.agent-loop:agent-turn-options agent message)))
+      (eikonal.harness.native.agent-loop:agent-register-turn-options
+       agent message '(:max-steps 1 :max-wall-ms 5))
+      (is (equal '(:max-steps 1 :max-wall-ms 5)
+                 (eikonal.harness.native.agent-loop:agent-turn-options agent message)))
+      (eikonal.harness.native.agent-loop:agent-clear-turn-options agent message)
+      (is (null (eikonal.harness.native.agent-loop:agent-turn-options agent message))))))

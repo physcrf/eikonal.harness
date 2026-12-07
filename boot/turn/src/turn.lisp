@@ -316,10 +316,25 @@ the transcript."
            (expected-turn (1+ (%last-turn-number events-before)))
            (message (create-user-message (vector (list :type :text :text prompt))
                                          (list :kind :user))))
-      (if recovery-policy
-          (eikonal.harness.native.tools:with-turn-recovery (recovery-policy)
-            (agent-followup agent message))
-          (agent-followup agent message))
+      ;; RF1.7 ①: the budget belongs to this message.  A turn that starts now
+      ;; still sees the caller's dynamic bindings, but a turn queued behind one
+      ;; already running starts after they are gone; the driver reads these
+      ;; options when the message becomes the waking message.
+      (eikonal.harness.native.agent-loop:agent-register-turn-options
+       agent message
+       (list :max-steps max-steps
+             :max-wall-ms max-wall-ms
+             :max-tokens max-tokens
+             :max-cost max-cost
+             :prices prices))
+      (unwind-protect
+           (if recovery-policy
+               (eikonal.harness.native.tools:with-turn-recovery (recovery-policy)
+                 (agent-followup agent message))
+               (agent-followup agent message))
+        ;; The driver clears the entry when it consumes the message; this covers
+        ;; the paths that never started a turn (cancel, error before the wake).
+        (eikonal.harness.native.agent-loop:agent-clear-turn-options agent message))
       (let ((events (eikonal.harness.native.session:session-events
                      session 0 nil :decode t)))
         (values session
