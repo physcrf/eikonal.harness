@@ -7,12 +7,41 @@ the consumer-visible `storage' symbol by the adapter's provide mapping."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.native.storage-protocol")
+               "alexandria"
+               "eikonal.harness.native.config"
+               "cosmokit"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.workspace-path"
+               "uiop"
+               "eikonal.harness.util.closed-set")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
-                             (:file "index"))))
+                :components ((:file "storage-protocol-package")
+                             (:file "storage-protocol-errors")
+                             (:file "storage-protocol-backend")
+                             (:file "storage-protocol-registry")
+                             (:file "storage-protocol-index")
+                             (:file "storage-package")
+                             (:file "storage-index")
+                             (:file "storage-domain-package")
+                             (:file "storage-domain-errors")
+                             (:file "storage-domain-spec")
+                             (:file "storage-domain-events")
+                             (:file "storage-domain-domain")
+                             (:file "storage-domain-index")
+                             (:file "storage-json-package")
+                             (:file "storage-json-errors")
+                             (:file "storage-json-fs")
+                             (:file "storage-json-atomic")
+                             (:file "storage-json-format")
+                             (:file "storage-json-single-unit")
+                             (:file "storage-json-per-record-unit")
+                             (:file "storage-json-index")
+                             (:file "session-query-sqlite-package")
+                             (:file "session-query-sqlite-query")
+                             (:file "session-query-sqlite-where")
+                             (:file "session-query-sqlite-snippet"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.storage/tests"))))
 
 (defsystem "eikonal.harness.native.storage/tests"

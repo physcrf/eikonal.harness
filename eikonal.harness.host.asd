@@ -36,7 +36,6 @@ Like the main umbrella this file carries names only, and no `/tests' system."
                ;; native
                "eikonal.harness.native.open-in-app"
                "eikonal.harness.native.session-query"
-               "eikonal.harness.native.session-query-sqlite"
                "eikonal.harness.native.workspace"
                "eikonal.harness.native.workspace-changes"
                ))

@@ -50,7 +50,6 @@ HOST_SYSTEMS = {
     "eikonal.harness.native.workspace-changes",
     "eikonal.harness.experimental.tool-session-query",
     "eikonal.harness.native.session-query",
-    "eikonal.harness.native.session-query-sqlite",
     "eikonal.harness.native.workspace",
 }
 

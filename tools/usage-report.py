@@ -36,7 +36,6 @@ GUI_ROOTS = {
     "eikonal.harness.native.open-in-app",
     "eikonal.harness.native.workspace-changes",
     "eikonal.harness.native.session-query",
-    "eikonal.harness.native.session-query-sqlite",
     "eikonal.harness.native.workspace",
     "eikonal.harness.experimental.tool-session-query",
 }
