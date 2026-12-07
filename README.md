@@ -31,7 +31,7 @@ loader 与事件都跑在本仓的 `native/host` 上；下面一节是当前结�
 | 服务协议 | `native/service/` | `define-service`、`activate` / `deactivate` / `migrate-state` / `reload-service`、失败与 recovery restart |
 | 配置 | `native/config/` | `defconfig`、schema 对象、CLOS 配置视图与校验 |
 | wire | `native/wire/` | 四个出口（tool-result、event/JSONL、LLM、config）的具名对象与 codec |
-| 业务 | `native/*/` | 127 个原生模块：agent、session、tools、fs、shell、terminal、llm、subagent、web、skill、schedule、goal、workflow、mcp 等 |
+| 业务 | `native/*/` | 98 个 `native/*/` 模块目录（生产系统 78 个；数字由 `tools/stats.py` 复跑）：agent、session、tools、fs、shell、terminal、llm、subagent、web、skill、schedule、goal、workflow、mcp 等 |
 | 测试支撑 | `util/test-support/`、`test-support/*/` | `mount-test-plugin`、fixture 与测试 kit |
 
 读代码的顺序：本表 → [`docs/architecture.md`](docs/architecture.md)（一页纸）→

@@ -49,7 +49,10 @@ def system_names() -> tuple[list[str], list[str]]:
         for name in DEFSYSTEM.findall(text):
             if name in ("eikonal.harness", "eikonal.harness.host"):
                 continue
-            (tests if name.endswith("/tests") else source).append(name)
+            # RH1 merged most suites into `.tests` systems; count both
+            # spellings as tests, or they inflate the source-system number.
+            (tests if (name.endswith("/tests") or name.endswith(".tests"))
+             else source).append(name)
     return source, tests
 
 
