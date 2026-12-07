@@ -35,15 +35,24 @@ does not exist yet."
   :depends-on ("alexandria" "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.home-paths"
-               "eikonal.harness.session.session-format"
                "sb-md5"
                "eikonal.harness.native.llm"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.native.session"
                "eikonal.harness.native.compaction-basic")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "v0-package")
+                :components ((:file "format-package")
+                             (:file "format-error")
+                             (:file "format-json")
+                             (:file "format-filename")
+                             (:file "format-types")
+                             (:file "format-context")
+                             (:file "format-chain")
+                             (:file "format-catalog")
+                             (:file "v0-package")
                              (:file "v0-dispositions")
                              (:file "v0-validation-helpers")
                              (:file "v0-validation")
@@ -97,6 +106,12 @@ does not exist yet."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
+                             (:file "format-test-package")
+                             (:file "format-test-suite")
+                             (:file "format-test-filename")
+                             (:file "format-test-json")
+                             (:file "format-test-chain")
+                             (:file "format-test-catalog")
                              (:file "v0-test-package")
                              (:file "v0-test-suite")
                              (:file "v1-test-package")
