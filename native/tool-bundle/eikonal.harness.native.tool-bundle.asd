@@ -242,3 +242,327 @@
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (symbol-call '#:eikonal.harness.native.tool-workflow/tests '#:run-tests)))
+
+;;;; RH2.6: tool-ask-user tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-ask-user/tests"
+  :description "FiveAM suite for the native ask_user_question tool"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-ask-user"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "tool-ask-user")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-ask-user/tests '#:run-tests)))
+
+;;;; RH2.6: tool-bash tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-bash/tests"
+  :description "FiveAM test suite for the native model-facing bash tool"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.subprocess"
+               "eikonal.harness.native.subprocess-local"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.user-approval"
+               "eikonal.harness.native.jobs"
+               "eikonal.harness.native.jobs"
+               "eikonal.harness.test-support"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.json"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-bash"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "render")
+                                           (:file "background")
+                                           (:file "tool")
+                                           (:file "sandbox")
+                                           (:file "recording")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-bash/tests '#:run-tests)))
+
+;;;; RH2.6: tool-bash-persistent tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-bash-persistent/tests"
+  :description "FiveAM test suite for the native persistent-bash tool"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.subprocess"
+               "eikonal.harness.native.subprocess-local"
+               "eikonal.harness.test-support"
+               "eikonal.harness.util.json"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-bash-persistent"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "format")
+                                           (:file "tool")
+                                           (:file "local")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-bash-persistent/tests '#:run-tests)))
+
+;;;; RH2.6: tool-executor tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-executor/tests"
+  :description "FiveAM suite for the native executor service"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-executor"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-executor/tests '#:run-tests)))
+
+;;;; RH2.6: tool-fs tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-fs/tests"
+  :description "FiveAM test suite for the native model-facing filesystem tools"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support" "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.session"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.user-approval"
+               "eikonal.harness.native.attachment"
+               "eikonal.harness.native.workspace"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.config"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-fs"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "patch-plan")
+                                           (:file "render")
+                                           (:file "diff")
+                                           (:file "error")
+                                           (:file "tools")
+                                           (:file "image")
+                                           (:file "integration")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-fs/tests '#:run-tests)))
+
+;;;; RH2.6: tool-goal tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-goal/tests"
+  :description "FiveAM suite for the native goal tools"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.native.tool-bundle"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-goal"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "tool-goal")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-goal/tests '#:run-tests)))
+
+;;;; RH2.6: tool-jobs tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-jobs/tests"
+  :description "FiveAM suite for the native model-facing background-job tools"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.host"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.jobs"
+               "eikonal.harness.native.jobs"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-jobs"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "tool-jobs")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-jobs/tests '#:run-tests)))
+
+;;;; RH2.6: tool-present tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-present/tests"
+  :description "FiveAM suite for the native present tool"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-present"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-present/tests '#:run-tests)))
+
+;;;; RH2.6: tool-skill tests folded into the bundle that provides their package.
+(defsystem "eikonal.harness.native.tool-bundle/tool-skill/tests"
+  :description "FiveAM suite for the native skill loader and catalog"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.host"
+               "fiveam"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.session"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.skill"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-skill"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "catalog")
+                                           (:file "tool")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-skill/tests '#:run-tests)))

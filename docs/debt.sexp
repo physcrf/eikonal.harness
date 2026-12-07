@@ -11,7 +11,7 @@
   (1096 . "native/session-persistence-jsonl/src/index.lisp")
   (1075 . "native/tool-bundle/src/tool-subagent-index.lisp")
   (1067 . "native/session-title/src/index.lisp"))
- :test-only-directory-count 41 :test-only-directories
+ :test-only-directory-count 32 :test-only-directories
  (("/home/crf/.quicklisp/local-projects/eikonal.harness/fs/fs-patch/"
    ("eikonal.harness.fs.fs-patch.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-local/"
@@ -62,24 +62,6 @@
    ("eikonal.harness.native.terminal-bash.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/terminal/"
    ("eikonal.harness.native.terminal.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-ask-user/"
-   ("eikonal.harness.native.tool-ask-user.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-bash-persistent/"
-   ("eikonal.harness.native.tool-bash-persistent.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-bash/"
-   ("eikonal.harness.native.tool-bash.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-executor/"
-   ("eikonal.harness.native.tool-executor.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-fs/"
-   ("eikonal.harness.native.tool-fs.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-goal/"
-   ("eikonal.harness.native.tool-goal.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-jobs/"
-   ("eikonal.harness.native.tool-jobs.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-present/"
-   ("eikonal.harness.native.tool-present.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-skill/"
-   ("eikonal.harness.native.tool-skill.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-subagent-control/"
    ("eikonal.harness.native.tool-subagent-control.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/web-fetch-http/"
