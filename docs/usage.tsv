@@ -33,7 +33,6 @@ eikonal.harness.native.fs	yes	yes	no	gui+cli
 eikonal.harness.native.fs-local	no	yes	no	cli
 eikonal.harness.native.fs-observation	no	yes	no	cli
 eikonal.harness.native.fs-sandbox	no	yes	no	cli
-eikonal.harness.native.fs-ssh	no	no	no	none
 eikonal.harness.native.goal	yes	yes	no	gui+cli
 eikonal.harness.native.goal-round-driver	no	yes	no	cli
 eikonal.harness.native.host	yes	yes	no	gui+cli
@@ -52,8 +51,6 @@ eikonal.harness.native.repeat-tool-reminder	no	yes	no	cli
 eikonal.harness.native.sandbox	yes	yes	no	gui+cli
 eikonal.harness.native.sandbox-local	no	yes	no	cli
 eikonal.harness.native.sandbox-policy	yes	yes	no	gui+cli
-eikonal.harness.native.schedule	no	no	no	none
-eikonal.harness.native.schedule-runtime	no	no	no	none
 eikonal.harness.native.service	yes	yes	no	gui+cli
 eikonal.harness.native.session	yes	yes	no	gui+cli
 eikonal.harness.native.session-log-deepseek	no	yes	no	cli
@@ -98,11 +95,9 @@ eikonal.harness.native.tool-fs-search	no	no	no	none
 eikonal.harness.native.tool-goal	no	no	no	none
 eikonal.harness.native.tool-jobs	no	no	no	none
 eikonal.harness.native.tool-present	no	no	no	none
-eikonal.harness.native.tool-schedule	no	no	no	none
 eikonal.harness.native.tool-skill	no	no	no	none
 eikonal.harness.native.tool-subagent	yes	no	no	gui
 eikonal.harness.native.tool-subagent-control	yes	no	no	gui
-eikonal.harness.native.tool-terminal	no	no	no	none
 eikonal.harness.native.tool-todo	no	no	no	none
 eikonal.harness.native.tool-web	no	no	no	none
 eikonal.harness.native.tool-workflow	yes	yes	no	gui+cli
