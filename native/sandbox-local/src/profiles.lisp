@@ -34,6 +34,10 @@ resolved it with CANONICAL-PATH, and bwrap resolves the bind's two sides."
                     "/"
                     "--dev" "/dev"
                     "--unshare-pid"
+                    ;; RH1.4: the sandboxed modes have no network.  The host's
+                    ;; provider call is outside bwrap; a tool that needs network
+                    ;; must run under :danger-full-access (explicit permission).
+                    "--unshare-net"
                     "--proc" "/proc"
                     "--die-with-parent")))
     (when (eq (getf policy :mode) :workspace-write)

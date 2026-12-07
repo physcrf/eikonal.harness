@@ -8,6 +8,7 @@
   (is (same (list "--ro-bind" "/" "/"
                   "--dev" "/dev"
                   "--unshare-pid"
+                  "--unshare-net"
                   "--proc" "/proc"
                   "--die-with-parent")
             (bwrap-profile-args (list :mode :read-only
@@ -17,6 +18,7 @@
   (is (same (list "--ro-bind" "/" "/"
                   "--dev" "/dev"
                   "--unshare-pid"
+                  "--unshare-net"
                   "--proc" "/proc"
                   "--die-with-parent"
                   "--tmpfs" "/tmp"
