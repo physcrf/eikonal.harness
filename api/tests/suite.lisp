@@ -92,3 +92,10 @@
          (session (eikonal.harness.native.session:session-store-create
                    store ctx "api-approve-invalid")))
     (signals error (approve session :definitely-not-a-policy))))
+
+(test context-accessors-delegate
+  (let ((ctx (eikonal.harness.native.host:make-context)))
+    (eikonal.harness.native.host:context-provide ctx :api/value 42)
+    (is (= 42 (context-get ctx :api/value)))
+    (is (= 42 (context-service ctx :api/value)))
+    (is (null (context-service ctx :api/missing :errorp nil)))))
