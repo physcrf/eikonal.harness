@@ -36,7 +36,6 @@ seam's generics."
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
-               "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"
@@ -44,7 +43,13 @@ seam's generics."
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "pruner-package")
+                :components ((:file "offload-package")
+                             (:file "offload-errors")
+                             (:file "offload-project-message")
+                             (:file "offload-projection")
+                             (:file "offload-image-offload")
+                             (:file "offload-index")
+                             (:file "pruner-package")
                              (:file "pruner-errors")
                              (:file "pruner-config")
                              (:file "pruner-index")
@@ -61,7 +66,9 @@ seam's generics."
 (defsystem "eikonal.harness.native.compaction-basic/tests"
   :description "FiveAM suite for the native basic compaction backend"
   :depends-on (
-               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.native.compaction-basic"
+               "eikonal.harness.test-support.llm-testkit"
+               "eikonal.harness.test-support.session-testkit"
+               "eikonal.harness.test-support.session-projection-testkit" "eikonal.harness.native.compaction-basic"
 
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.host"
@@ -69,7 +76,6 @@ seam's generics."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.compaction"
-               "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"
@@ -85,6 +91,11 @@ seam's generics."
                              (:file "engine")
                              (:file "pruner-test-package")
                              (:file "pruner-test-suite")
-                             (:file "pruner-test-cases"))))
+                             (:file "pruner-test-cases")
+                             (:file "offload-test-package")
+                             (:file "offload-test-suite")
+                             (:file "offload-test-projection")
+                             (:file "offload-test-plugin")
+                             (:file "offload-test-image-offload"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.compaction-basic/tests '#:run-tests)))

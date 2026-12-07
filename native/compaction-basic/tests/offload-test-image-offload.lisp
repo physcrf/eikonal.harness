@@ -144,3 +144,15 @@
     (append-input session (vector (text-block "no images")))
     (is (null (offload-oldest-images session (surface-nodes session) 1)))
     (is (null (decisions session)))))
+
+
+(defun eikonal.harness.native.compaction-basic/tests::run-tests ()
+  "Run basic-compaction, pruner and image-offload suites."
+  (let ((basic (run 'eikonal.harness.native.compaction-basic/tests::basic-compaction-suite))
+        (pruner (run 'eikonal.harness.native.compaction-tool-result-pruner/tests::pruner-suite))
+        (offload (run 'eikonal.harness.native.compaction-image-offload/tests::image-offload-suite)))
+    (explain! basic)
+    (explain! pruner)
+    (explain! offload)
+    (unless (and (results-status basic) (results-status pruner) (results-status offload))
+      (error "compaction tests failed."))))
