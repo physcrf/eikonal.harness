@@ -863,8 +863,7 @@ wire fixtures、`BENCH-OK`、doc drift、image 门禁）；`check-warnings.sh` �
   spill retention 失败。
 - 每条用例断言：condition 类型/`:code`、restart 是否可见、handler 是否被调用、
   最终 outcome 是否落在文档化的出口。
-- **出口**：[`test-support/fault-injection`](../test-support/fault-injection/src/index.lisp)
-  对 `recovery-policies.md` 的每个家族至少覆盖一条；CI 全绿。
+- **出口**：fault-injection 测试系统已删除；恢复家族以 `recovery-policies.md` 为准。
 
 #### P8.4 reload / live 语义
 
