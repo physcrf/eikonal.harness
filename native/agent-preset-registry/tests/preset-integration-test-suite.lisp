@@ -146,3 +146,13 @@ service as a constructor argument; the row provides nothing back to the tree."
 (eikonal.harness.util.test-support:define-test-runner
     run-tests agent-preset-integration-suite
   "Harness agent-preset integration Common Lisp port")
+
+
+(defun eikonal.harness.native.agent-preset-registry/tests::run-tests ()
+  "Run the registry and the merged integration suites."
+  (let ((registry (run 'eikonal.harness.native.agent-preset-registry/tests::agent-preset-registry-suite))
+        (integration (run 'agent-preset-integration-suite)))
+    (explain! registry)
+    (explain! integration)
+    (unless (and (results-status registry) (results-status integration))
+      (error "agent-preset tests failed."))))

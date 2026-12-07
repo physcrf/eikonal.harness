@@ -54,7 +54,10 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                              (:file "mount")
                              (:file "registry")
                              (:file "service")
-                             (:file "index"))))
+                             (:file "index")
+                             (:file "preset-integration-package")
+                             (:file "preset-integration-errors")
+                             (:file "preset-integration-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.agent-preset-registry/tests"))))
 
 (defsystem "eikonal.harness.native.agent-preset-registry/tests"
@@ -77,7 +80,9 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
-                             (:file "suite"))))
+                             (:file "suite")
+                             (:file "preset-integration-test-package")
+                             (:file "preset-integration-test-suite"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.agent-preset-registry/tests
                           '#:run-tests)))
