@@ -48,7 +48,8 @@ loader 与事件都跑在本仓的 `native/host` 上；下面一节是当前结�
 ```
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh           # 166 个 /tests 套件 + wire fixtures + bench-native + image 构建探针
+HOME=/home/crf ./run-tests.sh              # 118 个 /tests 套件（2026-12-08；含 RF1.2 重新接回的 5 个）
+HOME=/home/crf ./tools/ci-test.sh           # 上面这些 + wire fixtures + bench-native + image 构建探针
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞；生产 WARNING 目标为 0
 python3 tools/check-asd-coverage.py         # 每个 src 文件都在某个 system 里
 python3 tools/check-doc-drift.py            # 文档链接与源码路径必须能落地（历史目录除外）
