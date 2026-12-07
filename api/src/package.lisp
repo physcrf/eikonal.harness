@@ -17,4 +17,8 @@
    #:session-header-agent-preset #:session-append
    #:host-tree-p #:context-fiber #:fiber-parent
    #:system-prompt-section #:system-prompt-get-section-order #:system-prompt-assemble
-   #:tool-runtime-resolve #:tool-runtime-restrict))
+   #:tool-runtime-resolve #:tool-runtime-restrict
+   #:goal-service-get #:goal-service-create #:goal-service-clear
+   #:goal-service-pause #:goal-service-resume #:goal-service-edit
+   #:permission-preset-service-current #:permission-preset-service-set
+   #:plan-mode-controller-get #:plan-mode-controller-set))

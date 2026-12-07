@@ -121,3 +121,36 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
 (defun tool-runtime-restrict (runtime names &rest arguments)
   (apply #'eikonal.harness.native.tools:tool-runtime-restrict
          runtime names arguments))
+
+
+(defun goal-service-get (&rest arguments)
+  (apply #'eikonal.harness.native.goal:goal-service-get arguments))
+
+(defun goal-service-create (&rest arguments)
+  (apply #'eikonal.harness.native.goal:goal-service-create arguments))
+
+(defun goal-service-clear (&rest arguments)
+  (apply #'eikonal.harness.native.goal:goal-service-clear arguments))
+
+(defun goal-service-pause (&rest arguments)
+  (apply #'eikonal.harness.native.goal:goal-service-pause arguments))
+
+(defun goal-service-resume (&rest arguments)
+  (apply #'eikonal.harness.native.goal:goal-service-resume arguments))
+
+(defun goal-service-edit (&rest arguments)
+  (apply #'eikonal.harness.native.goal:goal-service-edit arguments))
+
+(defun permission-preset-service-current (&rest arguments)
+  (apply #'eikonal.harness.native.permission-presets:permission-preset-service-current
+         arguments))
+
+(defun permission-preset-service-set (&rest arguments)
+  (apply #'eikonal.harness.native.permission-presets:permission-preset-service-set
+         arguments))
+
+(defun plan-mode-controller-get (&rest arguments)
+  (apply #'eikonal.harness.native.plan-mode:plan-mode-controller-get arguments))
+
+(defun plan-mode-controller-set (&rest arguments)
+  (apply #'eikonal.harness.native.plan-mode:plan-mode-controller-set arguments))

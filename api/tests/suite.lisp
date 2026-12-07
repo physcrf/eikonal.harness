@@ -24,7 +24,11 @@
                   "HOST-TREE-P" "CONTEXT-FIBER" "FIBER-PARENT"
                   "SYSTEM-PROMPT-SECTION" "SYSTEM-PROMPT-GET-SECTION-ORDER"
                   "SYSTEM-PROMPT-ASSEMBLE"
-                  "TOOL-RUNTIME-RESOLVE" "TOOL-RUNTIME-RESTRICT"))
+                  "TOOL-RUNTIME-RESOLVE" "TOOL-RUNTIME-RESTRICT"
+                  "GOAL-SERVICE-GET" "GOAL-SERVICE-CREATE" "GOAL-SERVICE-CLEAR"
+                  "GOAL-SERVICE-PAUSE" "GOAL-SERVICE-RESUME" "GOAL-SERVICE-EDIT"
+                  "PERMISSION-PRESET-SERVICE-CURRENT" "PERMISSION-PRESET-SERVICE-SET"
+                  "PLAN-MODE-CONTROLLER-GET" "PLAN-MODE-CONTROLLER-SET"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api)
       (is (not (null symbol)))
