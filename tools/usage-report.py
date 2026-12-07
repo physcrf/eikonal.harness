@@ -29,6 +29,9 @@ DEPENDS_RE = re.compile(r":depends-on\s*\(([^)]*)\)", re.I | re.S)
 STRING_RE = re.compile(r'"([^"]+)"')
 
 GUI_ROOTS = {
+    # The editor's chat backend depends on the embedding API, so the API and its
+    # dependencies are GUI-reachable even though the API itself is a library.
+    "eikonal.harness.api",
     "eikonal.harness.host",
     "eikonal.harness.native.open-in-app",
     "eikonal.harness.native.workspace-changes",
