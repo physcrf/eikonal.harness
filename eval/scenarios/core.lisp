@@ -242,3 +242,33 @@
            (:tool-result-code "c1" nil)
            (:file-content "x.txt" "hi")
            (:closed-turn)))
+
+(define-scenario :goal-create-turn
+  :description "create_goal registers a goal through the real goal tools"
+  :tags (:deterministic :goal)
+  :goal t
+  :tools ()
+  :script ((:tool-call "c1" "create_goal"
+                       (objective "ship the scenario layer"))
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:tool-result-contains "c1" "ship the scenario layer")
+           (:closed-turn)))
+
+(define-scenario :goal-create-then-read
+  :description "create_goal followed by get_goal reads the goal it created"
+  :tags (:deterministic :goal)
+  :goal t
+  :tools ()
+  :script ((:tool-call "c1" "create_goal"
+                       (objective "read back the goal"))
+           (:tool-call "c2" "get_goal" ())
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 2)
+           (:tool-result-error "c1" nil)
+           (:tool-result-error "c2" nil)
+           (:tool-result-contains "c2" "read back the goal")
+           (:closed-turn)))

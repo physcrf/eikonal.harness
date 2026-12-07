@@ -13,7 +13,7 @@ sbcl --non-interactive --load eval/scenario.lisp
 
 不联网、不用真实模型：每条场景自带脚本化 adapter、工具与断言，跑
 `eikonal.harness.boot.turn:run-turn` 后检查 durable 事件（turn 状态、tool/call
-数量、结果错误、答案文本、回合是否闭合）。当前 **22 条**，**22/22、<5s、连续两次输出一致**；定义见 `scenarios/core.lisp`（Lisp 形态）与 `scenarios/smoke.sexp`（数据形态），运行器见 `eikonal.harness.test-support.scenario`。其中两条挂真实文件系统与 sandbox policy：只读下 `write` 被拒（`FS_SANDBOX_DENIED`、文件不存在），`workspace-write` 下写入成功并核对文件内容。
+数量、结果错误、答案文本、回合是否闭合）。当前 **24 条**，**24/24、<5s、连续两次输出一致**；定义见 `scenarios/core.lisp`（Lisp 形态）与 `scenarios/smoke.sexp`（数据形态），运行器见 `eikonal.harness.test-support.scenario`。其中两条挂真实文件系统与 sandbox policy：只读下 `write` 被拒（`FS_SANDBOX_DENIED`、文件不存在），`workspace-write` 下写入成功并核对文件内容。
 `HARNESS_BWRAP_OK=1` 时才会跑 `:requires-bwrap` 场景，否则报 SKIP 不计 FAIL。
 
 ## 0. 目标

@@ -21,6 +21,9 @@ same answer."
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.host"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.goal"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

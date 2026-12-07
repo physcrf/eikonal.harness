@@ -298,6 +298,34 @@ failure is either the structured :ERROR or the message's :IS-ERROR flag."
                  ((nil) (null error))
                  ((t) (not (null error))))
                (format nil "call ~a error=~s, expected ~s" call-id error expected))))
+    (:tool-result-contains
+     (let* ((call-id (second check))
+            (expected (third check))
+            (event (loop for event across events
+                         when (and (eq (eikonal.harness.native.session:event-type event)
+                                       :tool/result)
+                                   (equal call-id
+                                          (getf (getf (eikonal.harness.native.session:event-data
+                                                       event)
+                                                      :message)
+                                                :tool-call-id)))
+                           return event))
+            (message (and event
+                          (getf (eikonal.harness.native.session:event-data event)
+                                :message)))
+            (text (and message
+                       (with-output-to-string (out)
+                         (loop for block across (eikonal.harness.native.llm:message-content
+                                                 message)
+                               when (eq (eikonal.harness.native.llm:content-block-type
+                                        block)
+                                        :text)
+                                 do (write-string
+                                     (eikonal.harness.native.llm:content-block-text
+                                      block)
+                                     out))))))
+       (values (and text (search expected text))
+               (format nil "call ~a text ~s" call-id text))))
     (:tool-result-code
      (let* ((call-id (second check))
             (expected (third check))
@@ -342,6 +370,26 @@ failure is either the structured :ERROR or the message's :IS-ERROR flag."
         collect (multiple-value-bind (ok message)
                     (%check scenario events end session check)
                   (list :check (first check) :ok (and ok t) :detail message))))
+
+(defun %mount-goal (ctx)
+  "Mount the goal service and its three model-facing tools for SCENARIO.
+
+The goal tools' five services are constructor arguments; the registries come from
+the tree the scenario already mounted."
+  (let* ((goal (eikonal.harness.test-support.goal-testkit:mount-native-goal ctx))
+         (projections (eikonal.harness.native.host:context-get
+                       ctx
+                       eikonal.harness.native.session-projection:+session-projections-service-name+))
+         (agents (eikonal.harness.native.host:context-get
+                  ctx eikonal.harness.native.agent:+agents-service-name+))
+         (prompts (eikonal.harness.native.host:host-service
+                   ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+))
+         (runtime (eikonal.harness.native.host:context-get
+                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
+    (eikonal.harness.native.tool-goal:register-tool-goal
+     ctx (list :agents agents :goal goal :projections projections
+               :prompts prompts :tools runtime)
+     '())))
 
 (defvar *fs-root* nil
   "The scratch workspace of the scenario currently running, or NIL.")
@@ -446,6 +494,8 @@ before those tools run."
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime
      ctx :configuration '() :approval approval)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
+    (when (getf scenario :goal)
+      (%mount-goal ctx))
     (when (getf scenario :fs)
       (%mount-fs ctx scenario))
     (let ((harness (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-harness
