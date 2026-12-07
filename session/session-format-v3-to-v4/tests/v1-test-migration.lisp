@@ -983,3 +983,4 @@
     (is (= (loop for event across (getf migrated :events)
                  count (eq (getf event :type) :assistant/attempt))
            2))))
+

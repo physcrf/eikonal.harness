@@ -584,3 +584,15 @@
                      (lambda ()
                        (restore (ptc-artifact (list +ptc-turn+ obsolete (ptc-settle)))
                                 +ptc-known+))))))
+
+
+(defun eikonal.harness.session.session-format-v3-to-v4/tests::run-tests ()
+  "Run V3-to-V4, V2-to-V3 and V1-to-V2 suites."
+  (let ((v3 (run 'eikonal.harness.session.session-format-v3-to-v4/tests::session-format-v3-to-v4-suite))
+        (v2 (run 'eikonal.harness.session.session-format-v2-to-v3/tests::v2-to-v3-suite))
+        (v1 (run 'eikonal.harness.session.session-format-v1-to-v2/tests::v1-to-v2-suite)))
+    (explain! v3)
+    (explain! v2)
+    (explain! v1)
+    (unless (and (results-status v3) (results-status v2) (results-status v1))
+      (error "session format tests failed."))))
