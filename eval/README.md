@@ -1,7 +1,7 @@
 # RH1 评测骨架
 
 > 状态：2026-12-07。**40 条任务已用真实 DeepSeek 路由跑完并录制**；
-> baseline：3 PASS / 13 FAIL / 24 SKIP-UNSUPPORTED（断言覆盖仍待补）。
+> baseline：**6 PASS / 31 FAIL / 3 SKIP-UNSUPPORTED**（仅剩 context-section 断言头未实现）。
 > 计划：[`../docs/replan-2026-12.md`](../docs/replan-2026-12.md)。
 
 ## 0. 目标
@@ -46,11 +46,13 @@
 ## 2.0 回放基线（2026-12-07）
 
 ```text
-REPLAY run=40 passed=3 failed=13 skipped=24
+REPLAY run=40 passed=6 failed=31 skipped=3
 ```
 
-40 条全部有真实录制；24 条的 expect 头尚未在 replay 中实现，因此 skip，
-不冒充 pass。逐条结果见 `baseline-2026-12-07.txt`。
+40 条全部有真实录制；录制裁剪掉 prompt/密钥，只保留工具名、turn 状态、
+raw event type 和少量 phase/code/name/status。31 条 FAIL 是真实行为不符合
+断言（例如 deny/budget/cancel 未按任务假设生效），3 条 context-section 仍
+未实现。逐条结果见 `baseline-2026-12-07.txt`。
 
 录制入口：用 capture.lisp 接收 task id 和事件文件。
 
