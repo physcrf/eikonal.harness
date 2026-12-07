@@ -1,7 +1,7 @@
 # RH1 评测骨架
 
-> 状态：2026-12-07。**40 条任务已就绪**；`run-tasks.lisp` dry-run；
-> `replay.lisp` 已能回放录制的结构事件（当前 3 条录制，3/3 PASS）。
+> 状态：2026-12-07。**40 条任务已用真实 DeepSeek 路由跑完并录制**；
+> baseline：3 PASS / 13 FAIL / 24 SKIP-UNSUPPORTED（断言覆盖仍待补）。
 > 计划：[`../docs/replan-2026-12.md`](../docs/replan-2026-12.md)。
 
 ## 0. 目标
@@ -21,6 +21,8 @@
 | `tasks.sexp` | 40 条任务：id、prompt、允许工具、期望断言 |
 | `check-tasks.py` | 校验 40 条任务的结构/唯一 id/已知断言头 |
 | `run-tasks.lisp` | dry-run runner：加载并打印 40 条任务，状态 `:NOT-RUN` |
+| `run-real.lisp` | 真实模型 runner：标准树 + scratch workspace + 录制 |
+| `baseline-2026-12-07.txt` | 40 条真实回放的逐条状态与汇总 |
 | `replay.lisp` | 回放 `recordings/*.sexp`，按 expect 做结构断言 |
 | `capture.lisp` | 从事件 plist 文件写 recordings/ 下的任务文件，校验 `:event` |
 | `runs/` | 每次运行的 wire JSONL（gitignore） |
@@ -44,11 +46,11 @@
 ## 2.0 回放基线（2026-12-07）
 
 ```text
-REPLAY run=3 passed=3 failed=0 skipped=37
+REPLAY run=40 passed=3 failed=13 skipped=24
 ```
 
-已录制：`read-one-file`、`deny-write-readonly`、`token-budget`。
-其余 37 条尚无录制，保持 `:NOT-RUN`。
+40 条全部有真实录制；24 条的 expect 头尚未在 replay 中实现，因此 skip，
+不冒充 pass。逐条结果见 `baseline-2026-12-07.txt`。
 
 录制入口：用 capture.lisp 接收 task id 和事件文件。
 
