@@ -31,6 +31,7 @@
    #:*start-function*
    #:debug-policy
    #:install-debug-policy
+   #:lock-native-packages
    #:start-slynk
    ;; building
    #:checkout-root

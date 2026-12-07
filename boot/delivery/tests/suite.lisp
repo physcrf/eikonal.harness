@@ -43,3 +43,19 @@
 
 (define-test-runner run-tests delivery-suite "Harness delivery image"
   :cleanup #'cleanup-scratch)
+
+(test a-production-build-locks-native-packages
+  ;; RH2.4: the lock is part of the saved image, so BUILD-IMAGE applies it.  A
+  ;; throwaway package proves the function walks prefixes without touching the
+  ;; real native systems (which this image must keep writable for the suite).
+  (let ((name "EIKONAL.HARNESS.NATIVE.PROBE-LOCK")
+        (package nil))
+    (setf package (make-package name :use '()))
+    (unwind-protect
+         (progn
+           (is (not (sb-ext:package-locked-p package)))
+           (eikonal.harness.boot.delivery:lock-native-packages (list name))
+           (is (sb-ext:package-locked-p package)))
+      (when package
+        (ignore-errors (sb-ext:unlock-package package))
+        (ignore-errors (delete-package package))))))

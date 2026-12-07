@@ -85,6 +85,11 @@ saved image's toplevel is ENTRY-POINT."
                                    :version +version+
                                    :slynk (and slynk t)
                                    :built-at (%built-at-string)))
+    ;; A production image is hardened before it is saved; the dev image keeps
+    ;; its native packages writable for Slynk sessions.
+    (when (eq kind :prod)
+      (let ((locked (lock-native-packages)))
+        (format t "~&build: locked ~d native package~:p~%" (length locked))))
     (ensure-directories-exist output)
     (format t "~&build: saving ~(~a~) image to ~a (slynk=~a compression=~a)~%"
             kind output (if slynk "yes" "no") compression)

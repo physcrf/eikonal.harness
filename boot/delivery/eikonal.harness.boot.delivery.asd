@@ -30,6 +30,7 @@ fail-closed fallback otherwise (see docs/image-deployment.md)."
                 :components ((:file "package")
                              (:file "options")
                              (:file "entry")
+                             (:file "lock")
                              (:file "build"))))
   :in-order-to ((test-op (test-op "eikonal.harness.boot.delivery/tests"))))
 
