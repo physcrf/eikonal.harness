@@ -80,3 +80,15 @@
     (is (equal "m" (selection-config-model config)))
     (is (equal "high" (selection-config-reasoning-effort config)))
     (is (eq config (make-selection-config config)))))
+
+(defun eikonal.harness.native.agent-preset-registry/tests::run-tests ()
+  "Run the registry, integration and default-model suites."
+  (let ((registry (run 'eikonal.harness.native.agent-preset-registry/tests::agent-preset-registry-suite))
+        (integration (run 'eikonal.harness.native.agent-preset-integration/tests::agent-preset-integration-suite))
+        (default-model (run 'eikonal.harness.native.agent-default-model/tests::default-model-suite)))
+    (explain! registry)
+    (explain! integration)
+    (explain! default-model)
+    (unless (and (results-status registry) (results-status integration)
+                 (results-status default-model))
+      (error "agent-preset tests failed."))))

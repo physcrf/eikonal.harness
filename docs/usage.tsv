@@ -12,7 +12,6 @@ eikonal.harness.experimental.tool-session-query	yes	no	no	gui
 eikonal.harness.fs.fs-patch	no	no	no	none
 eikonal.harness.llm.llm-deepseek-api-key	no	no	no	none
 eikonal.harness.native.agent	yes	yes	no	gui+cli
-eikonal.harness.native.agent-default-model	no	yes	no	cli
 eikonal.harness.native.agent-instructions	no	no	no	none
 eikonal.harness.native.agent-loop	yes	yes	no	gui+cli
 eikonal.harness.native.agent-preset-registry	yes	yes	no	gui+cli

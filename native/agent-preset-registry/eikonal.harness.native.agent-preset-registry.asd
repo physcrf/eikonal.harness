@@ -39,7 +39,8 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.core.scope"
-               "eikonal.harness.util.json")
+               "eikonal.harness.util.json"
+               "eikonal.harness.native.settings")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -57,7 +58,9 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                              (:file "index")
                              (:file "preset-integration-package")
                              (:file "preset-integration-errors")
-                             (:file "preset-integration-index"))))
+                             (:file "preset-integration-index")
+                             (:file "default-model-package")
+                             (:file "default-model-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.agent-preset-registry/tests"))))
 
 (defsystem "eikonal.harness.native.agent-preset-registry/tests"
@@ -66,6 +69,9 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                "eikonal.harness.native.agent-preset-registry"
 
                "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.native.settings"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.agent"
@@ -82,7 +88,10 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "preset-integration-test-package")
-                             (:file "preset-integration-test-suite"))))
+                             (:file "preset-integration-test-suite")
+                             (:file "default-model-test-package")
+                             (:file "default-model-test-suite")
+                             (:file "default-model-test-cases"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.agent-preset-registry/tests
                           '#:run-tests)))
