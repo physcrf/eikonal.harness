@@ -1,0 +1,214 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654465713,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/cancel-before-tool/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 42,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 42,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 817,
+            "output-tokens": 1328,
+            "cache-read-tokens": 21376,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 4,
+            "buckets": {
+              "uncached-input-tokens": 159,
+              "output-tokens": 327,
+              "cache-read-tokens": 6144,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 42,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 6303,
+          "sampled-surface-tokens": 2276,
+          "surface-tokens": 2465
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 42,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 98,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 206,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 19,
+              "system": false
+            },
+            {
+              "seq": 26,
+              "heuristic-tokens": 36,
+              "system": false
+            },
+            {
+              "seq": 28,
+              "heuristic-tokens": 112,
+              "system": false
+            },
+            {
+              "seq": 32,
+              "heuristic-tokens": 120,
+              "system": false
+            },
+            {
+              "seq": 34,
+              "heuristic-tokens": 817,
+              "system": false
+            },
+            {
+              "seq": 36,
+              "heuristic-tokens": 20,
+              "system": false
+            },
+            {
+              "seq": 40,
+              "heuristic-tokens": 189,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 1628
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 42,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 42,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 38,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 41
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 42,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 42,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 42,
+        "val": "取消跑命令操作"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 42,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "准备跑命令，但立即取消。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 42,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 42,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/cancel-before-tool/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 42,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 42,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 42,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 42,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

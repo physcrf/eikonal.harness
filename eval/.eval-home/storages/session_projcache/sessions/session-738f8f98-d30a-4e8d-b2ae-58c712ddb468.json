@@ -1,0 +1,319 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654645643,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/compaction-image-offload/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 99,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 99,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 6714,
+            "output-tokens": 3001,
+            "cache-read-tokens": 90368,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 12,
+            "buckets": {
+              "uncached-input-tokens": 165,
+              "output-tokens": 300,
+              "cache-read-tokens": 13056,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 99,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 13221,
+          "sampled-surface-tokens": 7139,
+          "surface-tokens": 7771
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 99,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 99,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 116,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 111,
+              "system": false
+            },
+            {
+              "seq": 27,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 32,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 20,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 63,
+              "system": false
+            },
+            {
+              "seq": 39,
+              "heuristic-tokens": 261,
+              "system": false
+            },
+            {
+              "seq": 41,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 45,
+              "heuristic-tokens": 63,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 51,
+              "heuristic-tokens": 352,
+              "system": false
+            },
+            {
+              "seq": 53,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 57,
+              "heuristic-tokens": 95,
+              "system": false
+            },
+            {
+              "seq": 59,
+              "heuristic-tokens": 69,
+              "system": false
+            },
+            {
+              "seq": 63,
+              "heuristic-tokens": 34,
+              "system": false
+            },
+            {
+              "seq": 65,
+              "heuristic-tokens": 1673,
+              "system": false
+            },
+            {
+              "seq": 69,
+              "heuristic-tokens": 514,
+              "system": false
+            },
+            {
+              "seq": 71,
+              "heuristic-tokens": 731,
+              "system": false
+            },
+            {
+              "seq": 73,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 77,
+              "heuristic-tokens": 750,
+              "system": false
+            },
+            {
+              "seq": 79,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 81,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 85,
+              "heuristic-tokens": 99,
+              "system": false
+            },
+            {
+              "seq": 89,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 93,
+              "heuristic-tokens": 249,
+              "system": false
+            },
+            {
+              "seq": 95,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 97,
+              "heuristic-tokens": 192,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 6934
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 99,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 99,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 91,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 98
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 99,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 99,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 99,
+        "val": "压缩时把图片转存出去"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 99,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "压缩时把图片转存出去。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 99,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 99,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/compaction-image-offload/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 99,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 99,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 99,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 99,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654785585,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/cost-budget/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 43,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 43,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 1046,
+            "output-tokens": 1167,
+            "cache-read-tokens": 26368,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 5,
+            "buckets": {
+              "uncached-input-tokens": 164,
+              "output-tokens": 473,
+              "cache-read-tokens": 5760,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 43,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 5924,
+          "sampled-surface-tokens": 1701,
+          "surface-tokens": 2021
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 43,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 96,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 231,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 101,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 20,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 60,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 215,
+              "system": false
+            },
+            {
+              "seq": 37,
+              "heuristic-tokens": 22,
+              "system": false
+            },
+            {
+              "seq": 41,
+              "heuristic-tokens": 320,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 1184
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 43,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 43,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 39,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 42
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 43,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 43,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 43,
+        "val": "零成本预算内回答"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 43,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "在 0 成本预算内回答。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 43,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 43,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/cost-budget/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 43,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 43,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 43,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 43,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654404160,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/subagent-child/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 41,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 41,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 803,
+            "output-tokens": 1232,
+            "cache-read-tokens": 21632,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 4,
+            "buckets": {
+              "uncached-input-tokens": 248,
+              "output-tokens": 528,
+              "cache-read-tokens": 5760,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 41,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 6008,
+          "sampled-surface-tokens": 1828,
+          "surface-tokens": 2265
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 41,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 13,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 310,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 198,
+              "system": false
+            },
+            {
+              "seq": 27,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 96,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 61,
+              "system": false
+            },
+            {
+              "seq": 39,
+              "heuristic-tokens": 437,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 1428
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 41,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 41,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 37,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 40
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 41,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 41,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 41,
+        "val": "Subagent reads README summary"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 41,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "让子代理读 README.md 并总结。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 41,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 41,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/subagent-child/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 41,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 41,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 41,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 41,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

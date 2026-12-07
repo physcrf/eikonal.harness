@@ -1,0 +1,467 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654237239,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/goal-check/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 178,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 178,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 17515,
+            "output-tokens": 10207,
+            "cache-read-tokens": 358912,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 2,
+            "step": 9,
+            "buckets": {
+              "uncached-input-tokens": 331,
+              "output-tokens": 602,
+              "cache-read-tokens": 30080,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 178,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 30411,
+          "sampled-surface-tokens": 21835,
+          "surface-tokens": 22164
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 178,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 96,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 50,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 451,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 95,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 37,
+              "heuristic-tokens": 28,
+              "system": false
+            },
+            {
+              "seq": 41,
+              "heuristic-tokens": 28,
+              "system": false
+            },
+            {
+              "seq": 43,
+              "heuristic-tokens": 60,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 378,
+              "system": false
+            },
+            {
+              "seq": 49,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 51,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 55,
+              "heuristic-tokens": 140,
+              "system": false
+            },
+            {
+              "seq": 58,
+              "heuristic-tokens": 1673,
+              "system": false
+            },
+            {
+              "seq": 59,
+              "heuristic-tokens": 541,
+              "system": false
+            },
+            {
+              "seq": 63,
+              "heuristic-tokens": 1119,
+              "system": false
+            },
+            {
+              "seq": 66,
+              "heuristic-tokens": 731,
+              "system": false
+            },
+            {
+              "seq": 67,
+              "heuristic-tokens": 408,
+              "system": false
+            },
+            {
+              "seq": 71,
+              "heuristic-tokens": 709,
+              "system": false
+            },
+            {
+              "seq": 73,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 75,
+              "heuristic-tokens": 79,
+              "system": false
+            },
+            {
+              "seq": 79,
+              "heuristic-tokens": 83,
+              "system": false
+            },
+            {
+              "seq": 82,
+              "heuristic-tokens": 1965,
+              "system": false
+            },
+            {
+              "seq": 83,
+              "heuristic-tokens": 1093,
+              "system": false
+            },
+            {
+              "seq": 87,
+              "heuristic-tokens": 327,
+              "system": false
+            },
+            {
+              "seq": 89,
+              "heuristic-tokens": 65,
+              "system": false
+            },
+            {
+              "seq": 91,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 95,
+              "heuristic-tokens": 65,
+              "system": false
+            },
+            {
+              "seq": 97,
+              "heuristic-tokens": 1562,
+              "system": false
+            },
+            {
+              "seq": 101,
+              "heuristic-tokens": 2389,
+              "system": false
+            },
+            {
+              "seq": 104,
+              "heuristic-tokens": 64,
+              "system": false
+            },
+            {
+              "seq": 106,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 113,
+              "heuristic-tokens": 165,
+              "system": false
+            },
+            {
+              "seq": 116,
+              "heuristic-tokens": 964,
+              "system": false
+            },
+            {
+              "seq": 118,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 120,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 122,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 124,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 128,
+              "heuristic-tokens": 513,
+              "system": false
+            },
+            {
+              "seq": 130,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 134,
+              "heuristic-tokens": 48,
+              "system": false
+            },
+            {
+              "seq": 136,
+              "heuristic-tokens": 446,
+              "system": false
+            },
+            {
+              "seq": 140,
+              "heuristic-tokens": 228,
+              "system": false
+            },
+            {
+              "seq": 142,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 146,
+              "heuristic-tokens": 61,
+              "system": false
+            },
+            {
+              "seq": 148,
+              "heuristic-tokens": 553,
+              "system": false
+            },
+            {
+              "seq": 152,
+              "heuristic-tokens": 348,
+              "system": false
+            },
+            {
+              "seq": 154,
+              "heuristic-tokens": 163,
+              "system": false
+            },
+            {
+              "seq": 156,
+              "heuristic-tokens": 51,
+              "system": false
+            },
+            {
+              "seq": 160,
+              "heuristic-tokens": 707,
+              "system": false
+            },
+            {
+              "seq": 162,
+              "heuristic-tokens": 64,
+              "system": false
+            },
+            {
+              "seq": 166,
+              "heuristic-tokens": 165,
+              "system": false
+            },
+            {
+              "seq": 169,
+              "heuristic-tokens": 65,
+              "system": false
+            },
+            {
+              "seq": 174,
+              "heuristic-tokens": 177,
+              "system": false
+            },
+            {
+              "seq": 176,
+              "heuristic-tokens": 329,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 21327
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 178,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 178,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 173,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 177
+          },
+          "last-turn": 2
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 178,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 178,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 178,
+        "val": "让测试通过"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 178,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "完成 goal：让测试通过。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 178,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 178,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/goal-check/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 178,
+        "val": {
+          "current": {
+            "goal": {
+              "id": "goal-524db3c5-314a-41fe-a6f0-962014b9e867",
+              "revision": 2,
+              "objective": "让测试通过：核验并确保 eval 任务清单检查（check-tasks.py / run-tasks.lisp）通过。",
+              "phase": "complete",
+              "max-goal-rounds": 256
+            },
+            "rounds-started": 1,
+            "created-at": 1796654273096,
+            "updated-at": 1796654295804
+          },
+          "seen-goal-ids": [
+            "goal-524db3c5-314a-41fe-a6f0-962014b9e867"
+          ],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 178,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 178,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 178,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

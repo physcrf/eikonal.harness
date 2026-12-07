@@ -1,0 +1,179 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654796227,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/wall-budget/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 16,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 16,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 159,
+            "output-tokens": 82,
+            "cache-read-tokens": 4864,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 1,
+            "buckets": {
+              "uncached-input-tokens": 159,
+              "output-tokens": 82,
+              "cache-read-tokens": 4864,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 16,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 5023,
+          "sampled-surface-tokens": 944,
+          "surface-tokens": 1024
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 16,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 96,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 80,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 187
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 16,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 16,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 6,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 15
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 16,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 16,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 16,
+        "val": "在 1ms 内回答。"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 16,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "在 1ms 内回答。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 16,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 16,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/wall-budget/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 16,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 16,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 16,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 16,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

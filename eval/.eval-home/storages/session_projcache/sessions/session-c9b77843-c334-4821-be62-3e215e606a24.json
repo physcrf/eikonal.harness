@@ -1,0 +1,264 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654413692,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/context-trim/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 67,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 67,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 4027,
+            "output-tokens": 2862,
+            "cache-read-tokens": 48384,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 8,
+            "buckets": {
+              "uncached-input-tokens": 2384,
+              "output-tokens": 894,
+              "cache-read-tokens": 7808,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 67,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 10192,
+          "sampled-surface-tokens": 5169,
+          "surface-tokens": 6045
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 67,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 96,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 175,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 195,
+              "system": false
+            },
+            {
+              "seq": 27,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 40,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 60,
+              "system": false
+            },
+            {
+              "seq": 37,
+              "heuristic-tokens": 406,
+              "system": false
+            },
+            {
+              "seq": 39,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 43,
+              "heuristic-tokens": 424,
+              "system": false
+            },
+            {
+              "seq": 45,
+              "heuristic-tokens": 36,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 51,
+              "heuristic-tokens": 140,
+              "system": false
+            },
+            {
+              "seq": 53,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 55,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 59,
+              "heuristic-tokens": 465,
+              "system": false
+            },
+            {
+              "seq": 61,
+              "heuristic-tokens": 1673,
+              "system": false
+            },
+            {
+              "seq": 65,
+              "heuristic-tokens": 876,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 5208
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 67,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 67,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 63,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 66
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 67,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 67,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 67,
+        "val": "长会话第30轮续接"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 67,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "在长会话里继续第 30 轮。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 67,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 67,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/context-trim/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 67,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 67,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 67,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 67,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

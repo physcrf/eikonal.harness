@@ -1,0 +1,189 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654332974,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/approval-once/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 25,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 25,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 395,
+            "output-tokens": 156,
+            "cache-read-tokens": 9856,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 2,
+            "buckets": {
+              "uncached-input-tokens": 234,
+              "output-tokens": 15,
+              "cache-read-tokens": 4992,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 25,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 5226,
+          "sampled-surface-tokens": 1090,
+          "surface-tokens": 1109
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 25,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 13,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 46,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 19,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 272
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 25,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 25,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 18,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 24
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 25,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 25,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 25,
+        "val": "创建 a.txt 并写入 ok"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 25,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "写一个新文件 a.txt，内容 ok。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 25,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 25,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/approval-once/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 25,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 25,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 25,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 25,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

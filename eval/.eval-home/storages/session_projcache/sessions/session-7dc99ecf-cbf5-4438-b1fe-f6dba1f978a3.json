@@ -1,0 +1,334 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654542096,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/subagent-cancel/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 105,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 105,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 9435,
+            "output-tokens": 3146,
+            "cache-read-tokens": 113792,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 12,
+            "buckets": {
+              "uncached-input-tokens": 356,
+              "output-tokens": 200,
+              "cache-read-tokens": 15872,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 105,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 16228,
+          "sampled-surface-tokens": 8624,
+          "surface-tokens": 9109
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 105,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 358,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 193,
+              "system": false
+            },
+            {
+              "seq": 27,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 115,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 39,
+              "heuristic-tokens": 79,
+              "system": false
+            },
+            {
+              "seq": 42,
+              "heuristic-tokens": 61,
+              "system": false
+            },
+            {
+              "seq": 43,
+              "heuristic-tokens": 62,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 410,
+              "system": false
+            },
+            {
+              "seq": 49,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 51,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 55,
+              "heuristic-tokens": 127,
+              "system": false
+            },
+            {
+              "seq": 58,
+              "heuristic-tokens": 792,
+              "system": false
+            },
+            {
+              "seq": 59,
+              "heuristic-tokens": 1669,
+              "system": false
+            },
+            {
+              "seq": 63,
+              "heuristic-tokens": 219,
+              "system": false
+            },
+            {
+              "seq": 65,
+              "heuristic-tokens": 731,
+              "system": false
+            },
+            {
+              "seq": 67,
+              "heuristic-tokens": 75,
+              "system": false
+            },
+            {
+              "seq": 71,
+              "heuristic-tokens": 91,
+              "system": false
+            },
+            {
+              "seq": 73,
+              "heuristic-tokens": 37,
+              "system": false
+            },
+            {
+              "seq": 75,
+              "heuristic-tokens": 253,
+              "system": false
+            },
+            {
+              "seq": 79,
+              "heuristic-tokens": 185,
+              "system": false
+            },
+            {
+              "seq": 81,
+              "heuristic-tokens": 397,
+              "system": false
+            },
+            {
+              "seq": 85,
+              "heuristic-tokens": 589,
+              "system": false
+            },
+            {
+              "seq": 87,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 89,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 93,
+              "heuristic-tokens": 124,
+              "system": false
+            },
+            {
+              "seq": 95,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 99,
+              "heuristic-tokens": 103,
+              "system": false
+            },
+            {
+              "seq": 101,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 103,
+              "heuristic-tokens": 191,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 8272
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 105,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 105,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 97,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 104
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 105,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 105,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 105,
+        "val": "启动子代理后取消它"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 105,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "启动子代理后取消它。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 105,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 105,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/subagent-cancel/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 105,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 105,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 105,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 105,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

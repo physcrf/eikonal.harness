@@ -1,0 +1,334 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654563891,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/workflow-plan/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 105,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 105,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 13860,
+            "output-tokens": 2968,
+            "cache-read-tokens": 101120,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 12,
+            "buckets": {
+              "uncached-input-tokens": 3918,
+              "output-tokens": 561,
+              "cache-read-tokens": 16000,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 105,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 19918,
+          "sampled-surface-tokens": 13688,
+          "surface-tokens": 17647
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 105,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 14,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 117,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 114,
+              "system": false
+            },
+            {
+              "seq": 27,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 28,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 61,
+              "system": false
+            },
+            {
+              "seq": 37,
+              "heuristic-tokens": 453,
+              "system": false
+            },
+            {
+              "seq": 41,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 45,
+              "heuristic-tokens": 159,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 49,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 53,
+              "heuristic-tokens": 90,
+              "system": false
+            },
+            {
+              "seq": 56,
+              "heuristic-tokens": 1673,
+              "system": false
+            },
+            {
+              "seq": 57,
+              "heuristic-tokens": 541,
+              "system": false
+            },
+            {
+              "seq": 61,
+              "heuristic-tokens": 172,
+              "system": false
+            },
+            {
+              "seq": 63,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 65,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 69,
+              "heuristic-tokens": 132,
+              "system": false
+            },
+            {
+              "seq": 71,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 73,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 77,
+              "heuristic-tokens": 99,
+              "system": false
+            },
+            {
+              "seq": 79,
+              "heuristic-tokens": 1093,
+              "system": false
+            },
+            {
+              "seq": 81,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 85,
+              "heuristic-tokens": 271,
+              "system": false
+            },
+            {
+              "seq": 87,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 89,
+              "heuristic-tokens": 1959,
+              "system": false
+            },
+            {
+              "seq": 93,
+              "heuristic-tokens": 264,
+              "system": false
+            },
+            {
+              "seq": 95,
+              "heuristic-tokens": 3731,
+              "system": false
+            },
+            {
+              "seq": 97,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 101,
+              "heuristic-tokens": 594,
+              "system": false
+            },
+            {
+              "seq": 103,
+              "heuristic-tokens": 3365,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 16810
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 105,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 105,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 99,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 104
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 105,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 105,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 105,
+        "val": "为两个步骤生成 workflow plan"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 105,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "为两个步骤生成 workflow plan。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 105,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 105,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/workflow-plan/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 105,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 105,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 105,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 105,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

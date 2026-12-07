@@ -1,0 +1,229 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654583894,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/context-current-buffer/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 51,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 51,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 1109,
+            "output-tokens": 853,
+            "cache-read-tokens": 31744,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 6,
+            "buckets": {
+              "uncached-input-tokens": 153,
+              "output-tokens": 192,
+              "cache-read-tokens": 5760,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 51,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 5913,
+          "sampled-surface-tokens": 1723,
+          "surface-tokens": 1922
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 51,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 99,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 100,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 172,
+              "system": false
+            },
+            {
+              "seq": 27,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 57,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 37,
+              "heuristic-tokens": 20,
+              "system": false
+            },
+            {
+              "seq": 39,
+              "heuristic-tokens": 63,
+              "system": false
+            },
+            {
+              "seq": 43,
+              "heuristic-tokens": 209,
+              "system": false
+            },
+            {
+              "seq": 45,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 49,
+              "heuristic-tokens": 199,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 1085
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 51,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 51,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 47,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 50
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 51,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 51,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 51,
+        "val": "查看当前 buffer 内容"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 51,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "当前 buffer 里有什么？"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 51,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 51,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/context-current-buffer/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 51,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 51,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 51,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 51,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

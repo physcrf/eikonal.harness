@@ -1,0 +1,194 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654774554,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/tool-budget/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 29,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 29,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 412,
+            "output-tokens": 1504,
+            "cache-read-tokens": 10240,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 2,
+            "buckets": {
+              "uncached-input-tokens": 250,
+              "output-tokens": 995,
+              "cache-read-tokens": 5376,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 29,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 5626,
+          "sampled-surface-tokens": 1510,
+          "surface-tokens": 2563
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 29,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 13,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 96,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 467,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 1018,
+              "system": false
+            },
+            {
+              "seq": 27,
+              "heuristic-tokens": 35,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 1726
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 29,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 29,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 18,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 28
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 29,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 29,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 29,
+        "val": "工具调用预算内完成任务"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 29,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "在 1 次工具调用预算内完成任务。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 29,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 29,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/tool-budget/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 29,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 29,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 29,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 29,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

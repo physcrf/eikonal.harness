@@ -76,7 +76,16 @@
                                         (:completed :complete)
                                         (:cancelled :cancelled)
                                         (t (or kind :error))))
-                        out)))))
+                        out)))
+               (t
+                (push (list* :event :raw :type type
+                             (when (listp data)
+                               (loop for (key value) on data by #'cddr
+                                     when (member key '(:phase :code :kind :name
+                                                       :status :section :preset
+                                                       :mode :outcome))
+                                       append (list key value))))
+                      out))))
     (append (nreverse out) (file-events dir))))
 
 (defun run-one (host config id prompt)

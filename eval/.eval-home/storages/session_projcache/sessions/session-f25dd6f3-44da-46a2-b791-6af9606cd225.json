@@ -1,0 +1,279 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654703484,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/error-timeout/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 77,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 77,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 4297,
+            "output-tokens": 2578,
+            "cache-read-tokens": 55680,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 9,
+            "buckets": {
+              "uncached-input-tokens": 1250,
+              "output-tokens": 763,
+              "cache-read-tokens": 8704,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 77,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 9954,
+          "sampled-surface-tokens": 5000,
+          "surface-tokens": 5735
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 77,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 10,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 162,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 339,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 66,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 39,
+              "heuristic-tokens": 28,
+              "system": false
+            },
+            {
+              "seq": 41,
+              "heuristic-tokens": 61,
+              "system": false
+            },
+            {
+              "seq": 45,
+              "heuristic-tokens": 168,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 49,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 53,
+              "heuristic-tokens": 103,
+              "system": false
+            },
+            {
+              "seq": 55,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 57,
+              "heuristic-tokens": 37,
+              "system": false
+            },
+            {
+              "seq": 61,
+              "heuristic-tokens": 41,
+              "system": false
+            },
+            {
+              "seq": 63,
+              "heuristic-tokens": 716,
+              "system": false
+            },
+            {
+              "seq": 67,
+              "heuristic-tokens": 666,
+              "system": false
+            },
+            {
+              "seq": 70,
+              "heuristic-tokens": 541,
+              "system": false
+            },
+            {
+              "seq": 71,
+              "heuristic-tokens": 408,
+              "system": false
+            },
+            {
+              "seq": 75,
+              "heuristic-tokens": 735,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 4898
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 77,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 77,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 73,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 76
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 77,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 77,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 77,
+        "val": "请求超时后重试机制"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 77,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "请求超时后重试。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 77,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 77,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/error-timeout/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 77,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 77,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 77,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 77,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

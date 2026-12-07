@@ -1,0 +1,209 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654441416,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/approval-rejected/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 37,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 37,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 759,
+            "output-tokens": 1623,
+            "cache-read-tokens": 22016,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 4,
+            "buckets": {
+              "uncached-input-tokens": 190,
+              "output-tokens": 281,
+              "cache-read-tokens": 6400,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 37,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 6590,
+          "sampled-surface-tokens": 2561,
+          "surface-tokens": 2716
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 37,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 13,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 98,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 328,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 187,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 47,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 900,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 54,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 155,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 1879
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 37,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 37,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 33,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 36
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 37,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 37,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 37,
+        "val": "拒批后仍写 a.txt"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 37,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "写 a.txt，但对审批回答拒绝。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 37,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 37,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/approval-rejected/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 37,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 37,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 37,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 37,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

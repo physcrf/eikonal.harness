@@ -1,0 +1,264 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654688044,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/error-provider-500/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 69,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 69,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 4578,
+            "output-tokens": 2145,
+            "cache-read-tokens": 50048,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 8,
+            "buckets": {
+              "uncached-input-tokens": 626,
+              "output-tokens": 418,
+              "cache-read-tokens": 9856,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 69,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 10482,
+          "sampled-surface-tokens": 5356,
+          "surface-tokens": 5782
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 69,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 13,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 98,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 129,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 230,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 33,
+              "heuristic-tokens": 77,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 37,
+              "heuristic-tokens": 30,
+              "system": false
+            },
+            {
+              "seq": 41,
+              "heuristic-tokens": 50,
+              "system": false
+            },
+            {
+              "seq": 43,
+              "heuristic-tokens": 62,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 415,
+              "system": false
+            },
+            {
+              "seq": 49,
+              "heuristic-tokens": 192,
+              "system": false
+            },
+            {
+              "seq": 51,
+              "heuristic-tokens": 191,
+              "system": false
+            },
+            {
+              "seq": 55,
+              "heuristic-tokens": 56,
+              "system": false
+            },
+            {
+              "seq": 57,
+              "heuristic-tokens": 1673,
+              "system": false
+            },
+            {
+              "seq": 61,
+              "heuristic-tokens": 655,
+              "system": false
+            },
+            {
+              "seq": 63,
+              "heuristic-tokens": 408,
+              "system": false
+            },
+            {
+              "seq": 67,
+              "heuristic-tokens": 426,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 4945
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 69,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 69,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 65,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 68
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 69,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 69,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 69,
+        "val": "Provider 500 错误时继续处理"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 69,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "provider 返回 500 时继续。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 69,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 69,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/error-provider-500/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 69,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 69,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 69,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 69,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

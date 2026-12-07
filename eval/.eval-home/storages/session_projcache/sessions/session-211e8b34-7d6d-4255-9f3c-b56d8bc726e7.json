@@ -1,0 +1,234 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654335209,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/cancel-mid-tool/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 56,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 56,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 1188,
+            "output-tokens": 1679,
+            "cache-read-tokens": 33792,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 6,
+            "buckets": {
+              "uncached-input-tokens": 137,
+              "output-tokens": 347,
+              "cache-read-tokens": 6656,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 56,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 6793,
+          "sampled-surface-tokens": 2669,
+          "surface-tokens": 2845
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 56,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 129,
+              "system": false
+            },
+            {
+              "seq": 18,
+              "heuristic-tokens": 19,
+              "system": false
+            },
+            {
+              "seq": 26,
+              "heuristic-tokens": 40,
+              "system": false
+            },
+            {
+              "seq": 28,
+              "heuristic-tokens": 104,
+              "system": false
+            },
+            {
+              "seq": 32,
+              "heuristic-tokens": 136,
+              "system": false
+            },
+            {
+              "seq": 34,
+              "heuristic-tokens": 180,
+              "system": false
+            },
+            {
+              "seq": 36,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 40,
+              "heuristic-tokens": 800,
+              "system": false
+            },
+            {
+              "seq": 44,
+              "heuristic-tokens": 35,
+              "system": false
+            },
+            {
+              "seq": 48,
+              "heuristic-tokens": 147,
+              "system": false
+            },
+            {
+              "seq": 50,
+              "heuristic-tokens": 36,
+              "system": false
+            },
+            {
+              "seq": 54,
+              "heuristic-tokens": 176,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 2008
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 56,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 56,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 52,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 55
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 56,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 56,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 56,
+        "val": "测试运行慢速命令并取消"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 56,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "跑一个很慢的命令，然后取消。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 56,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 56,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/cancel-mid-tool/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 56,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 56,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 56,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 56,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

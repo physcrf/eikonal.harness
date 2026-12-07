@@ -1,0 +1,209 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654315218,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/edit-one-line/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 37,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 37,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 720,
+            "output-tokens": 320,
+            "cache-read-tokens": 20352,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 4,
+            "buckets": {
+              "uncached-input-tokens": 134,
+              "output-tokens": 32,
+              "cache-read-tokens": 5376,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 37,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 5510,
+          "sampled-surface-tokens": 1302,
+          "surface-tokens": 1335
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 37,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 15,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 40,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 61,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 113,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 41,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 40,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 58,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 33,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 498
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 37,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 37,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 33,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 36
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 37,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 37,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 37,
+        "val": "修改 README 第一行为 hello"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 37,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "把 README.md 的第一行改成“hello”。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 37,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 37,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/edit-one-line/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 37,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 37,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 37,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 37,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}

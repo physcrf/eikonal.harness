@@ -1,0 +1,229 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "format-version": 4,
+      "created-at": 1796654453160,
+      "cwd": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/deny-bash-readonly/",
+      "is-seeded": false,
+      "inherited-event-count": 0
+    },
+    "rows": {
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 49,
+        "val": "workspace-write"
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 49,
+        "val": {
+          "totals": {
+            "uncached-input-tokens": 1124,
+            "output-tokens": 1499,
+            "cache-read-tokens": 33536,
+            "cache-write-tokens": 0
+          },
+          "last": {
+            "turn": 1,
+            "step": 6,
+            "buckets": {
+              "uncached-input-tokens": 137,
+              "output-tokens": 540,
+              "cache-read-tokens": 6144,
+              "cache-write-tokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 49,
+        "val": {
+          "context-window": 1000000,
+          "pressure-tokens": 6281,
+          "sampled-surface-tokens": 2149,
+          "surface-tokens": 2735
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 49,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristic-tokens": 837,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristic-tokens": 14,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristic-tokens": 98,
+              "system": false
+            },
+            {
+              "seq": 14,
+              "heuristic-tokens": 88,
+              "system": false
+            },
+            {
+              "seq": 16,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 23,
+              "heuristic-tokens": 656,
+              "system": false
+            },
+            {
+              "seq": 25,
+              "heuristic-tokens": 97,
+              "system": false
+            },
+            {
+              "seq": 29,
+              "heuristic-tokens": 69,
+              "system": false
+            },
+            {
+              "seq": 31,
+              "heuristic-tokens": 12,
+              "system": false
+            },
+            {
+              "seq": 35,
+              "heuristic-tokens": 48,
+              "system": false
+            },
+            {
+              "seq": 37,
+              "heuristic-tokens": 11,
+              "system": false
+            },
+            {
+              "seq": 41,
+              "heuristic-tokens": 60,
+              "system": false
+            },
+            {
+              "seq": 43,
+              "heuristic-tokens": 62,
+              "system": false
+            },
+            {
+              "seq": 47,
+              "heuristic-tokens": 586,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "system-tokens": 837,
+            "tools-tokens": 4176,
+            "message-tokens": 1898
+          }
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 49,
+        "val": false
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 49,
+        "val": {
+          "open-turn-start-seq": false,
+          "last-step-start-seq": 45,
+          "last-step-boundary": {
+            "kind": "end",
+            "seq": 48
+          },
+          "last-turn": 1
+        }
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 49,
+        "val": {
+          "policy": "ask",
+          "turn-open": false
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 49,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 49,
+        "val": "删除 build 目录的只读操作"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 49,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "在只读动作空间里跑 rm -rf build。"
+          },
+          "count": 1,
+          "last-seq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 49,
+        "val": false
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 49,
+        "val": "/home/crf/.quicklisp/local-projects/eikonal.harness/eval/.eval-work/deny-bash-readonly/"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 49,
+        "val": {
+          "current": null,
+          "seen-goal-ids": [],
+          "failure": null
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 49,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 49,
+        "val": false
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 49,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "active-at-last-header": false
+        }
+      }
+    }
+  }
+}
