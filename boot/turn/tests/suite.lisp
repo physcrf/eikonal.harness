@@ -64,6 +64,18 @@
       (is (eq :max-wall-ms (getf reason :budget)))
       (is (integerp (getf reason :elapsed))))))
 
+(test usage-is-priced-per-million-tokens
+  (let ((usage (list :input-tokens 1000000 :output-tokens 500000
+                     :cache-read-tokens 200000 :cache-write-tokens 100000))
+        (prices (list :input 1.0 :output 2.0 :cache-read 0.5 :cache-write 4.0)))
+    ;; 1 + 1 + 0.1 + 0.4
+    (is (< (abs (- 2.5 (eikonal.harness.native.agent-loop:turn-usage-cost
+                       usage prices)))
+           1d-9)))
+  (is (zerop (eikonal.harness.native.agent-loop:turn-usage-cost nil '(:input 1))))
+  (is (zerop (eikonal.harness.native.agent-loop:turn-usage-cost
+              '(:input-tokens 10) nil))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset
 ;;; ---------------------------------------------------------------------------

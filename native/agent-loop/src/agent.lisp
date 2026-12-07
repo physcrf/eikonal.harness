@@ -634,25 +634,28 @@ condition result must not revive a registration the step already approved."
   "Price plist for *TURN-MAX-COST*: :input/:output/:cache-read/:cache-write,
   in currency units per million tokens.  Missing keys price at zero.")
 
-(defun %turn-used-cost (session turn prices)
+(defun turn-usage-cost (usage prices)
+  "Price one usage plist by PRICES (currency per million tokens)."
   (let ((cost 0.0))
     (flet ((price (key tokens)
              (let ((per-million (getf prices key)))
                (if per-million (* tokens (/ per-million 1000000.0)) 0.0))))
-      (loop for event across (eikonal.harness.native.session:session-events
-                              session 0 nil :decode t)
-            for data = (eikonal.harness.native.session:event-data event)
-            when (and (eq (eikonal.harness.native.session:event-type event)
-                          :assistant/message)
-                      (eql turn (getf data :turn)))
-              do (let ((usage (getf data :usage)))
-                   (when usage
-                     (incf cost (price :input (or (getf usage :input-tokens) 0)))
-                     (incf cost (price :output (or (getf usage :output-tokens) 0)))
-                     (incf cost (price :cache-read
-                                       (or (getf usage :cache-read-tokens) 0)))
-                     (incf cost (price :cache-write
-                                       (or (getf usage :cache-write-tokens) 0)))))))
+      (when usage
+        (incf cost (price :input (or (getf usage :input-tokens) 0)))
+        (incf cost (price :output (or (getf usage :output-tokens) 0)))
+        (incf cost (price :cache-read (or (getf usage :cache-read-tokens) 0)))
+        (incf cost (price :cache-write (or (getf usage :cache-write-tokens) 0)))))
+    cost))
+
+(defun %turn-used-cost (session turn prices)
+  (let ((cost 0.0))
+    (loop for event across (eikonal.harness.native.session:session-events
+                            session 0 nil :decode t)
+          for data = (eikonal.harness.native.session:event-data event)
+          when (and (eq (eikonal.harness.native.session:event-type event)
+                        :assistant/message)
+                    (eql turn (getf data :turn)))
+            do (incf cost (turn-usage-cost (getf data :usage) prices)))
     cost))
 
 (defun %turn-cost-budget-reason (session turn)
