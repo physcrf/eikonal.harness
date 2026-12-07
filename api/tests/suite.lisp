@@ -18,7 +18,10 @@
                   "EVENT-TYPE" "EVENT-DATA" "EVENT-TIME" "SESSION-EVENTS"
                   "CONTEXT-GET" "CONTEXT-ROOT"
                   "EXECUTION-AGENT" "EXECUTION-NAME" "EXECUTION-ARGUMENTS"
-                  "EXECUTION-CALL-ID"))
+                  "EXECUTION-CALL-ID"
+                  "SESSION-ID" "SESSION-DERIVE-MESSAGES" "SESSION-HEADER"
+                  "SESSION-HEADER-AGENT-PRESET" "SESSION-APPEND"
+                  "HOST-TREE-P" "CONTEXT-FIBER" "FIBER-PARENT"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api)
       (is (not (null symbol)))

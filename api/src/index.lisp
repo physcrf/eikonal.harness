@@ -74,3 +74,29 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
 
 (defun execution-call-id (execution)
   (eikonal.harness.native.tools:execution-call-id execution))
+
+
+(defun session-id (session)
+  (eikonal.harness.native.session:session-id session))
+
+(defun session-derive-messages (session)
+  (eikonal.harness.native.session:session-derive-messages session))
+
+(defun session-header (session)
+  (eikonal.harness.native.session:session-header session))
+
+(defun session-header-agent-preset (session)
+  (eikonal.harness.native.session:session-header-agent-preset session))
+
+(defun session-append (session type-or-event &rest arguments)
+  (apply #'eikonal.harness.native.session:session-append
+         session type-or-event arguments))
+
+(defun host-tree-p (value)
+  (eikonal.harness.native.host:host-tree-p value))
+
+(defun context-fiber (context)
+  (eikonal.harness.native.host:context-fiber context))
+
+(defun fiber-parent (fiber)
+  (eikonal.harness.native.host:fiber-parent fiber))

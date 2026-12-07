@@ -12,4 +12,7 @@
    #:agent-ctx #:agent-session
    #:event-type #:event-data #:event-time #:session-events
    #:context-get #:context-root
-   #:execution-agent #:execution-name #:execution-arguments #:execution-call-id))
+   #:execution-agent #:execution-name #:execution-arguments #:execution-call-id
+   #:session-id #:session-derive-messages #:session-header
+   #:session-header-agent-preset #:session-append
+   #:host-tree-p #:context-fiber #:fiber-parent))
