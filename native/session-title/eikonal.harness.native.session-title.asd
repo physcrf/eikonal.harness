@@ -35,7 +35,11 @@ The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
                 :components ((:file "package")
                              (:file "errors")
                              (:file "normalize")
-                             (:file "index"))))
+                             (:file "index")
+                             (:file "first-prompt-package")
+                             (:file "first-prompt-errors")
+                             (:file "first-prompt-llm-policy")
+                             (:file "first-prompt-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.session-title/tests"))))
 
 (defsystem "eikonal.harness.native.session-title/tests"
@@ -60,6 +64,9 @@ The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
-                             (:file "suite"))))
+                             (:file "suite")
+                             (:file "first-prompt-test-package")
+                             (:file "first-prompt-test-suite")
+                             (:file "first-prompt-test-shared-policy"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.session-title/tests '#:run-tests)))

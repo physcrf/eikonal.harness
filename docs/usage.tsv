@@ -70,7 +70,6 @@ eikonal.harness.native.session-projection-cache	no	yes	no	cli
 eikonal.harness.native.session-query	yes	no	no	gui
 eikonal.harness.native.session-query-sqlite	yes	no	no	gui
 eikonal.harness.native.session-title	no	yes	no	cli
-eikonal.harness.native.session-title-first-prompt-llm	no	yes	no	cli
 eikonal.harness.native.settings	yes	yes	no	gui+cli
 eikonal.harness.native.shell	yes	yes	no	gui+cli
 eikonal.harness.native.shell-env	no	yes	no	cli

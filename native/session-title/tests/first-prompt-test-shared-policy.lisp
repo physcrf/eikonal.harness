@@ -378,3 +378,13 @@ makes the caller's post-stream check the one that refuses the call."))
       (is (eq +session-title-timeout-code+
               (timeout-code-of
                (lambda () (generate ctx request (base-config :timeout-ms 10)))))))))
+
+
+(defun eikonal.harness.native.session-title/tests::run-tests ()
+  "Run the title and first-prompt suites."
+  (let ((title (run 'eikonal.harness.native.session-title/tests::session-title-suite))
+        (first-prompt (run 'eikonal.harness.native.session-title-first-prompt-llm/tests::session-title-first-prompt-llm-suite)))
+    (explain! title)
+    (explain! first-prompt)
+    (unless (and (results-status title) (results-status first-prompt))
+      (error "session title tests failed."))))
