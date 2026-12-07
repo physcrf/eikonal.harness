@@ -1,7 +1,7 @@
 # RH1 评测骨架
 
-> 状态：2026-12-07。**40 条任务已就绪**；`run-tasks.lisp` 可 dry-run
-> （全部 `:NOT-RUN`）；record/replay 录制与 before/after 基线仍未落地。
+> 状态：2026-12-07。**40 条任务已就绪**；`run-tasks.lisp` dry-run；
+> `replay.lisp` 已能回放录制的结构事件（当前 3 条录制，3/3 PASS）。
 > 计划：[`../docs/replan-2026-12.md`](../docs/replan-2026-12.md)。
 
 ## 0. 目标
@@ -21,6 +21,7 @@
 | `tasks.sexp` | 40 条任务：id、prompt、允许工具、期望断言 |
 | `check-tasks.py` | 校验 40 条任务的结构/唯一 id/已知断言头 |
 | `run-tasks.lisp` | dry-run runner：加载并打印 40 条任务，状态 `:NOT-RUN` |
+| `replay.lisp` | 回放 `recordings/*.sexp`，按 expect 做结构断言 |
 | `runs/` | 每次运行的 wire JSONL（gitignore） |
 | `recordings/` | 可回放的固定输入（网络/时钟替身），按任务 id 命名 |
 | `README.md` | 本文件；基线数字也写在这里 |
@@ -38,6 +39,15 @@
 - `:allow` 是动作空间允许的工具名；超出即任务失败（测的是边界，不是模型聪明）。
 - `:expect` 是**结构断言**，不是自然语言评分；能机械检查的才写。
 - 任务不依赖真实网络：记录里有 provider 响应，回放时按顺序喂。
+
+## 2.0 回放基线（2026-12-07）
+
+```text
+REPLAY run=3 passed=3 failed=0 skipped=37
+```
+
+已录制：`read-one-file`、`deny-write-readonly`、`token-budget`。
+其余 37 条尚无录制，保持 `:NOT-RUN`。
 
 ## 2.1 压缩保真基线（2026-12-07）
 
