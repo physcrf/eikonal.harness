@@ -29,6 +29,9 @@
    #:on-event
    #:approve
    #:checkpoint
+   ;; correctly named entries; the pair above is deprecated
+   #:set-approval-policy
+   #:flush-session-store
    #:define-context-provider
    ;; value accessors a host keeps in hand
    #:agent-ctx #:agent-session

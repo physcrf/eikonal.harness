@@ -6,9 +6,29 @@
   "Create one agent/session under CTX for CONFIG and answer (VALUES AGENT ID DISPOSE)."
   (eikonal.harness.boot.turn:create-agent ctx config cwd nil :preset preset))
 
-(defun run-turn (agent prompt &rest arguments)
-  "Drive one synchronous turn; ARGUMENTS are RUN-TURN's keywords."
-  (apply #'eikonal.harness.boot.turn:run-turn agent prompt arguments))
+(declaim (ftype (function (t t
+                           &key (:max-steps t) (:max-wall-ms t)
+                                (:max-tokens t) (:max-cost t) (:prices t)
+                                (:checkpoint t) (:recovery-policy t))
+                          (values t t t))
+                run-turn))
+
+(defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
+                                max-cost prices checkpoint recovery-policy)
+  "Drive one synchronous turn with explicit keywords (no &REST pass-through).
+
+The explicit lambda list is what makes the FTYPE above checkable: a misspelled
+keyword is a compile-time warning at the caller, not a silently ignored argument
+the old APPLY shape would have passed through."
+  (eikonal.harness.boot.turn:run-turn
+   agent prompt
+   :max-steps max-steps
+   :max-wall-ms max-wall-ms
+   :max-tokens max-tokens
+   :max-cost max-cost
+   :prices prices
+   :checkpoint checkpoint
+   :recovery-policy recovery-policy))
 
 (defun register-tool (runtime ctx tool)
   "Register TOOL in RUNTIME for CTX."
@@ -21,13 +41,26 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
   (eikonal.harness.native.host:context-on ctx name listener
                                           :prepend prepend :global global))
 
-(defun approve (session policy)
+(defun set-approval-policy (session policy)
   "Set SESSION's approval policy (:always/:never/:on-write/…, see the approval vocabulary)."
   (eikonal.harness.native.user-approval:set-approval-policy session policy))
 
-(defun checkpoint (store session)
+(defun flush-session-store (store session)
   "Flush SESSION through STORE; answers whether a persistence listener took part."
   (eikonal.harness.native.session:session-store-flush store session))
+
+;;; Approved-but-misnamed entries kept for the editor's existing calls.  The
+;;; names say something they do not do (APPROVE does not decide a pending
+;;; request; CHECKPOINT does not mark a checkpoint), so new code uses the two
+;;; functions above and these will be removed once the editor migrates.
+
+(defun approve (session policy)
+  "Deprecated alias for SET-APPROVAL-POLICY; APPROVE does not answer a request."
+  (set-approval-policy session policy))
+
+(defun checkpoint (store session)
+  "Deprecated alias for FLUSH-SESSION-STORE; CHECKPOINT does not mark a point."
+  (flush-session-store store session))
 
 (defmacro define-context-provider (name &rest arguments)
   "Register an editor context provider (see EIKONAL.HARNESS.NATIVE.CONTEXT-PROVIDER)."
