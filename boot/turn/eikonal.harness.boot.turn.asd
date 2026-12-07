@@ -37,6 +37,7 @@ knows which profile built it."
   :description "FiveAM test suite for the shared turn API"
   :depends-on ("eikonal.harness.boot.turn"
                "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support.session-testkit"
                "fiveam")
   :serial t
   :components ((:module "tests"

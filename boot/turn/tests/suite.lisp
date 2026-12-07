@@ -76,6 +76,29 @@
   (is (zerop (eikonal.harness.native.agent-loop:turn-usage-cost
               '(:input-tokens 10) nil))))
 
+(test recorded-usage-is-summed-per-turn
+  (let* ((ctx (host:make-context))
+         (_ (eikonal.harness.test-support.session-testkit:mount-native-session ctx))
+         (store (host:context-get ctx eikonal.harness.native.session:+sessions-service-name+))
+         (session (eikonal.harness.native.session:session-store-create
+                   store ctx "budget-test")))
+    (eikonal.harness.native.session:session-append
+     session :assistant/message
+     (list :turn 1 :usage (list :input-tokens 10 :output-tokens 5)
+           :message (eikonal.harness.native.llm:create-assistant-message
+                     (vector (list :type :text :text "one")) "mock" "m"))
+     :surface-op :append)
+    (eikonal.harness.native.session:session-append
+     session :assistant/message
+     (list :turn 2 :usage (list :input-tokens 20 :output-tokens 7
+                                :cache-read-tokens 2 :cache-write-tokens 1)
+           :message (eikonal.harness.native.llm:create-assistant-message
+                     (vector (list :type :text :text "two")) "mock" "m"))
+     :surface-op :append)
+    (is (= 15 (eikonal.harness.native.agent-loop::%turn-used-tokens session 1)))
+    (is (= 30 (eikonal.harness.native.agent-loop::%turn-used-tokens session 2)))
+    (is (= 0 (eikonal.harness.native.agent-loop::%turn-used-tokens session 3)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset
 ;;; ---------------------------------------------------------------------------
