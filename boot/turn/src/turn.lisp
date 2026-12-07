@@ -159,6 +159,28 @@ This is a marker, not a rollback: the durable log is still append-only."
                    :turn/checkpoint)
             return (eikonal.harness.native.session:event-data event))))
 
+(defun last-turn-checkpoint-seq (session &optional events)
+  "The event seq of the most recent `turn/checkpoint' row, or NIL."
+  (let ((events (or events
+                    (eikonal.harness.native.session:session-events
+                     session 0 nil :decode t))))
+    (loop for index from (1- (length events)) downto 0
+          for event = (aref events index)
+          when (eq (eikonal.harness.native.session:event-type event)
+                   :turn/checkpoint)
+            return (eikonal.harness.native.session:event-seq event))))
+
+(defun rollback-to-checkpoint (store ctx session checkpoint-seq &optional child-id)
+  "Fork SESSION at CHECKPOINT-SEQ (inclusive) and answer the child session.
+
+This is the rollback primitive: the child contains the log up to and including
+the pre-turn checkpoint and none of the turn's later events.  The source session
+is untouched (the durable log stays append-only); a caller that wants the
+editor's state rolled back switches to the child id.  A new child id is minted
+when CHILD-ID is omitted."
+  (eikonal.harness.native.session:session-store-fork
+   store ctx session checkpoint-seq child-id))
+
 (defun turn-metrics (session &optional events)
   "Read the last closed turn's observation: turn number, steps, wall time, reason.
 

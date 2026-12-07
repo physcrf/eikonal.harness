@@ -6,6 +6,8 @@
                 #:normalize-agent-preset
                 #:run-turn
                 #:last-turn-checkpoint
+                #:last-turn-checkpoint-seq
+                #:rollback-to-checkpoint
                 #:turn-metrics
                 #:turn-transcript
                 #:session-answer)

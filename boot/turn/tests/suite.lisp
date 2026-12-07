@@ -108,7 +108,24 @@
                    store ctx "checkpoint-test")))
     (eikonal.harness.native.session:session-append
      session :turn/checkpoint (list :reason :pre-turn))
-    (is (equal '(:reason :pre-turn) (last-turn-checkpoint session)))))
+    (is (equal '(:reason :pre-turn) (last-turn-checkpoint session)))
+    (let ((seq (last-turn-checkpoint-seq session)))
+      (is (integerp seq))
+      (eikonal.harness.native.session:session-append
+       session :turn/start (list :turn 1))
+      (let ((child (rollback-to-checkpoint
+                    store ctx session seq "checkpoint-child")))
+        (is (equal "checkpoint-child"
+                   (eikonal.harness.native.session:session-id child)))
+        (is (equal '(:reason :pre-turn) (last-turn-checkpoint child)))
+        (is (not (find :turn/start
+                       (eikonal.harness.native.session:session-events
+                        child 0 nil :decode t)
+                       :key #'eikonal.harness.native.session:event-type)))
+        (is (find :turn/start
+                  (eikonal.harness.native.session:session-events
+                   session 0 nil :decode t)
+                  :key #'eikonal.harness.native.session:event-type))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset

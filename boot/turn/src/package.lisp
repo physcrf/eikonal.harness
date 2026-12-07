@@ -43,5 +43,7 @@
    #:run-turn
    #:turn-metrics
    #:last-turn-checkpoint
+   #:last-turn-checkpoint-seq
+   #:rollback-to-checkpoint
    #:turn-transcript
    #:session-answer))
