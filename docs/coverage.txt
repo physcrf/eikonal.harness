@@ -1,0 +1,1138 @@
+COVERAGE date=2026-12-08
+suite eikonal.harness.native.tools/tests (sb-cover; compile + run + report)
+rows whose percentages are below 100% carry their never-executed source
+lines below; a line marked '<-- recovery handler never executed' is a
+recovery/approval restart branch the suite never took.
+
+file                                          expr              branch
+------------------------------------------------------------------------------
+native/tools/src/batch.lisp                      0/577    0.0%    0/56     0.0%
+native/tools/src/dispatch-pool.lisp             78/151   51.7%    1/10    10.0%
+native/tools/src/execution-pipeline.lisp       886/951   93.2%   72/84    85.7%
+native/tools/src/execution.lisp                194/253   76.7%   22/28    78.6%
+native/tools/src/executor.lisp                  84/130   64.6%    6/8     75.0%
+native/tools/src/index.lisp                    362/638   56.7%   34/62    54.8%
+native/tools/src/json-schema.lisp              997/1031  96.7%  213/224   95.1%
+native/tools/src/outcome.lisp                   58/62    93.5%    3/4     75.0%
+native/tools/src/py-types.lisp                 947/989   95.8%  112/116   96.6%
+native/tools/src/recovery-policy.lisp            4/76     5.3%    0/4      0.0%
+native/tools/src/recovery.lisp                  61/100   61.0%    5/6     83.3%
+native/tools/src/registry.lisp                1127/1202  93.8%   93/102   91.2%
+native/tools/src/result-plumbing.lisp          158/182   86.8%   13/18    72.2%
+native/tools/src/result.lisp                   131/186   70.4%   13/34    38.2%
+native/tools/src/run-code.lisp                 736/1007  73.1%   67/90    74.4%
+native/tools/src/scheduler.lisp                399/428   93.2%   38/48    79.2%
+native/tools/src/schema.lisp                   559/575   97.2%   79/82    96.3%
+native/tools/src/testing.lisp                   30/40    75.0%    2/2    100.0%
+native/tools/src/tool.lisp                     478/539   88.7%   49/68    72.1%
+native/tools/src/ts-types.lisp                 546/551   99.1%   72/76    94.7%
+
+never executed lines:
+native/tools/src/batch.lisp:60  (in-package #:eikonal.harness.native.tools)
+native/tools/src/batch.lisp:66  (defun %append-tool-call (session turn step block)
+native/tools/src/batch.lisp:67  "Append a started call and answer the event seq its result must cite."
+native/tools/src/batch.lisp:68  (event-seq (session-append
+native/tools/src/batch.lisp:69  session
+native/tools/src/batch.lisp:70  (make-tool-call-event
+native/tools/src/batch.lisp:71  :turn turn :step step
+native/tools/src/batch.lisp:72  :call-id (content-block-id block)
+native/tools/src/batch.lisp:73  :name (content-block-name block)
+native/tools/src/batch.lisp:74  :arguments (content-block-arguments block)))))
+native/tools/src/batch.lisp:76  (defun %append-tool-result (session turn step block result call-seq)
+native/tools/src/batch.lisp:77  "Append a model-ordered result linked to its call event.
+native/tools/src/batch.lisp:79  RESULT is the typed TOOL-RESULT this consumer converted once; the durable event
+native/tools/src/batch.lisp:80  still carries the same wire fields."
+native/tools/src/batch.lisp:81  (let ((data (append (list :turn turn :step step
+native/tools/src/batch.lisp:82  :message (create-tool-result-message
+native/tools/src/batch.lisp:83  (content-block-id block)
+native/tools/src/batch.lisp:84  (tool-result-content result)
+native/tools/src/batch.lisp:85  (tool-result-is-error-p result)))
+native/tools/src/batch.lisp:86  (when (tool-result-error-info result)
+native/tools/src/batch.lisp:87  (list :error (tool-result-error-info result)))
+native/tools/src/batch.lisp:88  ;; The tool's private presentation payload (e.g. a
+native/tools/src/batch.lisp:89  ;; result-time diff), persisted so a UI bridge can
+native/tools/src/batch.lisp:90  ;; reproduce the card on replay.  Presence, not truth:
+native/tools/src/batch.lisp:91  ;; JSON `false' is a legitimate payload.
+native/tools/src/batch.lisp:92  (when (tool-result-meta-present-p result)
+native/tools/src/batch.lisp:93  (list :meta (tool-result-meta result))))))
+native/tools/src/batch.lisp:94  (session-append session
+native/tools/src/batch.lisp:95  (make-message-envelope-event
+native/tools/src/batch.lisp:96  'tool-result-event :tool/result data
+native/tools/src/batch.lisp:97  :surface-op :append
+native/tools/src/batch.lisp:98  :source-event-seqs (vector call-seq)))))
+native/tools/src/batch.lisp:100  (defun %append-skipped-tool-call (session turn step block)
+native/tools/src/batch.lisp:101  "Append the durable call/result pair for a model call skipped after cancellation."
+native/tools/src/batch.lisp:102  (let ((call-seq (%append-tool-call session turn step block)))
+native/tools/src/batch.lisp:103  (%append-tool-result
+native/tools/src/batch.lisp:104  session turn step block
+native/tools/src/batch.lisp:105  (tool-result-from-plist
+native/tools/src/batch.lisp:106  (list :content (vector (list :type :text
+native/tools/src/batch.lisp:107  :text "Error: tool call aborted before dispatch"))
+native/tools/src/batch.lisp:108  :is-error t
+native/tools/src/batch.lisp:109  :error (list :message "tool call aborted before dispatch"
+native/tools/src/batch.lisp:110  :info (list :name "AbortError"
+native/tools/src/batch.lisp:111  :code +tool-aborted-before-dispatch+))))
+native/tools/src/batch.lisp:112  call-seq)))
+native/tools/src/batch.lisp:118  (defun %parse-arguments (raw)
+native/tools/src/batch.lisp:119  "Parse model arguments, preserving invalid JSON as text and mapping empty input to `{}'."
+native/tools/src/batch.lisp:120  (if (and (stringp raw) (plusp (length raw)))
+native/tools/src/batch.lisp:121  (handler-case (eikonal.harness.util.json:json-parse raw)
+native/tools/src/batch.lisp:122  (error () raw))
+native/tools/src/batch.lisp:123  eikonal.harness.util.json:+empty-object+))
+native/tools/src/batch.lisp:129  (defun %slot-stage (prepared)
+native/tools/src/batch.lisp:130  "One PREPARE answer as what the scheduler holds until the call is settled.
+native/tools/src/batch.lisp:132  `:NEEDS-DISPATCH' is T only for the `:DISPATCH' kind, whose result the registry
+native/tools/src/batch.lisp:133  has not produced yet — that is the call a worker runs.  The other two kinds
+native/tools/src/batch.lisp:134  already carry the result the registry settled, and `:NEEDS-POST' records whether
+native/tools/src/batch.lisp:135  that result still owes the post-execute stage, which is the original's
+native/tools/src/batch.lisp:136  `outcome.kind === 'post-result'`."
+native/tools/src/batch.lisp:137  (let ((kind (tool-stage-kind prepared)))
+native/tools/src/batch.lisp:138  (case kind
+native/tools/src/batch.lisp:139  (:dispatch (list :exec (tool-stage-exec prepared) :needs-dispatch t))
+native/tools/src/batch.lisp:140  (:post-result (list :exec (tool-stage-exec prepared)
+native/tools/src/batch.lisp:141  :result (tool-stage-result prepared)
+native/tools/src/batch.lisp:142  :needs-post t))
+native/tools/src/batch.lisp:143  (:final-result (list :exec (tool-stage-exec prepared)
+native/tools/src/batch.lisp:144  :result (tool-stage-result prepared)
+native/tools/src/batch.lisp:145  :needs-post nil))
+native/tools/src/batch.lisp:146  (t (assert-never kind "tool-call scheduler prepare result")))))
+native/tools/src/batch.lisp:148  (defun %slot-dispatched (stage outcome)
+native/tools/src/batch.lisp:149  "STAGE with the dispatch OUTCOME the worker produced folded into it.
+native/tools/src/batch.lisp:151  `:NEEDS-POST' comes from the outcome's own kind, so a registry that answered
+native/tools/src/batch.lisp:152  `post-result' still owes the post-execute stage and one that answered
+native/tools/src/batch.lisp:153  `final-result' does not."
+native/tools/src/batch.lisp:154  (list :exec (getf stage :exec)
+native/tools/src/batch.lisp:155  :result (tool-stage-result outcome)
+native/tools/src/batch.lisp:156  :needs-post (eq (tool-stage-kind outcome) :post-result)))
+native/tools/src/batch.lisp:158  (defun %commit-settled (session turn step group slots committed call-seqs
+native/tools/src/batch.lisp:159  finalize finish accept-context concluded)
+native/tools/src/batch.lisp:160  "Commit every settled call from COMMITTED onward, in model order.
+native/tools/src/batch.lisp:162  Answers the new committed count and whether any committed result concluded the
+native/tools/src/batch.lisp:163  turn.  COMMITTED advances only across contiguous slots, so an unsettled earlier
+native/tools/src/batch.lisp:164  call holds every later result back — the head-of-line rule that makes a pool whose
+native/tools/src/batch.lisp:165  bodies finish out of order still write its results in model order."
+native/tools/src/batch.lisp:166  (loop
+native/tools/src/batch.lisp:167  (when (>= committed (length group)) (return))
+native/tools/src/batch.lisp:168  (let ((slot (aref slots committed)))
+native/tools/src/batch.lisp:169  (unless slot (return))
+native/tools/src/batch.lisp:170  (let* ((call (nth committed group))
+native/tools/src/batch.lisp:171  (raw (if (getf slot :needs-post)
+native/tools/src/batch.lisp:172  (funcall finalize (getf slot :exec) (getf slot :result))
+native/tools/src/batch.lisp:173  (funcall finish (getf slot :exec) (getf slot :result))))
+native/tools/src/batch.lisp:174  ;; One typed view per settled call: every read below names a field
+native/tools/src/batch.lisp:175  ;; instead of repeating the wire key.
+native/tools/src/batch.lisp:176  (result (tool-result-from-plist raw)))
+native/tools/src/batch.lisp:177  (%append-tool-result session turn step (getf call :block) result
+native/tools/src/batch.lisp:178  (aref call-seqs committed))
+native/tools/src/batch.lisp:179  ;; A result with no contexts is the common case; NIL coerces to the
+native/tools/src/batch.lisp:180  ;; empty list, so there is no special case here.
+native/tools/src/batch.lisp:181  (dolist (context (coerce (tool-result-additional-contexts result) 'list))
+native/tools/src/batch.lisp:182  (funcall accept-context context))
+native/tools/src/batch.lisp:183  (when (tool-result-concludes-turn-p result) (setf concluded t))
+native/tools/src/batch.lisp:184  (incf committed))))
+native/tools/src/batch.lisp:185  (values committed concluded))
+native/tools/src/batch.lisp:191  (defun %run-group (registry session turn step group mode signal accept-context pool
+native/tools/src/batch.lisp:192  &optional max-parallel)
+native/tools/src/batch.lisp:193  "Run one exclusive barrier or one parallel group.
+native/tools/src/batch.lisp:195  MODE is the group's own classification.  POOL supplies the workers a parallel
+native/tools/src/batch.lisp:196  group's dispatch stage runs on, bounded by the pool's cap; NIL, an exclusive
+native/tools/src/batch.lisp:197  group, and a cap of one all dispatch on this thread, one call at a time.
+native/tools/src/batch.lisp:199  Answers `(:CONSUMED n :ABORTED p :CONCLUDED q)'.  CONSUMED is how many model-order
+native/tools/src/batch.lisp:200  calls this group took — fewer than the group's length when a later call was
+native/tools/src/batch.lisp:201  reclassified to exclusive, in which case the rest are the caller's next group.
+native/tools/src/batch.lisp:202  ABORTED says every remaining call received a synthetic result; an internal failure
+native/tools/src/batch.lisp:203  instead signals, leaving the started calls' `tool/call' rows and no results."
+native/tools/src/batch.lisp:204  (let* ((scheduler (tool-runtime-scheduler registry))
+native/tools/src/batch.lisp:205  (prepare (tool-scheduler-prepare scheduler))
+native/tools/src/batch.lisp:206  (dispatch (tool-scheduler-dispatch scheduler))
+native/tools/src/batch.lisp:207  (finalize (tool-scheduler-finalize scheduler))
+native/tools/src/batch.lisp:208  (finish (tool-scheduler-finish scheduler))
+native/tools/src/batch.lisp:209  (count (length group))
+native/tools/src/batch.lisp:210  (slots (make-array count :initial-element nil))
+native/tools/src/batch.lisp:211  ;; The stage each in-flight call was prepared into, kept so a settled
+native/tools/src/batch.lisp:212  ;; dispatch can be folded into the call it belongs to.
+native/tools/src/batch.lisp:213  (stages (make-array count :initial-element nil))
+native/tools/src/batch.lisp:214  (call-seqs (make-array count :initial-element nil))
+native/tools/src/batch.lisp:215  ;; The cap is read once, when the group starts, which is what the
+native/tools/src/batch.lisp:216  ;; original's `runGroup' does; a channel exists only when the cap leaves
+native/tools/src/batch.lisp:217  ;; room for a second body to overlap the first.
+native/tools/src/batch.lisp:218  (cap (if (and pool (eq mode :parallel))
+native/tools/src/batch.lisp:219  (max 1 (or max-parallel (funcall (%pool-limit pool))))
+native/tools/src/batch.lisp:220  1))
+native/tools/src/batch.lisp:221  (channel (and pool (> cap 1) (dispatch-pool-open pool)))
+native/tools/src/batch.lisp:222  ;; One lparallel category per group, so an early end kills only this
+native/tools/src/batch.lisp:223  ;; group's running bodies (B3).
+native/tools/src/batch.lisp:224  (category (and channel (gensym "DISPATCH-GROUP-")))
+native/tools/src/batch.lisp:225  (next-to-start 0)
+native/tools/src/batch.lisp:226  (in-flight 0)
+native/tools/src/batch.lisp:227  (started 0)
+native/tools/src/batch.lisp:228  (committed 0)
+native/tools/src/batch.lisp:229  (aborted (abort-signal-aborted-p signal))
+native/tools/src/batch.lisp:230  (failure nil)
+native/tools/src/batch.lisp:231  (concluded nil))
+native/tools/src/batch.lisp:232  (labels ((commit-ready ()
+native/tools/src/batch.lisp:233  (multiple-value-setq (committed concluded)
+native/tools/src/batch.lisp:234  (%commit-settled session turn step group slots committed call-seqs
+native/tools/src/batch.lisp:235  finalize finish accept-context concluded)))
+native/tools/src/batch.lisp:236  (start-call (index)
+native/tools/src/batch.lisp:237  "Append INDEX's call row, prepare it, and start its dispatch."
+native/tools/src/batch.lisp:238  (let* ((call (nth index group))
+native/tools/src/batch.lisp:239  ;; The `tool/call' row precedes every stage below, so a
+native/tools/src/batch.lisp:240  ;; failure leaves the call recorded and no result fabricated.
+native/tools/src/batch.lisp:241  (stage (progn
+native/tools/src/batch.lisp:242  (setf (aref call-seqs index)
+native/tools/src/batch.lisp:243  (%append-tool-call session turn step (getf call :block)))
+native/tools/src/batch.lisp:244  (incf started)
+native/tools/src/batch.lisp:245  (%slot-stage (funcall prepare (getf call :exec)))))
+native/tools/src/batch.lisp:246  ;; PREPARE mints the execution; its identity is what the
+native/tools/src/batch.lisp:247  ;; registry's own tables are keyed on, so the dispatch stage
+native/tools/src/batch.lisp:248  ;; and every later stage must be handed THIS one, never the
+native/tools/src/batch.lisp:249  ;; pending call the planner built.
+native/tools/src/batch.lisp:250  (exec (getf stage :exec)))
+native/tools/src/batch.lisp:251  (cond
+native/tools/src/batch.lisp:252  ((getf stage :needs-dispatch)
+native/tools/src/batch.lisp:253  (setf (aref stages index) stage)
+native/tools/src/batch.lisp:254  (if channel
+native/tools/src/batch.lisp:255  (progn
+native/tools/src/batch.lisp:256  (incf in-flight)
+native/tools/src/batch.lisp:257  (dispatch-pool-submit pool channel index
+native/tools/src/batch.lisp:258  (lambda () (funcall dispatch exec))
+native/tools/src/batch.lisp:259  :category category))
+native/tools/src/batch.lisp:260  ;; No pool, or no room in the cap: this thread is the lane.
+native/tools/src/batch.lisp:261  (setf (aref slots index)
+native/tools/src/batch.lisp:262  (%slot-dispatched stage (funcall dispatch exec)))))
+native/tools/src/batch.lisp:263  (t (setf (aref slots index) stage)))))
+native/tools/src/batch.lisp:264  (fill-pool ()
+native/tools/src/batch.lisp:265  "Start model-order calls while the cap allows and nothing forbids it."
+native/tools/src/batch.lisp:266  (loop while (and (not aborted)
+native/tools/src/batch.lisp:267  (< next-to-start count)
+native/tools/src/batch.lisp:268  (< in-flight cap))
+native/tools/src/batch.lisp:269  do (when (and (plusp next-to-start)
+native/tools/src/batch.lisp:270  (eq mode :parallel)
+native/tools/src/batch.lisp:271  ;; Re-read later modes before start: a registry
+native/tools/src/batch.lisp:272  ;; change can turn a parallel call into an
+native/tools/src/batch.lisp:273  ;; exclusive barrier, which ends this group.
+native/tools/src/batch.lisp:274  (not (eq (getf (tool-runtime-execution-mode
+native/tools/src/batch.lisp:275  registry (getf (nth next-to-start group)
+native/tools/src/batch.lisp:276  :exec))
+native/tools/src/batch.lisp:277  :kind)
+native/tools/src/batch.lisp:278  :parallel)))
+native/tools/src/batch.lisp:279  (return))
+native/tools/src/batch.lisp:280  (start-call next-to-start)
+native/tools/src/batch.lisp:281  (incf next-to-start)
+native/tools/src/batch.lisp:282  (commit-ready)
+native/tools/src/batch.lisp:283  ;; Abort may arrive while a pre-execute or a body runs.
+native/tools/src/batch.lisp:284  (when (abort-signal-aborted-p signal)
+native/tools/src/batch.lisp:285  (setf aborted t)
+native/tools/src/batch.lisp:286  (return))))
+native/tools/src/batch.lisp:287  (settle-one ()
+native/tools/src/batch.lisp:288  "Fold one settled dispatch into its slot, and commit what that frees.
+native/tools/src/batch.lisp:290  A receive that outlasts the pool's bound means a tool body never returned: dump
+native/tools/src/batch.lisp:291  every thread's backtrace for the record, then record a structured failure so the
+native/tools/src/batch.lisp:292  group — and the turn — ends with an error instead of blocking forever.  The
+native/tools/src/batch.lisp:293  started calls keep their `tool/call' rows and no results, which is exactly what any
+native/tools/src/batch.lisp:294  failure leaves, and the session stays replayable.  Answers T for a settled
+native/tools/src/batch.lisp:295  dispatch, NIL for the timeout."
+native/tools/src/batch.lisp:296  (multiple-value-bind (report presentp)
+native/tools/src/batch.lisp:297  (dispatch-pool-try-receive
+native/tools/src/batch.lisp:298  channel (dispatch-pool-timeout-seconds pool))
+native/tools/src/batch.lisp:299  (if (not presentp)
+native/tools/src/batch.lisp:300  (progn
+native/tools/src/batch.lisp:301  (dump-all-thread-backtraces)
+native/tools/src/batch.lisp:302  ;; The group is over; do not leave its uncooperative
+native/tools/src/batch.lisp:303  ;; bodies running on the pool (B3).
+native/tools/src/batch.lisp:304  (when category
+native/tools/src/batch.lisp:305  (dispatch-pool-cancel-group pool category))
+native/tools/src/batch.lisp:306  (unless failure
+native/tools/src/batch.lisp:307  (setf failure
+native/tools/src/batch.lisp:308  (make-condition
+native/tools/src/batch.lisp:309  'dispatch-timeout-error
+native/tools/src/batch.lisp:310  :seconds (dispatch-pool-timeout-seconds pool)
+native/tools/src/batch.lisp:311  :call-ids
+native/tools/src/batch.lisp:312  (loop for index from 0 below count
+native/tools/src/batch.lisp:313  when (aref stages index)
+native/tools/src/batch.lisp:314  collect (getf (getf (nth index group)
+native/tools/src/batch.lisp:315  :exec)
+native/tools/src/batch.lisp:316  :call-id)))))
+native/tools/src/batch.lisp:317  nil)
+native/tools/src/batch.lisp:318  (let* ((index (car report))
+native/tools/src/batch.lisp:319  (status (cadr report))
+native/tools/src/batch.lisp:320  (value (cddr report)))
+native/tools/src/batch.lisp:321  (decf in-flight)
+native/tools/src/batch.lisp:322  (if (eq status :settled)
+native/tools/src/batch.lisp:323  ;; Once a failure is recorded nothing further commits:
+native/tools/src/batch.lisp:324  ;; the first failure is what the caller sees, and the
+native/tools/src/batch.lisp:325  ;; started calls it leaves behind keep only their
+native/tools/src/batch.lisp:326  ;; `tool/call' rows.
+native/tools/src/batch.lisp:327  (unless failure
+native/tools/src/batch.lisp:328  (setf (aref slots index)
+native/tools/src/batch.lisp:329  (%slot-dispatched (aref stages index) value))
+native/tools/src/batch.lisp:330  (commit-ready))
+native/tools/src/batch.lisp:331  (unless failure (setf failure value)))
+native/tools/src/batch.lisp:332  t)))))
+native/tools/src/batch.lisp:333  (loop
+native/tools/src/batch.lisp:334  ;; A recorded failure ends the group: draining the rest would only wait on
+native/tools/src/batch.lisp:335  ;; a body that already proved it will not settle.
+native/tools/src/batch.lisp:336  (when failure (return))
+native/tools/src/batch.lisp:337  ;; The caller's abort can land while a body settles, and the original
+native/tools/src/batch.lisp:338  ;; re-reads the signal here -- before FILL-POOL -- so a cancelled group
+native/tools/src/batch.lisp:339  ;; starts no further dispatch.
+native/tools/src/batch.lisp:340  (when (abort-signal-aborted-p signal)
+native/tools/src/batch.lisp:341  (setf aborted t))
+native/tools/src/batch.lisp:342  (when (and (not aborted) (< next-to-start count)) (fill-pool))
+native/tools/src/batch.lisp:343  (when (or failure (zerop in-flight)) (return))
+native/tools/src/batch.lisp:344  (settle-one))
+native/tools/src/batch.lisp:345  (cond
+native/tools/src/batch.lisp:346  ;; Every started body has settled; now the first failure surfaces.
+native/tools/src/batch.lisp:347  (failure
+native/tools/src/batch.lisp:348  (when category (dispatch-pool-cancel-group pool category))
+native/tools/src/batch.lisp:349  (error failure))
+native/tools/src/batch.lisp:350  (aborted
+native/tools/src/batch.lisp:351  ;; Started calls committed above; every remaining model call then receives
+native/tools/src/batch.lisp:352  ;; an ordered synthetic result before the turn aborts.
+native/tools/src/batch.lisp:353  (loop for index from started below count
+native/tools/src/batch.lisp:354  do (%append-skipped-tool-call session turn step
+native/tools/src/batch.lisp:355  (getf (nth index group) :block)))
+native/tools/src/batch.lisp:356  (list :consumed count :aborted t :concluded concluded))
+native/tools/src/batch.lisp:357  (t
+native/tools/src/batch.lisp:358  (unless (= committed started)
+native/tools/src/batch.lisp:359  (error 'uncommitted-tool-calls-error))
+native/tools/src/batch.lisp:360  (list :consumed started :aborted nil :concluded concluded))))))
+native/tools/src/batch.lisp:366  (defun execute-tool-batch (ctx turn step tool-calls signal accept-context pool
+native/tools/src/batch.lisp:367  &key tool-set max-parallel registry agents)
+native/tools/src/batch.lisp:368  "Schedule one assistant step's tool calls by their live concurrency mode.
+native/tools/src/batch.lisp:370  CTX is the loop context the caller owns.  It is kept in the signature because the
+native/tools/src/batch.lisp:371  executor seam already passes it and it is where a future composition key belongs,
+native/tools/src/batch.lisp:372  but nothing here resolves a service through it: REGISTRY is the tool registry the
+native/tools/src/batch.lisp:373  step executes against and AGENTS is the live agent registry whose initiator
+native/tools/src/batch.lisp:374  becomes each call's `:agent`.  Both arrive as arguments because a native service
+native/tools/src/batch.lisp:375  must not reach a sibling through the surrounding tree.
+native/tools/src/batch.lisp:377  TOOL-CALLS are the assistant's calls in model order, SIGNAL is the step's abort
+native/tools/src/batch.lisp:378  signal, ACCEPT-CONTEXT receives every committed result's context for the next step
+native/tools/src/batch.lisp:379  boundary, and POOL is the workers a parallel group's dispatch stage runs on — NIL
+native/tools/src/batch.lisp:380  runs every call on this thread.  Answers `(:CONCLUDED p)'.
+native/tools/src/batch.lisp:382  Each group's live mode decides its own shape: a parallel-safe call takes the rest
+native/tools/src/batch.lisp:383  of the plan with it unless a later call's own mode says otherwise, and an
+native/tools/src/batch.lisp:384  exclusive call is a barrier of one.  Ordinary completion commits every started
+native/tools/src/batch.lisp:385  call's result in order.  Abort drains them, records synthetic results for the calls
+native/tools/src/batch.lisp:386  it never started, and returns with the signal still aborted.  An internal failure
+native/tools/src/batch.lisp:387  signals, leaving the started calls' rows and no fabricated results."
+native/tools/src/batch.lisp:388  (declare (ignore ctx))
+native/tools/src/batch.lisp:389  (let* ((registry (or registry
+native/tools/src/batch.lisp:390  (error "execute-tool-batch requires :REGISTRY, the tool registry to execute against")))
+native/tools/src/batch.lisp:391  (agents (or agents
+native/tools/src/batch.lisp:392  (error "execute-tool-batch requires :AGENTS, the live agent registry")))
+native/tools/src/batch.lisp:393  (agent (eikonal.harness.native.agent:agent-registry-require-initiator agents))
+native/tools/src/batch.lisp:394  (session (eikonal.harness.native.agent:agent-session agent))
+native/tools/src/batch.lisp:395  (planned (map 'list
+native/tools/src/batch.lisp:396  (lambda (block)
+native/tools/src/batch.lisp:397  (list :block block
+native/tools/src/batch.lisp:398  :exec (append
+native/tools/src/batch.lisp:399  (list :call-id (content-block-id block)
+native/tools/src/batch.lisp:400  :name (content-block-name block)
+native/tools/src/batch.lisp:401  :arguments (%parse-arguments
+native/tools/src/batch.lisp:402  (content-block-arguments block))
+native/tools/src/batch.lisp:403  :agent agent
+native/tools/src/batch.lisp:404  :signal signal)
+native/tools/src/batch.lisp:405  (when tool-set (list :tool-set tool-set)))))
+native/tools/src/batch.lisp:406  tool-calls))
+native/tools/src/batch.lisp:407  (count (length planned))
+native/tools/src/batch.lisp:408  (next 0)
+native/tools/src/batch.lisp:409  (concluded nil))
+native/tools/src/batch.lisp:410  (loop while (< next count)
+native/tools/src/batch.lisp:411  for first = (nth next planned)
+native/tools/src/batch.lisp:412  for mode = (getf (tool-runtime-execution-mode
+native/tools/src/batch.lisp:413  registry (getf first :exec))
+native/tools/src/batch.lisp:414  :kind)
+native/tools/src/batch.lisp:415  for group = (if (eq mode :parallel) (subseq planned next) (list first))
+native/tools/src/batch.lisp:416  for outcome = (%run-group registry session turn step group mode signal
+native/tools/src/batch.lisp:417  accept-context pool max-parallel)
+native/tools/src/batch.lisp:418  do (incf next (getf outcome :consumed))
+native/tools/src/batch.lisp:419  (when (getf outcome :concluded) (setf concluded t))
+native/tools/src/batch.lisp:420  (when (getf outcome :aborted)
+native/tools/src/batch.lisp:421  (dolist (call (nthcdr next planned))
+native/tools/src/batch.lisp:422  (%append-skipped-tool-call session turn step (getf call :block)))
+native/tools/src/batch.lisp:423  (return (list :concluded concluded))))
+native/tools/src/batch.lisp:424  (list :concluded concluded)))
+native/tools/src/dispatch-pool.lisp:54  (in-package #:eikonal.harness.native.tools)
+native/tools/src/dispatch-pool.lisp:56  (alexandria:define-constant +default-max-parallel-tool-calls+ 10
+native/tools/src/dispatch-pool.lisp:57  :test #'equalp
+native/tools/src/dispatch-pool.lisp:58  :documentation "The group cap a deployment gets when it configures none.
+native/tools/src/dispatch-pool.lisp:60  The agent loop's configuration states it (`maxParallelToolCalls'), and the pool
+native/tools/src/dispatch-pool.lisp:61  reads it through a thunk so a committed settings change caps the next group.")
+native/tools/src/dispatch-pool.lisp:63  (alexandria:define-constant +dispatch-carriers+ (list 'eikonal.harness.native.agent::*initiator-scope*)
+native/tools/src/dispatch-pool.lisp:64  :test #'equalp
+native/tools/src/dispatch-pool.lisp:65  :documentation "The dynamic bindings a dispatched tool call must see, as special variables.
+native/tools/src/dispatch-pool.lisp:67  `*INITIATOR-SCOPE*' is the only one.  A worker thread starts with its global
+native/tools/src/dispatch-pool.lisp:68  value, which would resolve every dispatched call's tool definition against no
+native/tools/src/dispatch-pool.lisp:69  initiator at all, so the submitting thread's value is carried across by hand.")
+native/tools/src/dispatch-pool.lisp:71  (defparameter *dispatch-timeout-seconds*
+native/tools/src/dispatch-pool.lisp:72  (/ (+ eikonal.harness.util.timeout:+default-tool-timeout-ms+
+native/tools/src/dispatch-pool.lisp:73  eikonal.harness.util.timeout:+dispatch-timeout-margin-ms+)
+native/tools/src/dispatch-pool.lisp:74  1000)
+native/tools/src/dispatch-pool.lisp:75  "How long one parallel tool group waits without a settled dispatch before it gives up.
+native/tools/src/dispatch-pool.lisp:77  A tool body that never returns would otherwise block the group — and the whole
+native/tools/src/dispatch-pool.lisp:78  turn — forever, because this port has no idle watchdog to abort a stalled request
+native/tools/src/dispatch-pool.lisp:79  (see the file header of `session-log-deepseek` and the eikonal chat watchdog): the
+native/tools/src/dispatch-pool.lisp:80  turn would never reach `turn/end' and the surface would show nothing.  On expiry
+native/tools/src/dispatch-pool.lisp:81  the group fails with `DISPATCH-TIMEOUT-ERROR` and the turn ends, so a hung body
+native/tools/src/dispatch-pool.lisp:82  costs one bounded wait and a visible error instead of a silent dead turn.
+native/tools/src/dispatch-pool.lisp:84  The group waits `+DISPATCH-TIMEOUT-MARGIN-MS+` longer than the tool budget
+native/tools/src/dispatch-pool.lisp:85  (`+DEFAULT-TOOL-TIMEOUT-MS+`, 600 s), so the structured per-tool timeout is the
+native/tools/src/dispatch-pool.lisp:86  failure the caller normally sees, not this group guard.  The constants live in
+native/tools/src/dispatch-pool.lisp:87  `EIKONAL.HARNESS.UTIL.TIMEOUT` because both the dispatch pool and the timeout
+native/tools/src/dispatch-pool.lisp:88  policy read them; 180 s vs 600 s was a real inconsistency (RH1.1).  A real tool
+native/tools/src/dispatch-pool.lisp:89  that runs this long without producing any result is indistinguishable from a
+native/tools/src/dispatch-pool.lisp:90  hung one without a live stack; raise the shared budget for a deployment whose
+native/tools/src/dispatch-pool.lisp:91  tools legitimately run longer.  A `DEFPARAMETER` rather than a slot because the
+native/tools/src/dispatch-pool.lisp:92  group runs on whatever thread drove the turn, and a test rebinds it globally to
+native/tools/src/dispatch-pool.lisp:93  reach the expiry path quickly.")
+native/tools/src/dispatch-pool.lisp:124  (defun dispatch-pool-timeout-seconds (pool)
+native/tools/src/dispatch-pool.lisp:125  "POOL's current dispatch timeout in seconds; the global default when POOL is NIL."
+native/tools/src/dispatch-pool.lisp:126  (if pool
+native/tools/src/dispatch-pool.lisp:127  (funcall (%pool-timeout pool))
+native/tools/src/dispatch-pool.lisp:128  *dispatch-timeout-seconds*))
+native/tools/src/dispatch-pool.lisp:189  (defun dispatch-pool-receive (channel)
+native/tools/src/dispatch-pool.lisp:190  "The next settled submission on CHANNEL, as `(KEY :SETTLED . VALUE)' or
+native/tools/src/dispatch-pool.lisp:191  `(KEY :FAILED . CONDITION)'."
+native/tools/src/dispatch-pool.lisp:192  (lparallel:receive-result channel))
+native/tools/src/dispatch-pool.lisp:203  (defparameter *dump-thread-backtraces-on-timeout* t
+native/tools/src/dispatch-pool.lisp:204  "Whether a dispatch timeout dumps every thread's backtrace to `*error-output*'.
+native/tools/src/dispatch-pool.lisp:206  On by default: the dump is half the reason this bound exists — it turns a silent
+native/tools/src/dispatch-pool.lisp:207  dead turn into a captured stack.  Bind it to NIL where interrupting every thread
+native/tools/src/dispatch-pool.lisp:208  and the resulting output would be disruptive, such as a test run.")
+native/tools/src/dispatch-pool.lisp:210  (defun dump-all-thread-backtraces ()
+native/tools/src/dispatch-pool.lisp:211  "Best-effort: print every live thread's backtrace to `*error-output*'.
+native/tools/src/dispatch-pool.lisp:213  Each thread is interrupted so it prints its own stack — the only view of a
+native/tools/src/dispatch-pool.lisp:214  blocked or deadlocked process that needs no external debugger, since ptrace is
+native/tools/src/dispatch-pool.lisp:215  often unavailable.  The thread that is stuck inside a tool body, and every other
+native/tools/src/dispatch-pool.lisp:216  thread, are all included; together they name where the body (or the lock it wants)
+native/tools/src/dispatch-pool.lisp:217  is held.  A thread that does not answer within its slice contributes nothing, and
+native/tools/src/dispatch-pool.lisp:218  no failure here may disturb the caller: this is a diagnostic, run from the
+native/tools/src/dispatch-pool.lisp:219  expiry path of a group that has already failed.  Does nothing when
+native/tools/src/dispatch-pool.lisp:220  `*DUMP-THREAD-BACKTRACES-ON-TIMEOUT*' is NIL."
+native/tools/src/dispatch-pool.lisp:221  (when *dump-thread-backtraces-on-timeout*
+native/tools/src/dispatch-pool.lisp:222  (let ((self (ignore-errors (eikonal.harness.threads:current-thread))))
+native/tools/src/dispatch-pool.lisp:223  (dolist (thread (ignore-errors (eikonal.harness.threads:all-threads)))
+native/tools/src/dispatch-pool.lisp:224  (unless (eq thread self)
+native/tools/src/dispatch-pool.lisp:225  (let ((done (list nil)))
+native/tools/src/dispatch-pool.lisp:226  (ignore-errors
+native/tools/src/dispatch-pool.lisp:227  (eikonal.harness.threads:interrupt-thread
+native/tools/src/dispatch-pool.lisp:228  thread
+native/tools/src/dispatch-pool.lisp:229  (lambda ()
+native/tools/src/dispatch-pool.lisp:230  (ignore-errors
+native/tools/src/dispatch-pool.lisp:231  (format *error-output* "~&--- thread ~a ---~%"
+native/tools/src/dispatch-pool.lisp:232  (or (ignore-errors (eikonal.harness.threads:thread-name thread)) thread))
+native/tools/src/dispatch-pool.lisp:233  (sb-debug:print-backtrace :stream *error-output* :count 100)
+native/tools/src/dispatch-pool.lisp:234  (finish-output *error-output*)
+native/tools/src/dispatch-pool.lisp:235  (setf (car done) t)))))
+native/tools/src/dispatch-pool.lisp:236  ;; Short grace per thread: a whole dump over ten-plus threads must stay
+native/tools/src/dispatch-pool.lisp:237  ;; quick, and a thread that cannot answer is exactly the interesting one.
+native/tools/src/dispatch-pool.lisp:238  (loop repeat 5 until (car done) do (sleep 0.1))))))))
+native/tools/src/execution-pipeline.lisp:12  (in-package #:eikonal.harness.native.tools)
+native/tools/src/execution-pipeline.lisp:156  (defun cancellation-result (registry exec prior)
+native/tools/src/execution-pipeline.lisp:157  "The canonical cancellation outcome, selected by whether the body started."
+native/tools/src/execution-pipeline.lisp:158  (if (cancellation-state-body-invoked-p (%cancellation-state registry exec))
+native/tools/src/execution-pipeline.lisp:159  (tool-aborted-result prior)
+native/tools/src/execution-pipeline.lisp:160  (tool-aborted-before-dispatch-result prior)))
+native/tools/src/execution.lisp:22  (in-package #:eikonal.harness.native.tools)
+native/tools/src/execution.lisp:69  (deftype tool-call ()
+native/tools/src/execution.lisp:70  "One tool call: the typed EXECUTION or the wire plist an observer carries."
+native/tools/src/execution.lisp:71  '(or execution list))
+native/tools/src/execution.lisp:73  (declaim
+native/tools/src/execution.lisp:74  (ftype (function (tool-call) execution) execution-from-plist)
+native/tools/src/execution.lisp:75  (ftype (function (tool-call) list) execution-to-plist))
+native/tools/src/execution.lisp:111  (defmacro define-execution-access (name slot key)
+native/tools/src/execution.lisp:112  "Define NAME as a reader/writer over SLOT, or over KEY when handed a plist."
+native/tools/src/execution.lisp:113  `(progn
+native/tools/src/execution.lisp:114  (defun ,name (execution)
+native/tools/src/execution.lisp:115  (if (execution-p execution)
+native/tools/src/execution.lisp:116  (,slot execution)
+native/tools/src/execution.lisp:117  (json-object-field execution ,key)))
+native/tools/src/execution.lisp:118  (defun (setf ,name) (value execution)
+native/tools/src/execution.lisp:119  (if (execution-p execution)
+native/tools/src/execution.lisp:120  (setf (,slot execution) value)
+native/tools/src/execution.lisp:121  (setf (getf execution ,key) value)))))
+native/tools/src/execution.lisp:178  (defmethod describe-object ((execution execution) stream)
+native/tools/src/execution.lisp:179  "Describe EXECUTION's facts, not its wire plist."
+native/tools/src/execution.lisp:180  (format stream "~&~a~%  name: ~a~%  call-id: ~a~%  agent: ~a~%  parent: ~a~%  token: ~a~%"
+native/tools/src/execution.lisp:181  execution
+native/tools/src/execution.lisp:182  (execution-name execution)
+native/tools/src/execution.lisp:183  (execution-call-id execution)
+native/tools/src/execution.lisp:184  (execution-agent execution)
+native/tools/src/execution.lisp:185  (execution-parent execution)
+native/tools/src/execution.lisp:186  (execution-token execution))
+native/tools/src/execution.lisp:187  (format stream "  conclude-turn: ~a~%  signal: ~a~%  raw: ~a~%"
+native/tools/src/execution.lisp:188  (execution-conclude-turn execution)
+native/tools/src/execution.lisp:189  (execution-signal execution)
+native/tools/src/execution.lisp:190  (if (%execution-raw execution) "source plist" "constructed")))
+native/tools/src/execution.lisp:249  (defmethod describe-object ((decision tool-decision) stream)
+native/tools/src/execution.lisp:250  "Describe DECISION's closed fields for the REPL."
+native/tools/src/execution.lisp:251  (format stream "~&~a~%  kind: ~(~a~)~%  reason: ~a~%  source: ~a~%  info: ~a~%"
+native/tools/src/execution.lisp:252  decision
+native/tools/src/execution.lisp:253  (tool-decision-kind decision)
+native/tools/src/execution.lisp:254  (tool-decision-reason decision)
+native/tools/src/execution.lisp:255  (tool-decision-source decision)
+native/tools/src/execution.lisp:256  (tool-decision-info decision)))
+native/tools/src/executor.lisp:30  (in-package #:eikonal.harness.native.tools)
+native/tools/src/executor.lisp:36  (defclass tool-executor ()
+native/tools/src/executor.lisp:37  ()
+native/tools/src/executor.lisp:38  (:documentation
+native/tools/src/executor.lisp:39  "One deployment's tool execution.
+native/tools/src/executor.lisp:41  DESCRIBE answers what the model may call this step; EXECUTE runs the whole batch
+native/tools/src/executor.lisp:42  and commits its results.  The registry never executes a call itself: a composition
+native/tools/src/executor.lisp:43  that selected no executor cannot run tools at all, which is why
+native/tools/src/executor.lisp:44  TOOL-EXECUTOR-UNAVAILABLE-ERROR exists rather than a silent native fallback."))
+native/tools/src/executor.lisp:50  (defclass native-tool-executor (tool-executor)
+native/tools/src/executor.lisp:51  ((max-parallel :initarg :max-parallel :initform nil :reader %executor-max-parallel))
+native/tools/src/executor.lisp:52  (:documentation
+native/tools/src/executor.lisp:53  "Native function calling: every visible capability is declared as itself.
+native/tools/src/executor.lisp:55  The batch scheduler, its ordering rules, and its cancellation behavior are the
+native/tools/src/executor.lisp:56  ones EXECUTE-TOOL-BATCH implements; this class exists so the choice is a value the
+native/tools/src/executor.lisp:57  composition states, not a branch inside the registry."))
+native/tools/src/executor.lisp:69  (defmethod tool-executor-execute ((executor native-tool-executor) input)
+native/tools/src/executor.lisp:70  "Run INPUT's calls through the shared batch scheduler."
+native/tools/src/executor.lisp:71  (execute-tool-batch (getf input :ctx)
+native/tools/src/executor.lisp:72  (getf input :turn)
+native/tools/src/executor.lisp:73  (getf input :step)
+native/tools/src/executor.lisp:74  (getf input :calls)
+native/tools/src/executor.lisp:75  (getf input :signal)
+native/tools/src/executor.lisp:76  (getf input :accept-context)
+native/tools/src/executor.lisp:77  (getf input :pool)
+native/tools/src/executor.lisp:78  :tool-set (getf input :tool-set)
+native/tools/src/executor.lisp:79  ;; The registry and the live agent registry arrive in the
+native/tools/src/executor.lisp:80  ;; loop's input plist; a composition that has not been
+native/tools/src/executor.lisp:81  ;; taught to pass them fails here rather than reading a
+native/tools/src/executor.lisp:82  ;; sibling service out of the surrounding tree.
+native/tools/src/executor.lisp:83  :registry (getf input :registry)
+native/tools/src/executor.lisp:84  :agents (getf input :agents)
+native/tools/src/executor.lisp:85  :max-parallel (and (%executor-max-parallel executor)
+native/tools/src/executor.lisp:86  (funcall (%executor-max-parallel executor)))))
+native/tools/src/index.lisp:111  (in-package #:eikonal.harness.native.tools)
+native/tools/src/index.lisp:117  (declaim (ftype function create-run-code-tool))
+native/tools/src/index.lisp:118  (declaim (ftype function shape-dispatch-log))
+native/tools/src/index.lisp:124  (alexandria:define-constant +run-code-name+ "run_code"
+native/tools/src/index.lisp:125  :test #'equalp
+native/tools/src/index.lisp:126  :documentation "The model-facing name of the PTC mode tool.
+native/tools/src/index.lisp:128  A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+native/tools/src/index.lisp:129  reload without the EQL mismatch DEFCONSTANT would signal.  See
+native/tools/src/index.lisp:130  EIKONAL.HARNESS.CORE.SYSTEM-PROMPT's +PERSONA-PREFIX-SECTION+ for the same note.")
+native/tools/src/index.lisp:132  (defconstant +tool-runtime-service-name+ 'tools
+native/tools/src/index.lisp:133  "The name the registry registers under, as a context key.
+native/tools/src/index.lisp:135  See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+native/tools/src/index.lisp:136  than the original's string: a consumer resolves the service by the name it was
+native/tools/src/index.lisp:137  registered under.")
+native/tools/src/index.lisp:139  (alexandria:define-constant +tool-aborted+ "ABORTED"
+native/tools/src/index.lisp:140  :test #'equalp
+native/tools/src/index.lisp:141  :documentation "Canonical error code for cancellation after a tool body was invoked.")
+native/tools/src/index.lisp:143  (alexandria:define-constant +tool-aborted-before-dispatch+ "ABORTED_BEFORE_DISPATCH"
+native/tools/src/index.lisp:144  :test #'equalp
+native/tools/src/index.lisp:145  :documentation "Canonical error code for cancellation before a tool body was invoked.")
+native/tools/src/index.lisp:147  (alexandria:define-constant +unknown-tool-code+ "UNKNOWN_TOOL"
+native/tools/src/index.lisp:148  :test #'equalp
+native/tools/src/index.lisp:149  :documentation "Canonical code for a call naming a tool the caller cannot reach.")
+native/tools/src/index.lisp:151  (alexandria:define-constant +invalid-tool-output-code+ "INVALID_TOOL_OUTPUT"
+native/tools/src/index.lisp:152  :test #'equalp
+native/tools/src/index.lisp:153  :documentation "Canonical code for a body or policy value that violates its declared output.")
+native/tools/src/index.lisp:155  (alexandria:define-constant +code-run-failed-code+ "CODE_RUN_FAILED"
+native/tools/src/index.lisp:156  :test #'equalp
+native/tools/src/index.lisp:157  :documentation "Canonical code for a PTC program that did not complete successfully.")
+native/tools/src/index.lisp:159  (alexandria:define-constant +tool-presentation-modes+ '(:native :ptc)
+native/tools/src/index.lisp:160  :test #'equalp
+native/tools/src/index.lisp:161  :documentation "Every presentation mode, for option advertisement and runtime validation.
+native/tools/src/index.lisp:163  Upstream 0.2.1 removed the mixed `both' mode: a composition presents every tool
+native/tools/src/index.lisp:164  natively or collapses the visible set to the `run_code' transport, and the
+native/tools/src/index.lisp:165  intermediate state had no distinct behavior to keep — under `both' the collapse
+native/tools/src/index.lisp:166  section rendered empty and direct calls executed, which is `native' with an extra
+native/tools/src/index.lisp:167  schema entry for the transport.")
+native/tools/src/index.lisp:169  (alexandria:define-constant +ptc-sdk-languages+ '("typescript" "python")
+native/tools/src/index.lisp:170  :test #'equalp
+native/tools/src/index.lisp:171  :documentation "The languages PTC mode ships a presentation for.
+native/tools/src/index.lisp:173  Both per-language tables — this file's SDK renderers and PTC.LISP's `run_code'
+native/tools/src/index.lisp:174  flavors — are checked against this list, so a language added to one and not the
+native/tools/src/index.lisp:175  other is caught by a test instead of waiting for a runtime that reports it.")
+native/tools/src/index.lisp:177  (alexandria:define-constant +tool-execution-modes+ '(:parallel :exclusive)
+native/tools/src/index.lisp:178  :test #'equalp
+native/tools/src/index.lisp:179  :documentation "The two scheduling modes, as keywords.")
+native/tools/src/index.lisp:185  (define-harness-error tool-not-found-error (harness.error)
+native/tools/src/index.lisp:186  (:dynamic-code t
+native/tools/src/index.lisp:187  :documentation
+native/tools/src/index.lisp:188  "A call naming a tool the caller cannot reach.
+native/tools/src/index.lisp:190  The original raises this through the executor for an invisible name, and carries
+native/tools/src/index.lisp:191  the code UNKNOWN_TOOL so retry, sandbox and replay code can distinguish it from a
+native/tools/src/index.lisp:192  tool body's own failure.  A REACHABLE-FROM route is attached when the name IS
+native/tools/src/index.lisp:193  visible and only the presentation denies calling it directly."))
+native/tools/src/index.lisp:206  (define-harness-error tool-output-error (harness.error)
+native/tools/src/index.lisp:207  (:dynamic-code t
+native/tools/src/index.lisp:208  :documentation
+native/tools/src/index.lisp:209  "A tool body or post-policy value that violates the tool's declared output.
+native/tools/src/index.lisp:211  VIOLATIONS holds the schema diagnostics in validation order, so a caller can
+native/tools/src/index.lisp:212  report them without parsing the message.")
+native/tools/src/index.lisp:213  (violations :initarg :violations :reader tool-output-error-violations))
+native/tools/src/index.lisp:223  (define-harness-error code-run-failed-error (harness.error)
+native/tools/src/index.lisp:224  (:dynamic-code t
+native/tools/src/index.lisp:225  :documentation
+native/tools/src/index.lisp:226  "A `run_code' program that failed — an exception, a budget expiry, an abort, or
+native/tools/src/index.lisp:227  substrate death.
+native/tools/src/index.lisp:229  The pipeline converts this into a structured `isError' result whose text carries
+native/tools/src/index.lisp:230  the failure kind plus the captured output, so the model can self-correct."))
+native/tools/src/index.lisp:364  (defclass %tools-escalation-approver (eikonal.harness.native.sandbox:escalation-approver)
+native/tools/src/index.lisp:365  ((service :initarg :service :reader %tools-escalation-approver-service))
+native/tools/src/index.lisp:366  (:documentation
+native/tools/src/index.lisp:367  "The ESCALATION-APPROVER an approval service satisfies structurally upstream.
+native/tools/src/index.lisp:369  `escalationApprover' is a TypeScript interface with one `request' member, so the
+native/tools/src/index.lisp:370  approval service satisfies it with no import in either direction.  EIKONAL.HARNESS.SANDBOX
+native/tools/src/index.lisp:371  left this abstract class in its place and documented that a tool layer's approval
+native/tools/src/index.lisp:372  object satisfies it by subclassing, which is what this adapter does: it forwards
+native/tools/src/index.lisp:373  each request to the approval service's own request path, so the audit pair and
+native/tools/src/index.lisp:374  the policy gate stay in one owner."))
+native/tools/src/index.lisp:376  (defmethod eikonal.harness.native.sandbox:escalation-approver-request
+native/tools/src/index.lisp:377  ((approver %tools-escalation-approver) request)
+native/tools/src/index.lisp:378  "Forward one escalation approval request to the wrapped approval service."
+native/tools/src/index.lisp:379  (eikonal.harness.native.user-approval:approval-service-request
+native/tools/src/index.lisp:380  (%tools-escalation-approver-service approver) request))
+native/tools/src/index.lisp:382  (defun %escalation-approver (service)
+native/tools/src/index.lisp:383  "The approval SERVICE as an ESCALATION-APPROVER, or NIL without one."
+native/tools/src/index.lisp:384  (and service (make-instance '%tools-escalation-approver :service service)))
+native/tools/src/index.lisp:390  (alexandria:define-constant +json-indent+ "  "
+native/tools/src/index.lisp:391  :test #'equalp
+native/tools/src/index.lisp:392  :documentation "Two-space JSON presentation, matching the shallow `run_code' text contract.")
+native/tools/src/index.lisp:394  (alexandria:define-constant +max-json-indent-chars+ 10
+native/tools/src/index.lisp:395  :test #'equalp
+native/tools/src/index.lisp:396  :documentation "The total indentation, in characters, past which subtrees render compact.
+native/tools/src/index.lisp:398  ECMAScript caps `JSON.stringify`'s `space' string at ten characters; capping the
+native/tools/src/index.lisp:399  TOTAL indentation as well compacts deeper subtrees, which keeps formatted output
+native/tools/src/index.lisp:400  linear in the canonical JSON size instead of quadratic in its depth.")
+native/tools/src/index.lisp:402  (defun %json-indent (depth)
+native/tools/src/index.lisp:403  "DEPTH levels of the two-space JSON indent."
+native/tools/src/index.lisp:404  (make-string (* depth (length +json-indent+)) :initial-element #\Space))
+native/tools/src/index.lisp:406  (defun %json-compact-p (depth compact)
+native/tools/src/index.lisp:407  "Whether a container at DEPTH renders without indentation.
+native/tools/src/index.lisp:409  COMPACT is the enclosing container's answer, which every subtree inherits; the
+native/tools/src/index.lisp:410  depth test is the cap that keeps the rendering linear."
+native/tools/src/index.lisp:411  (or compact (> (* (1+ depth) (length +json-indent+)) +max-json-indent-chars+)))
+native/tools/src/index.lisp:413  (defun %json-separator (index child compact)
+native/tools/src/index.lisp:414  "The text introducing array item INDEX, whose children indent to CHILD."
+native/tools/src/index.lisp:415  (if compact
+native/tools/src/index.lisp:416  (if (zerop index) "" ",")
+native/tools/src/index.lisp:417  (format nil "~a~a"
+native/tools/src/index.lisp:418  (if (zerop index) (string #\Newline) (format nil ",~%"))
+native/tools/src/index.lisp:419  (%json-indent child))))
+native/tools/src/index.lisp:421  (defun %json-key-separator (index child compact key)
+native/tools/src/index.lisp:422  "The text introducing object entry KEY at index INDEX, whose value indents to CHILD."
+native/tools/src/index.lisp:423  (if compact
+native/tools/src/index.lisp:424  (format nil "~a~a:" (if (zerop index) "" ",") (json-stringify key))
+native/tools/src/index.lisp:425  (format nil "~a~a~a: "
+native/tools/src/index.lisp:426  (if (zerop index) (string #\Newline) (format nil ",~%"))
+native/tools/src/index.lisp:427  (%json-indent child)
+native/tools/src/index.lisp:428  (json-stringify key))))
+native/tools/src/index.lisp:430  (defun %render-json-value (value)
+native/tools/src/index.lisp:431  "Render one non-string JSON VALUE for the model-facing result text.
+native/tools/src/index.lisp:433  Iterative, like the original: a work list of pending text and pending values
+native/tools/src/index.lisp:434  keeps a deeply nested value from exhausting the call stack, and the indentation
+native/tools/src/index.lisp:435  cap keeps the rendering linear.  Scalars go through the JSON writer, so the text
+native/tools/src/index.lisp:436  spells a value exactly as the wire does — including the port's own spelling of a
+native/tools/src/index.lisp:437  negative zero."
+native/tools/src/index.lisp:438  (with-output-to-string (out)
+native/tools/src/index.lisp:439  (let ((tasks (list (list :value value 0 nil))))
+native/tools/src/index.lisp:440  (loop while tasks
+native/tools/src/index.lisp:441  for task = (pop tasks)
+native/tools/src/index.lisp:442  do (if (eq (car task) :text)
+native/tools/src/index.lisp:443  (write-string (second task) out)
+native/tools/src/index.lisp:444  (let ((value (second task))
+native/tools/src/index.lisp:445  (depth (third task))
+native/tools/src/index.lisp:446  (compact (fourth task)))
+native/tools/src/index.lisp:447  (cond
+native/tools/src/index.lisp:448  ;; A scalar: JSON has one spelling for it, the writer's.
+native/tools/src/index.lisp:449  ;; NIL is false, T is true, and the symbol NULL is null.
+native/tools/src/index.lisp:450  ((or (null value) (eq value t) (json-null-p value)
+native/tools/src/index.lisp:451  (stringp value) (numberp value))
+native/tools/src/index.lisp:452  (write-string (json-stringify value) out))
+native/tools/src/index.lisp:453  ((is-plain-json-array value)
+native/tools/src/index.lisp:454  (write-char #\[ out)
+native/tools/src/index.lisp:455  (if (zerop (length value))
+native/tools/src/index.lisp:456  (write-char #\] out)
+native/tools/src/index.lisp:457  (let ((inner (%json-compact-p depth compact))
+native/tools/src/index.lisp:458  (child (1+ depth)))
+native/tools/src/index.lisp:459  (push (list :text (if inner
+native/tools/src/index.lisp:460  "]"
+native/tools/src/index.lisp:461  (format nil "~%~a]" (%json-indent depth))))
+native/tools/src/index.lisp:462  tasks)
+native/tools/src/index.lisp:463  (loop for index from (1- (length value)) downto 0
+native/tools/src/index.lisp:464  do (push (list :value (aref value index) child inner) tasks)
+native/tools/src/index.lisp:465  (push (list :text (%json-separator index child inner)) tasks)))))
+native/tools/src/index.lisp:466  (t
+native/tools/src/index.lisp:467  (let ((entries (%object-entries value)))
+native/tools/src/index.lisp:468  (write-char #\{ out)
+native/tools/src/index.lisp:469  (if (null entries)
+native/tools/src/index.lisp:470  (write-char #\} out)
+native/tools/src/index.lisp:471  (let ((inner (%json-compact-p depth compact))
+native/tools/src/index.lisp:472  (child (1+ depth)))
+native/tools/src/index.lisp:473  (push (list :text (if inner
+native/tools/src/index.lisp:474  "}"
+native/tools/src/index.lisp:475  (format nil "~%~a}" (%json-indent depth))))
+native/tools/src/index.lisp:476  tasks)
+native/tools/src/index.lisp:477  (loop for index from (1- (length entries)) downto 0
+native/tools/src/index.lisp:478  for entry = (nth index entries)
+native/tools/src/index.lisp:479  do (push (list :value (cdr entry) child inner) tasks)
+native/tools/src/index.lisp:480  (push (list :text (%json-key-separator
+native/tools/src/index.lisp:481  index child inner (car entry)))
+native/tools/src/index.lisp:482  tasks)))))))))))))
+native/tools/src/index.lisp:495  (alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+native/tools/src/index.lisp:496  :test #'equalp
+native/tools/src/index.lisp:497  :documentation "The characters STRING-TRIM strips where the original calls `trim()'.
+native/tools/src/index.lisp:499  JavaScript trims a wider class, including the Unicode space characters.  A
+native/tools/src/index.lisp:500  `run_code' description made only of those is treated the same way by both — as
+native/tools/src/index.lisp:501  blank — which is the outcome the original reaches.  A private copy, kept in step
+native/tools/src/index.lisp:502  with the one `eikonal.harness.native.sandbox' holds, as this port keeps JS-NUMBER-P in step
+native/tools/src/index.lisp:503  between its own copies.")
+native/tools/src/index.lisp:513  (defun %mode-keyword (name)
+native/tools/src/index.lisp:514  "NAME as one of this port's keyword modes, so the escalation ladder can match it.
+native/tools/src/index.lisp:516  The tool schema advertises the wire spelling — the model sends \"workspace-write\"
+native/tools/src/index.lisp:517  — while the ladder, the policy plists, and the runtime seam all speak keywords."
+native/tools/src/index.lisp:518  (intern (string-upcase (string name)) :keyword))
+native/tools/src/index.lisp:524  (defparameter +config-schema+
+native/tools/src/index.lisp:525  (schema-object
+native/tools/src/index.lisp:526  (list ;; No `:mode' and no `:max-parallel-sub-calls': the execution form and its
+native/tools/src/index.lisp:527  ;; overlap cap belong to the tool-executor row a composition mounts, and
+native/tools/src/index.lisp:528  ;; 0.2.1-rc.3 refuses both fields at load time.
+native/tools/src/index.lisp:529  :max-tool-retry-attempts
+native/tools/src/index.lisp:530  (schema-default
+native/tools/src/index.lisp:531  (schema-min (schema-natural) 0)
+native/tools/src/index.lisp:532  1)))
+native/tools/src/index.lisp:533  "The plugin's configuration shape: the retry budget.
+native/tools/src/index.lisp:535  The execution form is the executor a composition mounts, so `MODE' is not stated
+native/tools/src/index.lisp:536  here; `MAX-PARALLEL-SUB-CALLS' belongs to the PTC executor's own configuration.")
+native/tools/src/json-schema.lisp:68  (in-package #:eikonal.harness.native.tools)
+native/tools/src/json-schema.lisp:74  (alexandria:define-constant +schema-types+ '("object" "array" "string" "number" "integer" "boolean" "null")
+native/tools/src/json-schema.lisp:75  :test #'equalp
+native/tools/src/json-schema.lisp:76  :documentation "The seven single-type keywords the subset accepts, in message order.")
+native/tools/src/json-schema.lisp:78  (alexandria:define-constant +constraint-keywords+ '("type" "oneOf" "properties" "required" "additionalProperties" "items" "enum" "const")
+native/tools/src/json-schema.lisp:79  :test #'equalp
+native/tools/src/json-schema.lisp:80  :documentation "Keywords that constrain a value, as opposed to carrying an annotation.")
+native/tools/src/json-schema.lisp:82  (alexandria:define-constant +annotation-keywords+ '("description" "title" "default" "examples")
+native/tools/src/json-schema.lisp:83  :test #'equalp
+native/tools/src/json-schema.lisp:84  :documentation "Keywords the subset ignores for validation, after checking what they hold.")
+native/tools/src/json-schema.lisp:86  (alexandria:define-constant +one-of-sibling-keywords+ '("properties" "required" "additionalProperties" "items" "enum" "const")
+native/tools/src/json-schema.lisp:87  :test #'equalp
+native/tools/src/json-schema.lisp:88  :documentation "Keywords that are invalid beside ONE-OF, and that require a TYPE on their own.")
+native/tools/src/json-schema.lisp:90  (alexandria:define-constant +keyword-placement+ '(("properties" "object")
+native/tools/src/json-schema.lisp:91  ("required" "object")
+native/tools/src/json-schema.lisp:92  ("additionalProperties" "object")
+native/tools/src/json-schema.lisp:93  ("items" "array")
+native/tools/src/json-schema.lisp:94  ("enum" "string" "number" "integer" "boolean" "null")
+native/tools/src/json-schema.lisp:95  ("const" "string" "number" "integer" "boolean" "null"))
+native/tools/src/json-schema.lisp:96  :test #'equalp
+native/tools/src/json-schema.lisp:97  :documentation "Which types each keyword belongs to, in the original's check order.
+native/tools/src/json-schema.lisp:98  An entry maps a keyword to the type list it is allowed on.")
+native/tools/src/json-schema.lisp:100  (alexandria:define-constant +unsupported-schema-code+ "UNSUPPORTED_SCHEMA"
+native/tools/src/json-schema.lisp:101  :test #'equalp
+native/tools/src/json-schema.lisp:102  :documentation "Canonical code for a schema outside the enforced subset.")
+native/tools/src/json-schema.lisp:108  (define-condition json-schema-error (harness.error)
+native/tools/src/json-schema.lisp:109  ((violations :initarg :violations :reader json-schema-error-violations))
+native/tools/src/json-schema.lisp:110  (:documentation
+native/tools/src/json-schema.lisp:111  "A raw schema outside the enforced subset, or an author-schema violation.
+native/tools/src/json-schema.lisp:113  VIOLATIONS holds every offending path in walk order, which is what an author
+native/tools/src/json-schema.lisp:114  sees instead of one message at a time; the message joins them.  Build one with
+native/tools/src/json-schema.lisp:115  MAKE-JSON-SCHEMA-ERROR, which is where the message is assembled — SBCL's
+native/tools/src/json-schema.lisp:116  MAKE-CONDITION does not run INITIALIZE-INSTANCE, so a constructor method could
+native/tools/src/json-schema.lisp:117  not do it here (the same finding EIKONAL.HARNESS.LLM.LLM's MAKE-LLM-ERROR records)."))
+native/tools/src/outcome.lisp:8  (in-package #:eikonal.harness.native.tools)
+native/tools/src/py-types.lisp:65  (in-package #:eikonal.harness.native.tools)
+native/tools/src/py-types.lisp:71  (alexandria:define-constant +py-reserved+ '("False" "None" "True" "and" "as" "assert" "async" "await" "break" "class"
+native/tools/src/py-types.lisp:72  "continue" "def" "del" "elif" "else" "except" "finally" "for" "from" "global"
+native/tools/src/py-types.lisp:73  "if" "import" "in" "is" "lambda" "nonlocal" "not" "or" "pass" "raise"
+native/tools/src/py-types.lisp:74  "return" "try" "while" "with" "yield"
+native/tools/src/py-types.lisp:75  ;; Not a keyword, but CPython refuses to assign it at compile time, which is
+native/tools/src/py-types.lisp:76  ;; what a TypedDict field, a parameter name, and a keyword argument all are.
+native/tools/src/py-types.lisp:77  "__debug__")
+native/tools/src/py-types.lisp:78  :test #'equalp
+native/tools/src/py-types.lisp:79  :documentation "Python hard keywords, plus the one name CPython refuses to assign.
+native/tools/src/py-types.lisp:81  The soft keywords (`match', `case', `type', `_') are deliberately absent: each is
+native/tools/src/py-types.lisp:82  special in exactly one syntactic position, so a `match' field and a `match'
+native/tools/src/py-types.lisp:83  method are both legal, and including them would degrade common regex and search
+native/tools/src/py-types.lisp:84  fields for nothing.")
+native/tools/src/py-types.lisp:86  (alexandria:define-constant +py-typing-order+ '("Any" "Literal" "NotRequired" "Protocol" "TypedDict")
+native/tools/src/py-types.lisp:87  :test #'equalp
+native/tools/src/py-types.lisp:88  :documentation "The `typing' symbols this file may emit, in the deterministic import order.")
+native/tools/src/py-types.lisp:90  (alexandria:define-constant +max-class-name-base+ 120
+native/tools/src/py-types.lisp:91  :test #'equalp
+native/tools/src/py-types.lisp:92  :documentation "Longest class-name base emitted, which keeps a deep chain's names linear in depth.")
+native/tools/src/py-types.lisp:94  (alexandria:define-constant +max-list-nesting+ 180
+native/tools/src/py-types.lisp:95  :test #'equalp
+native/tools/src/py-types.lisp:96  :documentation "Deepest `list[' nesting emitted before the item type degrades to `Any'.
+native/tools/src/py-types.lisp:98  CPython's tokenizer rejects a logical line holding more than two hundred
+native/tools/src/py-types.lisp:99  open brackets, so a deeper array chain would render a block that is not valid
+native/tools/src/py-types.lisp:100  Python at all — the same failure the docstring escaping exists to prevent.  This
+native/tools/src/py-types.lisp:101  is a property of the target language, not a deployment choice, so it is fixed.")
+native/tools/src/py-types.lisp:103  (defparameter +py-sdk-instructions+
+native/tools/src/py-types.lisp:104  (format nil "## Writing code for run_code~%~%~
+native/tools/src/py-types.lisp:105  `run_code` takes two required arguments: `code` — the body of an async Python function (top-level `await` and `return` both work) — and `description`, a short summary of what the program does. At run time exactly two of the names declared below are bound: `tools` and `ToolCallError`. Everything else is a STATIC STUB describing argument and return types — in particular the `TypedDict` classes do NOT exist at run time, so build arguments as plain `dict`/`list` JSON values: `await tools.name({\"field\": 1})`, never `FooArgs(field=1)`, which raises `NameError`. Inside the program:~%~%~
+native/tools/src/py-types.lisp:106  - Call tools as `await tools.name(args)` — subscript access for exotic, reserved, or underscore-leading names: `await tools[\"my-tool\"](args)`. Every call resolves to the tool's typed canonical JSON value (each method's return type below). Tool arguments must be lossless JSON.~%~
+native/tools/src/py-types.lisp:107  - A FAILED tool call raises `ToolCallError`, whose `toolName` identifies the failed tool and whose message is human-readable — wrap in `try/except` to handle and continue.~%~
+native/tools/src/py-types.lisp:108  - Independent read-only calls MAY overlap under `asyncio.gather` (safe calls run concurrently; mutating calls run alone, in submission order). Sequence dependent work with `await`.~%~
+native/tools/src/py-types.lisp:109  - Emit the run's answer with `print(...)` and/or a top-level `return <value>`; the returned value must be lossless JSON. Only what you print and return is program output. A successful tool result containing an image is attached after the run so you can inspect it on the next step; every other intermediate result stays out of the conversation, so extract just what you need.~%~%~
+native/tools/src/py-types.lisp:110  The available tools:")
+native/tools/src/py-types.lisp:111  "The fixed Python-flavored usage contract, pinned byte for byte.")
+native/tools/src/recovery-policy.lisp:16  (in-package #:eikonal.harness.native.tools)
+native/tools/src/recovery-policy.lisp:22  (defclass recovery-policy ()
+native/tools/src/recovery-policy.lisp:23  ()
+native/tools/src/recovery-policy.lisp:24  (:documentation
+native/tools/src/recovery-policy.lisp:25  "Base class: DECIDE-TOOL-RECOVERY / DECIDE-APPROVAL-RECOVERY answer what to do.
+native/tools/src/recovery-policy.lisp:27  A method answers one of NIL (decline; the pipeline's canonical result stands),
+native/tools/src/recovery-policy.lisp:28  :RETRY, (:CONTINUE VALUE) via two values, :ABORT, or :DEBUGGER."))
+native/tools/src/recovery-policy.lisp:30  (defclass fail-fast-policy (recovery-policy)
+native/tools/src/recovery-policy.lisp:31  ()
+native/tools/src/recovery-policy.lisp:32  (:documentation "Decline every signal: the pre-policy behaviour, bit for bit."))
+native/tools/src/recovery-policy.lisp:34  (defclass retry-transient-policy (recovery-policy)
+native/tools/src/recovery-policy.lisp:35  ((max-attempts :initarg :max-attempts :initform 2 :reader policy-max-attempts))
+native/tools/src/recovery-policy.lisp:36  (:documentation
+native/tools/src/recovery-policy.lisp:37  "Retry failures whose cause is a transient transport/timeout condition.
+native/tools/src/recovery-policy.lisp:39  MAX-ATTEMPTS counts body invocations including the first; the default 2 means one
+native/tools/src/recovery-policy.lisp:40  retry.  The pipeline's own *MAX-TOOL-RETRY-ATTEMPTS* still bounds it from below."))
+native/tools/src/recovery-policy.lisp:42  (defclass interactive-policy (recovery-policy)
+native/tools/src/recovery-policy.lisp:43  ()
+native/tools/src/recovery-policy.lisp:44  (:documentation
+native/tools/src/recovery-policy.lisp:45  "Call INVOKE-DEBUGGER with the condition so a developer can pick a restart.
+native/tools/src/recovery-policy.lisp:47  Only for dev images: this blocks the turn until someone at the debugger answers."))
+native/tools/src/recovery-policy.lisp:53  (defparameter +transient-tool-error-codes+
+native/tools/src/recovery-policy.lisp:54  '("TRANSPORT" "TRANSPORT_ERROR" "TIMEOUT" "CONNECTION_RESET"
+native/tools/src/recovery-policy.lisp:55  "PROVIDER_UNAVAILABLE" "RATE_LIMITED")
+native/tools/src/recovery-policy.lisp:56  "Machine-readable codes treated as transient by RETRY-TRANSIENT-POLICY.
+native/tools/src/recovery-policy.lisp:58  The set is deliberately small and explicit: a policy that retries arbitrary
+native/tools/src/recovery-policy.lisp:59  failures can repeat side effects.  A deployment with different transport codes
+native/tools/src/recovery-policy.lisp:60  defines its own method on DECIDE-TOOL-RECOVERY.")
+native/tools/src/recovery-policy.lisp:62  (defun transient-tool-failure-p (cause)
+native/tools/src/recovery-policy.lisp:63  "True when CAUSE looks like a transport/timeout failure rather than a bug."
+native/tools/src/recovery-policy.lisp:64  (let ((code (and cause
+native/tools/src/recovery-policy.lisp:65  (ignore-errors (eikonal.harness.native.llm:harness.error.code cause)))))
+native/tools/src/recovery-policy.lisp:66  (and code (member code +transient-tool-error-codes+ :test #'string-equal))))
+native/tools/src/recovery-policy.lisp:68  (defgeneric decide-tool-recovery (policy condition)
+native/tools/src/recovery-policy.lisp:69  (:documentation
+native/tools/src/recovery-policy.lisp:70  "Answer what the turn should do with a signalled TOOL-CALL-FAILED.
+native/tools/src/recovery-policy.lisp:72  NIL declines (canonical failure result), :RETRY invokes RETRY-TOOL-CALL,
+native/tools/src/recovery-policy.lisp:73  :ABORT invokes ABORT-TOOL-CALL, :DEBUGGER calls INVOKE-DEBUGGER.  Two values
+native/tools/src/recovery-policy.lisp:74  `(:CONTINUE VALUE)' accept VALUE as the body's answer.")
+native/tools/src/recovery-policy.lisp:75  (:method ((policy recovery-policy) condition)
+native/tools/src/recovery-policy.lisp:76  (declare (ignore policy condition))
+native/tools/src/recovery-policy.lisp:77  nil))
+native/tools/src/recovery-policy.lisp:79  (defgeneric decide-approval-recovery (policy condition)
+native/tools/src/recovery-policy.lisp:80  (:documentation
+native/tools/src/recovery-policy.lisp:81  "Answer what to do with a signalled TOOL-APPROVAL-REFUSED.
+native/tools/src/recovery-policy.lisp:83  Same vocabulary as DECIDE-TOOL-RECOVERY; a policy that re-asks the user answers
+native/tools/src/recovery-policy.lisp:84  :RETRY (RETRY-APPROVAL), one that supplies an outcome answers
+native/tools/src/recovery-policy.lisp:85  `(:CONTINUE OUTCOME)'.")
+native/tools/src/recovery-policy.lisp:86  (:method ((policy recovery-policy) condition)
+native/tools/src/recovery-policy.lisp:87  (declare (ignore policy condition))
+native/tools/src/recovery-policy.lisp:88  nil))
+native/tools/src/recovery-policy.lisp:90  (defmethod decide-tool-recovery ((policy retry-transient-policy) condition)
+native/tools/src/recovery-policy.lisp:91  (when (and (typep condition 'tool-call-failed)
+native/tools/src/recovery-policy.lisp:92  (< (tool-call-failed-attempt condition)
+native/tools/src/recovery-policy.lisp:93  (policy-max-attempts policy))
+native/tools/src/recovery-policy.lisp:94  (transient-tool-failure-p (tool-call-failed-cause condition)))
+native/tools/src/recovery-policy.lisp:95  :retry))
+native/tools/src/recovery-policy.lisp:97  (defmethod decide-tool-recovery ((policy interactive-policy) condition)
+native/tools/src/recovery-policy.lisp:98  (declare (ignore condition))
+native/tools/src/recovery-policy.lisp:99  :debugger)
+native/tools/src/recovery-policy.lisp:101  (defmethod decide-approval-recovery ((policy interactive-policy) condition)
+native/tools/src/recovery-policy.lisp:102  (declare (ignore condition))
+native/tools/src/recovery-policy.lisp:103  :debugger)
+native/tools/src/recovery-policy.lisp:109  (defun call-with-tool-recovery (policy function)
+native/tools/src/recovery-policy.lisp:110  "Call FUNCTION with POLICY installed for TOOL-CALL-FAILED / TOOL-APPROVAL-REFUSED.
+native/tools/src/recovery-policy.lisp:112  The handler must be a HANDLER-BIND (not HANDLER-CASE): the restarts are established
+native/tools/src/recovery-policy.lisp:113  around the signal inside the tool body, so the only way to invoke them is to run
+native/tools/src/recovery-policy.lisp:114  inside that dynamic extent.  FUNCTION's return value is returned unchanged; a
+native/tools/src/recovery-policy.lisp:115  declined signal falls through to the pipeline's canonical result."
+native/tools/src/recovery-policy.lisp:116  (handler-bind
+native/tools/src/recovery-policy.lisp:117  ((tool-call-failed
+native/tools/src/recovery-policy.lisp:118  (lambda (condition)
+native/tools/src/recovery-policy.lisp:119  (multiple-value-bind (action value)
+native/tools/src/recovery-policy.lisp:120  (decide-tool-recovery policy condition)
+native/tools/src/recovery-policy.lisp:121  (case action
+native/tools/src/recovery-policy.lisp:122  (:retry (retry-tool-call "recovery policy asked for a retry"))  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:123  (:continue (continue-tool-call "recovery policy supplied a value"  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:124  value))
+native/tools/src/recovery-policy.lisp:125  (:abort (abort-tool-call "recovery policy aborted the call"))  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:126  (:debugger (invoke-debugger condition))  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:127  (t nil)))))
+native/tools/src/recovery-policy.lisp:128  (tool-approval-refused
+native/tools/src/recovery-policy.lisp:129  (lambda (condition)
+native/tools/src/recovery-policy.lisp:130  (multiple-value-bind (action value)
+native/tools/src/recovery-policy.lisp:131  (decide-approval-recovery policy condition)
+native/tools/src/recovery-policy.lisp:132  (case action
+native/tools/src/recovery-policy.lisp:133  (:retry (retry-approval))  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:134  (:continue (request-approval (or value :allowed-once)))  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:135  (:deny (deny-approval))  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:136  (:debugger (invoke-debugger condition))  <-- recovery handler never executed
+native/tools/src/recovery-policy.lisp:137  (t nil))))))
+native/tools/src/recovery-policy.lisp:138  (funcall function)))
+native/tools/src/recovery.lisp:39  (in-package #:eikonal.harness.native.tools)
+native/tools/src/recovery.lisp:45  (defparameter *max-tool-retry-attempts* 1
+native/tools/src/recovery.lisp:46  "How many times RETRY-TOOL-CALL may re-run one body before it gives up.
+native/tools/src/recovery.lisp:48  The initial invocation is not counted, so the default allows one retry and two
+native/tools/src/recovery.lisp:49  body invocations.  A retry can repeat side effects, which is why the default is
+native/tools/src/recovery.lisp:50  one and why nothing installs a retrying handler on its own.")
+native/tools/src/recovery.lisp:52  (defparameter *max-approval-retries* 1
+native/tools/src/recovery.lisp:53  "How many times RETRY-APPROVAL may ask again before it answers the last outcome.
+native/tools/src/recovery.lisp:55  The initial question is not counted.  Re-asking is cheap but not free — every
+native/tools/src/recovery.lisp:56  question is audited — so the default allows one retry.")
+native/tools/src/recovery.lisp:62  (define-condition tool-call-failed (condition)
+native/tools/src/recovery.lisp:63  ((cause :initarg :cause :reader tool-call-failed-cause)
+native/tools/src/recovery.lisp:64  (exec :initarg :exec :reader tool-call-failed-exec)
+native/tools/src/recovery.lisp:65  (attempt :initarg :attempt :reader tool-call-failed-attempt))
+native/tools/src/recovery.lisp:66  (:documentation
+native/tools/src/recovery.lisp:67  "A tool body signalled an error; the recovery restarts are now available.
+native/tools/src/recovery.lisp:69  CAUSE is the original condition, kept whole so a handler can route on its class
+native/tools/src/recovery.lisp:70  and code instead of parsing the rendered text.  EXEC is the execution plist the
+native/tools/src/recovery.lisp:71  body ran under, and ATTEMPT is zero for the first invocation.
+native/tools/src/recovery.lisp:73  This is signalled with SIGNAL, never ERROR: an unhandled TOOL-CALL-FAILED means
+native/tools/src/recovery.lisp:74  \"produce the canonical error result\", which is exactly what happened before this
+native/tools/src/recovery.lisp:75  file existed.")
+native/tools/src/recovery.lisp:76  (:report (lambda (condition stream)
+native/tools/src/recovery.lisp:77  (format stream "tool call failed on attempt ~d: ~a"
+native/tools/src/recovery.lisp:78  (tool-call-failed-attempt condition)
+native/tools/src/recovery.lisp:79  (tool-call-failed-cause condition)))))
+native/tools/src/recovery.lisp:81  (define-condition tool-approval-refused (condition)
+native/tools/src/recovery.lisp:82  ((outcome :initarg :outcome :reader tool-approval-refused-outcome)
+native/tools/src/recovery.lisp:83  (tool-name :initarg :tool-name :reader tool-approval-refused-tool-name)
+native/tools/src/recovery.lisp:84  (call-id :initarg :call-id :initform nil :reader tool-approval-refused-call-id)
+native/tools/src/recovery.lisp:85  (attempt :initarg :attempt :reader tool-approval-refused-attempt))
+native/tools/src/recovery.lisp:86  (:documentation
+native/tools/src/recovery.lisp:87  "The approval channel declined to grant a call; its restarts are now available.
+native/tools/src/recovery.lisp:89  OUTCOME is one of :REJECTED, :CANCELLED, or :UNAVAILABLE — the three non-grants,
+native/tools/src/recovery.lisp:90  each with the reason the pipeline would otherwise render.  A grant does not
+native/tools/src/recovery.lisp:91  signal: there is nothing to recover from.")
+native/tools/src/recovery.lisp:92  (:report (lambda (condition stream)
+native/tools/src/recovery.lisp:93  (format stream "approval for tool ~s was ~(~a~) on attempt ~d"
+native/tools/src/recovery.lisp:94  (tool-approval-refused-tool-name condition)
+native/tools/src/recovery.lisp:95  (tool-approval-refused-outcome condition)
+native/tools/src/recovery.lisp:96  (tool-approval-refused-attempt condition)))))
+native/tools/src/recovery.lisp:112  (define-condition tool-recovery-aborted-error (harness.error)
+native/tools/src/recovery.lisp:113  ()
+native/tools/src/recovery.lisp:114  (:default-initargs :code "TOOL_RECOVERY_ABORTED")
+native/tools/src/recovery.lisp:115  (:documentation
+native/tools/src/recovery.lisp:116  "A recovery handler ended a failed tool call with ABORT-TOOL-CALL.
+native/tools/src/recovery.lisp:118  MESSAGE is the sentence the handler supplied and CODE is its machine-readable
+native/tools/src/recovery.lisp:119  tag; both ride the canonical result so the model can route on them.")
+native/tools/src/recovery.lisp:120  (:report (lambda (condition stream)
+native/tools/src/recovery.lisp:121  (write-string (harness.error.message condition) stream))))
+native/tools/src/recovery.lisp:176  (defun deny-approval ()  <-- recovery handler never executed
+native/tools/src/recovery.lisp:177  "Settle the refused call as denied without asking again.
+native/tools/src/recovery.lisp:179  Call this from a handler for TOOL-APPROVAL-REFUSED when the host wants the
+native/tools/src/recovery.lisp:180  canonical denial result rather than the reason the channel gave."
+native/tools/src/recovery.lisp:181  (invoke-restart (%find-tool-restart 'deny-approval)))  <-- recovery handler never executed
+native/tools/src/registry.lisp:12  (in-package #:eikonal.harness.native.tools)
+native/tools/src/registry.lisp:85  (defun tool-runtime-max-retry-attempts (registry)
+native/tools/src/registry.lisp:86  "REGISTRY's retry budget: how many times RETRY-TOOL-CALL may rerun a body."
+native/tools/src/registry.lisp:87  (%max-retry-attempts registry))
+native/tools/src/registry.lisp:192  (defparameter +ptc-only-instruction+
+native/tools/src/registry.lisp:193  (concatenate 'string
+native/tools/src/registry.lisp:194  "`" +run-code-name+ "` is the only tool you can call directly"
+native/tools/src/registry.lisp:195  " — a tool call naming any other tool fails. Reach every tool the"
+native/tools/src/registry.lisp:196  " SDK declares below from inside the program.")
+native/tools/src/registry.lisp:197  "The model-facing statement of the `ptc' collapse.
+native/tools/src/registry.lisp:199  Names the consequence (the call fails) and the route (inside the program),
+native/tools/src/registry.lisp:200  because a rule the model can only discover by being denied is one it corrects too
+native/tools/src/registry.lisp:201  late.")
+native/tools/src/registry.lisp:203  (defparameter +sdk-renderers+
+native/tools/src/registry.lisp:204  (list (cons "typescript" #'render-tools-sdk)
+native/tools/src/registry.lisp:205  (cons "python" #'render-tools-sdk-py))
+native/tools/src/registry.lisp:206  "Language → SDK-section renderer, checked against +PTC-SDK-LANGUAGES+.
+native/tools/src/registry.lisp:208  The registry looks the loaded runtime's language up in this table when it
+native/tools/src/registry.lisp:209  assembles the `tools:sdk' section under a non-native mode; a runtime whose
+native/tools/src/registry.lisp:210  language has no entry fails the assembly loudly.  A table rather than a `case'
+native/tools/src/registry.lisp:211  because both `run_code' schema flavors and this table index the same vocabulary,
+native/tools/src/registry.lisp:212  so adding a backend language is one entry here and one there.  A hash table would
+native/tools/src/registry.lisp:213  have no prototype to defend against, so the original's `Object.hasOwn' guard has
+native/tools/src/registry.lisp:214  no counterpart to make.")
+native/tools/src/registry.lisp:494  (declaim
+native/tools/src/registry.lisp:495  (ftype (function (tool-runtime-service string &optional t) list)
+native/tools/src/registry.lisp:496  tool-runtime-get)
+native/tools/src/registry.lisp:497  (ftype (function (tool-runtime-service string &optional t t) list)
+native/tools/src/registry.lisp:498  tool-runtime-executable)
+native/tools/src/registry.lisp:499  (ftype (function (tool-runtime-service string t t &optional t) list)
+native/tools/src/registry.lisp:500  resolve-execution))
+native/tools/src/result-plumbing.lisp:7  (in-package #:eikonal.harness.native.tools)
+native/tools/src/result.lisp:14  (in-package #:eikonal.harness.native.tools)
+native/tools/src/run-code.lisp:14  (in-package #:eikonal.harness.native.tools)
+native/tools/src/run-code.lisp:28  (defparameter +run-code-description-param-description+
+native/tools/src/run-code.lisp:29  (concatenate 'string
+native/tools/src/run-code.lisp:30  "Clear, concise description of what this program does in active"
+native/tools/src/run-code.lisp:31  " voice, 5-10 words (shown in the UI). Examples: \"Count TODO"
+native/tools/src/run-code.lisp:32  " markers across packages\"; \"Read failing test and its"
+native/tools/src/run-code.lisp:33  " fixture\"; \"Rename config key in every cordis.yml\".")
+native/tools/src/run-code.lisp:34  "The `description' parameter's model-facing text.
+native/tools/src/run-code.lisp:36  Language-independent — the UI label contract is the same for every runtime — and
+native/tools/src/run-code.lisp:37  shared between the static spec and the language-aware parameter getter, so the
+native/tools/src/run-code.lisp:38  two emissions can never drift.")
+native/tools/src/run-code.lisp:40  (defparameter +run-code-controls+
+native/tools/src/run-code.lisp:41  (list "timeoutMs"
+native/tools/src/run-code.lisp:42  (list "type" "number"
+native/tools/src/run-code.lisp:43  "description" "Positive elapsed-time budget in milliseconds, capped by the deployment maximum.")
+native/tools/src/run-code.lisp:44  "sandbox_permissions"
+native/tools/src/run-code.lisp:45  (list "type" "string"
+native/tools/src/run-code.lisp:46  "enum" (map 'vector #'%mode-name +escalation-targets+)
+native/tools/src/run-code.lisp:47  "description" "Wider sandbox mode for this complete program execution; requires justification and approval.")
+native/tools/src/run-code.lisp:48  "justification"
+native/tools/src/run-code.lisp:49  (list "type" "string"
+native/tools/src/run-code.lisp:50  "description" "Reason this complete program needs wider access, shown to the user for approval."))
+native/tools/src/run-code.lisp:51  "The three optional `run_code' controls, as a parameter-schema fragment.
+native/tools/src/run-code.lisp:53  The escalation targets are advertised as the wire strings the model writes, which
+native/tools/src/run-code.lisp:54  is this port's one crossing between the keyword mode vocabulary and the schema's
+native/tools/src/run-code.lisp:55  string enum.")
+native/tools/src/run-code.lisp:95  (alexandria:define-constant +typescript-flavor+ (list :description
+native/tools/src/run-code.lisp:96  (concatenate 'string
+native/tools/src/run-code.lisp:97  "Execute a TypeScript program against the available tools. Takes two required "
+native/tools/src/run-code.lisp:98  "arguments: `code`, the BODY of an async function (erasable syntax only; top-level "
+native/tools/src/run-code.lisp:99  "`await` and `return` work), and `description`, a short summary of what the program "
+native/tools/src/run-code.lisp:100  "does. Call tools as `await tools.name(args)` per the declarations in the system "
+native/tools/src/run-code.lisp:101  "prompt. Only what you print or return is program output — curate it. Image-bearing "
+native/tools/src/run-code.lisp:102  "subtool results are attached after the run.")
+native/tools/src/run-code.lisp:103  :code-description "The program: the body of an async TypeScript function.")
+native/tools/src/run-code.lisp:104  :test #'equalp
+native/tools/src/run-code.lisp:105  :documentation "The TypeScript `run_code' flavor, and the fallback for a schema read with no
+native/tools/src/run-code.lisp:106  runtime mounted.
+native/tools/src/run-code.lisp:108  A real assembly always resolves a runtime first, so the model never sees this
+native/tools/src/run-code.lisp:109  fallback outside its own language.")
+native/tools/src/run-code.lisp:111  (alexandria:define-constant +python-flavor+ (list :description
+native/tools/src/run-code.lisp:112  (concatenate 'string
+native/tools/src/run-code.lisp:113  "Execute a Python program against the available tools. Takes two required "
+native/tools/src/run-code.lisp:114  "arguments: `code`, the BODY of an async function (top-level `await` and `return` "
+native/tools/src/run-code.lisp:115  "work), and `description`, a short summary of what the program does. Call tools as "
+native/tools/src/run-code.lisp:116  "`await tools.name(args)` per the declarations in the system prompt. Use "
+native/tools/src/run-code.lisp:117  "`print(...)` and/or `return <value>` for program output — curate it. Image-bearing "
+native/tools/src/run-code.lisp:118  "subtool results are attached after the run.")
+native/tools/src/run-code.lisp:119  :code-description "The program: the body of an async Python function.")
+native/tools/src/run-code.lisp:120  :test #'equalp
+native/tools/src/run-code.lisp:121  :documentation "The Python flavor, matching the Python SDK projection's own usage instructions.")
+native/tools/src/run-code.lisp:123  (alexandria:define-constant +typescript-repl-flavor+ (list :description
+native/tools/src/run-code.lisp:124  (concatenate 'string
+native/tools/src/run-code.lisp:125  "Execute a TypeScript program against the available tools. Takes two required "
+native/tools/src/run-code.lisp:126  "arguments: `code`, the program to execute, and `description`, a short summary of "
+native/tools/src/run-code.lisp:127  "what the program does. Call tools as `await tools.name(args)` per the declarations "
+native/tools/src/run-code.lisp:128  "in the system prompt. Curate the program output. Image-bearing subtool results are "
+native/tools/src/run-code.lisp:129  "attached after the run.")
+native/tools/src/run-code.lisp:130  :code-description "The TypeScript program to execute, following this tool's execution instructions.")
+native/tools/src/run-code.lisp:131  :test #'equalp
+native/tools/src/run-code.lisp:132  :documentation "The TypeScript flavor of a REPL runtime, whose programs print their output.
+native/tools/src/run-code.lisp:134  A REPL keeps state between evaluations, so its `code` is the program itself rather
+native/tools/src/run-code.lisp:135  than the body of a function: there is no `return` position to describe.")
+native/tools/src/run-code.lisp:137  (defparameter +run-code-flavors+
+native/tools/src/run-code.lisp:138  (list (cons "typescript" +typescript-flavor+)
+native/tools/src/run-code.lisp:139  (cons "typescript-repl" +typescript-repl-flavor+)
+native/tools/src/run-code.lisp:140  (cons "python" +python-flavor+))
+native/tools/src/run-code.lisp:141  "Language → `run_code' schema flavor, mirroring +SDK-RENDERERS+.
+native/tools/src/run-code.lisp:143  The emitted flavor MUST match the semantics the same language's SDK instructions
+native/tools/src/run-code.lisp:144  promise, so the model never receives a TypeScript schema beside a Python SDK.  The
+native/tools/src/run-code.lisp:145  two tables share +PTC-SDK-LANGUAGES+, so a language added to one and not the other
+native/tools/src/run-code.lisp:146  is caught by a test instead of by a mounted runtime that reports it.")
+native/tools/src/run-code.lisp:176  (alexandria:define-constant +run-code-output-spec+ (list "type" "object" "additionalProperties" nil
+native/tools/src/run-code.lisp:177  "properties"
+native/tools/src/run-code.lisp:178  (list "logs" (list "type" "array" "required" t "items" (list "type" "string"))
+native/tools/src/run-code.lisp:179  "result" (list "type" "json")
+native/tools/src/run-code.lisp:180  "sandbox" (list "type" "object" "additionalProperties" nil
+native/tools/src/run-code.lisp:181  "properties"
+native/tools/src/run-code.lisp:182  (list "mode" (list "type" "string" "required" t
+native/tools/src/run-code.lisp:183  "enum" (vector "read-only" "workspace-write" "danger-full-access"))
+native/tools/src/run-code.lisp:184  "denied" (list "type" "boolean" "required" t)
+native/tools/src/run-code.lisp:185  "enforcement" (list "type" "string"
+native/tools/src/run-code.lisp:186  "enum" (vector "full" "partial"))))))
+native/tools/src/run-code.lisp:187  :test #'equalp
+native/tools/src/run-code.lisp:188  :documentation "The transport's canonical output contract, verbatim from the original.
+native/tools/src/run-code.lisp:190  The sandbox mode is a string enum, so the runtime seam's keyword mode is converted
+native/tools/src/run-code.lisp:191  to its wire spelling at the one place the two vocabularies meet (see
+native/tools/src/run-code.lisp:192  %SANDBOX-OUTPUT).")
+native/tools/src/scheduler.lisp:12  (in-package #:eikonal.harness.native.tools)
+native/tools/src/schema.lisp:41  (in-package #:eikonal.harness.native.tools)
+native/tools/src/schema.lisp:47  (alexandria:define-constant +author-annotation-keys+ '("description" "title" "default" "examples")
+native/tools/src/schema.lisp:48  :test #'equalp
+native/tools/src/schema.lisp:49  :documentation "The annotation keywords every author node may carry, in copy order.")
+native/tools/src/schema.lisp:51  (alexandria:define-constant +invalid-args-code+ "INVALID_ARGS"
+native/tools/src/schema.lisp:52  :test #'equalp
+native/tools/src/schema.lisp:53  :documentation "Canonical code for model-generated arguments that do not satisfy the schema.")
+native/tools/src/schema.lisp:59  (define-condition tool-args-error (harness.error)
+native/tools/src/schema.lisp:60  ((violations :initarg :violations :reader tool-args-error-violations))
+native/tools/src/schema.lisp:61  (:documentation
+native/tools/src/schema.lisp:62  "Invalid model-generated arguments for a typed tool.
+native/tools/src/schema.lisp:64  The original raises this from the execute path once the arguments have failed
+native/tools/src/schema.lisp:65  VALIDATE-ARGS, and carries the individual violations so a caller can report them
+native/tools/src/schema.lisp:66  without parsing the message.  A soft reader — presentation, or the classifier
+native/tools/src/schema.lisp:67  that decides whether a call may run in parallel — does not raise it: it treats a
+native/tools/src/schema.lisp:68  nonzero violation count as `no answer' instead."))
+native/tools/src/testing.lisp:15  (in-package #:eikonal.harness.native.tools)
+native/tools/src/testing.lisp:17  (alexandria:define-constant +content-value-spec+ (list "type" "array" "items" (list "type" "json"))
+native/tools/src/testing.lisp:18  :test #'equalp
+native/tools/src/testing.lisp:19  :documentation "The fixture's canonical output schema: an array of unconstrained JSON.
+native/tools/src/testing.lisp:21  The blocks a fixture returns ARE the value it declares, so the array's items are
+native/tools/src/testing.lisp:22  the author-only `json' node rather than a narrowed block schema.")
+native/tools/src/tool.lisp:27  (in-package #:eikonal.harness.native.tools)
+native/tools/src/tool.lisp:33  (defclass tool-argument ()
+native/tools/src/tool.lisp:34  ((raw :initarg :raw :initform nil :reader tool-argument-raw))
+native/tools/src/tool.lisp:35  (:documentation
+native/tools/src/tool.lisp:36  "Base class of one tool's decoded arguments.
+native/tools/src/tool.lisp:38  RAW is the wire plist the instance was decoded from, for a body that needs a
+native/tools/src/tool.lisp:39  field the static parameter spec could not name — a deployment-computed parameter
+native/tools/src/tool.lisp:40  map.  It is an escape hatch, not the normal access path: a declared parameter is
+native/tools/src/tool.lisp:41  read through its generated reader.
+native/tools/src/tool.lisp:43  A generated subclass carries one slot per declared parameter plus a
+native/tools/src/tool.lisp:44  `<NAME>-PRESENT-P' slot per parameter, because NIL is a legal JSON value and an
+native/tools/src/tool.lisp:45  omitted member must stay distinguishable from a stated false.  The class exists so
+native/tools/src/tool.lisp:46  a method can dispatch on a tool's own arguments instead of on a shape every tool
+native/tools/src/tool.lisp:47  reads by hand."))
+native/tools/src/tool.lisp:49  (defclass tool ()
+native/tools/src/tool.lisp:50  ((name :initarg :name :reader tool-name)
+native/tools/src/tool.lisp:51  (description :initarg :description :reader tool-description)
+native/tools/src/tool.lisp:52  (parameters :initarg :parameters :reader %typed-tool-parameters)
+native/tools/src/tool.lisp:53  (output :initarg :output :reader %typed-tool-output)
+native/tools/src/tool.lisp:54  (args-class :initarg :args-class :reader %typed-tool-args-class)
+native/tools/src/tool.lisp:55  (args-decoder :initarg :args-decoder :reader %typed-tool-args-decoder)
+native/tools/src/tool.lisp:56  ;; A macroexpansion-time predicate over the wire arguments.  NIL means the
+native/tools/src/tool.lisp:57  ;; constructor's runtime parameter map differs from the compiled one, so the
+native/tools/src/tool.lisp:58  ;; generated predicate would not describe it; the execute wrapper then falls
+native/tools/src/tool.lisp:59  ;; back to VALIDATE-ARGS for the exact diagnostics.
+native/tools/src/tool.lisp:60  (args-validator :initarg :args-validator :initform nil
+native/tools/src/tool.lisp:61  :reader %typed-tool-args-validator)
+native/tools/src/tool.lisp:62  (timeout-ms :initarg :timeout-ms :initform nil :reader %typed-tool-timeout-ms)
+native/tools/src/tool.lisp:63  (retryable :initarg :retryable :initform nil :reader %typed-tool-retryable)
+native/tools/src/tool.lisp:64  (defer-loading :initarg :defer-loading :initform nil :reader %typed-tool-defer-loading)
+native/tools/src/tool.lisp:65  (project-content :initarg :project-content :initform nil :reader %typed-tool-project-content)
+native/tools/src/tool.lisp:66  (finalize-content :initarg :finalize-content :initform nil :reader %typed-tool-finalize-content)
+native/tools/src/tool.lisp:67  (present-call :initarg :present-call :initform nil :reader %typed-tool-present-call)
+native/tools/src/tool.lisp:68  (present-result :initarg :present-result :initform nil :reader %typed-tool-present-result)
+native/tools/src/tool.lisp:69  (is-concurrency-safe :initarg :is-concurrency-safe :initform nil
+native/tools/src/tool.lisp:70  :reader %typed-tool-is-concurrency-safe)
+native/tools/src/tool.lisp:71  (definition-options :initform nil :accessor %typed-tool-definition-options
+native/tools/src/tool.lisp:72  :documentation "The MAKE-TOOL-DEFINITION options this tool was built from.")
+native/tools/src/tool.lisp:73  (definition :initform nil :accessor %typed-tool-definition))
+native/tools/src/tool.lisp:74  (:documentation
+native/tools/src/tool.lisp:75  "One live tool: the static contract plus the context a subclass adds.
+native/tools/src/tool.lisp:77  The static members (name, description, compiled parameter spec, output contract)
+native/tools/src/tool.lisp:78  are the same values MAKE-TOOL-DEFINITION receives.  The slots a generated subclass
+native/tools/src/tool.lisp:79  declares hold what only the activation knows -- the service, the configured cap,
+native/tools/src/tool.lisp:80  the session -- so the body can read them instead of closing over them at
+native/tools/src/tool.lisp:81  definition-build time.  DEFINITION caches the wire plist TOOL-DEFINITION-PLIST
+native/tools/src/tool.lisp:82  answers, so a call to it is idempotent."))
+native/tools/src/tool.lisp:89  (defmethod describe-object ((tool tool) stream)
+native/tools/src/tool.lisp:90  "Describe TOOL's contract and its declared context slots for the REPL."
+native/tools/src/tool.lisp:91  (format stream "~&~a~%  name: ~a~%  description: ~a~%  parameters: ~a~%"
+native/tools/src/tool.lisp:92  tool
+native/tools/src/tool.lisp:93  (tool-name tool)
+native/tools/src/tool.lisp:94  (tool-description tool)
+native/tools/src/tool.lisp:95  (%typed-tool-parameters tool))
+native/tools/src/tool.lisp:96  (format stream "  execute: ~a~%  timeout-ms: ~a~%  retryable: ~a~%"
+native/tools/src/tool.lisp:97  (if (%typed-tool-definition tool) "definition built" "lazy")
+native/tools/src/tool.lisp:98  (%typed-tool-timeout-ms tool)
+native/tools/src/tool.lisp:99  (%typed-tool-retryable tool)))
+native/tools/src/tool.lisp:109  (defgeneric execute-tool (tool arguments execution)
+native/tools/src/tool.lisp:110  (:documentation
+native/tools/src/tool.lisp:111  "Run TOOL on typed ARGUMENTS in EXECUTION.
+native/tools/src/tool.lisp:113  EXECUTION is the registry's EXECUTION object: the body reads its signal, agent,
+native/tools/src/tool.lisp:114  and call identity through the accessors.  A DEFINE-TOOL form generates the only
+native/tools/src/tool.lisp:115  method: the body it was written with, with TOOL bound to the instance, ARGUMENTS
+native/tools/src/tool.lisp:116  to the decoded instance, and EXECUTION to the object the scheduler minted.  A
+native/tools/src/tool.lisp:117  direct caller may hand this generic a plist; the generated method decodes it
+native/tools/src/tool.lisp:118  once through EXECUTION-FROM-PLIST so the body still sees the object."))
+native/tools/src/ts-types.lisp:26  (in-package #:eikonal.harness.native.tools)
+native/tools/src/ts-types.lisp:32  (alexandria:define-constant +ts-sdk-json-value+ "type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }"
+native/tools/src/ts-types.lisp:33  :test #'equalp
+native/tools/src/ts-types.lisp:34  :documentation "The JsonValue declaration the SDK block opens with, pinned as model-facing text.")

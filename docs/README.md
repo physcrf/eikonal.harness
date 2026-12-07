@@ -54,6 +54,7 @@
 | [`handler-case-inventory.md`](handler-case-inventory.md) / [`handler-case-inventory.tsv`](handler-case-inventory.tsv) | `python3 tools/classify-handler-case.py` 生成，`condition-protocol.md` 的分类真源 |
 | [`capabilities.sexp`](capabilities.sexp) | `tools/export-capabilities.lisp` 导出的工具能力表 |
 | [`command-scan-0.2.0.tsv`](command-scan-0.2.0.tsv) | v0.2.0 的 91 条 eikonal 命令扫描；`platform-contract.md` 的冻结附录 |
+| [`coverage.txt`](coverage.txt) | `sbcl --non-interactive --load tools/coverage.lisp` + `python3 tools/coverage-report.py` 生成：native.tools 套件的 sb-cover 覆盖与从未执行的行（含未走到的 recovery handler） |
 | [`reference/`](reference/) | `sbcl --non-interactive --load tools/reference.lisp` 生成：`eikonal.harness.native.tools` 与 `eikonal.harness.boot.turn` 的外部符号 API 表（签名/槽/文档首行）；`tools/check-reference.lisp` 重新生成并比较 |
 | [`usage.tsv`](usage.tsv) | `python3 tools/usage-report.py` 生成：78 个**模块**源的 GUI/CLI/测试/无 用途（`none` 是删除候选）；`tools/report.lisp` 从 ASDF 生成 [`facts.sexp`](facts.sexp)（全部源系统 81，含 umbrella/host，测试系统 118） |
 
