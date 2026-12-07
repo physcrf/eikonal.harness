@@ -22,6 +22,7 @@
 | `check-tasks.py` | 校验 40 条任务的结构/唯一 id/已知断言头 |
 | `run-tasks.lisp` | dry-run runner：加载并打印 40 条任务，状态 `:NOT-RUN` |
 | `replay.lisp` | 回放 `recordings/*.sexp`，按 expect 做结构断言 |
+| `capture.lisp` | 从事件 plist 文件写 `recordings/<id>.sexp`，校验 `:event` |
 | `runs/` | 每次运行的 wire JSONL（gitignore） |
 | `recordings/` | 可回放的固定输入（网络/时钟替身），按任务 id 命名 |
 | `README.md` | 本文件；基线数字也写在这里 |
@@ -48,6 +49,8 @@ REPLAY run=3 passed=3 failed=0 skipped=37
 
 已录制：`read-one-file`、`deny-write-readonly`、`token-budget`。
 其余 37 条尚无录制，保持 `:NOT-RUN`。
+
+录制入口：`sbcl --load eval/capture.lisp -- <task-id> <events.sexp>`。
 
 ## 2.1 压缩保真基线（2026-12-07）
 
