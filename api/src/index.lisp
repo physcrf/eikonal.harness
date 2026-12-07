@@ -167,3 +167,71 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
 
 (defun execution-signal (execution)
   (eikonal.harness.native.tools:execution-signal execution))
+
+
+(defun agent-cancel (&rest arguments)
+  (apply #'eikonal.harness.native.agent:agent-cancel arguments))
+
+(defun agent-id (&rest arguments)
+  (apply #'eikonal.harness.native.agent:agent-id arguments))
+
+(defun agent-when-idle (&rest arguments)
+  (apply #'eikonal.harness.native.agent:agent-when-idle arguments))
+
+(defun agent-preset-registry-generation-for (&rest arguments)
+  (apply #'eikonal.harness.native.agent-preset-registry:agent-preset-registry-generation-for
+         arguments))
+
+(defun generation-mount (&rest arguments)
+  (apply #'eikonal.harness.native.agent-preset-registry:generation-mount arguments))
+
+(defun preset-mount-tree (&rest arguments)
+  (apply #'eikonal.harness.native.agent-preset-registry:preset-mount-tree arguments))
+
+(defun entry-options (&rest arguments)
+  (apply #'eikonal.harness.native.host:entry-options arguments))
+
+(defun entry-service (&rest arguments)
+  (apply #'eikonal.harness.native.host:entry-service arguments))
+
+(defun tree-entries (&rest arguments)
+  (apply #'eikonal.harness.native.host:tree-entries arguments))
+
+(defun tree-host (&rest arguments)
+  (apply #'eikonal.harness.native.host:tree-host arguments))
+
+(defun content-block-id (&rest arguments)
+  (apply #'eikonal.harness.native.llm:content-block-id arguments))
+
+(defun last-assistant-stream-chunk (&rest arguments)
+  (apply #'eikonal.harness.native.llm:last-assistant-stream-chunk arguments))
+
+(defun catalog-model-id (&rest arguments)
+  (apply #'eikonal.harness.native.llm-deepseek:catalog-model-id arguments))
+
+(defun catalog-model-name (&rest arguments)
+  (apply #'eikonal.harness.native.llm-deepseek:catalog-model-name arguments))
+
+(defun sandbox-policy-resolve (&rest arguments)
+  (apply #'eikonal.harness.native.sandbox-policy:sandbox-policy-resolve arguments))
+
+(defun session-projection-registry-state-of (&rest arguments)
+  (apply #'eikonal.harness.native.session-projection:session-projection-registry-state-of
+         arguments))
+
+(defun subagent-runtime-start (&rest arguments)
+  (apply #'eikonal.harness.native.subagent:subagent-runtime-start arguments))
+
+(defun derive-turn-token-usage (&rest arguments)
+  (apply #'eikonal.harness.native.token-meter:derive-turn-token-usage arguments))
+
+(defun retry-approval (&rest arguments)
+  (apply #'eikonal.harness.native.tools:retry-approval arguments))
+
+(defun settle-foreground-run (&rest arguments)
+  (apply #'eikonal.harness.native.tool-subagent:settle-foreground-run arguments))
+
+
+(defun tool-set-definitions (set)
+  "The tool definitions RESOLVED by TOOL-RUNTIME-RESOLVE, as a list."
+  (eikonal.harness.native.tools::resolved-tool-set-definitions set))

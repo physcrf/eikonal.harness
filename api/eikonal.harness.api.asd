@@ -19,7 +19,17 @@ approve (native.user-approval) and define-context-provider
                "eikonal.harness.native.goal"
                "eikonal.harness.native.permission-presets"
                "eikonal.harness.native.plan-mode"
-               "eikonal.harness.native.user-questions")
+               "eikonal.harness.native.user-questions"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.agent-preset-registry"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.llm-deepseek"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.subagent"
+               "eikonal.harness.native.token-meter"
+               "eikonal.harness.native.tool-subagent"
+               "eikonal.harness.native.workflow")
   :serial t
   :components ((:module "src"
                 :serial t
