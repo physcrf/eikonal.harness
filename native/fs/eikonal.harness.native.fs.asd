@@ -69,3 +69,97 @@ The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
                              (:file "service"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.fs/tests '#:run-tests)))
+
+;;;; RH2.6: fs-local tests; the package lives in native/fs/src, so this suite is a
+;;;; secondary system of the fs system.
+(defsystem "eikonal.harness.native.fs/fs-local/tests"
+  :description "FiveAM test suite for the native host-filesystem backend"
+  :depends-on ("eikonal.harness.native.fs"
+               "eikonal.harness.native.fs"
+
+               "eikonal.harness.test-support"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "fs-local"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "fsio")
+                                           (:file "filesystem")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.fs-local/tests '#:run-tests)))
+
+;;;; RH2.6: fs-observation tests; the package lives in native/fs/src, so this suite is a
+;;;; secondary system of the fs system.
+(defsystem "eikonal.harness.native.fs/fs-observation/tests"
+  :description "FiveAM suite for the native observed-state gate"
+  :depends-on ("eikonal.harness.native.fs"
+
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "fs-observation"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.fs-observation/tests '#:run-tests)))
+
+;;;; RH2.6: fs-sandbox tests; the package lives in native/fs/src, so this suite is a
+;;;; secondary system of the fs system.
+(defsystem "eikonal.harness.native.fs/fs-sandbox/tests"
+  :description "FiveAM suite for the native sandbox-enforcing filesystem backend"
+  :depends-on ("eikonal.harness.native.fs"
+               "eikonal.harness.native.fs"
+
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "fs-sandbox"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.fs-sandbox/tests '#:run-tests)))
+
+;;;; RH2.6: fs-patch tests; the package lives in native/fs/src, so this suite is a
+;;;; secondary system of the fs system.
+(defsystem "eikonal.harness.native.fs/fs-patch/tests"
+  :description "FiveAM test suite for the patch library port"
+  :depends-on ("alexandria"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.fs" "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "fs-patch"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.fs.fs-patch/tests '#:run-tests)))

@@ -11,10 +11,8 @@
   (1096 . "native/session-persistence-jsonl/src/index.lisp")
   (1075 . "native/tool-bundle/src/tool-subagent-index.lisp")
   (1067 . "native/session-title/src/index.lisp"))
- :test-only-directory-count 32 :test-only-directories
- (("/home/crf/.quicklisp/local-projects/eikonal.harness/fs/fs-patch/"
-   ("eikonal.harness.fs.fs-patch.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-local/"
+ :test-only-directory-count 28 :test-only-directories
+ (("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-local/"
    ("eikonal.harness.native.bash-local.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-sandbox/"
    ("eikonal.harness.native.bash-sandbox.tests"))
@@ -26,12 +24,6 @@
    ("eikonal.harness.native.command-feedback.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/command-goal/"
    ("eikonal.harness.native.command-goal.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/fs-local/"
-   ("eikonal.harness.native.fs-local.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/fs-observation/"
-   ("eikonal.harness.native.fs-observation.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/fs-sandbox/"
-   ("eikonal.harness.native.fs-sandbox.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/jobs-local/"
    ("eikonal.harness.native.jobs-local.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/jobs/"
