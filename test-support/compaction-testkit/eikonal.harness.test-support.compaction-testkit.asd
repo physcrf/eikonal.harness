@@ -7,7 +7,7 @@
   :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
 
-               "eikonal.harness.native.compaction")
+               "eikonal.harness.native.compaction-basic")
   :serial t
   :components ((:module "src"
                 :serial t

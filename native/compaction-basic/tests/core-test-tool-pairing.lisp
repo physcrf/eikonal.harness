@@ -168,3 +168,18 @@
                         (lambda () (tool-pairing-balanced-after
                                     session (aref (surface-manager-nodes
                                                    (session-surface session)) 1)))))))
+
+
+(defun eikonal.harness.native.compaction-basic/tests::run-tests ()
+  "Run core, basic, pruner, image-offload and core-compaction suites."
+  (let ((core (run 'eikonal.harness.native.compaction/tests::compaction-suite))
+        (basic (run 'eikonal.harness.native.compaction-basic/tests::basic-compaction-suite))
+        (pruner (run 'eikonal.harness.native.compaction-tool-result-pruner/tests::pruner-suite))
+        (offload (run 'eikonal.harness.native.compaction-image-offload/tests::image-offload-suite)))
+    (explain! core)
+    (explain! basic)
+    (explain! pruner)
+    (explain! offload)
+    (unless (and (results-status core) (results-status basic)
+                 (results-status pruner) (results-status offload))
+      (error "compaction tests failed."))))

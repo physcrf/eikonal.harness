@@ -31,7 +31,6 @@ seam's generics."
                "alexandria"
                "eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.compaction"
                "eikonal.harness.native.config"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
@@ -43,7 +42,14 @@ seam's generics."
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "offload-package")
+                :components ((:file "core-package")
+                             (:file "core-errors")
+                             (:file "core-brand")
+                             (:file "core-checkpoint")
+                             (:file "core-vocabulary")
+                             (:file "core-tool-pairing")
+                             (:file "core-index")
+                             (:file "offload-package")
                              (:file "offload-errors")
                              (:file "offload-project-message")
                              (:file "offload-projection")
@@ -68,14 +74,14 @@ seam's generics."
   :depends-on (
                "eikonal.harness.test-support.llm-testkit"
                "eikonal.harness.test-support.session-testkit"
-               "eikonal.harness.test-support.session-projection-testkit" "eikonal.harness.native.compaction-basic"
+               "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.test-support.compaction-testkit" "eikonal.harness.native.compaction-basic"
 
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.host"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
-               "eikonal.harness.native.compaction"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"
@@ -96,6 +102,10 @@ seam's generics."
                              (:file "offload-test-suite")
                              (:file "offload-test-projection")
                              (:file "offload-test-plugin")
-                             (:file "offload-test-image-offload"))))
+                             (:file "offload-test-image-offload")
+                             (:file "core-test-package")
+                             (:file "core-test-suite")
+                             (:file "core-test-service")
+                             (:file "core-test-tool-pairing"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.compaction-basic/tests '#:run-tests)))

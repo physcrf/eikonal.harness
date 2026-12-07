@@ -25,7 +25,6 @@ eikonal.harness.native.command-compact	no	no	no	none
 eikonal.harness.native.command-feedback	no	yes	no	cli
 eikonal.harness.native.command-goal	no	no	no	none
 eikonal.harness.native.commands	yes	yes	no	gui+cli
-eikonal.harness.native.compaction	yes	yes	no	gui+cli
 eikonal.harness.native.compaction-basic	yes	yes	no	gui+cli
 eikonal.harness.native.computer-use	no	no	no	none
 eikonal.harness.native.config	yes	yes	no	gui+cli
