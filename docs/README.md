@@ -10,6 +10,7 @@
 |---|---|
 | [`replan-2026-12.md`](replan-2026-12.md) | RH1 重规划：冻结基线、回合事务、收窄 API、活上下文、信任边界 |
 | [`threat-model.md`](threat-model.md) | RH1.4 威胁模型：资产、边界、exfil 场景、红队用例 |
+| [`approval-policy.md`](approval-policy.md) | RH1.4 审批策略：预设、策略词汇、API、已知缺口 |
 | [`verification-2026-12-07.md`](verification-2026-12-07.md) | 全量 164/164 与 RH1 各切片的实际命令/数字 |
 
 ## 架构
