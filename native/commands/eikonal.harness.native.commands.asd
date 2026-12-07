@@ -79,3 +79,101 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                              (:file "attachments"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.commands/tests '#:run-tests)))
+
+;;;; RH2.6: checkpoint-policy tests; the package lives in native/commands/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.commands.
+(defsystem "eikonal.harness.native.commands/checkpoint-policy/tests"
+  :description "FiveAM suite for the native checkpoint policy"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support" "eikonal.harness.native.commands"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.session-persistence"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "checkpoint-policy"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.checkpoint-policy/tests '#:run-tests)))
+
+;;;; RH2.6: command-compact tests; the package lives in native/commands/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.commands.
+(defsystem "eikonal.harness.native.commands/command-compact/tests"
+  :description "FiveAM suite for the native /compact command"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.native.commands"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "command-compact"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "command-compact")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.command-compact/tests '#:run-tests)))
+
+;;;; RH2.6: command-goal tests; the package lives in native/commands/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.commands.
+(defsystem "eikonal.harness.native.commands/command-goal/tests"
+  :description "FiveAM suite for the native /goal command"
+  :depends-on ("eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.attachment"
+               "eikonal.harness.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.commands"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "command-goal"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "command-goal")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.command-goal/tests '#:run-tests)))
+
+;;;; RH2.6: repeat-tool-reminder tests; the package lives in native/commands/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.commands.
+(defsystem "eikonal.harness.native.commands/repeat-tool-reminder/tests"
+  :description "FiveAM suite for the native repeat-call guard"
+  :depends-on ("eikonal.harness.native.commands"
+
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "repeat-tool-reminder"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.repeat-tool-reminder/tests '#:run-tests)))

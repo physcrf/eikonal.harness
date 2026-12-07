@@ -566,3 +566,27 @@
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (symbol-call '#:eikonal.harness.native.tool-skill/tests '#:run-tests)))
+
+;;;; RH2.6: tool-subagent-control tests; the package lives in native/tool-bundle/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.tool-bundle.
+(defsystem "eikonal.harness.native.tool-bundle/tool-subagent-control/tests"
+  :description "FiveAM test suite for the subagent control tools port"
+  :depends-on ("eikonal.harness.native.tool-bundle"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-subagent-control"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "control")
+                                           (:file "list-agents")
+                                           (:file "suite")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-subagent-control/tests '#:run-tests)))

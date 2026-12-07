@@ -58,3 +58,72 @@ the consumer-visible `storage' symbol by the adapter's provide mapping."
                              (:file "suite"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.storage/tests '#:run-tests)))
+
+;;;; RH2.6: session-query-sqlite tests; the package lives in native/storage/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.storage.
+(defsystem "eikonal.harness.native.storage/session-query-sqlite/tests"
+  :description "FiveAM suite for the native SQLite index query rules"
+  :depends-on ("eikonal.harness.native.storage"
+               "fiveam"
+               "eikonal.harness.util.test-support")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "session-query-sqlite"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "where")
+                                           (:file "snippet")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.session-query-sqlite/tests
+ '#:run-tests)))
+
+;;;; RH2.6: storage-json tests; the package lives in native/storage/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.storage.
+(defsystem "eikonal.harness.native.storage/storage-json/tests"
+  :description "FiveAM suite for the native JSON storage backend"
+  :depends-on ("eikonal.harness.native.storage"
+               "eikonal.harness.native.storage"
+
+               "eikonal.harness.native.storage"
+               "eikonal.harness.util.json"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "storage-json"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "contract")
+                                           (:file "json-backend")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.storage-json/tests '#:run-tests)))
+
+;;;; RH2.6: storage-protocol tests; the package lives in native/storage/src, so this suite is a
+;;;; secondary system of eikonal.harness.native.storage.
+(defsystem "eikonal.harness.native.storage/storage-protocol/tests"
+  :description "FiveAM suite for the native storage hub protocol"
+  :depends-on ("eikonal.harness.native.storage"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "storage-protocol"
+                              :serial t
+                              :components (
+                                           (:file "package")
+                                           (:file "suite")
+                                           (:file "registry")
+                                           (:file "service")
+                                           )))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.storage-protocol/tests
+ '#:run-tests)))

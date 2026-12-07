@@ -11,43 +11,15 @@
   (1096 . "native/session-persistence-jsonl/src/index.lisp")
   (1075 . "native/tool-bundle/src/tool-subagent-index.lisp")
   (1067 . "native/session-title/src/index.lisp"))
- :test-only-directory-count 19 :test-only-directories
- (("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-local/"
-   ("eikonal.harness.native.bash-local.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-sandbox/"
-   ("eikonal.harness.native.bash-sandbox.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/checkpoint-policy/"
-   ("eikonal.harness.native.checkpoint-policy.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/command-compact/"
-   ("eikonal.harness.native.command-compact.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/command-feedback/"
+ :test-only-directory-count 5 :test-only-directories
+ (("/home/crf/.quicklisp/local-projects/eikonal.harness/native/command-feedback/"
    ("eikonal.harness.native.command-feedback.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/command-goal/"
-   ("eikonal.harness.native.command-goal.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/persona/"
    ("eikonal.harness.native.persona.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/repeat-tool-reminder/"
-   ("eikonal.harness.native.repeat-tool-reminder.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/session-query-sqlite/"
-   ("eikonal.harness.native.session-query-sqlite.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/shell-env/"
-   ("eikonal.harness.native.shell-env.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/spill-local/"
    ("eikonal.harness.native.spill-local.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/spill-policy/"
    ("eikonal.harness.native.spill-policy.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/storage-domain/"
-   ("eikonal.harness.native.storage-domain.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/storage-json/"
-   ("eikonal.harness.native.storage-json.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/storage-protocol/"
-   ("eikonal.harness.native.storage-protocol.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/terminal-bash/"
-   ("eikonal.harness.native.terminal-bash.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/terminal/"
-   ("eikonal.harness.native.terminal.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-subagent-control/"
-   ("eikonal.harness.native.tool-subagent-control.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/working-directory/"
-   ("eikonal.harness.native.working-directory.tests")))
+   ("eikonal.harness.native.storage-domain.tests")))
  :tree-lines 1631 :v0-codec-lines 1492)
