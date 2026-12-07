@@ -201,7 +201,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.util.output-retention"
                "eikonal.harness.util.test-support"
                "eikonal.harness.util.threads"
-               "eikonal.harness.util.time"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.workspace-path"
                ;; vendor: cosmokit

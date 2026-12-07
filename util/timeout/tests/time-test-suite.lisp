@@ -106,3 +106,13 @@
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests time-suite "Harness shared time vocabulary port")
+
+
+(defun eikonal.harness.util.timeout/tests::run-tests ()
+  "Run the timeout and time suites."
+  (let ((timeout (run 'eikonal.harness.util.timeout/tests::timeout-suite))
+        (time (run 'eikonal.harness.util.timeout/tests::time-suite)))
+    (explain! timeout)
+    (explain! time)
+    (unless (and (results-status timeout) (results-status time))
+      (error "timeout/time tests failed."))))

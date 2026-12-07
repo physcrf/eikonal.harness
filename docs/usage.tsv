@@ -165,6 +165,5 @@ eikonal.harness.util.official-bundles	no	no	no	none
 eikonal.harness.util.output-retention	no	yes	no	cli
 eikonal.harness.util.test-support	no	yes	no	cli
 eikonal.harness.util.threads	yes	yes	no	gui+cli
-eikonal.harness.util.time	no	no	no	none
 eikonal.harness.util.timeout	yes	yes	no	gui+cli
 eikonal.harness.util.workspace-path	yes	yes	no	gui+cli

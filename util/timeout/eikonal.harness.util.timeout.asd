@@ -15,11 +15,13 @@ see its header for what the port keeps and what it drops.  Durations are seconds
 as they are throughout this port."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ()
+  :depends-on ("alexandria" "cl-ppcre")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components ((:file "time-package")
+                             (:file "time-instant")
+                             (:file "package")
                              (:file "errors")
                              (:file "signal")
                              (:file "timeout"))))
@@ -35,6 +37,8 @@ as they are throughout this port."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "signal")
-                             (:file "timeout"))))
+                             (:file "timeout")
+                             (:file "time-test-package")
+                             (:file "time-test-suite"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.util.timeout/tests '#:run-tests)))

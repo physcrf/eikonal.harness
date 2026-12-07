@@ -21,7 +21,7 @@ RUNTIME, SERVICE, DRIVER."
                "uiop"
                "eikonal.harness.util.json"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.time")
+               "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t
