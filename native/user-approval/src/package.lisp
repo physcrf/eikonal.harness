@@ -66,6 +66,8 @@
 
    ;; the policy write path
    #:set-approval-policy
+   #:approval-required-p
+   #:tool-allowed-p
 
    ;; the native service, its constructor, and its constructor arguments
    #:approval-service

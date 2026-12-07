@@ -17,6 +17,23 @@
 | `danger-full-access` | `:danger-full-access` | `:never` |
 <!-- END GENERATED: presets -->
 
+
+
+<!-- BEGIN GENERATED: safety -->
+| 安全类别 | `:ask` 会问吗 | `:never` 会问吗 |
+| :--- | :--- | :--- |
+| `:read` | 否 | 否 |
+| `:write` | 是 | 否 |
+| `:execute` | 是 | 否 |
+| `:network` | 是 | 否 |
+<!-- END GENERATED: safety -->
+
+
+
+`safety` 类别的询问决定由
+`eikonal.harness.native.user-approval:approval-required-p` / `tool-allowed-p`
+泛型给出（README 的「写/执行前问」不再是一句手写承诺，而是这张表）。
+
 `danger-full-access` 是**用户显式选择**的边界：它绕过 bwrap（因此有网络、可写宿主），
 不提供审批提示。把它当默认或在模型请求里静默切换，都是越界。
 

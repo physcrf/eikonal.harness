@@ -239,3 +239,23 @@ here rather than read from the module, as the original's own case does."
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests approval-suite "Harness native approval service")
+
+;;; ---------------------------------------------------------------------------
+;;; The policy decisions (RH2.4)
+;;; ---------------------------------------------------------------------------
+
+(test the-policy-decides-which-safety-classes-ask
+  ;; :never asks about nothing; :ask asks before state-changing, process-running
+  ;; and network actions, and not before reads.
+  (dolist (safety '(:read :write :execute :network))
+    (is (not (approval-required-p :never safety)))
+    (is (tool-allowed-p :never safety)))
+  (is (not (approval-required-p :ask :read)))
+  (is (tool-allowed-p :ask :read))
+  (dolist (safety '(:write :execute :network))
+    (is (approval-required-p :ask safety))
+    (is (not (tool-allowed-p :ask safety)))))
+
+(test an-unknown-policy-asks-about-nothing
+  (is (not (approval-required-p :some-future-policy :write)))
+  (is (tool-allowed-p :some-future-policy :write)))

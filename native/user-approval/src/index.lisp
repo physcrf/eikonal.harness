@@ -120,6 +120,35 @@ than the original's string.")
   :test #'equalp
   :documentation "Every policy, for option advertisement and runtime validation of untrusted input.")
 
+(defgeneric approval-required-p (policy safety)
+  (:documentation
+   "Whether an action whose tool declares SAFETY needs a question under POLICY.
+
+POLICY is one of +APPROVAL-POLICIES+; SAFETY is a tool's declared class
+(:READ/:WRITE/:EXECUTE/:NETWORK, see TOOL-SAFETY).  The generic is the one place
+the policy's meaning lives: :NEVER asks about nothing, :ASK asks before actions
+that touch durable state, run a process, or leave the host, and a policy a
+deployment adds answers with its own method.  It does not replace the sandbox:
+approval decides whether to ask, the sandbox decides what is possible.")
+  (:method ((policy (eql :never)) safety)
+    (declare (ignore safety))
+    nil)
+  (:method ((policy (eql :ask)) safety)
+    (member safety '(:write :execute :network) :test #'eq))
+  (:method (policy safety)
+    (declare (ignore policy safety))
+    nil))
+
+(defgeneric tool-allowed-p (policy safety)
+  (:documentation
+   "Whether a call with SAFETY may run without a question under POLICY.
+
+This is the complement APPROVAL-REQUIRED-P states, named because a host asks the
+question in that direction: `may I run this now?'.  A policy that needs every
+call confirmed answers NIL for the same classes APPROVAL-REQUIRED-P covers.")
+  (:method (policy safety)
+    (not (approval-required-p policy safety))))
+
 (defparameter +never-sentence+
   (concatenate 'string
                "Approval prompts are disabled in this session: actions that "
