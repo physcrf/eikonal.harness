@@ -13,4 +13,5 @@
    #:context-section-name #:context-section-text #:context-section-tokens
    #:make-context-section
    #:context-sections
+   #:context-prompt
    #:*context-providers*))

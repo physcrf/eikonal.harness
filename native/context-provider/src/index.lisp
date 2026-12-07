@@ -98,3 +98,16 @@ context-section. A higher PRIORITY is rendered first."
             (incf used (context-section-tokens section))
             (push section sections)))))
     (nreverse sections)))
+
+(defun context-prompt (sections &key (heading-prefix "## "))
+  "Render SECTIONS as a prompt fragment: a heading per section, then its text.
+
+  The caller keeps ordering/budgeting in CONTEXT-SECTIONS; this function is only
+  the stable textual shape a prompt-section consumer can diff and count."
+  (with-output-to-string (out)
+    (loop for section in sections
+          for first = t then nil
+          do (unless first (terpri out) (terpri out))
+             (format out "~a~(~a~)~%" heading-prefix
+                     (context-section-name section))
+             (write-string (context-section-text section) out))))

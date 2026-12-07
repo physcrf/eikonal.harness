@@ -46,3 +46,17 @@
     (register-context-provider (make-context-provider :buffer :collect (lambda (ctx) (declare (ignore ctx)) "new")))
     (is (= 1 (length *context-providers*)))
     (is (equal "new" (context-section-text (first (context-sections nil)))))))
+
+(test the-define-macro-registers-at-runtime
+  (let ((*context-providers* '()))
+    (eval '(define-context-provider :macro-test
+             :priority 7
+             :collect (lambda (ctx) (declare (ignore ctx)) "macro body")))
+    (is (equal '(:macro-test)
+               (mapcar #'context-section-name (context-sections nil))))))
+
+(test context-prompt-renders-headings-and-bodies
+  (let ((sections (list (make-context-section :buffer "line one")
+                        (make-context-section :diagnostics "error at 1:1"))))
+    (is (equal (format nil "## buffer~%line one~%~%## diagnostics~%error at 1:1")
+               (context-prompt sections)))))
