@@ -27,9 +27,9 @@
 
 ### 1.1 现状（代码事实）
 
-- `shell` 服务的契约里，请求是 `(:command "…" …)`，即 **bash 源码字符串**；见 `native/shell/src/vocabulary.lisp` 的 `shell-exec-request-command`。
+- `shell` 服务的契约里，请求是 `(:command "…" …)`，即 **bash 源码字符串**；见 `native/shell/src/shell-vocabulary.lisp` 的 `shell-exec-request-command`。
 - `tool-bash` 把模型给的 `command` 原样交给 `bash -c`；持久变体用 `eval --` 维持会话状态（`native/tool-bundle/src/tool-bash-persistent-index.lisp:145`）。
-- `bash-sandbox` 不做解析，只在 `bash -c COMMAND` 外面套 runner 的 argv（`native/bash-sandbox/src/index.lisp:151`），因此它的可移植性取决于 runner。
+- `bash-sandbox` 不做解析，只在 `bash -c COMMAND` 外面套 runner 的 argv（`native/shell/src/bash-sandbox-index.lisp:151`），因此它的可移植性取决于 runner。
 - `sandbox-local` 已有三条后端：Linux 的 bwrap 与 Landlock、macOS 的 Seatbelt（`native/sandbox/src/index.lisp:127` 的错误文案即这三者）。
 - `subprocess-local` 依赖 Linux 特征：`/proc`（`inspector.lisp`）、Linux user scope、进程组、`sb-ext:run-program`（`spawn.lisp:600`）。
 - `ssh` 子系统已存在，但命令仍以字符串形式过线。

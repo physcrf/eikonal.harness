@@ -7,7 +7,7 @@
 
 ```
 HOME=/home/crf ./run-tests.sh
-=== TESTS-SUMMARY selected=114 passed=114 failed=0 ===
+=== TESTS-SUMMARY selected=113 passed=113 failed=0 ===
 ```
 
 （在 event-name/API/context-service 改动之后复跑；合并 test-support 后测试系统合并，selected 从 160 降到 120（全绿），仍全绿。API/context/registry 的合并套件按
