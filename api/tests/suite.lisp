@@ -1,0 +1,38 @@
+(in-package #:eikonal.harness.api/tests)
+
+(def-suite api-suite
+  :description "The seven-entry embedding API (RH1.2).")
+
+(in-suite api-suite)
+
+(defun run-tests ()
+  (let ((result (run 'api-suite)))
+    (explain! result)
+    (unless (results-status result)
+      (error "api tests failed."))))
+
+(test all-seven-entries-are-exported
+  (dolist (name '("OPEN-SESSION" "RUN-TURN" "REGISTER-TOOL" "ON-EVENT"
+                  "APPROVE" "CHECKPOINT" "DEFINE-CONTEXT-PROVIDER"))
+    (multiple-value-bind (symbol status)
+        (find-symbol name '#:eikonal.harness.api)
+      (is (not (null symbol)))
+      (is (eq status :external)))))
+
+(test on-event-subscribes-through-the-host-bus
+  (let* ((ctx (eikonal.harness.native.host:make-context))
+         (calls 0))
+    (on-event ctx :api/test (lambda (&rest arguments)
+                              (declare (ignore arguments))
+                              (incf calls)))
+    (eikonal.harness.native.host:context-emit ctx :api/test)
+    (is (= 1 calls))))
+
+(test define-context-provider-delegates
+  (let ((eikonal.harness.native.context-provider:*context-providers* '()))
+    (eval '(eikonal.harness.api:define-context-provider :api-test
+             :collect (lambda (ctx) (declare (ignore ctx)) "from api")))
+    (is (equal "from api"
+               (eikonal.harness.native.context-provider:context-section-text
+                (first (eikonal.harness.native.context-provider:context-sections
+                        nil)))))))

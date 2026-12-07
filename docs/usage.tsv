@@ -1,5 +1,6 @@
 system	gui	cli	tests	disposition
 cosmokit	yes	yes	no	gui+cli
+eikonal.harness.api	no	no	no	none
 eikonal.harness.boot.delivery	no	yes	no	cli
 eikonal.harness.boot.minimal	no	yes	no	cli
 eikonal.harness.boot.standard-driver	no	yes	no	cli

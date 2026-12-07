@@ -1,0 +1,32 @@
+;;;; index.lisp --- the seven-entry embedding API (RH1.2 first slice)
+
+(in-package #:eikonal.harness.api)
+
+(defun open-session (ctx config cwd &key preset)
+  "Create one agent/session under CTX for CONFIG and answer (VALUES AGENT ID DISPOSE)."
+  (eikonal.harness.boot.turn:create-agent ctx config cwd nil :preset preset))
+
+(defun run-turn (agent prompt &rest arguments)
+  "Drive one synchronous turn; ARGUMENTS are RUN-TURN's keywords."
+  (apply #'eikonal.harness.boot.turn:run-turn agent prompt arguments))
+
+(defun register-tool (runtime ctx tool)
+  "Register TOOL in RUNTIME for CTX."
+  (eikonal.harness.native.tools:tool-runtime-register runtime ctx tool))
+
+(defun on-event (ctx name listener)
+  "Subscribe LISTENER to the event NAME on CTX's host event bus."
+  (eikonal.harness.native.host:context-on ctx name listener))
+
+(defun approve (session policy)
+  "Set SESSION's approval policy (:always/:never/:on-write/…, see the approval vocabulary)."
+  (eikonal.harness.native.user-approval:set-approval-policy session policy))
+
+(defun checkpoint (store session)
+  "Flush SESSION through STORE; answers whether a persistence listener took part."
+  (eikonal.harness.native.session:session-store-flush store session))
+
+(defmacro define-context-provider (name &rest arguments)
+  "Register an editor context provider (see EIKONAL.HARNESS.NATIVE.CONTEXT-PROVIDER)."
+  `(eikonal.harness.native.context-provider:define-context-provider
+       ,name ,@arguments))

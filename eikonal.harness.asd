@@ -31,6 +31,8 @@ beside its sources with its dependencies, version, license, and suite."
   :version "0.1.0"
   :license "MIT"
   :depends-on (
+               ;; host HTTP controllers
+               "eikonal.harness.api"
                ;; boot, profiles, and drivers
                "eikonal.harness.boot.delivery"
                "eikonal.harness.boot.minimal"
