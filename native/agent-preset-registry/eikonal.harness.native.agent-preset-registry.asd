@@ -40,7 +40,14 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                "eikonal.harness.native.agent"
                "eikonal.harness.core.scope"
                "eikonal.harness.util.json"
-               "eikonal.harness.native.settings")
+               "eikonal.harness.native.settings"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.home-paths"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.workspace-path"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.fs")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -60,7 +67,15 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                              (:file "preset-integration-errors")
                              (:file "preset-integration-index")
                              (:file "default-model-package")
-                             (:file "default-model-index"))))
+                             (:file "default-model-index")
+                             (:file "instructions-package")
+                             (:file "instructions-errors")
+                             (:file "instructions-digest")
+                             (:file "instructions-config")
+                             (:file "instructions-render")
+                             (:file "instructions-files")
+                             (:file "instructions-state")
+                             (:file "instructions-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.agent-preset-registry/tests"))))
 
 (defsystem "eikonal.harness.native.agent-preset-registry/tests"
@@ -70,6 +85,17 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
 
                "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.test-support.fs-testkit"
+               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.native.agent-loop"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.native.fs-local"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout"
+               "sb-posix"
                "eikonal.harness.native.settings"
                "eikonal.harness.native.host"
                "eikonal.harness.native.session"
@@ -91,7 +117,16 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                              (:file "preset-integration-test-suite")
                              (:file "default-model-test-package")
                              (:file "default-model-test-suite")
-                             (:file "default-model-test-cases"))))
+                             (:file "default-model-test-cases")
+                             (:file "instructions-test-package")
+                             (:file "instructions-test-suite")
+                             (:file "instructions-test-config")
+                             (:file "instructions-test-render")
+                             (:file "instructions-test-discovery")
+                             (:file "instructions-test-state")
+                             (:file "instructions-test-injection")
+                             (:file "instructions-test-nested")
+                             (:file "instructions-test-sync"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.agent-preset-registry/tests
                           '#:run-tests)))

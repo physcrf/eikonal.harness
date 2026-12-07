@@ -111,7 +111,7 @@ stops."
                ;; reads it must be registered in the loader's table.
                ;; the agent face's systems
                "eikonal.harness.native.persona"
-               "eikonal.harness.native.agent-instructions"
+               "eikonal.harness.native.agent-preset-registry"
                "eikonal.harness.native.tool-bash"
                "eikonal.harness.native.subagent-spawn-in-process"
                "eikonal.harness.native.subagent-fork-in-process"

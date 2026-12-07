@@ -85,10 +85,11 @@
   "Run the registry, integration and default-model suites."
   (let ((registry (run 'eikonal.harness.native.agent-preset-registry/tests::agent-preset-registry-suite))
         (integration (run 'eikonal.harness.native.agent-preset-integration/tests::agent-preset-integration-suite))
-        (default-model (run 'eikonal.harness.native.agent-default-model/tests::default-model-suite)))
+        (default-model (run 'eikonal.harness.native.agent-default-model/tests::default-model-suite))
+        (instructions (progn (funcall (symbol-function (find-symbol "RUN-TESTS" "EIKONAL.HARNESS.NATIVE.AGENT-INSTRUCTIONS/TESTS"))) t)))
     (explain! registry)
     (explain! integration)
     (explain! default-model)
     (unless (and (results-status registry) (results-status integration)
-                 (results-status default-model))
+                 (results-status default-model) instructions)
       (error "agent-preset tests failed."))))

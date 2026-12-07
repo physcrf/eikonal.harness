@@ -50,7 +50,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.llm.llm-deepseek-api-key"
                ;; native
                "eikonal.harness.native.agent"
-               "eikonal.harness.native.agent-instructions"
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.agent-preset-registry"
                "eikonal.harness.native.anonymous-user-id"
