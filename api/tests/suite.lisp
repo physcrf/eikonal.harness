@@ -13,39 +13,10 @@
 
 (defparameter +expected-exports+
   '("OPEN-SESSION" "RUN-TURN" "REGISTER-TOOL" "ON-EVENT"
-    "APPROVE" "CHECKPOINT" "DEFINE-CONTEXT-PROVIDER"
-    "SET-APPROVAL-POLICY" "FLUSH-SESSION-STORE"
-    "AGENT-CTX" "AGENT-SESSION"
-    "EVENT-TYPE" "EVENT-DATA" "EVENT-TIME" "SESSION-EVENTS"
-    "CONTEXT-GET" "CONTEXT-ROOT"
-    "EXECUTION-AGENT" "EXECUTION-NAME" "EXECUTION-ARGUMENTS" "EXECUTION-CALL-ID"
-    "SESSION-ID" "SESSION-DERIVE-MESSAGES" "SESSION-HEADER"
-    "SESSION-HEADER-AGENT-PRESET" "SESSION-APPEND"
-    "HOST-TREE-P" "CONTEXT-FIBER" "FIBER-PARENT"
-    "SYSTEM-PROMPT-SECTION" "SYSTEM-PROMPT-GET-SECTION-ORDER"
-    "SYSTEM-PROMPT-ASSEMBLE"
-    "TOOL-RUNTIME-RESOLVE" "TOOL-RUNTIME-RESTRICT" "TOOL-SET-DEFINITIONS"
-    "GOAL-SERVICE-GET" "GOAL-SERVICE-CREATE" "GOAL-SERVICE-CLEAR"
-    "GOAL-SERVICE-PAUSE" "GOAL-SERVICE-RESUME" "GOAL-SERVICE-EDIT"
-    "PERMISSION-PRESET-SERVICE-CURRENT" "PERMISSION-PRESET-SERVICE-SET"
-    "PLAN-MODE-CONTROLLER-GET" "PLAN-MODE-CONTROLLER-SET"
-    "CONTEXT-SERVICE" "CONTEXT-SECTIONS" "CONTEXT-PROMPT"
-    "EXECUTION-SIGNAL"
-    "USER-QUESTION-ERROR" "TOOL-APPROVAL-REFUSED" "TOOL-APPROVAL-REFUSED-OUTCOME"
-    "PLAN-MODE-ERROR" "GOAL-ERROR"
-    "AGENT-CANCEL" "AGENT-ID" "AGENT-WHEN-IDLE" "AGENT-PRESET-REGISTRY-GENERATION-FOR"
-    "GENERATION-MOUNT" "PRESET-MOUNT-TREE" "ENTRY-OPTIONS" "ENTRY-SERVICE"
-    "TREE-ENTRIES" "TREE-HOST" "CONTENT-BLOCK-ID" "LAST-ASSISTANT-STREAM-CHUNK"
-    "CATALOG-MODEL-ID" "CATALOG-MODEL-NAME" "SANDBOX-POLICY-RESOLVE"
-    "SESSION-PROJECTION-REGISTRY-STATE-OF" "SUBAGENT-RUNTIME-START"
-    "DERIVE-TURN-TOKEN-USAGE" "DEFINE-TOOL" "RETRY-APPROVAL" "SETTLE-FOREGROUND-RUN"
-    "+AGENTS-SERVICE-NAME+" "+AGENT-PRESETS-SERVICE-NAME+" "+GOAL-SERVICE-NAME+"
-    "+DEFAULT-MODELS+" "+PERMISSION-PRESETS-SERVICE-NAME+"
-    "+PLAN-MODE-SERVICE-NAME+" "+SANDBOX-POLICY-SERVICE-NAME+"
-    "+SESSION-PROJECTIONS-SERVICE-NAME+" "+SUBAGENTS-SERVICE-NAME+"
-    "+PERSONA-PREFIX-SECTION+" "+SYSTEM-PROMPT-SERVICE-NAME+"
-    "+TOOL-RUNTIME-SERVICE-NAME+" "+WORKFLOW-ENGINE-SERVICE-NAME+")
-  "The exact external surface.  A new export must be added here deliberately.")
+    "SET-APPROVAL-POLICY" "FLUSH-SESSION-STORE" "APPROVE" "CHECKPOINT"
+    "DEFINE-CONTEXT-PROVIDER" "CONTEXT-SECTIONS" "CONTEXT-PROMPT"
+    "DEFINE-TOOL")
+  "The ten entries.  Everything else a host reads lives in the values system.")
 
 (test api-export-surface-is-pinned
   (let ((actual '()))
@@ -57,6 +28,18 @@
           (format nil "missing=~s extra=~s"
                   (set-difference expected actual :test #'string=)
                   (set-difference actual expected :test #'string=))))))
+
+(test value-accessors-moved-out-of-the-entry-api
+  (dolist (name '("CONTEXT-GET" "AGENT-SESSION" "SESSION-EVENTS" "EVENT-TYPE"
+                  "+TOOL-RUNTIME-SERVICE-NAME+" "+SUBAGENTS-SERVICE-NAME+"))
+    (multiple-value-bind (symbol status)
+        (find-symbol name '#:eikonal.harness.api)
+      (declare (ignore symbol))
+      (is (not (eq status :external)))
+      (multiple-value-bind (value-symbol value-status)
+          (find-symbol name '#:eikonal.harness.api.values)
+        (is (not (null value-symbol)))
+        (is (eq value-status :external))))))
 
 (test all-seven-entries-are-exported
   (dolist (name +expected-exports+)

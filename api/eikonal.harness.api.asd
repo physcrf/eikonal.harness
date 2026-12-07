@@ -10,6 +10,7 @@ approve (native.user-approval) and define-context-provider
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.boot.turn"
+               "eikonal.harness.api.values"
                "eikonal.harness.native.host"
                "eikonal.harness.native.session"
                "eikonal.harness.native.tools"
