@@ -1,0 +1,361 @@
+;;;; scenario.lisp --- executable, deterministic end-to-end turns (RH2.2).
+;;;;
+;;;; A scenario is one plist:
+;;;;
+;;;;   (:id :transient-retry
+;;;;    :description "a transient tool failure is retried by the turn policy"
+;;;;    :tags (:deterministic :recovery)
+;;;;    :requires ()                       ; e.g. (:requires-bwrap)
+;;;;    :tools ((:name "flaky" :reply "recovered"
+;;;;             :fail-times 1 :error-code "TIMEOUT"))
+;;;;    :script ((:tool-call "c1" "flaky" ())
+;;;;             (:text "done"))
+;;;;    :recovery :retry-transient         ; or :fail-fast (default)
+;;;;    :max-steps 4
+;;;;    :expect ((:turn-status :completed)
+;;;;             (:tool-calls 1)
+;;;;             (:tool-result-error "c1" nil)
+;;;;             (:answer-contains "done")))
+;;;;
+;;;; Each scenario gets its own host context, tool runtime, agent loop, session,
+;;;; and scripted adapter.  The assertions read the durable session events and the
+;;;; turn result, never "some event exists" alone.
+
+(in-package #:eikonal.harness.test-support.scenario)
+
+;;; ---------------------------------------------------------------------------
+;;; Registration
+;;; ---------------------------------------------------------------------------
+
+(defvar *scenarios* (make-hash-table :test #'eq)
+  "Registered scenarios by id, in definition order.")
+
+(defvar *scenario-order* '()
+  "Ids in definition order, so a run is reproducible.")
+
+(defun register-scenario (definition)
+  "Register DEFINITION (a plist).  Re-registering an id replaces it in place."
+  (let ((id (getf definition :id)))
+    (unless id
+      (error "a scenario needs an :ID: ~s" definition))
+    (unless (gethash id *scenarios*)
+      (push id *scenario-order*))
+    (setf (gethash id *scenarios*) definition)
+    id))
+
+(defmacro define-scenario (id &body options)
+  "Register a scenario named ID.
+
+OPTIONS is the plist keys of a scenario definition, written literally; the value
+forms are quoted, so a scenario stays data a reader can diff."
+  `(register-scenario
+    (list :id ,id
+          ,@(loop for (key value) on options by #'cddr
+                  append (list key (list 'quote value))))))
+
+(defun scenarios ()
+  "Registered scenario definitions, in definition order."
+  (loop for id in (reverse *scenario-order*)
+        collect (gethash id *scenarios*)))
+
+(defun clear-scenarios ()
+  (clrhash *scenarios*)
+  (setf *scenario-order* '())
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; The scripted adapter
+;;; ---------------------------------------------------------------------------
+
+(defclass scenario-adapter (eikonal.harness.native.llm:llm-adapter)
+  ((script :initarg :script :accessor scenario-adapter-script))
+  (:documentation "Replay one written-down script of chunk vectors per model call."))
+
+(defmethod eikonal.harness.native.llm:adapter-stream
+    ((adapter scenario-adapter) options &key on-chunk)
+  (declare (ignore options on-chunk))
+  (let ((entry (pop (scenario-adapter-script adapter))))
+    (unless entry
+      (error "scenario adapter: script exhausted"))
+    entry))
+
+(defun text-chunks (text)
+  (vector (list :type :block-start :index 0 :block-type :text)
+          (list :type :text-delta :index 0 :text text)
+          (list :type :block-end :index 0
+                :block (list :type :text :text text))
+          (list :type :usage :usage (list :input-tokens 10
+                                          :output-tokens (length text)))
+          (list :type :finish :reason (list :kind :stop))))
+
+(defun tool-call-chunks (call-id name arguments)
+  (let* ((json (eikonal.harness.util.json:json-stringify arguments))
+         (split (min 5 (length json))))
+    (vector (list :type :block-start :index 0 :block-type :tool-call)
+            (list :type :tool-call-delta :index 0 :id call-id :name name
+                  :arguments-delta (subseq json 0 split))
+            (list :type :tool-call-delta :index 0 :id call-id :name name
+                  :arguments-delta (subseq json split))
+            (list :type :block-end :index 0
+                  :block (list :type :tool-call :id call-id :name name
+                               :arguments json))
+            (list :type :usage :usage (list :input-tokens 10 :output-tokens 5))
+            (list :type :finish :reason (list :kind :tool-calls)))))
+
+(defun error-chunks (message code)
+  (declare (ignore code))
+  ;; The runtime normalizes a signalled LLM error into the terminal error finish,
+  ;; so a scripted failure is a function of the request that signals.
+  (lambda (options)
+    (declare (ignore options))
+    (error (eikonal.harness.native.llm:make-llm-error message code))))
+
+(defun tool-calls-chunks (calls)
+  "One assistant answer carrying several tool calls, one block each."
+  (let ((chunks '()))
+    (loop for (call-id name arguments) in calls
+          for index from 0
+          do (let* ((json (eikonal.harness.util.json:json-stringify
+                           (or arguments eikonal.harness.util.json:+empty-object+)))
+                    (split (min 5 (length json))))
+               (setf chunks
+                     (nconc chunks
+                            (list (list :type :block-start :index index
+                                        :block-type :tool-call)
+                                  (list :type :tool-call-delta :index index
+                                        :id call-id :name name
+                                        :arguments-delta (subseq json 0 split))
+                                  (list :type :tool-call-delta :index index
+                                        :id call-id :name name
+                                        :arguments-delta (subseq json split))
+                                  (list :type :block-end :index index
+                                        :block (list :type :tool-call :id call-id
+                                                     :name name :arguments json)))))))
+    (coerce (append chunks
+                    (list (list :type :usage :usage (list :input-tokens 10
+                                                          :output-tokens 5))
+                          (list :type :finish :reason (list :kind :tool-calls))))
+            'vector)))
+
+(defun script-entry (form)
+  "Turn one scenario script form into a chunk vector (or a signalling lambda)."
+  (ecase (first form)
+    (:text (text-chunks (second form)))
+    (:tool-call (tool-call-chunks (second form) (third form)
+                                  (or (fourth form)
+                                      eikonal.harness.util.json:+empty-object+)))
+    (:tool-calls (tool-calls-chunks (rest form)))
+    (:error (error-chunks (second form) (third form)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The tools
+;;; ---------------------------------------------------------------------------
+
+(defun register-scenario-tool (runtime ctx spec)
+  "Register one tool from SPEC; its body follows the declared failure budget."
+  (let* ((name (getf spec :name))
+         (reply (or (getf spec :reply) (format nil "ran:~a" name)))
+         (fail-times (or (getf spec :fail-times) 0))
+         (code (or (getf spec :error-code) "SERVICE_UNAVAILABLE"))
+         (attempt 0))
+    (eikonal.harness.native.tools:tool-runtime-register
+     runtime ctx
+     (eikonal.harness.native.tools:define-content-tool-fixture
+      (list :name name
+            :description (or (getf spec :description) (format nil "scenario tool ~a" name))
+            :parameters eikonal.harness.util.json:+empty-object+
+            :execute (lambda (args exec)
+                       (declare (ignore args exec))
+                       (incf attempt)
+                       (cond ((<= attempt fail-times)
+                              (error (eikonal.harness.native.llm:make-llm-error
+                                      "scenario-injected failure" code)))
+                             (t (vector (list :type :text :text reply))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Running one scenario
+;;; ---------------------------------------------------------------------------
+
+(defun %recovery-policy (scenario)
+  (ecase (or (getf scenario :recovery) :fail-fast)
+    (:fail-fast (make-instance 'eikonal.harness.native.tools:fail-fast-policy))
+    (:retry-transient
+     (make-instance 'eikonal.harness.native.tools:retry-transient-policy))))
+
+(defvar *bwrap-ok-p* nil
+  "Whether this process can run a bwrap sandbox, set by the caller.
+
+A `bwrap --version' probe is not enough: the usual failure is that bwrap is
+installed but cannot create a namespace (RH2 §1.2), and that only shows up when
+the sandbox actually runs.  The scenario runner therefore takes the answer from
+the environment (`HARNESS_BWRAP_OK=1') and skips `:REQUIRES-BWRAP' otherwise; a
+skipped scenario is reported as SKIP, never FAIL (RH2.2 acceptance).")
+
+(defun %requires-unsatisfied (scenario)
+  "The first unsatisfied :REQUIRES tag, or NIL."
+  (loop for tag in (getf scenario :requires)
+        when (and (eq tag :requires-bwrap) (not *bwrap-ok-p*))
+          return tag))
+
+(defun %run-turn (scenario ctx harness agent)
+  (let ((script (mapcar #'script-entry (getf scenario :script))))
+    (eikonal.harness.native.llm:llm-register-adapter
+     ctx (list "scenario")
+     (make-instance 'scenario-adapter :script script)))
+  (eikonal.harness.boot.turn:run-turn
+   agent (or (getf scenario :prompt) "go")
+   :max-steps (getf scenario :max-steps)
+   :recovery-policy (%recovery-policy scenario)))
+
+(defun %session-events (session)
+  (eikonal.harness.native.session:session-events session 0 nil :decode t))
+
+(defun %last-turn-end (events)
+  (loop for index from (1- (length events)) downto 0
+        for event = (aref events index)
+        when (eq (eikonal.harness.native.session:event-type event) :turn/end)
+          return (eikonal.harness.native.session:event-data event)))
+
+(defun %tool-result-error (events call-id)
+  "The failure identity of CALL-ID's tool result, or NIL when it succeeded.
+
+The call id lives on the result MESSAGE, not on the event's top level; the
+failure is either the structured :ERROR or the message's :IS-ERROR flag."
+  (let ((event (loop for event across events
+                     when (and (eq (eikonal.harness.native.session:event-type event)
+                                   :tool/result)
+                               (equal call-id
+                                      (getf (getf (eikonal.harness.native.session:event-data
+                                                   event)
+                                                  :message)
+                                            :tool-call-id)))
+                       return event)))
+    (when event
+      (let* ((data (eikonal.harness.native.session:event-data event))
+             (message (getf data :message)))
+        (or (getf data :error)
+            (and (getf message :is-error) :error))))))
+
+(defun %check (events end session check)
+  "Evaluate one assertion form against the turn, answering (VALUES OK MESSAGE)."
+  (ecase (first check)
+    (:turn-status
+     (let ((actual (getf (getf end :reason) :kind)))
+       (values (eq actual (second check))
+               (format nil "turn ~a, expected ~a" actual (second check)))))
+    (:tool-calls
+     (let ((actual (count :tool/call
+                          events
+                          :key #'eikonal.harness.native.session:event-type)))
+       (values (= actual (second check))
+               (format nil "~d tool/call, expected ~d" actual (second check)))))
+    (:tool-result-error
+     (let* ((call-id (second check))
+            (expected (third check))
+            (error (%tool-result-error events call-id)))
+       (values (ecase expected
+                 ((nil) (null error))
+                 ((t) (not (null error))))
+               (format nil "call ~a error=~s, expected ~s" call-id error expected))))
+    (:event-count
+     (let ((actual (count (second check)
+                          events
+                          :key #'eikonal.harness.native.session:event-type)))
+       (values (= actual (third check))
+               (format nil "~d ~a, expected ~d"
+                       actual (second check) (third check)))))
+    (:closed-turn
+     (let* ((types (map 'list #'eikonal.harness.native.session:event-type events))
+            (last-type (car (last types)))
+            (starts (count :step/start types))
+            (ends (count :step/end types)))
+       (values (and (eq last-type :turn/end) (= starts ends))
+               (format nil "last=~a steps=~d/~d" last-type starts ends))))
+    (:answer-contains
+     (let ((answer (eikonal.harness.boot.turn:session-answer session)))
+       (values (search (second check) answer)
+               (format nil "answer ~s" answer))))))
+
+(defun %run-assertions (events end session checks)
+  (loop for check in checks
+        collect (multiple-value-bind (ok message) (%check events end session check)
+                  (list :check (first check) :ok (and ok t) :detail message))))
+
+(defun %mount (scenario)
+  "Mount a fresh in-process tree for SCENARIO; answer (VALUES CTX HARNESS AGENT)."
+  (let* ((ctx (eikonal.harness.native.host:make-context))
+         (harness (progn
+                    (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-dependencies
+                     ctx)
+                    (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-harness
+                     ctx)))
+         (runtime (eikonal.harness.native.host:context-get
+                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
+    (dolist (spec (getf scenario :tools))
+      (register-scenario-tool runtime ctx spec))
+    (let ((agent (eikonal.harness.test-support.agent-loop-testkit:harness.create
+                  harness
+                  (format nil "scenario-~a-~a"
+                          (getf scenario :id) (random 1000000))
+                  (list :provider "scenario" :model "scenario"))))
+      (values ctx harness agent))))
+
+(defun run-scenario (scenario)
+  "Run SCENARIO and answer a result plist (:id :status :checks)."
+  (let ((requirement (%requires-unsatisfied scenario)))
+    (if requirement
+        (list :id (getf scenario :id) :status :skip
+              :checks (list (list :check requirement :ok :skip :detail "requirement")))
+        (handler-case
+            (multiple-value-bind (ctx harness agent) (%mount scenario)
+              (declare (ignore harness))
+              (let (events end session)
+                (multiple-value-bind (s e metrics)
+                    (%run-turn scenario ctx harness agent)
+                  (declare (ignore metrics))
+                  (setf session s end e events (%session-events s)))
+                (let ((checks (%run-assertions events end session
+                                               (getf scenario :expect))))
+                  (list :id (getf scenario :id)
+                        :status (if (every (lambda (check) (getf check :ok)) checks)
+                                    :pass :fail)
+                        :checks checks))))
+          (error (condition)
+            (list :id (getf scenario :id) :status :fail
+                  :checks (list (list :check :no-error :ok nil
+                                      :detail (princ-to-string condition)))))))))
+
+(defun run-scenarios (&optional (scenarios (scenarios)))
+  "Run every registered scenario and answer the summary plist."
+  (let ((results (mapcar #'run-scenario scenarios)))
+    (dolist (result results)
+      (format t "~&SCENARIO ~a ~a~%" (getf result :id)
+              (string-upcase (symbol-name (getf result :status))))
+      (dolist (check (getf result :checks))
+        (format t "  ~:[FAIL~;  ok~] ~a~:[~%~;~]~@[ (~a)~]~%"
+                (getf check :ok) (getf check :check)
+                (eq (getf check :ok) :skip) (getf check :detail))))
+    (let ((run (length results))
+          (passed (count :pass results :key (lambda (r) (getf r :status))))
+          (failed (count :fail results :key (lambda (r) (getf r :status))))
+          (skipped (count :skip results :key (lambda (r) (getf r :status)))))
+      (format t "~&SCENARIO run=~d passed=~d failed=~d skipped=~d~%"
+              run passed failed skipped)
+      (list :run run :passed passed :failed failed :skipped skipped))))
+
+(defun run-scenario-files (paths)
+  "Load scenario definitions from PATHS and run them.
+
+A `*.lisp' file is LOADed, so it may use DEFINE-SCENARIO; a `*.sexp' file holds
+one or more scenario plists written with READ.  Both are data-as-code: the .sexp
+form keeps a scenario diffable without loading code, and the .lisp form lets a
+scenario reuse the assertion vocabulary."
+  (clear-scenarios)
+  (dolist (path paths)
+    (if (equal (pathname-type path) "lisp")
+        (load path)
+        (with-open-file (stream path :direction :input)
+          (loop for form = (read stream nil :eof)
+                until (eq form :eof)
+                do (register-scenario form)))))
+  (run-scenarios))

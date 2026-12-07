@@ -1,8 +1,21 @@
 # RH1 评测骨架
 
-> 状态：2026-12-07。**40 条任务已用真实 DeepSeek 路由跑完并录制**；
-> before/after 基线（40 条同任务、同模型）：**before 7 PASS / 30 FAIL / 3 SKIP；after 6 PASS / 31 FAIL / 3 SKIP**。
+> 状态：2026-12-12（RH2.2）。发布基线改为 `eval/scenario.lisp` 的确定性场景；
+> 下面 40 条真实录制是**历史 field test**，不再作为发布数字（RH2.2 起 README
+> 顶部不写 6/40）。
 > 计划：[`../docs/replan-2026-12.md`](../docs/replan-2026-12.md)。
+
+## 0.1 确定性场景（RH2.2，发布探针）
+
+```text
+sbcl --non-interactive --load eval/scenario.lisp
+```
+
+不联网、不用真实模型：每条场景自带脚本化 adapter、工具与断言，跑
+`eikonal.harness.boot.turn:run-turn` 后检查 durable 事件（turn 状态、tool/call
+数量、结果错误、答案文本、回合是否闭合）。当前 8 条，**8/8、<5s、连续两次输出
+一致**；定义见 `scenarios/core.lisp`，运行器见 `eikonal.harness.test-support.scenario`。
+`HARNESS_BWRAP_OK=1` 时才会跑 `:requires-bwrap` 场景，否则报 SKIP 不计 FAIL。
 
 ## 0. 目标
 

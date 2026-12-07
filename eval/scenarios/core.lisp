@@ -1,0 +1,99 @@
+;;;; core.lisp --- the first scenario set (RH2.2).
+;;;;
+;;;; These are the deterministic, no-network cases the scenario runner carries
+;;;; today.  Each one asserts the turn's durable facts: status, tool calls,
+;;;; result error, answer text, and whether the log is a closed turn.
+
+(in-package #:eikonal.harness.test-support.scenario)
+
+(define-scenario :text-only-turn
+  :description "a scripted text answer completes a turn"
+  :tags (:deterministic :smoke)
+  :tools ()
+  :script ((:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 0)
+           (:closed-turn)
+           (:answer-contains "done")))
+
+(define-scenario :tool-success-turn
+  :description "a tool call runs and its result reaches the model"
+  :tags (:deterministic :tools)
+  :tools ((:name "greet" :reply "hello"))
+  :script ((:tool-call "c1" "greet" ())
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:closed-turn)
+           (:answer-contains "done")))
+
+(define-scenario :tool-failure-is-visible-to-the-model
+  :description "a failing tool produces the canonical error result, not a retry"
+  :tags (:deterministic :tools)
+  :tools ((:name "flaky" :reply "recovered" :fail-times 1
+            :error-code "SERVICE_UNAVAILABLE"))
+  :script ((:tool-call "c1" "flaky" ())
+           (:text "saw the error"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" t)
+           (:closed-turn)))
+
+(define-scenario :transient-tool-failure-is-retried
+  :description "the retry-transient policy retries a transient tool failure"
+  :tags (:deterministic :recovery)
+  :tools ((:name "flaky" :reply "recovered" :fail-times 1
+            :error-code "TIMEOUT"))
+  :script ((:tool-call "c1" "flaky" ())
+           (:text "done"))
+  :recovery :retry-transient
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:closed-turn)
+           (:answer-contains "done")))
+
+(define-scenario :provider-error-closes-the-turn
+  :description "a provider failure on the first call still closes the turn"
+  :tags (:deterministic :provider)
+  :tools ()
+  :script ((:error "provider down" "SERVICE_UNAVAILABLE"))
+  :expect ((:turn-status :error)
+           (:tool-calls 0)
+           (:closed-turn)))
+
+(define-scenario :multi-tool-turn
+  :description "one answer with two tool calls runs both and reaches the model"
+  :tags (:deterministic :tools)
+  :tools ((:name "alpha" :reply "a") (:name "beta" :reply "b"))
+  :script ((:tool-calls ("c1" "alpha" ()) ("c2" "beta" ()))
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 2)
+           (:tool-result-error "c1" nil)
+           (:tool-result-error "c2" nil)
+           (:closed-turn)
+           (:answer-contains "done")))
+
+(define-scenario :unknown-tool-is-a-result-error
+  :description "a call to a tool that is not registered is a tool result error"
+  :tags (:deterministic :tools)
+  :tools ()
+  :script ((:tool-call "c1" "missing" ())
+           (:text "saw the error"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" t)
+           (:closed-turn)))
+
+(define-scenario :budget-stops-after-one-step
+  :description "max-steps 1 runs one step and closes with a budget reason"
+  :tags (:deterministic :budget)
+  :tools ((:name "greet" :reply "hello"))
+  :script ((:tool-call "c1" "greet" ())
+           (:text "never reached"))
+  :max-steps 1
+  :expect ((:turn-status :budget)
+           (:tool-calls 1)
+           (:closed-turn)))
