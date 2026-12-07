@@ -63,3 +63,13 @@
     ;; the workspace bind still comes first, so a grant list stays readable.
     (is (equal (list "--tmpfs" "/tmp" "--bind" "/ws" "/ws")
                (subseq args (- (length args) 11) (- (length args) 6))))))
+
+(test every-sandboxed-profile-unshares-the-network
+  ;; RH1.4 red-team unit: the argv itself must carry --unshare-net and must
+  ;; never opt back into the host network.
+  (dolist (mode '(:read-only :workspace-write))
+    (let ((args (bwrap-profile-args (list :mode mode :workspace-root "/ws"))))
+      (is (member "--unshare-net" args :test #'string=)
+          "~a must unshare the network" mode)
+      (is (not (member "--share-net" args :test #'string=))
+          "~a must not share the host network" mode))))
