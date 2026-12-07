@@ -35,7 +35,7 @@ only."
                ;; time even though this profile mounts only the sandbox-policy one.
                "eikonal.harness.native.ptc-runtime"
                "eikonal.harness.native.user-approval"
-               "eikonal.harness.native.working-directory"
+               "eikonal.harness.native.workspace"
                "eikonal.harness.native.tool-bundle"
                ;; The main Agent joins the deployment's live preset composition
                ;; before publication, so BOOT-TREE's caller needs the registry.

@@ -26,7 +26,7 @@
                "eikonal.harness.test-support"
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.jobs"
-               "eikonal.harness.native.jobs-local"
+               "eikonal.harness.native.jobs"
                "eikonal.harness.test-support"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.json"

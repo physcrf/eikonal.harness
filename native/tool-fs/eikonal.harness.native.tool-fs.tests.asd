@@ -24,7 +24,7 @@
                "eikonal.harness.test-support"
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.attachment"
-               "eikonal.harness.native.working-directory"
+               "eikonal.harness.native.workspace"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"

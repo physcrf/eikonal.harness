@@ -47,7 +47,6 @@ HOST_SYSTEMS = {
     "eikonal.harness.native.open-in-app",
     # client preferences and speech input
     # web-client projections and services
-    "eikonal.harness.native.workspace-changes",
     "eikonal.harness.experimental.tool-session-query",
     "eikonal.harness.native.session-query",
     "eikonal.harness.native.workspace",

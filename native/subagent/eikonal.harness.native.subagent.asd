@@ -60,7 +60,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "eikonal.harness.util.chunked-list"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.workspace-path"
-               "eikonal.harness.native.working-directory"
+               "eikonal.harness.native.workspace"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.threads")
   :serial t

@@ -7,7 +7,7 @@
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.tools"
                "eikonal.harness.native.jobs"
-               "eikonal.harness.native.jobs-local"
+               "eikonal.harness.native.jobs"
                "eikonal.harness.test-support"
                "eikonal.harness.native.tool-bundle"
                "eikonal.harness.native.session-projection"
