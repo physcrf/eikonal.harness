@@ -33,7 +33,7 @@
        "required" #("id" "question"))))
     "required" #("questions")))
   (:name "bash" :safety :execute :approval :deployment :description
-   "Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later."
+   "Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Under the file sandbox each call also gets a fresh `/tmp`: a scratch file written there is gone on the next call, so keep multi-call scratch files under the workspace. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later."
    :parameters
    ("type" "object" "properties"
     ("command" ("type" "string" "description" "The bash command to execute.")
@@ -206,13 +206,10 @@
      ("type" "array" "description"
       "The COMPLETE task list, replacing any previous list." "items"
       ("type" "object" "additionalProperties" nil "properties"
-       ("content"
-        ("type" "string" "description"
-         "What the task is — a short imperative line.")
+       ("content" ("type" "string" "description" "A short imperative line.")
         "status"
-        ("type" "string" "description"
-         "pending (not started) | in_progress (now) | completed (done)." "enum"
-         #("pending" "in_progress" "completed")))
+        ("type" "string" "description" "pending | in_progress | completed."
+         "enum" #("pending" "in_progress" "completed")))
        "required" #("content" "status"))))
     "required" #("todos")))
   (:name "update_goal" :safety :write :approval :deployment :description
@@ -258,7 +255,7 @@
    ("type" "object" "properties"
     ("cd"
      ("type" "string" "description"
-      "Existing directory to enter. Omit to read the current directory."))))
+      "Directory to change to: absolute, or relative to the current working directory."))))
   (:name "write" :safety :write :approval :deployment :description
    "Create or fully replace a UTF-8 text file." :parameters
    ("type" "object" "properties"

@@ -51,31 +51,76 @@ a default: a new tool must state its class here before the snapshot can build.")
   (or (cdr (assoc name +capability-safety+ :test #'equal))
       (error "export-capabilities: no safety class for tool ~s" name)))
 
-(let* ((root (format nil "/tmp/dsh-capabilities-~a" (get-universal-time)))
-       (output (merge-pathnames "docs/capabilities.sexp" *repo-root*)))
-  (ensure-directories-exist (merge-pathnames "skills/" root))
-  (multiple-value-bind (ctx path)
-      (eikonal.harness.boot.standard-driver:boot-tree
-       (eikonal.harness.boot.standard-driver:resolve-config
-        (list :workspace root :home root)))
-    (unwind-protect
-         (let* ((registry (host:context-get
-                           ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
-                (schemas (eikonal.harness.native.tools:tool-runtime-all-schemas registry))
-                (rows (sort (map 'list
-                                 (lambda (schema)
-                                   (let ((name (getf schema :name)))
-                                     (list :name name
-                                           :safety (capability-safety name)
-                                           :approval :deployment
-                                           :description (getf schema :description)
-                                           :parameters (getf schema :parameters))))
-                                 schemas)
-                            #'string< :key (lambda (row) (getf row :name)))))
-           (with-open-file (stream output :direction :output :if-exists :supersede)
-             (let ((*print-pretty* t) (*print-case* :downcase))
-               (prin1 (list :tool_count (length rows) :tools rows)
-                      stream)
-               (terpri stream)))
-           (format t "~&CAPABILITIES-EXPORTED ~d -> ~a~%" (length rows) output))
-      (eikonal.harness.boot.standard-driver:dispose-tree ctx path))))
+(defun generate-capabilities ()
+  "Boot the standard tree and answer the capability plist it registers."
+  (let* ((root (format nil "/tmp/dsh-capabilities-~a-~a"
+                       (get-universal-time) (random 1000000)))
+         (output (merge-pathnames "docs/capabilities.sexp" *repo-root*)))
+    (ensure-directories-exist (merge-pathnames "skills/" root))
+    (multiple-value-bind (ctx path)
+        (eikonal.harness.boot.standard-driver:boot-tree
+         (eikonal.harness.boot.standard-driver:resolve-config
+          (list :workspace root :home root)))
+      (unwind-protect
+           (let* ((registry (host:context-get
+                             ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
+                  (schemas (eikonal.harness.native.tools:tool-runtime-all-schemas registry))
+                  (rows (sort (map 'list
+                                   (lambda (schema)
+                                     (let ((name (getf schema :name)))
+                                       (list :name name
+                                             :safety (capability-safety name)
+                                             :approval :deployment
+                                             :description (getf schema :description)
+                                             :parameters (getf schema :parameters))))
+                                   schemas)
+                              #'string< :key (lambda (row) (getf row :name)))))
+             (list :tool_count (length rows) :tools rows))
+        (eikonal.harness.boot.standard-driver:dispose-tree ctx path)))))
+
+(defun write-capabilities (value)
+  (let ((output (merge-pathnames "docs/capabilities.sexp" *repo-root*)))
+    (with-open-file (stream output :direction :output :if-exists :supersede)
+      (let ((*print-pretty* t) (*print-case* :downcase))
+        (prin1 value stream)
+        (terpri stream)))
+    value))
+
+(defun read-capabilities ()
+  (with-open-file (stream (merge-pathnames "docs/capabilities.sexp" *repo-root*))
+    (read stream)))
+
+(defun check-capabilities ()
+  "Regenerate and compare with the checked-in snapshot; answer the mismatch."
+  (let ((generated (generate-capabilities))
+        (stored (read-capabilities)))
+    ;; EQUALP: EQUAL does not descend into general vectors, and the parameter
+    ;; schemas carry vectors (#("label") and friends).  Everything here is data
+    ;; (strings, keywords, lists, vectors), so EQUALP's extra leniency is safe.
+    (cond ((equalp generated stored)
+           (format t "~&CAPABILITIES-OK ~d tools~%" (getf generated :tool_count))
+           0)
+          (t
+           (format t "~&CAPABILITIES-MISMATCH~%")
+           (loop for g in (getf generated :tools)
+                 for s in (getf stored :tools)
+                 unless (equalp g s)
+                   do (progn
+                        (format t "~&  first differing tool: ~s~%"
+                                (getf g :name))
+                        (loop for (key gv) on g by #'cddr
+                              for sv = (getf s key)
+                              unless (equalp gv sv)
+                                do (format t "~&    key ~s differs~%" key))
+                        (return)))
+           1))))
+
+(unless (member :eikonal-capabilities-loaded *features*)
+ (let ((arguments (uiop:command-line-arguments)))
+  (cond ((member "--check" arguments :test #'string=)
+         (uiop:quit (check-capabilities)))
+        (t
+         (let ((value (generate-capabilities)))
+           (write-capabilities value)
+           (format t "~&CAPABILITIES-EXPORTED ~d~%"
+                   (getf value :tool_count)))))))
