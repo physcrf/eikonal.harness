@@ -128,7 +128,7 @@ def source_systems():
         if not match:
             continue
         name = match.group(1)
-        if name in ("eikonal.harness", "eikonal.harness.host") or name.endswith("/tests"):
+        if name in ("eikonal.harness", "eikonal.harness.host") or name.endswith("/tests") or name.endswith(".tests"):
             continue
         systems[name] = path
     return systems

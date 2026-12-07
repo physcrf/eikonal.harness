@@ -78,7 +78,7 @@ def graph():
             continue
         names[name] = path
         edges[name] = deps
-        if name.endswith("/tests"):
+        if name.endswith("/tests") or name.endswith(".tests"):
             tests.add(name)
     return edges, names, tests
 
@@ -109,7 +109,7 @@ def main(argv=None):
 
     rows = []
     for name in sorted(edges):
-        if name.endswith("/tests") or name in ("eikonal.harness", "eikonal.harness.host"):
+        if name.endswith("/tests") or name.endswith(".tests") or name in ("eikonal.harness", "eikonal.harness.host"):
             continue
         in_gui = name in gui
         in_cli = name in cli

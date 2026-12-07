@@ -51,14 +51,17 @@ descend into every installed distribution and pick up third-party test systems
                                   :separator "/")))))
 
 (defun test-system-names ()
-  "Every `defsystem' whose name ends in `/tests', sorted."
+  "Every `defsystem' whose name ends in `/tests' or `.tests', sorted."
   (let ((names '()))
     (dolist (asd (directory (merge-pathnames "**/*.asd" *checkout*)))
       (unless (dot-directory-p asd)
         (dolist (name (defsystem-names asd))
-          (when (and (> (length name) (length "/tests"))
-                     (string= (subseq name (- (length name) (length "/tests")))
-                              "/tests"))
+          (when (or (and (> (length name) (length "/tests"))
+                          (string= (subseq name (- (length name) (length "/tests")))
+                                   "/tests"))
+                    (and (> (length name) (length ".tests"))
+                         (string= (subseq name (- (length name) (length ".tests")))
+                                  ".tests")))
             (pushnew name names :test #'string=)))))
     (sort names #'string<)))
 

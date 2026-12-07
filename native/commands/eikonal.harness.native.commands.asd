@@ -26,13 +26,34 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.attachment"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.util.json")
+               "eikonal.harness.util.json"
+               "eikonal.harness.native.config"
+               "eikonal.harness.native.compaction-basic"
+               "eikonal.harness.native.goal"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.anonymous-user-id"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.tools")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
-                             (:file "index"))))
+                             (:file "index")
+                             (:file "command-compact-package")
+                             (:file "command-compact-index")
+                             (:file "command-goal-package")
+                             (:file "command-goal-errors")
+                             (:file "command-goal-index")
+                             (:file "command-feedback-package")
+                             (:file "command-feedback-index")
+                             (:file "persona-package")
+                             (:file "persona-index")
+                             (:file "checkpoint-policy-package")
+                             (:file "checkpoint-policy-index")
+                             (:file "repeat-tool-reminder-package")
+                             (:file "repeat-tool-reminder-errors")
+                             (:file "repeat-tool-reminder-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.commands/tests"))))
 
 (defsystem "eikonal.harness.native.commands/tests"
