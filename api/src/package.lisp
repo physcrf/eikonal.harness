@@ -7,4 +7,9 @@
    #:on-event
    #:approve
    #:checkpoint
-   #:define-context-provider))
+   #:define-context-provider
+   ;; value accessors a host keeps in hand
+   #:agent-ctx #:agent-session
+   #:event-type #:event-data #:event-time #:session-events
+   #:context-get #:context-root
+   #:execution-agent #:execution-name #:execution-arguments #:execution-call-id))

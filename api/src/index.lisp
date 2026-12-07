@@ -33,3 +33,44 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
   "Register an editor context provider (see EIKONAL.HARNESS.NATIVE.CONTEXT-PROVIDER)."
   `(eikonal.harness.native.context-provider:define-context-provider
        ,name ,@arguments))
+
+
+;;; ---------------------------------------------------------------------------
+;;; Values a host keeps in hand (not entry points)
+;;; ---------------------------------------------------------------------------
+
+(defun agent-ctx (agent)
+  (eikonal.harness.native.agent:agent-ctx agent))
+
+(defun agent-session (agent)
+  (eikonal.harness.native.agent:agent-session agent))
+
+(defun event-type (event)
+  (eikonal.harness.native.session:event-type event))
+
+(defun event-data (event)
+  (eikonal.harness.native.session:event-data event))
+
+(defun event-time (event)
+  (eikonal.harness.native.session:event-time event))
+
+(defun session-events (session &rest arguments)
+  (apply #'eikonal.harness.native.session:session-events session arguments))
+
+(defun context-get (context name &rest arguments)
+  (apply #'eikonal.harness.native.host:context-get context name arguments))
+
+(defun context-root (context)
+  (eikonal.harness.native.host:context-root context))
+
+(defun execution-agent (execution)
+  (eikonal.harness.native.tools:execution-agent execution))
+
+(defun execution-name (execution)
+  (eikonal.harness.native.tools:execution-name execution))
+
+(defun execution-arguments (execution)
+  (eikonal.harness.native.tools:execution-arguments execution))
+
+(defun execution-call-id (execution)
+  (eikonal.harness.native.tools:execution-call-id execution))

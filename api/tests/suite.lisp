@@ -13,7 +13,12 @@
 
 (test all-seven-entries-are-exported
   (dolist (name '("OPEN-SESSION" "RUN-TURN" "REGISTER-TOOL" "ON-EVENT"
-                  "APPROVE" "CHECKPOINT" "DEFINE-CONTEXT-PROVIDER"))
+                  "APPROVE" "CHECKPOINT" "DEFINE-CONTEXT-PROVIDER"
+                  "AGENT-CTX" "AGENT-SESSION"
+                  "EVENT-TYPE" "EVENT-DATA" "EVENT-TIME" "SESSION-EVENTS"
+                  "CONTEXT-GET" "CONTEXT-ROOT"
+                  "EXECUTION-AGENT" "EXECUTION-NAME" "EXECUTION-ARGUMENTS"
+                  "EXECUTION-CALL-ID"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api)
       (is (not (null symbol)))
