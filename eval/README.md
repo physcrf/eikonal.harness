@@ -38,6 +38,17 @@
 - `:expect` 是**结构断言**，不是自然语言评分；能机械检查的才写。
 - 任务不依赖真实网络：记录里有 provider 响应，回放时按顺序喂。
 
+## 2.1 压缩保真基线（2026-12-07）
+
+`compaction-basic/tests` 的 `compression-reduces-tokens-and-preserves-the-latest-turn`：
+
+| 指标 | 值 |
+| :--- | ---: |
+| before tokens | 1650 |
+| after tokens | 338 |
+| messages | 20 → 4 |
+| 最新回合 | 保留 |
+
 ## 3. 记录与回放
 
 记录（尚未实现）：
