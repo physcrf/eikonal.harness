@@ -63,3 +63,12 @@
     ;; No persistence listener is attached here, so the flush answers NIL but
     ;; must not signal.
     (is (null (checkpoint store session)))))
+
+(test approve-refuses-an-invalid-policy
+  (let* ((ctx (eikonal.harness.native.host:make-context))
+         (_ (eikonal.harness.test-support.session-testkit:mount-native-session ctx))
+         (store (eikonal.harness.native.host:context-get
+                 ctx eikonal.harness.native.session:+sessions-service-name+))
+         (session (eikonal.harness.native.session:session-store-create
+                   store ctx "api-approve-invalid")))
+    (signals error (approve session :definitely-not-a-policy))))
