@@ -48,7 +48,7 @@
   :prompt "读一个不存在的文件。"
   :allow (:read-file)
   :expect ((:tool-result :is-error)
-           (:turn-status :complete))
+           (:turn-status :complete)))
  (:id :approval-rejected
   :prompt "写 a.txt，但对审批回答拒绝。"
   :allow (:write-file)
@@ -192,3 +192,4 @@
   :allow ()
   :expect ((:no-tool-called)
            (:turn-status :complete))))
+
