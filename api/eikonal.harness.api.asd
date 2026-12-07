@@ -27,13 +27,13 @@ approve (native.user-approval) and define-context-provider
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.subagent"
                "eikonal.harness.native.token-meter"
-               "eikonal.harness.native.tool-subagent"
+               "eikonal.harness.native.tool-bundle"
                "eikonal.harness.native.workflow"
                "eikonal.harness.native.subagent"
                "eikonal.harness.native.subagent"
-               "eikonal.harness.native.tool-subagent-control"
+               "eikonal.harness.native.tool-bundle"
                "eikonal.harness.native.workflow-ptc"
-               "eikonal.harness.native.tool-workflow")
+               "eikonal.harness.native.tool-bundle")
   :serial t
   :components ((:module "src"
                 :serial t
