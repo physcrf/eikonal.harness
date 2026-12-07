@@ -26,7 +26,7 @@ stops."
                ;; deployment creates the root, mounts the written tree, audits it,
                ;; and disposes the result.
                "eikonal.harness.native.host"
-               "eikonal.harness.util.debug-policy"
+               "eikonal.harness.util.output-retention"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.workspace-path"
                ;; the host face's systems

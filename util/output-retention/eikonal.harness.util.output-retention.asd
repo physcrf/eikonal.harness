@@ -16,11 +16,13 @@ stay with the caller.  The original's `Uint8Array` is a (unsigned-byte 8) vector
 here, and its `undefined` is NIL."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ()
+  :depends-on ("uiop")
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components ((:file "debug-package")
+                             (:file "debug-index")
+                             (:file "package")
                              (:file "output-retention"))))
   :in-order-to ((test-op (test-op "eikonal.harness.util.output-retention/tests"))))
 
@@ -33,6 +35,9 @@ here, and its `undefined` is NIL."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
-                             (:file "output-retention"))))
+                             (:file "output-retention")
+                             (:file "debug-test-package")
+                             (:file "debug-test-suite")
+                             (:file "debug-test-cases"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.util.output-retention/tests '#:run-tests)))

@@ -58,7 +58,7 @@ only."
                ;; back from the data file, so the package has to exist at read time.
                "eikonal.harness.util.http"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.debug-policy"
+               "eikonal.harness.util.output-retention"
                "uiop")
   :serial t
   :components ((:module "src"

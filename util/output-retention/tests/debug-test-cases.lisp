@@ -119,3 +119,13 @@ Neither arm reaches Quicklisp or the network."
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests debug-policy-suite "The dev image's :debug policy")
+
+
+(defun eikonal.harness.util.output-retention/tests::run-tests ()
+  "Run the output-retention and debug-policy suites."
+  (let ((retention (run 'eikonal.harness.util.output-retention/tests::output-retention-suite))
+        (debug (run 'eikonal.harness.util.output-retention/tests::debug-policy-suite)))
+    (explain! retention)
+    (explain! debug)
+    (unless (and (results-status retention) (results-status debug))
+      (error "output-retention/debug-policy tests failed."))))
