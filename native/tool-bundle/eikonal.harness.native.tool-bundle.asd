@@ -107,3 +107,59 @@
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (symbol-call '#:eikonal.harness.native.tool-todo/tests '#:run-tests)))
+
+;;;; RH2.6: second test-only directory same shape (working-directory tool); its
+;;;; tests move beside the tool-todo ones under the bundle that provides it.
+(defsystem "eikonal.harness.native.tool-bundle/tool-working-directory/tests"
+  :description "FiveAM suite for the native working-directory tool"
+  :depends-on ("eikonal.harness.native.fs"
+               "eikonal.harness.native.tool-bundle"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.test-support"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-working-directory"
+                              :serial t
+                              :components ((:file "package")
+                                           (:file "suite")
+                                           (:file "tool-working-directory"))))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-working-directory/tests '#:run-tests)))
+
+;;;; RH2.6: third test-only directory same shape (filesystem search tools).
+(defsystem "eikonal.harness.native.tool-bundle/tool-fs-search/tests"
+  :description "FiveAM test suite for the native filesystem discovery tools"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.tool-bundle"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.agent"
+               "eikonal.harness.native.session"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.native.subprocess"
+               "eikonal.harness.native.subprocess-local"
+               "eikonal.harness.native.spill"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.config"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:module "tool-fs-search"
+                              :serial t
+                              :components ((:file "package")
+                                           (:file "suite")
+                                           (:file "presentation")
+                                           (:file "tools")
+                                           (:file "load-path")
+                                           (:file "integration"))))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (symbol-call '#:eikonal.harness.native.tool-fs-search/tests '#:run-tests)))
