@@ -458,6 +458,8 @@ NIL is JSON false here, and an absent entry also answers NIL; this predicate nam
 the third value so a call site does not spell `(eq value 'null)' and drift."
   (eq value 'null))
 
+(declaim (inline json-object-field))
+
 (defun json-object-field (object name)
   "Return two values: the value NAME holds in OBJECT, and whether it states one.
 
@@ -469,9 +471,17 @@ value is needed because an entry may be absent, which answers NIL, and NIL is
 also what an entry holding false answers."
   (if (eq object +empty-object+)
       (values nil nil)
-      (loop for (key value) on object by #'cddr
-            when (equal key name) return (values value t)
-            finally (return (values nil nil)))))
+      (if (symbolp name)
+          ;; The documented rule is that a string key and a symbol of the same
+          ;; name are different entries, so a symbol name only ever matches with
+          ;; EQ.  That replaces EQUAL's character walk with an identity compare
+          ;; on the wire plists that use keyword keys (the hot path).
+          (loop for (key value) on object by #'cddr
+                when (eq key name) return (values value t)
+                finally (return (values nil nil)))
+          (loop for (key value) on object by #'cddr
+                when (equal key name) return (values value t)
+                finally (return (values nil nil))))))
 
 (defun json-field-present-p (object name)
   "Whether OBJECT states NAME, even when its value is NIL (JSON false)."

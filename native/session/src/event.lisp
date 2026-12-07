@@ -140,12 +140,12 @@ compatibility the `ignorable' marker builds on."
   (declare (optimize (speed 3) (safety 1))
            (type list plist))
   (the session-event
-    (let ((decoder (gethash (nth-value 0 (json-object-field plist :type))
-                            *event-decoders*)))
+    (let* ((type (nth-value 0 (json-object-field plist :type)))
+           (decoder (gethash type *event-decoders*)))
       (if decoder
           (funcall decoder plist)
           (make-instance 'raw-session-event
-                         :type (nth-value 0 (json-object-field plist :type))
+                         :type type
                          :seq (nth-value 0 (json-object-field plist :seq))
                          :time (nth-value 0 (json-object-field plist :time))
                          :data (nth-value 0 (json-object-field plist :data))
