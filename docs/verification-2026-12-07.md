@@ -7,11 +7,10 @@
 
 ```
 HOME=/home/crf ./run-tests.sh
-=== TESTS-SUMMARY selected=160 passed=160 failed=0 ===
+=== TESTS-SUMMARY selected=120 passed=120 failed=0 ===
 ```
 
-（在 event-name/API/context-service 改动之后复跑；四次 system 合并后测试系统少
-4 个，selected 从 164 降到 160，仍全绿。API/context/registry 的合并套件按
+（在 event-name/API/context-service 改动之后复跑；合并 test-support 后测试系统合并，selected 从 160 降到 120（全绿），仍全绿。API/context/registry 的合并套件按
 `asdf:test-system` 单独跑。）
 
 退出 0。包含生产系统 + 各 `/tests` 套件；不含 image 构建、bench-native。
