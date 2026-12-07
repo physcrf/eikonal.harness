@@ -37,7 +37,9 @@ does not exist yet."
                "eikonal.harness.util.home-paths"
                "eikonal.harness.session.session-format"
                "sb-md5"
-               "eikonal.harness.native.llm")
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.compaction-basic")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -78,7 +80,12 @@ does not exist yet."
                              (:file "migration")
                              (:file "codec")
                              (:file "system-message")
-                             (:file "retired-syntax"))))
+                             (:file "retired-syntax")
+                             (:file "catalog-package")
+                             (:file "catalog-errors")
+                             (:file "catalog-message-projections")
+                             (:file "catalog-current")
+                             (:file "catalog-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.session.session-format-v3-to-v4/tests"))))
 
 (defsystem "eikonal.harness.session.session-format-v3-to-v4/tests"
@@ -116,6 +123,11 @@ does not exist yet."
                              (:file "migration")
                              (:file "codec")
                              (:file "system-message")
-                             (:file "retired-syntax"))))
+                             (:file "retired-syntax")
+                             (:file "catalog-test-package")
+                             (:file "catalog-test-suite")
+                             (:file "catalog-test-catalog")
+                             (:file "catalog-test-current")
+                             (:file "catalog-test-preset-migration"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.session.session-format-v3-to-v4/tests '#:run-tests)))

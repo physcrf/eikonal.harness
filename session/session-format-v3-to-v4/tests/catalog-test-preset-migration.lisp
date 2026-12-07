@@ -74,3 +74,20 @@
     (let ((artifact (session-format-restore-finish restore)))
       (is (equal "code" (getf (getf artifact :header) :agent-preset)))
       (is (same (vector row) (getf artifact :events))))))
+
+
+(defun eikonal.harness.session.session-format-v3-to-v4/tests::run-tests ()
+  "Run V3, V2, V1, V0 and catalog suites."
+  (let ((v3 (run 'eikonal.harness.session.session-format-v3-to-v4/tests::session-format-v3-to-v4-suite))
+        (v2 (run 'eikonal.harness.session.session-format-v2-to-v3/tests::v2-to-v3-suite))
+        (v1 (run 'eikonal.harness.session.session-format-v1-to-v2/tests::v1-to-v2-suite))
+        (v0 (run 'eikonal.harness.session.session-format-v0-to-v1/tests::v0-to-v1-suite))
+        (catalog (run 'eikonal.harness.session.session-format-catalog/tests::catalog-suite)))
+    (explain! v3)
+    (explain! v2)
+    (explain! v1)
+    (explain! v0)
+    (explain! catalog)
+    (unless (and (results-status v3) (results-status v2) (results-status v1)
+                 (results-status v0) (results-status catalog))
+      (error "session format tests failed."))))

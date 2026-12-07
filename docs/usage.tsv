@@ -129,7 +129,6 @@ eikonal.harness.native.working-directory	yes	yes	no	gui+cli
 eikonal.harness.native.workspace	yes	no	no	gui
 eikonal.harness.native.workspace-changes	yes	no	no	gui
 eikonal.harness.session.session-format	yes	yes	no	gui+cli
-eikonal.harness.session.session-format-catalog	yes	yes	no	gui+cli
 eikonal.harness.session.session-format-v3-to-v4	yes	yes	no	gui+cli
 eikonal.harness.test-support.agent-loop-testkit	no	no	no	none
 eikonal.harness.test-support.agent-testkit	no	no	no	none

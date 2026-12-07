@@ -163,7 +163,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.working-directory"
                ;; sessions
                "eikonal.harness.session.session-format"
-               "eikonal.harness.session.session-format-catalog"
                "eikonal.harness.session.session-format-v3-to-v4"
                ;; test support
                "eikonal.harness.test-support.agent-loop-testkit"
