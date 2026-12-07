@@ -1,0 +1,34 @@
+# 验证记录 · 2026-12-07
+
+> 本页只记**实际跑过**的命令与数字；不是门禁。RH1 计划见
+> [`replan-2026-12.md`](replan-2026-12.md)。
+
+## 全量
+
+```
+HOME=/home/crf ./run-tests.sh
+=== TESTS-SUMMARY selected=164 passed=164 failed=0 ===
+```
+
+退出 0。包含生产系统 + 各 `/tests` 套件；不含 image 构建、bench-native、
+真 bwrap 红队（本机没有 user namespace 权限）。
+
+## RH1 切片
+
+| 切片 | 证据 |
+| :--- | :--- |
+| RH1.0 定标 | `usage-report --check` 184 系统；doc-drift OK；tag `port-freeze-2026-12` |
+| RH1.1 预算 | boot.turn/tests 68 checks；agent-loop/tests 2542 checks（四类零预算、100 回合 fuzz、abort/cancel 已有套件） |
+| RH1.1 deadline | util.timeout 88 / timeout-policy 12 / native.tools 2235 checks；600s+20s 单一预算 |
+| RH1.1 chaos | 挂死 dispatch body 组超时用例；100 回合 fuzz；fork 回滚 |
+| RH1.2 事件名 | native.host/tests 189 checks；字符串事件名 type error |
+| RH1.2 API | api/tests 17 checks；eikonal `code/chat/harness` 13 处改走 API |
+| RH1.3 协议 | context-provider/tests 10 checks；184 系统 |
+| RH1.4 边界 | sandbox-local/tests 91 checks；两档 bwrap 均 `--unshare-net`，无 `--share-net` |
+
+## 未完成
+
+- RH1.1：原地 rollback（fork 回滚已可用）、OOM/子 agent 专项混沌。
+- RH1.2：剩余 216 处 GUI native.* 引用、system 合并、context-get 清零。
+- RH1.3：编辑器 provider、prompt-section registry、压缩评测。
+- RH1.4：approval 策略、真 bwrap 红队（本机无法创建 namespace）。
