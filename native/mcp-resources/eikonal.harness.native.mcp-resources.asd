@@ -48,7 +48,7 @@ The components load in the order PACKAGE, ERRORS, EFFECT, RENDER, TOOLS, INDEX."
                "eikonal.harness.native.tools"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "fiveam")
   :serial t
   :components ((:module "tests"

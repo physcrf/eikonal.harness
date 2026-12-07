@@ -29,7 +29,7 @@ The components load in the order PACKAGE, ERRORS, PROFILES, INDEX."
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                ;; The caller's cancellation signal, checked before a runner probe.
                "eikonal.harness.util.timeout"
                "uiop")

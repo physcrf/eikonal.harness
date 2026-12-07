@@ -33,7 +33,7 @@ The components load in the order PACKAGE, ERRORS, DOCUMENT, INDEX."
                "eikonal.harness.native.service"
                "eikonal.harness.native.credentials"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.launch-environment")

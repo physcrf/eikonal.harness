@@ -19,7 +19,7 @@ RUNTIME, SERVICE, DRIVER."
   :depends-on ("alexandria"
                "cl-ppcre"
                "uiop"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.util.time")
   :serial t

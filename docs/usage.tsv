@@ -167,5 +167,4 @@ eikonal.harness.util.test-support	no	yes	no	cli
 eikonal.harness.util.threads	yes	yes	no	gui+cli
 eikonal.harness.util.time	no	no	no	none
 eikonal.harness.util.timeout	yes	yes	no	gui+cli
-eikonal.harness.util.values	yes	yes	no	gui+cli
 eikonal.harness.util.workspace-path	yes	yes	no	gui+cli

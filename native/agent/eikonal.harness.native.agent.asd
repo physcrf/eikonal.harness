@@ -51,7 +51,7 @@ MODEL-SELECTION, PROJECTION, INDEX."
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.native.host"
                "fiveam")
   :serial t

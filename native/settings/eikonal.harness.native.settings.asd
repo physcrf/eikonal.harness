@@ -29,7 +29,7 @@ LEGACY, FILE-LAYER, INDEX, PROVIDER."
                "cl-ppcre"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.workspace-path")

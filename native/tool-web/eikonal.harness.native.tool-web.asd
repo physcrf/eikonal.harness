@@ -22,7 +22,7 @@ SEARCH, FETCH, INDEX."
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.web"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
@@ -53,7 +53,7 @@ SEARCH, FETCH, INDEX."
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.core.scope"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.native.host"
                "fiveam")

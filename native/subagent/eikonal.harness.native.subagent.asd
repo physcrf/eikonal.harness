@@ -55,7 +55,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                ;; service name by identity: the name and the class this port
                ;; adapts onto its roster seam have to come from that package.
                "eikonal.harness.native.permission-presets"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.util.chunked-list"
                "eikonal.harness.util.crypto"

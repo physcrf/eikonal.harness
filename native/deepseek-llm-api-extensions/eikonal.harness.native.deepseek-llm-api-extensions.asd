@@ -22,7 +22,7 @@ The components load in the order PACKAGE, ERRORS, API-EXTENSIONS."
 
                "eikonal.harness.native.host"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.util.values")
+               "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t

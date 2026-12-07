@@ -22,7 +22,7 @@ EIKONAL.HARNESS.CORE.SESSION's store already take."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.native.session")
   :serial t
   :components ((:module "src"

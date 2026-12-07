@@ -29,20 +29,26 @@ differ, and for why the reader drives jzon's streaming parser rather than
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components ((:file "values-package")
+                             (:file "values-errors")
+                             (:file "values")
+                             (:file "package")
                              (:file "json"))))
   :in-order-to ((test-op (test-op "eikonal.harness.util.json/tests"))))
 
 (defsystem "eikonal.harness.util.json/tests"
   :description "FiveAM test suite for the harness JSON Common Lisp port"
   :depends-on ("eikonal.harness.util.test-support"
-               "eikonal.harness.util.json" "eikonal.harness.util.values" "fiveam" "cl-quickcheck")
+               "eikonal.harness.util.json" "eikonal.harness.util.json" "fiveam" "cl-quickcheck")
   :serial t
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
                              (:file "json")
-                             (:file "properties"))))
+                             (:file "properties")
+                             (:file "values-test-package")
+                             (:file "values-test-suite")
+                             (:file "values-test-cases"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.util.json/tests '#:run-tests)))

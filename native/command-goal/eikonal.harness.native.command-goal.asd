@@ -12,7 +12,7 @@ injected and whose context is the lookup base the executor closes over."
                "eikonal.harness.native.goal"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.agent"
-               "eikonal.harness.util.values")
+               "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t

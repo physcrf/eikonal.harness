@@ -19,7 +19,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.native.session")
   :serial t

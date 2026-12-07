@@ -32,7 +32,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.config"
                "eikonal.harness.native.host"
                "eikonal.harness.native.service"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.core.scope")
   :serial t
   :components ((:module "src"

@@ -50,7 +50,7 @@ in-context."
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.commands"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.util.workspace-path"
                "fiveam")

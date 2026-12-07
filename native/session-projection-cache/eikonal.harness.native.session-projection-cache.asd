@@ -20,7 +20,7 @@ The components load in the order PACKAGE, ERRORS, SPEC, INDEX."
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.storage-domain"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.values")
+               "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -46,7 +46,7 @@ The components load in the order PACKAGE, ERRORS, SPEC, INDEX."
                "eikonal.harness.native.storage-json"
                "eikonal.harness.native.storage-domain"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "fiveam")
   :serial t
   :components ((:module "tests"

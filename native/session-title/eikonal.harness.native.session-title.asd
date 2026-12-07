@@ -26,7 +26,7 @@ The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.llm"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")
   :serial t
@@ -57,7 +57,7 @@ The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "fiveam")
   :serial t

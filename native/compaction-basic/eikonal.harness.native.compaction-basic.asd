@@ -36,7 +36,7 @@ seam's generics."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto")
   :serial t
@@ -83,7 +83,7 @@ seam's generics."
                "eikonal.harness.native.agent"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "fiveam")
   :serial t

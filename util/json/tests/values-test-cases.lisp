@@ -213,3 +213,13 @@
   (is (typep :keyword 'json-value))
   (is (not (typep 'plain-symbol 'json-value)))
   (is (not (typep (make-array 1 :element-type '(unsigned-byte 8)) 'json-value))))
+
+
+(defun eikonal.harness.util.json/tests::run-tests ()
+  "Run the JSON and values suites."
+  (let ((json (run 'eikonal.harness.util.json/tests::json-suite))
+        (values (run 'eikonal.harness.util.json/tests::values-suite)))
+    (explain! json)
+    (explain! values)
+    (unless (and (results-status json) (results-status values))
+      (error "json/values tests failed."))))

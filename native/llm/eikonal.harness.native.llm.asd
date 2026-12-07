@@ -35,7 +35,7 @@ file headers for the shapes and for every deliberate difference."
                "eikonal.harness.native.service"
                "eikonal.harness.native.attachment"
 
-               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.json"
