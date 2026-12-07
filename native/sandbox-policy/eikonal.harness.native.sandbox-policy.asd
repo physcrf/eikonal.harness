@@ -34,6 +34,8 @@ The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
                "eikonal.harness.native.session-projection"
                "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.json"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.util.timeout"
                "uiop")
   :serial t
   :components ((:module "src"
@@ -41,7 +43,11 @@ The components load in the order PACKAGE, ERRORS, SESSION-MODE, INDEX."
                 :components ((:file "package")
                              (:file "errors")
                              (:file "session-mode")
-                             (:file "index"))))
+                             (:file "index")
+                             (:file "local-package")
+                             (:file "local-errors")
+                             (:file "local-profiles")
+                             (:file "local-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.sandbox-policy/tests"))))
 
 (defsystem "eikonal.harness.native.sandbox-policy/tests"

@@ -73,3 +73,13 @@
           "~a must unshare the network" mode)
       (is (not (member "--share-net" args :test #'string=))
           "~a must not share the host network" mode))))
+
+
+(defun eikonal.harness.native.sandbox-policy/tests::run-tests ()
+  "Run the policy and local sandbox suites."
+  (let ((policy (run 'eikonal.harness.native.sandbox-policy/tests::sandbox-policy-suite))
+        (local (run 'eikonal.harness.native.sandbox-policy/tests::sandbox-local-suite)))
+    (explain! policy)
+    (explain! local)
+    (unless (and (results-status policy) (results-status local))
+      (error "sandbox tests failed."))))
