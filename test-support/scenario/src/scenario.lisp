@@ -371,6 +371,31 @@ failure is either the structured :ERROR or the message's :IS-ERROR flag."
                     (%check scenario events end session check)
                   (list :check (first check) :ok (and ok t) :detail message))))
 
+(defun %mount-subagent (ctx)
+  "Mount the subagent runtime, the in-process spawn provider, and the delegation
+tool, so a scenario can delegate one turn to a child agent.
+
+The delegation tool's configuration must name the provider (`spawn') and state
+whether background runs are allowed; without a provider the service activates but
+registers no tool, which is a silent no-op this helper avoids."
+  (multiple-value-bind (runtime runtime-fiber)
+      (eikonal.harness.test-support.subagent-testkit:mount-native-subagent-runtime ctx)
+    (declare (ignore runtime))
+    (eikonal.harness.native.host:fiber-await runtime-fiber))
+  (let ((subagents (eikonal.harness.native.host:host-service
+                    ctx eikonal.harness.native.subagent:+subagents-service-name+)))
+    (eikonal.harness.native.host:fiber-await
+     (eikonal.harness.native.host:context-mount-bundle
+      ctx
+      (list (eikonal.harness.native.subagent-spawn-in-process:make-subagent-spawn-in-process-service
+             :runtime subagents :configuration nil))
+      :provide nil)))
+  (multiple-value-bind (service fiber)
+      (eikonal.harness.test-support.subagent-testkit:mount-native-tool-subagent
+       ctx :configuration (list :provider "spawn" :enable-run-in-background nil))
+    (declare (ignore service))
+    (eikonal.harness.native.host:fiber-await fiber)))
+
 (defun %mount-goal (ctx)
   "Mount the goal service and its three model-facing tools for SCENARIO.
 
@@ -496,6 +521,8 @@ before those tools run."
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (when (getf scenario :goal)
       (%mount-goal ctx))
+    (when (getf scenario :subagent)
+      (%mount-subagent ctx))
     (when (getf scenario :fs)
       (%mount-fs ctx scenario))
     (let ((harness (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-harness

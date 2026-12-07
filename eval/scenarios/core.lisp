@@ -272,3 +272,18 @@
            (:tool-result-error "c2" nil)
            (:tool-result-contains "c2" "read back the goal")
            (:closed-turn)))
+
+(define-scenario :subagent-delegation
+  :description "the subagent tool runs a child turn and reports its answer"
+  :tags (:deterministic :subagent)
+  :subagent t
+  :tools ()
+  :script ((:tool-call "c1" "subagent"
+                       (description "probe" prompt "say hi"))
+           (:text "child says hi")
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:tool-result-contains "c1" "child says hi")
+           (:closed-turn)))
