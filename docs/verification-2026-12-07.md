@@ -36,3 +36,13 @@ namespace）；argv 由 sandbox-local/tests 钉住。
 - RH1.2：剩余 216 处 GUI native.* 引用、system 合并、context-get 清零。
 - RH1.3：编辑器 provider、prompt-section registry、压缩评测。
 - RH1.4：approval 策略、真 bwrap 红队（本机无法创建 namespace）。
+
+
+## RH1 收口快照（2026-12-07，system 78）
+
+- `HOME=/home/crf ./run-tests.sh`：`selected=113 passed=113 failed=0`
+- `eval/check-tasks.py`：`TASKS-OK: 40 unique tasks`
+- `eval/replay.lisp`：`REPLAY run=3 passed=3 failed=0 skipped=37`
+- 压缩保真：`before=1650 after=338 messages=20->4`
+- `usage-report --check`：78 systems
+- `check-doc-drift`：OK
