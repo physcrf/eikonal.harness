@@ -11,7 +11,7 @@
   (1096 . "native/session-persistence-jsonl/src/index.lisp")
   (1075 . "native/tool-bundle/src/tool-subagent-index.lisp")
   (1067 . "native/session-title/src/index.lisp"))
- :test-only-directory-count 44 :test-only-directories
+ :test-only-directory-count 41 :test-only-directories
  (("/home/crf/.quicklisp/local-projects/eikonal.harness/fs/fs-patch/"
    ("eikonal.harness.fs.fs-patch.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/bash-local/"
@@ -82,12 +82,6 @@
    ("eikonal.harness.native.tool-skill.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-subagent-control/"
    ("eikonal.harness.native.tool-subagent-control.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-subagent/"
-   ("eikonal.harness.native.tool-subagent.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-web/"
-   ("eikonal.harness.native.tool-web.tests"))
-  ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/tool-workflow/"
-   ("eikonal.harness.native.tool-workflow.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/web-fetch-http/"
    ("eikonal.harness.native.web-fetch-http.tests"))
   ("/home/crf/.quicklisp/local-projects/eikonal.harness/native/web-search-deepseek/"
