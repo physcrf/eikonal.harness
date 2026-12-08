@@ -1,6 +1,6 @@
 # RF1.7 · 移交给 RH2.1 / RH2.4 的输入
 
-> 2026-12-08，来自 eikonal 侧 [RF1](../../eikonal/documentation/tasks/RF1-regression-fixes.md) §RF1.7。
+> 2026-12-08，来自 eikonal 侧 [RF1](../../eikonal/documentation/archive/2026-12-archive-batch4.tar.gz)（包内 `2026-12-RF1-regression-fixes.md`） §RF1.7。
 > 这是**输入清单**，不是设计：三条边界归 RH2.1，API 收窄归 RH2.4。
 > 这里不放「先红」的套件：三条都还没修，接进 `run-tests.sh` 只会让整条命令常年
 > 红着、且没有 owner；RH2.1 开窗时把它们变成正式失败测试并一起修掉。
