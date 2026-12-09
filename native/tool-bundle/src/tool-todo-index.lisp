@@ -219,7 +219,7 @@ object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
 (defmethod activate ((service todo-tool))
   (let ((definition
           (define-tool
-            (list :name +todo-write-tool-name+ :safety :write
+            (list :name +todo-write-tool-name+ :safety :session
                   :description (%description
                                 (todo-config-allow-parallel-in-progress
                                  (todo-tool-configuration service)))

@@ -41,9 +41,8 @@
 ;;; The frozen vocabularies
 ;;; ---------------------------------------------------------------------------
 
-(alexandria:define-constant +surface-types+ '(:system/message :user/message :assistant/message :tool/result)
-  :test #'equalp
-  :documentation "The event types that extend or replace the current surface span.")
+;; +SURFACE-TYPES+ is defined once in V2-HELPERS (the five-member set, which is
+;; what the runtime already saw); see that file for why.
 
 (alexandria:define-constant +source-kinds+ '(:user :plugin :model :tool :agent-instructions :session-reference
     :team-message :goal :skill-invocation :skill-catalog :coordinator

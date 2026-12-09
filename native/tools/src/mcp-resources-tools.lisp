@@ -71,6 +71,7 @@ The callback reads the server out of the validated arguments, as the original's
   "The `list_mcp_resources' definition, whose body routes through REQUEST."
   (define-tool
     (list :name "list_mcp_resources"
+          :safety :read
           :description "List resources available from an MCP server."
           :parameters (list "server" (%server-property)
                             "cursor" (%cursor-property))
@@ -85,6 +86,7 @@ The callback reads the server out of the validated arguments, as the original's
   "The `list_mcp_resource_templates' definition, whose body routes through REQUEST."
   (define-tool
     (list :name "list_mcp_resource_templates"
+          :safety :read
           :description "List parameterized resource URI templates from an MCP server."
           :parameters (list "server" (%server-property)
                             "cursor" (%cursor-property))
@@ -99,6 +101,7 @@ The callback reads the server out of the validated arguments, as the original's
   "The `read_mcp_resource' definition, whose body routes through REQUEST."
   (define-tool
     (list :name "read_mcp_resource"
+          :safety :read
           :description "Read an MCP resource by URI from the named server. Use a listed URI or an expanded resource template."
           :parameters (list "server" (%server-property)
                             "uri" (list "type" "string" "required" t

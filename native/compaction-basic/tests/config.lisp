@@ -96,6 +96,24 @@ the raw form spells them as a vector."
     (is (= 2 (resolved-compact-spec-compaction-retries spec)))
     (is (= 3 (resolved-compact-spec-max-overflow-retries spec)))))
 
+(test a-small-context-window-does-not-refuse-the-default-headroom
+  ;; 65536 is both the shipped headroom and the whole window of a 64K model.
+  ;; The default is clamped to half the message budget; an explicit value would
+  ;; still be refused, which the next case pins.
+  (let* ((config (resolve-config (list :threshold-ratio 0.8 :retain-ratio 0.16)))
+         (policy (resolve-target-policy config (list :provider +model+ :model +model+)))
+         (spec (resolve-compact-spec policy 65536)))
+    (is (plusp (resolved-compact-spec-threshold-tokens spec)))
+    (is (< (resolved-compact-spec-retain-tokens spec)
+           (resolved-compact-spec-threshold-tokens spec))))
+  ;; 70000 is larger than the 64K window and is not the shipped default, so it
+  ;; is an explicit deployment value: the formula refuses it rather than
+  ;; clamping a number the deployment chose.
+  (let* ((config (resolve-config (list :threshold-ratio 0.8 :retain-ratio 0.16
+                                       :headroom-tokens 70000)))
+         (policy (resolve-target-policy config (list :provider +model+ :model +model+))))
+    (signals error (resolve-compact-spec policy 65536))))
+
 (test inherits-clears-and-replaces-the-summarization-target-as-a-pair
   (let ((config (resolve-config
                  (list :summarization-provider "default-provider"

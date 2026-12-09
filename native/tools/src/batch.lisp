@@ -215,10 +215,15 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
          ;; The cap is read once, when the group starts, which is what the
          ;; original's `runGroup' does; a channel exists only when the cap leaves
          ;; room for a second body to overlap the first.
-         (cap (if (and pool (eq mode :parallel))
+         ;; A nested group (a subagent's tool batch, a PTC body) runs on a pool
+         ;; worker already.  Submitting it back to the same pool can deadlock:
+         ;; every worker is a parent body blocked on its child, and the child's
+         ;; submissions never run.  Run the nested group inline instead.
+         (reentrant *dispatch-worker*)
+         (cap (if (and pool (eq mode :parallel) (not reentrant))
                   (max 1 (or max-parallel (funcall (%pool-limit pool))))
                   1))
-         (channel (and pool (> cap 1) (dispatch-pool-open pool)))
+         (channel (and pool (> cap 1) (not reentrant) (dispatch-pool-open pool)))
          ;; One lparallel category per group, so an early end kills only this
          ;; group's running bodies (B3).
          (category (and channel (gensym "DISPATCH-GROUP-")))

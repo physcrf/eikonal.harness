@@ -33,12 +33,24 @@ resolved it with CANONICAL-PATH, and bwrap resolves the bind's two sides."
   (let ((args (list "--ro-bind" "/"
                     "/"
                     "--dev" "/dev"
+                    ;; No shared IPC with the host: a sandboxed command must not
+                    ;; reach a host process through a SysV/POSIX IPC object it
+                    ;; can still address after the filesystem is read-only.
+                    "--unshare-ipc"
                     "--unshare-pid"
                     ;; RH1.4: the sandboxed modes have no network.  The host's
                     ;; provider call is outside bwrap; a tool that needs network
                     ;; must run under :danger-full-access (explicit permission).
                     "--unshare-net"
                     "--proc" "/proc"
+                    ;; The read-only bind makes /run readable, and /run holds the
+                    ;; host's D-Bus and systemd sockets; a read-only bind does not
+                    ;; stop connect(2).  Mask the directories that carry a host
+                    ;; control channel, and give the child a new session so it
+                    ;; cannot signal processes outside its own terminal group.
+                    "--tmpfs" "/run"
+                    "--tmpfs" "/tmp/.X11-unix"
+                    "--new-session"
                     "--die-with-parent")))
     (when (eq (getf policy :mode) :workspace-write)
       (let ((root (getf policy :workspace-root)))

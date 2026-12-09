@@ -138,6 +138,79 @@ and `WEB_BLOCKED_URL' when it carries credentials."
              :code "WEB_BLOCKED_URL"))
     url))
 
+;;; ---------------------------------------------------------------------------
+;;; Address literals
+;;; ---------------------------------------------------------------------------
+;;; Upstream 0.2.1-rc.3 removed the resolver pre-check because a fake-IP proxy
+;;; answers with addresses that are not public, and a pin would break it.  That
+;;; reasoning is kept: this function reads the HOST AS SPELLED, without DNS, so a
+;;; proxy deployment keeps working.  It still refuses the common SSRF literals --
+;;; loopback, private, link-local, CGNAT, multicast, and the IPv6 equivalents --
+;;; because those need no resolver to recognise.  The primary boundary remains
+;;; the approval gate and the sandbox; this is the cheap half.
+
+(defun %parse-ipv4 (text)
+  "TEXT as four octets, or NIL when it is not a dotted-quad."
+  (let ((parts (uiop:split-string text :separator ".")))
+    (when (= (length parts) 4)
+      (let ((octets (mapcar (lambda (part)
+                              (when (and (plusp (length part))
+                                         (every #'digit-char-p part))
+                                (parse-integer part :junk-allowed nil)))
+                            parts)))
+        (when (and (every #'integerp octets)
+                   (every (lambda (octet) (<= 0 octet 255)) octets))
+          octets)))))
+
+(defun %non-public-ipv4-p (octets)
+  "Whether the four OCTETS name a non-public IPv4 destination."
+  (destructuring-bind (a b c d) octets
+    (declare (ignore d))
+    (or (= a 0)                         ; 0.0.0.0/8
+        (= a 10)                        ; 10/8
+        (= a 127)                       ; loopback
+        (and (= a 100) (<= 64 b 127))   ; 100.64/10 CGNAT
+        (and (= a 169) (= b 254))       ; link-local
+        (and (= a 172) (<= 16 b 31))    ; 172.16/12
+        (and (= a 192) (= b 168))       ; 192.168/16
+        (and (= a 192) (= b 0) (member c '(0 2)))       ; 192.0.0/24, 192.0.2/24
+        (and (= a 198) (member b '(18 19)))             ; 198.18/15
+        (and (= a 198) (= b 51) (= c 100))              ; 198.51.100/24
+        (and (= a 203) (= b 0) (= c 113))               ; 203.0.113/24
+        (>= a 224))))                   ; multicast and reserved
+
+(defun %non-public-ipv6-p (text)
+  "Whether TEXT, an unbracketed IPv6 literal, is loopback/ULA/link-local/multicast."
+  (let ((host (string-downcase text)))
+    (cond
+      ((or (string= host "::") (string= host "::1")) t)
+      ;; An IPv4-mapped address is classified by its IPv4 half.
+      ((search "::ffff:" host)
+       (let ((ipv4 (%parse-ipv4 (subseq host (+ (search "::ffff:" host) 7)))))
+         (and ipv4 (%non-public-ipv4-p ipv4))))
+      ((or (search "fe8" host) (search "fe9" host)
+           (search "fea" host) (search "feb" host)) t) ; fe80::/10
+      ((or (char= (char host 0) #\f) (char= (char host 0) #\F)) t) ; fc00::/7, ff00::/8
+      ((search "2001:db8" host) t)
+      (t nil))))
+
+(defun non-public-destination-p (hostname)
+  "Whether HOSTNAME names a non-public destination as a literal.
+
+Names are matched as written (`localhost' and the `.local' mDNS suffix are the
+one exception); no DNS lookup is performed, so this cannot see a public name that
+resolves to a private address.  That is the price of keeping a fake-IP proxy
+working, and the reason the approval policy, not this predicate, is the boundary."
+  (let ((host (string-downcase (or hostname ""))))
+    (or (string= host "localhost")
+        (and (>= (length host) 10)
+             (string= ".localhost" (subseq host (- (length host) 10))))
+        (and (>= (length host) 6)
+             (string= ".local" (subseq host (- (length host) 6))))
+        (let ((ipv4 (%parse-ipv4 host)))
+          (and ipv4 (%non-public-ipv4-p ipv4)))
+        (and (find #\: host) (%non-public-ipv6-p host)))))
+
 (defun validate-fetch-url (input)
   "Validate INPUT against the complete pre-network policy: bounded length plus
 the restrictions PARSE-FETCH-URL enforces."

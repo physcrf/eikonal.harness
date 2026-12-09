@@ -150,6 +150,7 @@ always carries one and a children row never does."
 
 (define-tool list-agents
     (:name "list_agents"
+     :safety :read
      :slots ((ctx) (subagents) (agents)))
   ()
   (let ((arguments (tool-argument-raw args))

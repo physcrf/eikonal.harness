@@ -247,7 +247,7 @@ here rather than read from the module, as the original's own case does."
 (test the-policy-decides-which-safety-classes-ask
   ;; :never asks about nothing; :ask asks before state-changing, process-running
   ;; and network actions, and not before reads.
-  (dolist (safety '(:read :write :execute :network))
+  (dolist (safety '(:read :session :write :execute :network))
     (is (not (approval-required-p :never safety)))
     (is (tool-allowed-p :never safety)))
   (is (not (approval-required-p :ask :read)))

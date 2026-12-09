@@ -158,10 +158,17 @@ seam the port needs where the original calls `undici'.  There is no
   (let* ((options (%options provider))
          (url (validate-fetch-url (web-fetch-request-url request))))
     (%check-fetch-aborted signal)
-    ;; No address pre-check: the original stopped resolving ahead of the
-    ;; transport, because a fake-IP proxy answers with addresses that are not
-    ;; public and the pin did not confine a model that also has shell network
-    ;; access.  Confinement belongs to the sandbox, not here.
+    ;; A literal-only address check: no DNS (a fake-IP proxy resolves to
+    ;; non-public addresses by design), but the SSRF spellings a model can
+    ;; type directly -- loopback, RFC1918, link-local, metadata -- are
+    ;; refused before the transport sees the URL.  The approval gate is the
+    ;; primary boundary; this is the half that needs no resolver.
+    (when (and (getf options :block-private-addresses t)
+               (non-public-destination-p (fetch-url-hostname url)))
+      (error 'web-error
+             :message (format nil "refusing a non-public destination: ~a"
+                              (fetch-url-hostname url))
+             :code "WEB_BLOCKED_ADDRESS"))
     (%check-fetch-aborted signal)
     (let ((response
             (handler-case

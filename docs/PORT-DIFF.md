@@ -26,7 +26,8 @@
   `tools/wire-fixtures.lisp` 回放；其余内部协议传对象。
 - **失败边界**：五类合法 `handler-case`（边界投影/清理回滚/有记录的隔离/断言/
   测试），`ignore-errors` 已归零；协议层不得吞错。
-- **非目标**：流式、跨 Lisp 实现、跨 OS、上游 wire 兼容、GUI 在本仓。
+- **非目标**：事件循环/异步回合句柄、跨 Lisp 实现、跨 OS、上游 wire 兼容、GUI 在本仓。
+  逐字增量已经存在（adapter `:on-chunk` → `:agent/assistant-stream`），缺的是宿主侧非阻塞驱动。
 
 ## 1. boot.minimal
 
@@ -58,6 +59,8 @@
   surface 与 JSON-RPC answer 只有一个真相。
 - agent 由 `CREATE-AGENT` 显式创建并返回 dispose 函数；上游 bundle 让 agent 活到
   进程结束，而本 port 的宿主需要在保留身份用于 resume 的同时释放树。
+- `START-TURN` 是本 port 的加性非阻塞入口（一个线程一个 `TURN-JOB`），上游没有
+  对应物；它只移动等待，不改变 agent loop 的单写者语义。
 
 ## 4. 其它模块（每组一行，细节看文件头）
 

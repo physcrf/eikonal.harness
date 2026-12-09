@@ -30,5 +30,8 @@ api_exports=12
 handler_case=599
 ignore_errors=0
 swallowed_errors=66
-context_get=0
+context_get=2  # RH3.2 2026-12-10: counts native/*/src lookups only (boot and
+               # api/turn are composition/embedding surfaces, not services
+               # reaching siblings).  The two left are command-goal and
+               # session-title; target 0, lower the line when they are injected.
 review=0

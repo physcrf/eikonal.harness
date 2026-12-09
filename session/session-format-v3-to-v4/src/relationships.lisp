@@ -27,8 +27,10 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(alexandria:define-constant +surface-types+ '(:system/message :user/message :developer/message :assistant/message :tool/result)
-  :test #'equalp)
+(alexandria:define-constant +surface-types+
+    '(:system/message :user/message :developer/message :assistant/message :tool/result)
+  :test #'equalp
+  :documentation "The event types that extend or replace the current surface span.")
 
 (alexandria:define-constant +step-event-types+ '(:system/message :developer/message :assistant/attempt)
   :test #'equalp)

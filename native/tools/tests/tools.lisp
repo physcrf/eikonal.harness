@@ -575,6 +575,89 @@
                (text-of (call ctx "asked"))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; The built-in safety gate
+;;; ---------------------------------------------------------------------------
+;;; The approval table's safety classes are read by the pipeline itself, after
+;;; the extensible `tools/pre-execute' waterfall has had its say.  A deployment
+;;; that mounts the approval service therefore asks about write/execute/network
+;;; and unclassified tools even when it registers no listener — the table is not
+;;; documentation that a plugin has to re-implement.
+
+(defun answered-context (outcome)
+  "A context with the approval seam mounted and no tools/pre-execute listener."
+  (let ((ctx (make-context)))
+    (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt
+     ctx :configuration '())
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (let* ((projections
+             (host-service
+              ctx
+              eikonal.harness.native.session-projection:+session-projections-service-name+))
+           (service
+             (eikonal.harness.native.user-approval:make-approval-service
+              :context ctx :projections projections :configuration nil)))
+      (load-plugin ctx 'native-context-plugin
+                   (list :services (list service)
+                         :provide (list (cons :approval-service
+                                              eikonal.harness.native.user-approval:+approval-service-name+))))
+      (mount-tool-runtime ctx :approval service)
+      (tool-runtime-set-executor (registry-of ctx) (make-native-tool-executor))
+      (context-on ctx 'approval/request
+                  (lambda (request next)
+                    (declare (ignore next))
+                    (if (functionp outcome) (funcall outcome request) outcome)))
+      ctx)))
+
+(test a-safety-class-asks-through-the-built-in-gate-without-a-listener
+  (let* ((seen nil)
+         (ctx (answered-context (lambda (request) (setf seen request) :rejected))))
+    (registered ctx (string-tool "danger" :safety :execute))
+    (let ((result (call ctx "danger" :agent (agent-key "a"))))
+      (is (getf result :is-error))
+      (is (equal "APPROVAL_REJECTED" (getf (error-info result) :code)))
+      (is (equal "danger" (getf seen :tool-name)))
+      (is (search "execute" (getf seen :reason))))))
+
+(test a-read-safety-class-does-not-ask
+  (let* ((asked 0)
+         (ctx (answered-context (lambda (request)
+                                  (declare (ignore request))
+                                  (incf asked)
+                                  :rejected))))
+    (registered ctx (string-tool "reader" :safety :read))
+    (is (equal "ran:reader" (text-of (call ctx "reader" :agent (agent-key "a")))))
+    (is (zerop asked))))
+
+(test an-out-of-turn-safety-call-runs-without-asking
+  ;; The audit pair must be turn-enclosed, so the gate asks only inside a turn;
+  ;; a host that calls a tool outside one keeps its historical behaviour instead
+  ;; of failing on an unappendable approval pair.
+  (let* ((asked 0)
+         (ctx (answered-context (lambda (request)
+                                  (declare (ignore request))
+                                  (incf asked)
+                                  :rejected)))
+         (agent (make-instance 'agent :id "bare"
+                               :session (session-create "bare")
+                               :inbox nil :ctx nil)))
+    (registered ctx (string-tool "danger" :safety :execute))
+    (is (equal "ran:danger" (text-of (call ctx "danger" :agent agent))))
+    (is (zerop asked))))
+
+(test a-session-never-policy-skips-the-safety-ask
+  (let* ((asked 0)
+         (ctx (answered-context (lambda (request)
+                                  (declare (ignore request))
+                                  (incf asked)
+                                  :rejected)))
+         (agent (agent-key "a")))
+    (eikonal.harness.native.user-approval:set-approval-policy
+     (agent-session agent) :never)
+    (registered ctx (string-tool "danger" :safety :execute))
+    (is (equal "ran:danger" (text-of (call ctx "danger" :agent agent))))
+    (is (zerop asked))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Ask routing through the approval seam
 ;;; ---------------------------------------------------------------------------
 ;;; The upstream fixture mounts `dsh-agent-loop' and an agent registry here.  Both

@@ -89,6 +89,7 @@ wrappers of its own.")
 
 (define-tool send-message
     (:name "send_message"
+     :safety :read
      :slots ((ctx) (subagents)))
   ((agent-id string :required t :wire "agent_id"
              :description "The agent id of your direct continuable child, or your direct parent when you are a resident continuable child.")
@@ -110,6 +111,7 @@ wrappers of its own.")
 
 (define-tool interrupt-agent
     (:name "interrupt_agent"
+     :safety :read
      :slots ((ctx) (subagents)))
   ((agent-id string :required t :wire "agent_id"
              :description "The agent id of the running agent to interrupt."))

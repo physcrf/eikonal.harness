@@ -496,6 +496,7 @@ required string `code'."
            (define-tool
              (list
               :name +run-code-name+
+              :safety :execute
               :description (getf +typescript-flavor+ :description)
               :parameters (list* "code" (list "type" "string" "required" t
                                               "description" (getf +typescript-flavor+ :code-description))

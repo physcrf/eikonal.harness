@@ -246,10 +246,16 @@ not a request this helper can read."
                                                  :stop-reason :refusal
                                                  :diagnostic "policy refused"
                                                  :diagnostic-p t))))
-    (let ((message (handler-case (progn (execute-tool fixture (list "description" "look"
-                                                                   "prompt" "go"))
-                                        nil)
-                     (error (condition) (princ-to-string condition)))))
+    (let ((message nil)
+          (code nil))
+      (setf message
+            (handler-case (progn (execute-tool fixture (list "description" "look"
+                                                            "prompt" "go"))
+                                 nil)
+              (error (condition)
+                (setf code (eikonal.harness.native.llm:harness.error.code condition))
+                (princ-to-string condition))))
+      (is (equal "SUBAGENT_REFUSAL" code))
       (is (search "subagent declined the task" message))
       (is (search "Diagnostic: policy refused" message))
       (is (search "Partial output before the run ended:" message))

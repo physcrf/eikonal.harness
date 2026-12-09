@@ -16,6 +16,23 @@ sbcl --non-interactive --load eval/scenario.lisp
 数量、结果错误、答案文本、回合是否闭合）。当前 **25 条**，**25/25、<5s、连续两次输出一致**；定义见 `scenarios/core.lisp`（Lisp 形态）与 `scenarios/smoke.sexp`（数据形态），运行器见 `eikonal.harness.test-support.scenario`。其中两条挂真实文件系统与 sandbox policy：只读下 `write` 被拒（`FS_SANDBOX_DENIED`、文件不存在），`workspace-write` 下写入成功并核对文件内容。
 `HARNESS_BWRAP_OK=1` 时才会跑 `:requires-bwrap` 场景，否则报 SKIP 不计 FAIL。
 
+## 0.2 回合开销（确定性，2026-12-10）
+
+```text
+sbcl --non-interactive --load eval/turn-bench.lisp
+```
+
+同一批 25 条场景各跑 3 次（首轮预热不计），打印每条场景的中位墙钟、三次样本与
+通过状态；`TURN-BENCH-TOTAL` 是场景数、失败数与中位数之和。测的是**一次回合的
+宿主开销**（挂树、session、tool dispatch、事件落盘），不含模型时间——脚本化
+adapter 没有真实网络。它是报告不是门禁；场景失败仍会 exit 1，因为坏回合上的
+基线没有意义。本机 2026-12-10 的记录在
+[`turn-bench-2026-12-10.txt`](turn-bench-2026-12-10.txt)（25 场景、0 失败、中位
+总和约 30 ms；换机器请重跑，不要跨机比较）。
+
+真实模型的能力数字（成功率/成本/真实时延）仍不在本文件：它需要模型凭据与录制，
+见 §0 的历史 field test 与 `run-real.lisp`。
+
 ## 0. 目标
 
 用同一份任务清单回答两个问题：

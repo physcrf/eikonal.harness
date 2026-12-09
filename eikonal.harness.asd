@@ -1,12 +1,13 @@
 ;;;; eikonal.harness.asd --- the headless core of the harness port
 ;;;;
-;;;; Every headless source system this checkout defines, under one name.
+;;;; Every headless production system this checkout defines, under one name.
 ;;;;
-;;;; No tests: each `/tests' system stays its own system, so loading this one
-;;;; compiles production code and starts no suite.  No host layer either: the
-;;;; systems that serve a browser client, a desktop launcher, or a CLI live in
-;;;; EIKONAL.HARNESS.HOST (see tools/generate-umbrellas.py for the rule and the
-;;;; list).
+;;;; No tests: each `/tests' system stays its own system, and the three
+;;;; test-support libraries are excluded here too, so loading this one compiles
+;;;; production code, starts no suite, and pulls no test framework.  No host
+;;;; layer either: the systems that serve a browser client, a desktop launcher,
+;;;; or a CLI live in EIKONAL.HARNESS.HOST (see tools/generate-umbrellas.py for
+;;;; the rule and the list).
 ;;;;
 ;;;; This system has no components of its own.  Each member keeps its own .asd
 ;;;; beside its sources with its dependencies, version, license, and suite.
@@ -18,13 +19,14 @@
 (defsystem "eikonal.harness"
   :description "the headless core of the harness port"
   :long-description
-  "Every headless source system this checkout defines, under one name.
+  "Every headless production system this checkout defines, under one name.
 
-No tests: each `/tests' system stays its own system, so loading this one
-compiles production code and starts no suite.  No host layer either: the
-systems that serve a browser client, a desktop launcher, or a CLI live in
-EIKONAL.HARNESS.HOST (see tools/generate-umbrellas.py for the rule and the
-list).
+No tests: each `/tests' system stays its own system, and the three
+test-support libraries are excluded here too, so loading this one compiles
+production code, starts no suite, and pulls no test framework.  No host
+layer either: the systems that serve a browser client, a desktop launcher,
+or a CLI live in EIKONAL.HARNESS.HOST (see tools/generate-umbrellas.py for
+the rule and the list).
 
 This system has no components of its own.  Each member keeps its own .asd
 beside its sources with its dependencies, version, license, and suite."
@@ -78,9 +80,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.workflow"
                ;; sessions
                "eikonal.harness.session.session-format-v3-to-v4"
-               ;; test support
-               "eikonal.harness.test-support"
-               "eikonal.harness.test-support.scenario"
                ;; utilities (port-owned)
                "eikonal.harness.util.closed-set"
                "eikonal.harness.util.crypto"
@@ -88,7 +87,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.util.json"
                "eikonal.harness.util.launch-environment"
                "eikonal.harness.util.output-retention"
-               "eikonal.harness.util.test-support"
                "eikonal.harness.util.threads"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.workspace-path"

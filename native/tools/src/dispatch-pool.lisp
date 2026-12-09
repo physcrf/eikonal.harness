@@ -92,6 +92,16 @@ tools legitimately run longer.  A `DEFPARAMETER` rather than a slot because the
 group runs on whatever thread drove the turn, and a test rebinds it globally to
 reach the expiry path quickly.")
 
+(defvar *dispatch-worker* nil
+  "Bound to T inside a pooled tool body.
+
+A tool body already running on a pool worker must not submit a nested group's
+calls back to the same pool: with every worker occupied by a parent body, the
+nested submissions would queue forever while their submitters block on
+RECEIVE-RESULT.  The batch scheduler reads this binding and runs a nested group
+inline instead (one call at a time on the current worker), which is the
+deadlock-free reading of the same work.  NIL on the turn thread.")
+
 (defstruct (dispatch-pool (:constructor %make-dispatch-pool)
                           (:conc-name %pool-)
                           (:copier nil))
@@ -165,9 +175,10 @@ every task on the kernel.  NIL uses lparallel's `:default' category."
        channel
        (lambda ()
          (progv (mapcar #'car bindings) (mapcar #'cdr bindings)
-           (cons key
-                 (handler-case (cons :settled (funcall thunk))
-                   (error (condition) (cons :failed condition))))))))
+           (let ((*dispatch-worker* t))
+             (cons key
+                   (handler-case (cons :settled (funcall thunk))
+                     (error (condition) (cons :failed condition)))))))))
     channel))
 
 (defun dispatch-pool-cancel-group (pool category)

@@ -45,6 +45,20 @@
 
 (define-service after-flaky (:dependencies :flaky) ())
 
+(define-service reload-refuses (:dependencies :plain)
+  ((plain :initarg :plain :reader reload-refuses-plain)
+   (attempts :initform 0 :accessor reload-refuses-attempts)))
+
+(defmethod activate ((service reload-refuses))
+  (incf (reload-refuses-attempts service))
+  (when (> (reload-refuses-attempts service) 1)
+    (error "the reloaded service refuses to start")))
+
+(define-service stop-refuses () ())
+
+(defmethod deactivate ((service stop-refuses))
+  (error "the service refuses to stop"))
+
 (define-service migrator ()
   ((migrations :initform 0 :accessor migrator-migrations)))
 
@@ -188,6 +202,31 @@
                    (:migrate . :migrator)
                    (:activate . :migrator))
                  (log-order))))))
+
+(test a-failed-reload-leaves-the-service-inactive
+  ;; RELOAD-SERVICE used to call DEACTIVATE/ACTIVATE without touching the flag,
+  ;; so a failed ACTIVATE left a stopped instance advertised as active.
+  (let* ((plain (make-plain))
+         (service (make-reload-refuses :plain plain))
+         (context (make-service-context :services (list plain service))))
+    (context-start context)
+    (is (service-active-p service))
+    (signals error (reload-service service))
+    (is (not (service-active-p service)))
+    (signals service-not-active (context-reload context :reload-refuses))))
+
+(test a-failed-stop-still-clears-the-context-and-every-flag
+  ;; CONTEXT-STOP used to abort at the first failing DEACTIVATE, leaving the
+  ;; remaining services running while the context still said "started".
+  (let* ((plain (make-plain))
+         (bad (make-stop-refuses))
+         (context (make-service-context :services (list plain bad))))
+    (context-start context)
+    (signals error (context-stop context))
+    (is (not (context-started-p context)))
+    (is (not (service-active-p bad)))
+    (is (not (service-active-p plain)))
+    (is (null (context-order context)))))
 
 (test retry-service-re-enters-activation
   (let* ((plain (make-plain))

@@ -179,6 +179,7 @@ approval channel."
                         :reason (or ask-reason
                                     (format nil "tool ~s requires approval (not yet supported)" name))
                         :source :approval
+                        :info (list :code "APPROVAL_UNAVAILABLE")
                         :ask ask)
              :approval-cancelled nil))
       ((null (execution-agent exec))
@@ -186,6 +187,7 @@ approval channel."
                         :kind :deny
                         :reason (format nil "tool ~s requires approval, but the call has no agent to route it through" name)
                         :source :approval
+                        :info (list :code "APPROVAL_UNAVAILABLE")
                         :ask ask)
              :approval-cancelled nil))
       (t
@@ -232,17 +234,23 @@ approval channel."
                (:rejected (list :decision (%make-tool-decision
                                           :kind :deny
                                           :reason (format nil "the user rejected tool ~s" name)
-                                          :source :approval :ask ask)
+                                          :source :approval
+                                          :info (list :code "APPROVAL_REJECTED")
+                                          :ask ask)
                                 :approval-cancelled nil))
                (:cancelled (list :decision (%make-tool-decision
                                            :kind :deny
                                            :reason (format nil "approval for tool ~s was cancelled" name)
-                                           :source :approval :ask ask)
+                                           :source :approval
+                                           :info (list :code "APPROVAL_CANCELLED")
+                                           :ask ask)
                                  :approval-cancelled t))
                (:unavailable (list :decision (%make-tool-decision
                                              :kind :deny
                                              :reason (format nil "tool ~s requires approval, but no approval channel is available" name)
-                                             :source :approval :ask ask)
+                                             :source :approval
+                                             :info (list :code "APPROVAL_UNAVAILABLE")
+                                             :ask ask)
                                    :approval-cancelled nil))
                (t (assert-never outcome "ApprovalOutcome"))))))))))
 
@@ -274,6 +282,12 @@ already-cancelled call into a different failure."
          ;; re-registration must not change what this already-dispatched call
          ;; retries.
          (retryable (and visible (%field visible "retryable")))
+         ;; The tool's safety class travels with the execution so the
+         ;; approval gate can decide without re-resolving the tool after
+         ;; the policy waterfall has already run.  A definition that
+         ;; declares none is :UNKNOWN, which the gate treats as
+         ;; approval-worthy: an unclassified tool can do anything.
+         (safety (or (and visible (%field visible "safety")) :unknown))
          ;; The finalizer is captured BEFORE argument materialization: the
          ;; contract snapshots the callback when the call starts, because an
          ;; arguments getter can replace or clear the registered callback while
@@ -296,7 +310,8 @@ already-cancelled call into a different failure."
               :schema schema
               :arguments arguments
               :defer-context nil
-              :conclude-turn nil))
+              :conclude-turn nil
+              :safety safety))
            (finalizer-for ()
              (if (and collapsed (not (abort-signal-aborted-p signal))) nil captured))
            (projector-for ()
@@ -340,6 +355,45 @@ already-cancelled call into a different failure."
             (make-tool-stage :final-result :exec exec
                              :result (%error-result condition))))))))
 
+(defun %safety-decision (registry exec gate)
+  "Upgrade a default-allow GATE to an `ask' when the tool's safety class needs one.
+
+The `tools/pre-execute' waterfall is the extension point: a listener that states
+an explicit allow (a session grant, a deployment policy) is honoured.  Only the
+fallback answer (`:source :default') is re-read here, so the built-in safety table
+cannot override a decision a deployment deliberately made, and a listener that
+already denied or asked keeps its answer.
+
+The approval service and the agent's session are both required: without them
+there is nobody to ask and no durable log to audit the pair to, which is the same
+degrade SERVICE-ASK documents.  The policy is the session's durable one, so a
+`:never' session (the deterministic CI stance) runs without a prompt and the
+default `:ask' asks before write, execute, network, and unclassified tools.
+"
+  (when (and (eq (tool-decision-kind gate) :allow)
+             (eq (or (tool-decision-source gate) :default) :default))
+    (let* ((approval (tool-runtime-service-approval registry))
+           (agent (execution-agent exec))
+           ;; A hand-built fixture may carry an agent-shaped plist instead of an
+           ;; AGENT instance (the tool-bundle tests do).  Read both shapes, the
+           ;; way the filesystem tools already read their session member.
+           (session (typecase agent
+                      (agent (agent-session agent))
+                      (cons (and (evenp (length agent))
+                                 (getf agent :session)))
+                      (t nil)))
+           (safety (or (execution-safety exec) :unknown)))
+      (when (and approval session
+                 (approval-service-turn-open-p approval session)
+                 (approval-required-p
+                  (approval-service-effective-policy approval session)
+                  safety))
+        (%make-tool-decision
+         :kind :ask
+         :source :safety
+         :reason (format nil "~a requires approval before it runs (~(~a~) action)"
+                         (execution-name exec) safety))))))
+
 (defun prepare-execution (registry input next)
   "Snapshot INPUT and run the ordered pre-execute and guard stages.
 
@@ -362,6 +416,10 @@ scheduler's PREPARE answers it unchanged."
                          (lambda (exec next)
                            (declare (ignore exec next))
                            (list :kind :allow :source :default)))))
+                 ;; The safety table is the last reader, after every policy
+                 ;; listener has had its say.  It only upgrades the fallback
+                 ;; allow, so an explicit listener decision always wins.
+                 (gate (or (%safety-decision registry exec gate) gate))
                  (resolution (if (eq (tool-decision-kind gate) :ask)
                                  (service-ask registry exec gate)
                                  (list :decision gate :approval-cancelled nil)))

@@ -236,12 +236,15 @@ same object the tree provides."
                                 (timeout-ms nil)
                                 (render nil)
                                 retryable
+                                safety
                                 execute)
   "One tool whose canonical value is a string, rendered as one text block.
 
 PARAMETERS is an author parameter schema specification, compiled here; an omitted
 one is the empty map, which is this port's spelling of `{}'.  RETRYABLE, when
-stated, is the definition's recovery declaration (T or a predicate)."
+stated, is the definition's recovery declaration (T or a predicate).  SAFETY,
+when stated, is the tool's declared safety class (the registry default is
+unclassified), which the built-in approval gate reads."
   (list* "name" name
          "description" description
          "parameters" (parameter-schema-spec-to-json-schema parameters)
@@ -255,7 +258,8 @@ stated, is the definition's recovery declaration (T or a predicate)."
                           (declare (ignore args exec))
                           reply))
          (append (when timeout-ms (list "timeout-ms" timeout-ms))
-                 (when retryable (list "retryable" retryable)))))
+                 (when retryable (list "retryable" retryable))
+                 (when safety (list "safety" safety)))))
 
 (defun content-tool (name value &key (description (format nil "tool ~a" name))
                                       (parameters +empty-object+)

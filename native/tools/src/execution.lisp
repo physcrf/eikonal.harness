@@ -26,7 +26,7 @@
             (:constructor %make-execution
                 (&key call-id root-call-id name arguments agent signal tool-set
                       parent schema token retryable defer-context conclude-turn
-                      raw)))
+                      safety raw)))
   "One tool execution's facts, as the scheduler and the pipeline carry them.
 
 CALL-ID and ROOT-CALL-ID identify the model call; NAME is the tool; ARGUMENTS is
@@ -55,6 +55,7 @@ stale snapshot."
   (retryable nil)
   (defer-context nil)
   (conclude-turn nil)
+  (safety :unknown)
   (raw nil))
 
 ;;; ---------------------------------------------------------------------------
@@ -156,6 +157,7 @@ per-field lookup gave."
 (define-execution-access execution-schema %execution-schema :schema)
 (define-execution-access execution-token %execution-token :token)
 (define-execution-access execution-retryable %execution-retryable :retryable)
+(define-execution-access execution-safety %execution-safety :safety)
 (define-execution-access execution-defer-context %execution-defer-context :defer-context)
 (define-execution-access execution-conclude-turn %execution-conclude-turn :conclude-turn)
 

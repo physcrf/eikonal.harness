@@ -38,6 +38,14 @@ if [ "$status" -eq 0 ]; then
         echo "CI-TESTS-FAILED benchmarks"
         exit 1
     fi
+    # Project warnings: an empty-cache build of both umbrellas, refusing any
+    # project WARNING and any load-time warning (style warnings are reported but
+    # do not fail).  This is where the dynamic-binding and definition-order
+    # defects the suites cannot see are caught.
+    if ! "$checkout/check-warnings.sh"; then
+        echo "CI-TESTS-FAILED project warnings"
+        exit 1
+    fi
     # Documentation drift: every relative link and every backticked source path
     # in the current docs must still resolve.  history/ and archive/ are exempt.
     if ! python3 "$checkout/tools/check-doc-drift.py"; then

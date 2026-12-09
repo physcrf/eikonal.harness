@@ -11,7 +11,9 @@
 
 (load (merge-pathnames "bootstrap.lisp" (directory-namestring *load-truename*)))
 (handler-bind ((warning #'muffle-warning))
-  (asdf:load-system "eikonal.harness.native.permission-presets")
+  ;; RH3.4 merged permission-presets into native.commands; the package
+  ;; kept its name, so the reads below still name eikonal.harness.native.permission-presets.
+  (asdf:load-system "eikonal.harness.native.commands")
   (asdf:load-system "eikonal.harness.native.user-approval"))
 
 (defparameter *checkout*
@@ -47,7 +49,7 @@
   (with-output-to-string (out)
     (format out "| 安全类别 | `:ask` 会问吗 | `:never` 会问吗 |~%")
     (format out "| :--- | :--- | :--- |~%")
-    (dolist (safety '(:read :write :execute :network))
+    (dolist (safety '(:read :session :write :execute :network :unknown))
       (format out "| `~a` | ~a | ~a |~%"
               (keyword-text safety)
               (if (eikonal.harness.native.user-approval:approval-required-p

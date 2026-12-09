@@ -496,6 +496,12 @@ is the resolved seam object."
       ;; A complete, unparsable row after the committed prefix: the scan stops
       ;; there, but the reason is corruption rather than a crash tail.
       (write-text path (format nil "{not json~%") :append t)
+      ;; Later bytes may still be complete events from an append that resumed
+      ;; after the bad row; they must survive in the preserved copy even though
+      ;; the live file is truncated to the trusted prefix.
+      (write-text path (json-seq (list (list :type :turn/start :seq 2 :time 3
+                                     :data (list :turn 7))))
+                  :append t)
       (let ((writer (session-persistence-open backend "corrupt-mid" :write)))
         (let ((reason (eikonal.harness.native.session-persistence-jsonl::%handle-truncate-reason
                        writer)))
@@ -506,7 +512,15 @@ is the resolved seam object."
       (is (not (search "{not json" (file-text path))))
       (is (same #(0 1 2 3)
                 (map 'vector (lambda (event) (getf event :seq))
-                     (read-events-of backend "corrupt-mid")))))
+                     (read-events-of backend "corrupt-mid"))))
+      ;; The repair preserved the whole pre-repair file under a sibling name.
+      (let ((backups (directory (format nil "~a.corrupt-*" path))))
+        (is (= 1 (length backups)))
+        (let ((preserved (file-text (first backups))))
+          (is (search "{not json" preserved))
+          (is (search "turn/start" preserved))
+          ;; The later open-turn row (turn 2) is in the copy, not the live file.
+          (is (search "\"turn\":7" preserved)))))
     (fixture-dispose f)))
 
 (test a-stored-open-turn-is-served-as-stored

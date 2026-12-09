@@ -70,6 +70,11 @@ run-turn(agent, prompt)
 `boot.standard-driver:start` 挂 host face + preset 行；`boot.minimal:boot-tree`
 挂最小档。进程宿主（socket/terminal）在 minimal 驱动/宿主层，不在核心。
 
+`run-turn` 是同步入口；同一个系统里的 `start-turn` 是**加性**的非阻塞包装：它在
+一条新线程上驱动同一个回合，返回 `turn-job`，`turn-job-wait` 给出与 `run-turn`
+相同的三个值并重抛回合内的失败，`turn-job-cancel` 转调 `agent-cancel`。它不把
+agent loop 变成并发对象——一个 agent 仍由调用方串行化——只把等待移出宿主线程。
+
 ## 3. 工具调用
 
 ```text
@@ -140,7 +145,7 @@ agent-loop
 - 插件 reload 显式走 `reload-service`；live session 的 `session-store` 身份由
   `boot/delivery/tests` 与 `tools/smoke-reload.lisp` 钉住。
 - 规则：服务之间不通过 `context-get` 互取；需要宿主服务的 hosted rule 用
-  `host-service`，tool body 用构造注入。当前生产仍有 4 处边界例外（见
+  `host-service`，tool body 用构造注入。`native/*/src` 仍有 2 处边界例外（见
   [`native-architecture.md`](native-architecture.md) §1.1）。
 
 ## 7. 部署

@@ -137,9 +137,16 @@ instance keeps working, and nothing has to re-resolve a name.")
   (:method ((service service))
     (unless (service-active-p service)
       (error 'service-not-active :service (service-name service)))
+    ;; The flag is cleared before DEACTIVATE, not after ACTIVATE: a reload that
+    ;; fails at either step must not leave a stopped or half-mounted instance
+    ;; advertised as active.  The failure re-signals; the caller can retry the
+    ;; reload or stop the tree, and a dependent sees the truthful inactive state
+    ;; in the meantime.
+    (setf (service-active-p service) nil)
     (deactivate service)
     (migrate-state service)
     (activate service)
+    (setf (service-active-p service) t)
     service))
 
 (defmacro define-service (name (&key (dependencies '()) documentation (mixins '()))

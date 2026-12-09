@@ -151,6 +151,7 @@ model the Session's policy does not carry, and a `model' without its `provider'.
 
 (define-tool list-subagent-models
     (:name +list-subagent-models-name+
+     :safety :read
      :slots ((ctx) (llm) (policy)))
   ((provider string
              :description "Registered LLM provider id. Omit to list providers.")

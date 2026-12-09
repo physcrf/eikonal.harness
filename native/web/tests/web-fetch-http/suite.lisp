@@ -315,6 +315,29 @@ the transport is always injected."
     (is (signals-code "WEB_BLOCKED_URL"
                       (lambda () (run-fetch p "http://user:pass@127.0.0.1/"))))))
 
+(test refuses-non-public-address-literals-before-any-network-access
+  (reset-requests)
+  (let ((p (provider :fetch (recording-transport (response :body "x")))))
+    (dolist (url '("http://127.0.0.1/"
+                   "http://127.0.0.1:3080/"
+                   "http://169.254.169.254/latest/meta-data/"
+                   "http://10.1.2.3/"
+                   "http://172.16.0.1/"
+                   "http://192.168.1.1/"
+                   "http://localhost:3080/"
+                   "http://[::1]/"))
+      (is (signals-code "WEB_BLOCKED_ADDRESS" (lambda () (run-fetch p url)))))
+    (is (null *requests*))))
+
+(test a-deployment-can-opt-out-of-the-literal-address-check
+  (reset-requests)
+  (let ((p (provider :block-private-addresses nil
+                     :fetch (recording-transport (response :body "loopback")))))
+    (is (equal "loopback"
+               (web-fetch-body-content
+                (web-fetch-result-body (run-fetch p "http://127.0.0.1/")))))
+    (is (= 1 (length *requests*)))))
+
 (test honors-a-pre-aborted-signal
   (reset-requests)
   (let* ((signal (make-abort-signal))

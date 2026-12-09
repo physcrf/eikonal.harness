@@ -326,8 +326,9 @@ value and is never handed to a JSON writer as one."
         (output (getf options :output))
         (safety (getf options :safety))
         (timeout-ms (getf options :timeout-ms)))
-    (when (and safety (not (member safety '(:read :write :execute :network))))
-      (error "tool ~s: :SAFETY must be :read, :write, :execute or :network; got ~s"
+    (when (and safety
+               (not (member safety '(:read :session :write :execute :network))))
+      (error "tool ~s: :SAFETY must be :read, :session, :write, :execute or :network; got ~s"
              name safety))
     (when (and timeout-ms
                (or (not (%json-number-p timeout-ms)) (not (plusp timeout-ms))))

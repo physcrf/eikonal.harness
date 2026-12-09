@@ -7,9 +7,13 @@
 (test read-only-binds-the-host-read-only-and-grants-nothing
   (is (same (list "--ro-bind" "/" "/"
                   "--dev" "/dev"
+                  "--unshare-ipc"
                   "--unshare-pid"
                   "--unshare-net"
                   "--proc" "/proc"
+                  "--tmpfs" "/run"
+                  "--tmpfs" "/tmp/.X11-unix"
+                  "--new-session"
                   "--die-with-parent")
             (bwrap-profile-args (list :mode :read-only
                                       :workspace-root "/workspace")))))
@@ -17,9 +21,13 @@
 (test workspace-write-adds-the-ephemeral-tmp-and-the-workspace-bind
   (is (same (list "--ro-bind" "/" "/"
                   "--dev" "/dev"
+                  "--unshare-ipc"
                   "--unshare-pid"
                   "--unshare-net"
                   "--proc" "/proc"
+                  "--tmpfs" "/run"
+                  "--tmpfs" "/tmp/.X11-unix"
+                  "--new-session"
                   "--die-with-parent"
                   "--tmpfs" "/tmp"
                   "--bind" "/ws" "/ws")
@@ -29,7 +37,7 @@
 (test the-grants-follow-the-shared-prefix-and-name-the-root-as-spelled
   (let ((args (bwrap-profile-args (list :mode :workspace-write
                                         :workspace-root "/a root with spaces"))))
-    ;; The grants are the four arguments after the nine-argument shared prefix:
+    ;; The grants are the arguments after the shared prefix:
     ;; `--tmpfs /tmp' then `--bind ROOT ROOT'.
     (is (equal (list "--tmpfs" "/tmp")
                (subseq args (- (length args) 5) (- (length args) 3))))

@@ -81,3 +81,20 @@
              (is (eq :settled (second report)))
              (is (eq :done (cddr report)))))
       (dispatch-pool-dispose pool))))
+
+(test a-pooled-body-sees-the-dispatch-worker-binding
+  ;; The batch scheduler reads this binding to run a nested group inline instead
+  ;; of submitting it back to the pool its own worker came from (the subagent
+  ;; deadlock).  The turn thread must keep the NIL value.
+  (is (null eikonal.harness.native.tools::*dispatch-worker*))
+  (let* ((pool (make-dispatch-pool :limit (lambda () 1)))
+         (channel (dispatch-pool-open pool)))
+    (unwind-protect
+         (progn
+           (dispatch-pool-submit pool channel :probe (lambda () eikonal.harness.native.tools::*dispatch-worker*))
+           (multiple-value-bind (report presentp)
+               (dispatch-pool-try-receive channel 2)
+             (is (eq t presentp))
+             (is (eq :settled (second report)))
+             (is (eq t (cddr report)))))
+      (dispatch-pool-dispose pool))))

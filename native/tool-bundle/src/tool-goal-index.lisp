@@ -306,7 +306,7 @@ collapsing into an absent one."
 
 
 (define-tool create-goal
-    (:name "create_goal" :safety :write
+    (:name "create_goal" :safety :session
      :slots ((ctx)))
   ()
   (let ((args (tool-argument-raw args))
@@ -326,7 +326,7 @@ collapsing into an absent one."
   (tool-definition-plist
    (make-create-goal-tool
     :ctx services
-    :name "create_goal" :safety :write
+    :name "create_goal" :safety :session
     :description +create-goal-description+
     :parameters
     (list "objective"
@@ -408,7 +408,7 @@ An autonomous terminal update defers the wrap-up instruction."
       (goal-value goal))))
 
 (define-tool update-goal
-    (:name "update_goal" :safety :write
+    (:name "update_goal" :safety :session
      :slots ((ctx) (blocked-after)))
   ()
   (let* ((args (tool-argument-raw args))
@@ -440,7 +440,7 @@ An autonomous terminal update defers the wrap-up instruction."
    (make-update-goal-tool
     :ctx services
     :blocked-after blocked-after
-    :name "update_goal" :safety :write
+    :name "update_goal" :safety :session
     :description +update-goal-description+
     :parameters
     (list "goal_id"

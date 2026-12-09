@@ -125,7 +125,9 @@ than the original's string.")
    "Whether an action whose tool declares SAFETY needs a question under POLICY.
 
 POLICY is one of +APPROVAL-POLICIES+; SAFETY is a tool's declared class
-(:READ/:WRITE/:EXECUTE/:NETWORK, see TOOL-SAFETY).  The generic is the one place
+(:READ/:SESSION/:WRITE/:EXECUTE/:NETWORK, see TOOL-SAFETY; :SESSION is a
+write to the session log only (todo, goal, working directory, present), not to
+the host, so it needs no question).  The generic is the one place
 the policy's meaning lives: :NEVER asks about nothing, :ASK asks before actions
 that touch durable state, run a process, or leave the host, and a policy a
 deployment adds answers with its own method.  It does not replace the sandbox:
@@ -134,7 +136,10 @@ approval decides whether to ask, the sandbox decides what is possible.")
     (declare (ignore safety))
     nil)
   (:method ((policy (eql :ask)) safety)
-    (member safety '(:write :execute :network) :test #'eq))
+    ;; :UNKNOWN is asked too: a tool that cannot say what it touches is
+    ;; exactly the case a prompt exists for, and silence here would make
+    ;; every unclassified (e.g. remote MCP) tool a hole in the table.
+    (member safety '(:write :execute :network :unknown) :test #'eq))
   (:method (policy safety)
     (declare (ignore policy safety))
     nil))
@@ -453,6 +458,20 @@ specializes onto its constructor argument."
   (or (approval-service-override-of service session)
       (getf (host:service-config service) :policy)
       :ask))
+
+(defun approval-service-effective-policy (service session)
+  "The approval policy in force for SESSION: its durable override, or SERVICE's
+configured default when the session never stated one."
+  (%effective-policy service session))
+
+(defun approval-service-turn-open-p (service session)
+  "Whether SESSION has a turn open, the enclosure an approval pair needs.
+
+An ask outside a turn cannot be audited (see APPROVAL-SERVICE-REQUEST), so the
+built-in safety gate only asks when this answers true; a tool call a host makes
+outside a turn keeps its pre-approval behaviour instead of failing on an
+unappendable audit pair."
+  (getf (%state-of service session) :turn-open))
 
 (defun approval-service-set-policy (service agent policy)
   "Switch one live agent's policy and queue the transition for its next model step.

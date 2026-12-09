@@ -24,6 +24,7 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
                 #:schema-any
+                #:schema-boolean
                 #:schema-default
                 #:schema-number
                 #:schema-object
@@ -88,6 +89,7 @@
    #:fetch-url-username
    #:fetch-url-password
    #:fetch-url-path
+   #:non-public-destination-p
    #:fetch-url-href
    #:parse-fetch-url
    #:validate-fetch-url

@@ -1,0 +1,74 @@
+# turn-bench baseline
+# date 2026-12-10T00:50:17+08:00
+# SBCL 2.6.0.debian
+# Linux 7.0.0-44-generic x86_64
+# command: sbcl --non-interactive --load eval/turn-bench.lisp
+This is SBCL 2.6.0.debian, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+
+; file: /home/crf/.quicklisp/local-projects/eikonal.harness/eval/turn-bench.lisp
+; in:
+;      LET ((SCENARIOS
+;        (PROGN
+;         (LOAD-SCENARIOS)
+;         (EIKONAL.HARNESS.TEST-SUPPORT.SCENARIO:SCENARIOS)))
+;       (FAILURES 0) (TOTAL 0))
+;     (DOTIMES (RUN *RUNS*)
+;       (DECLARE (IGNORE RUN))
+;       (LET ((START (GET-INTERNAL-REAL-TIME)))
+;         (SETF STATUS (GETF # :STATUS))
+;         (PUSH (ELAPSED-MS START) TIMES)))
+; --> BLOCK LET TAGBODY PSETQ PROGN 
+; ==>
+;   (SETQ RUN (1+ RUN))
+; 
+; caught STYLE-WARNING:
+;   RUN is being set even though it was declared to be ignored.
+
+; --> BLOCK LET TAGBODY PSETQ PROGN SETQ THE 1+ 
+; ==>
+;   1
+; 
+; caught STYLE-WARNING:
+;   reading an ignored variable: RUN
+
+; --> BLOCK LET TAGBODY UNLESS IF >= 
+; ==>
+;   RUN
+; 
+; caught STYLE-WARNING:
+;   reading an ignored variable: RUN
+; 
+; compilation unit finished
+;   caught 3 STYLE-WARNING conditions
+TURN-BENCH TEXT-ONLY-TURN status=pass median-ms=0 runs-ms=0,1,0
+TURN-BENCH TOOL-SUCCESS-TURN status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH TOOL-FAILURE-IS-VISIBLE-TO-THE-MODEL status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH TRANSIENT-TOOL-FAILURE-IS-RETRIED status=pass median-ms=1 runs-ms=1,1,0
+TURN-BENCH PROVIDER-ERROR-CLOSES-THE-TURN status=pass median-ms=1 runs-ms=1,0,1
+TURN-BENCH MULTI-TOOL-TURN status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH UNKNOWN-TOOL-IS-A-RESULT-ERROR status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH BUDGET-STOPS-AFTER-ONE-STEP status=pass median-ms=1 runs-ms=0,1,1
+TURN-BENCH APPROVAL-UNAVAILABLE-IS-RE-ASKED status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH CANCEL-INSIDE-A-TOOL-ABORTS-THE-TURN status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH TEXT-THEN-TOOL status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH EMPTY-ANSWER-COMPLETES status=pass median-ms=1 runs-ms=0,1,1
+TURN-BENCH APPROVAL-GRANTED-ONCE status=pass median-ms=1 runs-ms=1,9,1
+TURN-BENCH APPROVAL-REJECTED-IS-A-RESULT-ERROR status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH RETRY-BUDGET-IS-BOUNDED status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH TOKEN-BUDGET-STOPS-THE-TURN status=pass median-ms=1 runs-ms=0,1,1
+TURN-BENCH TWO-TOOLS-ACROSS-STEPS status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH APPROVAL-CANCELLED-IS-A-RESULT-ERROR status=pass median-ms=1 runs-ms=1,1,1
+TURN-BENCH FS-WRITE-DENIED-IN-READ-ONLY status=pass median-ms=2 runs-ms=2,1,2
+TURN-BENCH FS-WRITE-ALLOWED-IN-WORKSPACE-WRITE status=pass median-ms=2 runs-ms=2,1,2
+TURN-BENCH GOAL-CREATE-TURN status=pass median-ms=1 runs-ms=1,2,1
+TURN-BENCH GOAL-CREATE-THEN-READ status=pass median-ms=2 runs-ms=2,1,2
+TURN-BENCH SUBAGENT-DELEGATION status=pass median-ms=4 runs-ms=4,4,3
+TURN-BENCH SEXP-TEXT-ONLY status=pass median-ms=1 runs-ms=1,0,1
+TURN-BENCH SEXP-TOOL-FAILURE status=pass median-ms=1 runs-ms=1,1,0
+TURN-BENCH-TOTAL scenarios=25 failures=0 median-sum-ms=30

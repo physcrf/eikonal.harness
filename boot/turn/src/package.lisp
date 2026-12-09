@@ -27,8 +27,13 @@
   (:import-from #:eikonal.harness.native.session
                 #:session-derive-messages)
   (:import-from #:eikonal.harness.native.agent
+                #:agent-cancel
                 #:agent-followup
                 #:agent-session)
+  (:import-from #:eikonal.harness.util.threads
+                #:join-thread
+                #:make-thread
+                #:thread-alive-p)
   (:import-from #:eikonal.harness.native.agent-loop
                 #:+agent-loop-service-name+)
   (:export
@@ -41,6 +46,15 @@
    #:resume-agent
    ;; one turn and its transcript
    #:run-turn
+   ;; the same turn, off the caller's thread
+   #:start-turn
+   #:turn-job
+   #:turn-job-p
+   #:turn-job-agent
+   #:turn-job-thread
+   #:turn-job-wait
+   #:turn-job-cancel
+   #:turn-job-done-p
    #:turn-metrics
    #:last-turn-checkpoint
    #:last-turn-checkpoint-seq

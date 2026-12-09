@@ -69,6 +69,14 @@
 
 (in-package #:eikonal.harness.native.agent-loop)
 
+;;; The turn-budget specials are DEFINED near the turn runner below, but they are
+;;; first BOUND at the option-registration path above it.  Declaring them special
+;;; here makes those earlier LETs dynamic; without it SBCL compiles them as
+;;; lexical bindings (and warns), so a caller's budget would never reach the
+;;; driver.  The DEFVARs stay where the documentation for each budget lives.
+(declaim (special *turn-max-steps* *turn-max-wall-ms* *turn-max-tokens*
+                  *turn-max-cost* *turn-prices*))
+
 (defvar *reported-failure* nil
   "The condition %THROW-ERROR published in the current %KICK, or NIL.
 
@@ -666,13 +674,6 @@ condition result must not revive a registration the step already approved."
                        (or (getf usage :cache-write-tokens) 0))
                     0))))
 
-(defun %turn-token-budget-reason (session turn)
-  (when (and *turn-max-tokens*
-             (>= (%turn-used-tokens session turn) *turn-max-tokens*))
-    (list :kind :budget :budget :max-tokens
-          :limit *turn-max-tokens*
-          :used (%turn-used-tokens session turn))))
-
 (defvar *turn-max-cost* nil
   "Bound by the embedding caller: max priced cost in one turn.
 
@@ -696,23 +697,30 @@ condition result must not revive a registration the step already approved."
         (incf cost (price :cache-write (or (getf usage :cache-write-tokens) 0)))))
     cost))
 
-(defun %turn-used-cost (session turn prices)
-  (let ((cost 0.0))
+(defun %turn-usage-since (session turn from)
+  "Values TOKENS, COST, and NEXT-SEQ for TURN's assistant usage after FROM.
+
+The incremental form of %TURN-USED-TOKENS / %TURN-USED-COST: one scan over the
+rows the step just appended instead of a full-log decode at every boundary.  The
+cost is priced with *TURN-PRICES* as the row is read; the prices are fixed for
+the turn."
+  (let ((tokens 0)
+        (cost 0.0))
     (loop for event across (eikonal.harness.native.session:session-events
-                            session 0 nil :decode t)
+                            session from nil :decode t)
           for data = (eikonal.harness.native.session:event-data event)
           when (and (eq (eikonal.harness.native.session:event-type event)
                         :assistant/message)
                     (eql turn (getf data :turn)))
-            do (incf cost (turn-usage-cost (getf data :usage) prices)))
-    cost))
-
-(defun %turn-cost-budget-reason (session turn)
-  (when (and *turn-max-cost* *turn-prices*)
-    (let ((used (%turn-used-cost session turn *turn-prices*)))
-      (when (>= used *turn-max-cost*)
-        (list :kind :budget :budget :max-cost
-              :limit *turn-max-cost* :used used)))))
+            do (let ((usage (getf data :usage)))
+                 (when usage
+                   (incf tokens (+ (or (getf usage :input-tokens) 0)
+                                   (or (getf usage :output-tokens) 0)
+                                   (or (getf usage :cache-read-tokens) 0)
+                                   (or (getf usage :cache-write-tokens) 0)))
+                   (when *turn-prices*
+                     (incf cost (turn-usage-cost usage *turn-prices*))))))
+    (values tokens cost (eikonal.harness.native.session:session-next-seq session))))
 
 (defun %turn-elapsed-ms (start)
   (round (* 1000 (- (get-internal-real-time) start))
@@ -750,7 +758,12 @@ condition result must not revive a registration the step already approved."
                            (list :agent agent :turn (turn-number turn) :signal signal))
       (setf (phase-turn phase) turn)
       (let ((turn-ends nil)
-            (target :next-turn))
+            (target :next-turn)
+            ;; The turn's usage accumulates from the rows each step appends, so
+            ;; a long session is linear rather than a full-log decode per step.
+            (usage-tokens 0)
+            (usage-cost 0.0)
+            (usage-cursor (eikonal.harness.native.session:session-next-seq session)))
         ;; An exit that answers NIL leaves the function, as the original's
         ;; `return false' does: the cleanup still appends `turn/end', and the
         ;; epilogue below — which re-arms the driver for another turn — is
@@ -766,14 +779,25 @@ condition result must not revive a registration the step already approved."
             (handler-case
                 (loop
                   (%throw-if-aborted signal)
+                  (multiple-value-bind (tokens cost next)
+                      (%turn-usage-since session (turn-number turn) usage-cursor)
+                    (incf usage-tokens tokens)
+                    (incf usage-cost cost)
+                    (setf usage-cursor next))
                   ;; The step/wall budgets are checked before opening another
                   ;; step, so a max turn never makes the (N+1)-th request.
                   (let ((budget (or (%turn-budget-reason turn-start
                                                           (phase-step-number phase))
-                                    (%turn-token-budget-reason
-                                     session (turn-number turn))
-                                    (%turn-cost-budget-reason
-                                     session (turn-number turn)))))
+                                    (and *turn-max-tokens*
+                                         (>= usage-tokens *turn-max-tokens*)
+                                         (list :kind :budget :budget :max-tokens
+                                               :limit *turn-max-tokens*
+                                               :used usage-tokens))
+                                    (and *turn-max-cost* *turn-prices*
+                                         (>= usage-cost *turn-max-cost*)
+                                         (list :kind :budget :budget :max-cost
+                                               :limit *turn-max-cost*
+                                               :used usage-cost)))))
                     (when budget
                       (setf turn-ends budget)
                       ;; A budget-exhausted turn stops the driver; it must not

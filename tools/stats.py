@@ -79,7 +79,7 @@ def main() -> int:
         ("decision getf", re.compile(r"\(getf decision ")),
         ("handler-bind", re.compile(r"\(handler-bind\b")),
         ("restart-case", re.compile(r"\(restart-case\b")),
-        ("defservice", re.compile(r"\((?:\w+:)?defservice\b")),
+        ("define-service", re.compile(r"\((?:[\w.-]+:)?(?:define-service|defservice)\b")),
         ("defplugin-class", re.compile(r"\((?:\w+:)?defplugin-class\b")),
     )
     print("-- protocol surface --")

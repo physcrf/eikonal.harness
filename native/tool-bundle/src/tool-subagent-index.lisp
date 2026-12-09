@@ -210,6 +210,18 @@ Answers a lowercase spelling, which is what the original's `String(reason)' is."
                      (string-downcase (symbol-name reason))
                      reason))))))
 
+(defun stop-reason-code (reason)
+  "The stable code a RESULT's stop REASON projects into the tool result.
+
+The sentence alone made the parent model guess whether a child was cancelled,
+hit its token ceiling, or refused; the code is the routable half."
+  (case reason
+    (:aborted "SUBAGENT_ABORTED")
+    (:error "SUBAGENT_FAILED")
+    (:max-tokens "SUBAGENT_MAX_TOKENS")
+    (:refusal "SUBAGENT_REFUSAL")
+    (t "SUBAGENT_ABNORMAL")))
+
 (defun with-diagnostic-and-partial-text (error result)
   "Append RESULT's provider diagnostic and preserved partial answer to ERROR.
 
@@ -234,7 +246,11 @@ said."
           (if stop-error
               ;; The registry converts this to isError; partial output is not
               ;; success, but the preserved partial answer still reaches the parent.
-              (error "~a" (with-diagnostic-and-partial-text stop-error result))
+              ;; The harness-error base carries the machine code into the result's
+              ;; `:error :info :code', which a message alone could not.
+              (error 'eikonal.harness.native.llm:harness.error
+                     :message (with-diagnostic-and-partial-text stop-error result)
+                     :code (stop-reason-code (subagent-result-stop-reason result)))
               (list "kind" "foreground"
                     "runId" (subagent-run-run-id run)
                     ;; Content blocks already cross durable JSON boundaries
@@ -630,6 +646,7 @@ the operation that creates the child."
 
 (define-tool subagent-delegation
     (:name "subagent"
+     :safety :read
      :slots ((runtime-ctx) (config) (provider) (policy) (route-defaults)
              (background-enabled) (continuation-mode) (filter)
              (subagents) (jobs) (llm)))

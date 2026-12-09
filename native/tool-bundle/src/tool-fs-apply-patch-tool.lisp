@@ -150,6 +150,7 @@
 
 (define-tool apply-patch
     (:name "apply_patch"
+     :safety :write
      :slots ((ctx) (sandbox) (filesystem)))
   ((input string :required t
           :description +apply-patch-parameter-description+))

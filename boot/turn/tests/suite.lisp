@@ -44,6 +44,21 @@
                  (getf (eikonal.harness.boot.turn:turn-metrics session events :turn 1)
                        :reason))))))
 
+(test a-turn-job-validates-budgets-before-it-spawns-a-thread
+  ;; The thread has no watcher when the caller is an event loop, so a bad budget
+  ;; must be the caller's synchronous error, not a condition nobody reads.
+  (signals error
+    (eikonal.harness.boot.turn:start-turn nil "x" :max-steps 0)))
+
+(test a-turn-job-carries-a-turn-failure-back-through-wait
+  (let ((job (eikonal.harness.boot.turn:start-turn :not-an-agent "x")))
+    (is (eikonal.harness.boot.turn:turn-job-p job))
+    (is (eq :not-an-agent (eikonal.harness.boot.turn:turn-job-agent job)))
+    ;; NIL is not an agent: RUN-TURN signals, and WAIT re-signals on the caller's
+    ;; thread instead of leaving the failure on the worker.
+    (signals error (eikonal.harness.boot.turn:turn-job-wait job))
+    (is (eikonal.harness.boot.turn:turn-job-done-p job))))
+
 (test zero-budgets-are-refused-before-the-agent-is-touched
   ;; RF1.7 ②：max-steps 0 不再是「跑一个 0 步的回合、把 prompt 留在 inbox」，
   ;; 而是在碰 agent 之前拒绝（下面的 AGENT 是 NIL，参数检查必须先发生）。

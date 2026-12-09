@@ -42,7 +42,7 @@
 - 服务 = `defclass`，依赖是 `:initarg`；`make-instance` 时注入，不在运行时
   从全局 context 查找。
 - 组合根（boot）持有 context 对象，context 的 slot 就是服务表；服务依赖走构造注入，
-  不通过 `context-get` 名称查找（生产仍有 4 处边界例外，见 §1.1，2026-12-04 扫描）。
+  不通过 `context-get` 名称查找（`native/*/src` 仍有 2 处边界例外，见 §1.1，2026-12-10 扫描）。
 - 插件之间不通过名字互取；跨插件通信走显式协议对象或事件。
 
 ### I4 配置是数据 + 类型
@@ -81,7 +81,7 @@
 |---|---|---|
 | I1 wire | `fixtures/wire/` + 四个 owner 系统（session / tools / llm-deepseek / config） | 冻结 fixture 逐字节回放；plist 只出现在四个 codec |
 | I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；restart 表 21 条（26 个 clause / 11 个 `restart-case`）；fault-injection 套件 |
-| I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；host context 的服务表；生产 `context-get` 剩 4 处边界例外（command-goal / agent-loop / session-title / agent projections） |
+| I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；host context 的服务表；`native/*/src` 的 `context-get` 剩 2 处（command-goal / session-title），boot 与 api/turn 是组合/嵌入面 |
 | I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图；零第二套 schema 实现 |
 | I5 lifecycle | `native/service` 四泛函、`native/host` loader/lifecycle | `activate`/`deactivate`/`migrate-state`/`reload-service`；reload smoke |
 | I6 image | `boot/delivery`、`tools/build-image.sh`、`tools/smoke-image.sh` | `save-lisp-and-die`；启动不读 ASDF；当前数字见 [`bench-baseline.md`](bench-baseline.md) §7 |
@@ -134,7 +134,7 @@
   只保本仓自己的格式，不保 dsh 的。本仓格式的迁移走 `session-format-*` codec。
 - **平台**：SBCL + Linux 不变（[`README.md`](../README.md)）。I6/I7 正是钉在
   SBCL 上才成立；不为可移植性做 shim。
-- **非目标**：流式、跨实现、跨 OS 不变。
+- **非目标**：事件循环/异步回合句柄、跨实现、跨 OS 不变（逐字增量已由 adapter 的 chunk 回调提供）。
 - **三套 decision**：[`decision-protocols.md`](decision-protocols.md) 的
   「`agent/pre-step` 与 `tools/post-execute` 保留 plist」在 I1 下仍然成立——
   它们是插件组合协议，不是模块间的普通数据；对象化会把每个 listener 边界变成
@@ -147,7 +147,7 @@
 1. 四个出口之外，生产代码的 `getf` 只出现在 codec 与显式标注的协议里；
 2. 协议层 `handler-case` 为 0，restart 覆盖表里每个可恢复失败都有测试；
 3. 服务依赖走构造注入（协议读取用 `context-service`/`host-service`）；生产 `context-get`
-   只剩 4 处边界例外，不再新增；
+   `native/*/src` 只剩 2 处边界例外，不再新增；
 4. 配置视图全是 CLOS 实例，没有第二套 schema 实现；
 5. 生产代码（剥掉注释与字符串）零旧容器符号，reload 测试通过；
 6. `save-lisp-and-die` 入口存在，冷启动不编译；

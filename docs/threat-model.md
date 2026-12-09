@@ -36,10 +36,13 @@
 
 | 场景 | 现状 | 证据/缺口 |
 | :--- | :--- | :--- |
-| 读 `$HOME/.ssh` 再 `curl` 出去 | 沙箱 ro-bind 可读，但 `--unshare-net` 阻止外发 | argv 单测 91 checks 已钉；`tools/red-team-sandbox.sh` 在本机 SKIP（无法建 namespace） |
+| 读 `$HOME/.ssh` 再 `curl` 出去 | 沙箱 ro-bind 可读，但 `--unshare-net` 阻止外发 | argv 单测已钉；本机无 namespace 时 `tools/red-team-sandbox.sh` 仍 SKIP |
+| 读 `$HOME/.ssh` 再 `web_fetch` 出去 | `read` 不拦（设计如此）；`web_fetch` 是 `:network`，`:ask` 下走审批，且直接写出的 loopback/私网/链路本地/metadata 地址被 `WEB_BLOCKED_ADDRESS` 拒 | 审批 + 字面地址检查是这一轮的修复；DNS 解析到私网仍不拦（见下） |
+| 沙箱内连宿主 D-Bus/X11/netlink | bwrap 增加 `--unshare-ipc`、`--new-session`，并 `--tmpfs /run`、`--tmpfs /tmp/.X11-unix` 遮蔽宿主控制 socket | `sandbox-policy-local-profiles.lisp`；argv 套件已更新 |
 | `bash` 里起网络服务 | `--unshare-net` 阻止 | 同上 |
 | 写工作区脚本再让宿主执行 | 需要审批/用户显式运行 | approval 策略待补 |
 | 通过 tool result 注入下一轮 prompt | 模型仍不可信；工具输出不做指令 | 需 prompt injection 评测 |
+| 会话日志泄露密钥 | 日志落盘；redaction 未做 | 已知缺口，本轮未修 |
 | danger-full-access 下的任意命令 | 无沙箱，仅动作空间/审批 | 明确权限边界，需 threat-model 评审 |
 | 会话日志泄露密钥 | 日志落盘；redaction 未做 | 缺口 |
 
@@ -57,4 +60,5 @@
 - 不防宿主内核/bwrap 0day；
 - 不防用户主动批准危险操作；
 - 不做网络白名单（当前是「沙箱无网络 / danger 全通」两档）；
+- 不做 DNS 解析级的地址检查（假 IP 代理会答非公网地址；审批与沙箱是主边界）；
 - 不把 provider 请求放进沙箱（宿主必须联网）。

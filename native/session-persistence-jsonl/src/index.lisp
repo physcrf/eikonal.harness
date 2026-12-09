@@ -718,9 +718,39 @@ recovered, so an empty recovered tail says why."
     (jsonl-backend-tracker-materialized (%backend-tracker backend) id))
   (values))
 
+(defun %preserve-corrupt-log (backend path id)
+  "Copy a corrupt committed-row log aside before the live file is repaired.
+
+A corrupt committed row stops the scanner, and the repair truncates at that byte.
+The later bytes are not necessarily invalid -- an append that resumed after the
+bad row is still in the file -- so they must not be destroyed.  The copy is
+best-effort: a filesystem that refuses it leaves the live file untouched until
+the truncation below, and the warning says the copy was not made.
+
+Answers the backup path, or NIL when the copy failed."
+  (let ((backup (format nil "~a.corrupt-~d" path (get-universal-time))))
+    (handler-case
+        (progn
+          (uiop:copy-file path backup)
+          (host:logger-warn
+           (host:context-logger (jsonl-session-persistence-context backend))
+           "session-persistence-jsonl: preserved a corrupt log before repair: ~a -> ~a"
+           id backup)
+          backup)
+      (error (condition)
+        (host:logger-warn
+         (host:context-logger (jsonl-session-persistence-context backend))
+         "session-persistence-jsonl: could not preserve corrupt log ~a before repair: ~a"
+         path condition)
+        nil))))
+
 (defmethod jsonl-storage-truncate-torn-tail ((backend jsonl-session-persistence) header truncate-to
                                               &optional reason)
-  (let ((id (getf header :id)))
+  (let* ((id (getf header :id))
+         (path (log-path (jsonl-session-persistence-root backend)
+                         (getf header :cwd) id
+                         (jsonl-session-persistence-compression backend)))
+         (backup (and reason (%preserve-corrupt-log backend path id))))
     (remhash id (%cold-log-memo backend))
     ;; Table and order move together: an order entry without its table entry is a
     ;; ghost that spends the cache's budget and evicts a live log early.
@@ -729,8 +759,10 @@ recovered, so an empty recovered tail says why."
     (if reason
         (host:logger-warn
          (host:context-logger (jsonl-session-persistence-context backend))
-         "session-persistence-jsonl: session \"~a\" has a corrupt committed event (~a); kept the complete prefix before it and discarded every later byte"
-         id reason)
+         (if backup
+             "session-persistence-jsonl: session \"~a\" has a corrupt committed event (~a); the full log was preserved at ~a and the live file kept the complete prefix before it"
+             "session-persistence-jsonl: session \"~a\" has a corrupt committed event (~a); the complete prefix was kept and later bytes were discarded (the full log could not be preserved)")
+         id reason backup)
         (host:logger-warn
          (host:context-logger (jsonl-session-persistence-context backend))
          "session-persistence-jsonl: session \"~a\" recovered from a torn tail; incomplete tail bytes were discarded"

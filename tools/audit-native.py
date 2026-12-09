@@ -24,7 +24,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_TOP = {"docs", "tools", ".git", ".qlot", "vendor", "_reference",
-            ".scratch-home", "_harness-fasl", "__pycache__", "node_modules"}
+            ".scratch-home", "_harness-fasl", "__pycache__", "node_modules",
+            # Test-support libraries are test code: the scenario kit and the
+            # FiveAM helpers are loaded by /tests systems, not by production.
+            "test-support"}
 DEFSYSTEM = re.compile(r'\(defsystem\s+"([^"]+)"', re.I)
 
 # The native framework itself, now that P3 retired the Cordis adapter: the
@@ -46,9 +49,78 @@ def production_files() -> list[Path]:
     return sorted(files)
 
 
+def strip_comments(text: str) -> str:
+    """DROP_COMMENTS: remove `;' line comments, `#| |#' blocks, and string bodies.
+
+    The audit counts *code*, not prose.  Before this, a comment that mentioned
+    `cordis:' or `save-lisp-and-die' raised the metric, so the numbers measured
+    the migration narrative as much as the migration.  String bodies are blanked
+    for the same reason (error messages quote old names); newlines are kept so
+    line-oriented patterns cannot join across a string boundary.
+    """
+    out: list[str] = []
+    index = 0
+    size = len(text)
+    block = 0
+    in_string = False
+    while index < size:
+        char = text[index]
+        if block:
+            if text.startswith("#|", index):
+                block += 1
+                index += 2
+            elif text.startswith("|#", index):
+                block -= 1
+                index += 2
+            else:
+                index += 1
+            continue
+        if in_string:
+            if char == "\\":
+                index += 2
+                continue
+            if char == '"':
+                in_string = False
+            elif char == "\n":
+                out.append("\n")
+            index += 1
+            continue
+        if char == '"':
+            in_string = True
+            index += 1
+            continue
+        if text.startswith("#|", index):
+            block += 1
+            index += 2
+            continue
+        if char == ";":
+            newline = text.find("\n", index)
+            if newline < 0:
+                break
+            out.append("\n")
+            index = newline + 1
+            continue
+        out.append(char)
+        index += 1
+    return "".join(out)
+
+
 def count(texts: list[str], pattern: str) -> int:
     rx = re.compile(pattern)
     return sum(len(rx.findall(text)) for text in texts)
+
+
+def count_code(texts: list[str], pattern: str) -> int:
+    """COUNT over code only: comments and string bodies are stripped first."""
+    return count([strip_comments(text) for text in texts], pattern)
+
+
+# A symbol reference at the head of a form, with an optional package qualifier:
+# `(context-get ...)', `(host:context-get ...)', and the fully-qualified spelling
+# all count.  The old patterns required one exact spelling, which is how the
+# audit reported 0 while six production sites existed.
+QUALIFIED = r"\((?:[A-Za-z0-9.*+!<>=/?_-]+:)?"
+
 
 
 BUDGET = ROOT / "tools" / "audit-budget.txt"
@@ -160,12 +232,17 @@ def main() -> int:
             native_rows += tree.read_text(encoding="utf-8").count('"native-context-plugin"')
 
     fixtures = list((ROOT / "fixtures" / "wire").glob("*.json"))
-    image_entry = count(texts, r"save-lisp-and-die")
-    context_get = count(texts, r"\(cordis:context-get|\(context-get ")
-    cordis_refs = count(texts, r"cordis:")
-    schemastery = count(texts, r"schemastery:")
-    defplugin_class = count(texts, r"(?:cordis:)?defplugin-class\b")
-    getf = count(texts, r"\(getf ")
+    image_entry = count_code(texts, QUALIFIED + r"save-lisp-and-die\b")
+    context_get = count_code(texts, QUALIFIED + r"context-get\b")
+    native_context_get = count_code(
+        [t for p, t in zip(files, texts)
+         if p.relative_to(ROOT).parts[:1] == ("native",)],
+        QUALIFIED + r"context-get\b")
+    define_service = count_code(texts, QUALIFIED + r"define-service\b")
+    cordis_refs = count_code(texts, r"cordis:")
+    schemastery = count_code(texts, r"schemastery:")
+    defplugin_class = count_code(texts, QUALIFIED + r"defplugin-class\b")
+    getf = count_code(texts, r"\(getf\b")
     allowlist = set()
     allowlist_file = ROOT / "tools" / "getf-allowlist.txt"
     if allowlist_file.exists():
@@ -175,12 +252,12 @@ def main() -> int:
                 allowlist.add(text)
     outside_files = [p for p in files
                      if p.relative_to(ROOT).as_posix() not in allowlist]
-    outside_getf = count([t for p, t in zip(files, texts)
-                          if p.relative_to(ROOT).as_posix() not in allowlist],
-                         r"\(getf ")
-    handler_case = count(texts, r"\(handler-case\b")
-    ignore_errors = count(texts, r"\(ignore-errors\b")
-    swallowed = count(texts, r"\(error \(\) nil\)")
+    outside_getf = count_code([t for p, t in zip(files, texts)
+                               if p.relative_to(ROOT).as_posix() not in allowlist],
+                              r"\(getf\b")
+    handler_case = count_code(texts, r"\(handler-case\b")
+    ignore_errors = count_code(texts, r"\(ignore-errors\b")
+    swallowed = count_code(texts, r"\(error \(\) nil\)")
     api_exports = exported_symbols(ROOT / "api" / "src" / "package.lisp")
 
     inventory = ROOT / "docs" / "handler-case-inventory.tsv"
@@ -210,7 +287,10 @@ def main() -> int:
                     f"wire fixtures={len(fixtures)}"),
         ("I2 failure", f"handler sites: restart={restart} resignal={resignal} "
                        f"codec={codec} isolation={isolation} review={review}"),
-        ("I3 services", f"context-get={context_get} cordis: refs={cordis_refs} "
+        ("I3 services", f"context-get={context_get} "
+                        f"(native services={native_context_get}) "
+                        f"define-service={define_service} "
+                        f"cordis: refs={cordis_refs} "
                         f"defplugin-class={defplugin_class}"),
         ("I4 config", f"schemastery: refs={schemastery}"),
         ("I5 plugins", f"native systems present: {len(native_present)}/{len(NATIVE_SYSTEMS)} "
@@ -231,7 +311,8 @@ def main() -> int:
             "handler_case": handler_case,
             "ignore_errors": ignore_errors,
             "swallowed_errors": swallowed,
-            "context_get": context_get,
+            "context_get": native_context_get,
+            "define_service": define_service,
             "review": review,
         }
         return check_budget(metrics)

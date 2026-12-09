@@ -138,15 +138,26 @@ a half-started tree is never left running."
           (handler-case (progn (deactivate service)) (error (condition) (declare (ignore condition)) nil)))))))
 
 (defun context-stop (context)
-  "Deactivate every started service in reverse dependency order."
-  (let ((order (context-order context)))
-    ;; The stored order is dependency-first; stopping walks it backwards.
-    (dolist (service (reverse order))
-      (when (service-active-p service)
-        (deactivate service)
-        (setf (service-active-p service) nil)))
-    (setf (context-order context) '()
-          (context-started-p context) nil)
+  "Deactivate every started service in reverse dependency order.
+
+Every service is attempted even when an earlier DEACTIVATE signals; the first
+failure is re-signalled after the walk.  The context's order and started flag are
+cleared in an unwind-protect, so a failed teardown cannot leave a half-stopped
+tree advertised as started."
+  (let ((order (context-order context))
+        (failure nil))
+    (unwind-protect
+         (dolist (service (reverse order))
+           (when (service-active-p service)
+             ;; The service is no longer guaranteed to be running even when its
+             ;; DEACTIVATE signals, so the flag is cleared on both paths.
+             (setf (service-active-p service) nil)
+             (handler-case (deactivate service)
+               (error (condition)
+                 (unless failure (setf failure condition))))))
+      (setf (context-order context) '()
+            (context-started-p context) nil))
+    (when failure (error failure))
     context))
 
 (defun context-reload (context name)

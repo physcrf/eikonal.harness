@@ -38,6 +38,20 @@
 
 (in-package #:eikonal.harness.session.session-format-v2-to-v3)
 
+;;; The V2 runtime's surface vocabulary.  It used to be defined twice — in
+;;; V2-PAYLOAD with four members and in RELATIONSHIPS with five — and every file
+;;; compiled before either definition referenced it.  The five-member set is the
+;;; value the runtime actually saw (RELATIONSHIPS loads last), so it is stated
+;;; once here, before V2-VALIDATION and V2-PAYLOAD compile.
+(alexandria:define-constant +surface-types+
+    '(:system/message :user/message :assistant/message :tool/result)
+  :test #'equalp
+  :documentation "The V2 event types that extend or replace the current surface span.
+
+This is the V2 package's set, stated once here so V2-VALIDATION (which compiles
+before V2-PAYLOAD) sees a definition.  It is a different symbol from the
+V3-TO-V4 package's own +SURFACE-TYPES+, which includes :DEVELOPER/MESSAGE.")
+
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.")
 

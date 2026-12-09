@@ -76,7 +76,7 @@ HOME=/home/crf ./tools/gate-image.sh   # image 启动/体积探针
 4. **不变量从“报告”升级为“门禁”**：架构预算只降不升——
    - `getf` 只在四个 codec 与显式白名单（tools/getf-allowlist.txt）；
    - 协议层的 `(error () nil)` 为 0，`ignore-errors` 为 0；
-   - `context-get` 例外不新增（当前生产为 0）；
+   - `context-get` 例外不新增（`native/*/src` 当前为 2：command-goal、session-title）；
    - `eikonal.harness.api` 导出 ≤ 20；
    - 源系统 ≤ 60，且每个系统都写得出“谁激活我”。
 5. **减法优先于加法**：不可达的 surface 先处理（挂上或删掉），不再 port 新包。

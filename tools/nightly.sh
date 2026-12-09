@@ -17,6 +17,7 @@
 # Nothing here is a new judgement: each step is the same command a maintainer
 # runs by hand, with the docs that define the expected output:
 #   tests      run-tests.sh                 docs/verification-2026-12-07.md
+#   warnings   check-warnings.sh            tools/check-warnings.lisp
 #   scenario   eval/scenario.lisp           eval/README.md
 #   audit      tools/audit-native.py --budget  tools/audit-budget.txt
 #   bench      tools/bench-native.lisp      docs/bench-baseline.md
@@ -61,6 +62,7 @@ run() {
 printf 'NIGHTLY %s %s\n' "$(date -Iseconds)" "$checkout" | tee -a "$log"
 
 run tests "$checkout/run-tests.sh"
+run warnings "$checkout/check-warnings.sh"
 run scenario sbcl --non-interactive --load "$checkout/eval/scenario.lisp"
 run audit python3 "$checkout/tools/audit-native.py" --budget
 run bench sbcl --non-interactive --load "$checkout/tools/bench-native.lisp"

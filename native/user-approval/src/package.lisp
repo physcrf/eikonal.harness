@@ -78,6 +78,8 @@
    #:approval-service-system-prompt
    #:approval-service-request
    #:approval-service-override-of
+   #:approval-service-effective-policy
+   #:approval-service-turn-open-p
    #:approval-service-set-policy
 
    ;; configuration and the projection definition

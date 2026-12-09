@@ -90,6 +90,7 @@
                 #:session-header-cwd
                 #:tool-result-event)
   (:import-from #:eikonal.harness.native.agent
+                #:agent
                 #:agent-registry-require-initiator
                 #:agent-session)
   (:import-from #:eikonal.harness.native.working-directory
@@ -119,6 +120,9 @@
                 #:ptc-runtime-resolve
                 #:ptc-runtime-run)
   (:import-from #:eikonal.harness.native.user-approval
+                #:approval-required-p
+                #:approval-service-effective-policy
+                #:approval-service-turn-open-p
                 #:approval-service-request)
   (:export
    ;; errors.lisp --- the refusals this module authors itself
@@ -277,6 +281,7 @@
    #:execution-schema
    #:execution-token
    #:execution-retryable
+   #:execution-safety
    #:execution-defer-context
    #:execution-conclude-turn
    #:execution-from-plist
@@ -307,6 +312,7 @@
    #:execution-schema
    #:execution-token
    #:execution-retryable
+   #:execution-safety
    #:execution-defer-context
    #:execution-conclude-turn
    #:execution-from-plist

@@ -434,7 +434,16 @@ when any budget or the merged retention is unusable."
              :message (format nil "BasicCompactionConfig: reservedCompletionTokens (~a) must be a non-negative integer"
                               reserved-completion-tokens)))
     (let* ((message-budget (- context-window reserved-completion-tokens))
-           (headroom (getf policy :headroom-tokens))
+           (raw-headroom (getf policy :headroom-tokens))
+           ;; A 64K-window model meets the shipped 65536 default headroom as the
+           ;; whole window, and the formula then refuses a pressure budget.  Only
+           ;; the DEFAULT is clamped (to half the message budget); a deployment
+           ;; that states the value explicitly still fails loudly, because that
+           ;; is a deliberate configuration this code must not silently undo.
+           (headroom (if (and (= raw-headroom +default-headroom-tokens+)
+                              (>= raw-headroom message-budget))
+                         (max 1 (floor message-budget 2))
+                         raw-headroom))
            (pressure-budget (- message-budget headroom)))
       (when (<= message-budget 0)
         (error 'target-pressure-config-error

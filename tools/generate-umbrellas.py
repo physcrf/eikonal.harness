@@ -53,6 +53,19 @@ HOST_SYSTEMS = {
 
 VENDOR_AREAS = {"cosmokit"}
 
+# Systems that exist only to build test suites.  They are not part of either
+# runtime umbrella: a test system names them itself, and a production system
+# must never depend on one.  Loading them from the core umbrella is what used to
+# pull FiveAM (and the host-only `native.workspace') into
+# `(asdf:load-system "eikonal.harness")', contradicting the umbrella's own
+# "no tests" contract.  A test-support library that a production system needs is
+# a production library and does not belong in this set.
+TEST_ONLY_SYSTEMS = {
+    "eikonal.harness.test-support",
+    "eikonal.harness.test-support.scenario",
+    "eikonal.harness.util.test-support",
+}
+
 AREA_TITLES = {
     "vendor": "vendor: cosmokit",
     "acp": "agent client protocol",
@@ -171,13 +184,14 @@ def render(name, description, long_lines, systems, path_for):
 
 
 CORE_LONG = [
-    "Every headless source system this checkout defines, under one name.",
+    "Every headless production system this checkout defines, under one name.",
     "",
-    "No tests: each `/tests' system stays its own system, so loading this one",
-    "compiles production code and starts no suite.  No host layer either: the",
-    "systems that serve a browser client, a desktop launcher, or a CLI live in",
-    "EIKONAL.HARNESS.HOST (see tools/generate-umbrellas.py for the rule and the",
-    "list).",
+    "No tests: each `/tests' system stays its own system, and the three",
+    "test-support libraries are excluded here too, so loading this one compiles",
+    "production code, starts no suite, and pulls no test framework.  No host",
+    "layer either: the systems that serve a browser client, a desktop launcher,",
+    "or a CLI live in EIKONAL.HARNESS.HOST (see tools/generate-umbrellas.py for",
+    "the rule and the list).",
     "",
     "This system has no components of its own.  Each member keeps its own .asd",
     "beside its sources with its dependencies, version, license, and suite.",
@@ -209,6 +223,13 @@ def main(argv=None):
         print("host systems not defined by the tree: " + ", ".join(sorted(missing)),
               file=sys.stderr)
         return 2
+    test_only_missing = TEST_ONLY_SYSTEMS - set(systems)
+    if test_only_missing:
+        print("test-only systems not defined by the tree: "
+              + ", ".join(sorted(test_only_missing)), file=sys.stderr)
+        return 2
+    systems = {name: path for name, path in systems.items()
+               if name not in TEST_ONLY_SYSTEMS}
 
     core = {name: path for name, path in systems.items() if name not in HOST_SYSTEMS}
     host = {name: path for name, path in systems.items() if name in HOST_SYSTEMS}

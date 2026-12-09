@@ -89,6 +89,9 @@
          :user-agent
          (schema-default (schema-string)
                          +default-user-agent+)
+         ;; A literal-only address check; see NON-PUBLIC-DESTINATION-P.
+         :block-private-addresses
+         (schema-default (schema-boolean) t)
          ;; The transport seam, which upstream takes from the platform.  Loose,
          ;; so a host that states one in the composition entry keeps it; without
          ;; one the seam's own HTTP-REQUEST stands.
@@ -149,7 +152,11 @@ that skips the schema still gets a complete option plist."
           (max-body-chars (or (getf validated :max-body-chars) +default-max-body-chars+))
           (timeout-ms (or (getf validated :timeout-ms) +default-timeout-ms+))
           (max-redirects (or (getf validated :max-redirects) +default-max-redirects+))
-          (user-agent (or (getf validated :user-agent) +default-user-agent+)))
+          (user-agent (or (getf validated :user-agent) +default-user-agent+))
+          (block-private-addresses
+           (if (member :block-private-addresses validated)
+               (getf validated :block-private-addresses)
+               t)))
       (%assert-positive-finite "maxResponseBytes" max-response-bytes)
       (%assert-positive-finite "maxBodyChars" max-body-chars)
       (%assert-timeout-ms timeout-ms)
@@ -159,6 +166,7 @@ that skips the schema still gets a complete option plist."
             :timeout-ms timeout-ms
             :max-redirects max-redirects
             :user-agent user-agent
+            :block-private-addresses block-private-addresses
             :fetch (getf validated :fetch)))))
 
 ;;; ---------------------------------------------------------------------------

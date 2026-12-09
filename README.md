@@ -78,9 +78,10 @@ RH1 重规划（2026-12）见 [`docs/replan-2026-12.md`](docs/replan-2026-12.md)
 
 ## 非目标
 
-- **流式**：没有事件循环、没有 SSE 增量。provider 请求是一次同步往返，
-  `native/llm-deepseek/src/sse.lisp` 只做分帧。界面若要逐字输出，需要在
-  `llm-deepseek` 增加 chunk 回调并单独开一个 slice——当前不在计划内。
+- **事件循环 / 异步回合**：没有事件循环，`run-turn` 同步跑到回合结束。provider 的
+  SSE 分片经 adapter 的 `:on-chunk` 变成 `:agent/assistant-stream` 事件，宿主可以在
+  回合进行中重绘（逐字输出已可用）；缺的是非阻塞的回合句柄与并行会话，取消/并发
+  仍由宿主线程自己管。
 - **跨 Lisp 实现 / 跨操作系统**：见上。
 - **兼容上游**：不追 dsh 的会话/工具结果格式，也不拿它做 golden fixture；
   上游只作为语义参考（迁移期的 [`upstream-strategy.md`](docs/history/2026-12-harness-history.tar.gz) §6）。
