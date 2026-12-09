@@ -1,0 +1,11 @@
+# real-smoke baseline
+# date 2026-12-10T07:40:39+08:00
+# provider deepseek-official model deepseek-flash
+# command: DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
+# note: one run on this machine; wall/token numbers are a smoke, not a benchmark
+REAL-SMOKE read-one-file PASS steps=2 wall-ms=1344 tokens=450 tools=read readme="first line hello" answer=42 chars
+REAL-SMOKE edit-one-line PASS steps=5 wall-ms=2910 tokens=1358 tools=read,edit,read,present readme="hello"
+REAL-SMOKE approval-once PASS steps=3 wall-ms=2006 tokens=719 tools=write,present a.txt="ok"
+REAL-SMOKE error-tool-result PASS steps=2 wall-ms=1502 tokens=521 tools=read tools=("read")
+REAL-SMOKE final-no-tool PASS steps=1 wall-ms=643 tokens=232 tools= tools=NIL
+REAL-SMOKE-TOTAL tasks=5 failed=0

@@ -33,6 +33,20 @@ adapter 没有真实网络。它是报告不是门禁；场景失败仍会 exit 
 真实模型的能力数字（成功率/成本/真实时延）仍不在本文件：它需要模型凭据与录制，
 见 §0 的历史 field test 与 `run-real.lisp`。
 
+## 0.3 真实模型 smoke（2026-12-10）
+
+```text
+DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
+```
+
+五条取自 `tasks.sexp` 的任务走标准树和真实 `deepseek-flash`：读文件、改一行、
+写新文件（auto-approve 一次，代替编辑器的审批面板）、读不存在的文件、纯回答。
+每条打印 PASS/FAIL、步数、墙钟、token 与工具名；`REAL-SMOKE-TOTAL` 汇总。
+它证明 provider 路径和审批门在真实模型下仍然闭合，**不是**模型能力评分（样本五条）。
+没有 `DEEPSEEK_API_KEY` 时打印 `REAL-SMOKE-SKIP` 并 exit 0。本机 2026-12-10 的
+一次记录在 [`real-smoke-2026-12-10.txt`](real-smoke-2026-12-10.txt)（5/5、约
+1.3–2.9 s/回合、232–1358 tokens）。
+
 ## 0. 目标
 
 用同一份任务清单回答两个问题：
