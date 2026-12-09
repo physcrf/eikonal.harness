@@ -69,3 +69,7 @@
     (explain! context)
     (unless (and (results-status api) (results-status context))
       (error "api tests failed."))))
+
+(test a-malformed-context-provider-is-refused-at-expansion
+  (fiveam:signals error
+    (macroexpand-1 '(eikonal.harness.native.context-provider:define-context-provider "not-a-name"))))

@@ -259,7 +259,7 @@
 
 1. **若要求"多 Lisp 实现"**，则 PTY 与 Job Object 这类 FFI 必须**可缺席**：接口存在、能力探测失败时明确报"本实现不支持交互终端"，降级到 A 档。
 2. **ABCL 与 ECL 不能作为交互终端宿主**。若支持它们，只能提供"结构化命令 + 子进程执行 + 无 PTY"。
-3. 现有代码直接调 `sb-ext:run-program`（`native/subprocess-local/src/spawn.lisp:600`）与 `/proc`，已是 SBCL+Linux 锁定。若要扩平台，第一件事是**把这层抽成 `process-provider` 协议**，SBCL 实现保留为默认，另加 `uiop` 实现（可移植但能力弱）。
+3. 现有代码直接调 `sb-ext:run-program`（`native/subprocess/src/subprocess-local-spawn.lisp:600`）与 `/proc`，已是 SBCL+Linux 锁定。若要扩平台，第一件事是**把这层抽成 `process-provider` 协议**，SBCL 实现保留为默认，另加 `uiop` 实现（可移植但能力弱）。
 4. 跨实现一致性还有一个隐藏成本：**浮点/字符串/打印格式**的差异会渗进错误消息与输出，测试要用"正则/归一化"而不是字面比对。
 
 ---

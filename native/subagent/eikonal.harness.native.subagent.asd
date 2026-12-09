@@ -44,20 +44,22 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                ;; The durable projection cache is ported too: its name and class
                ;; come from that package (a context resolves a service name by
                ;; identity), and this port adapts it onto its cache seam.
-               "eikonal.harness.native.session-projection-cache"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.native.session-persistence"
                "eikonal.harness.native.config"
                "eikonal.harness.native.settings"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.native.user-approval"
                ;; The permission roster is ported, and a context resolves a
                ;; service name by identity: the name and the class this port
                ;; adapts onto its roster seam have to come from that package.
-               "eikonal.harness.native.permission-presets"
+               "eikonal.harness.native.user-approval"
+               ;; permission-presets / sandbox-policy / projection-cache packages
+               ;; moved with their owners (RH3.4).
+               "eikonal.harness.native.commands"
                "eikonal.harness.util.json"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.chunked-list"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.workspace-path"
                "eikonal.harness.native.workspace"
@@ -107,7 +109,6 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "eikonal.harness.test-support"
                "eikonal.harness.test-support"
                "eikonal.harness.test-support"
-               "eikonal.harness.native.subagent"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.agent-loop"
@@ -119,7 +120,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "eikonal.harness.native.session-persistence"
                "eikonal.harness.native.session-persistence-jsonl"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.test-support"
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.jobs"

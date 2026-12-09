@@ -895,7 +895,7 @@ The rollback in %APPEND-LINES and the RETRY-APPEND restart in
                           (sb-posix:fsync descriptor))
                 (close stream)))
           (error (condition)
-            (ignore-errors (sb-posix:close descriptor))
+            (handler-case (progn (sb-posix:close descriptor)) (error (condition) (declare (ignore condition)) nil))
             (error (%append-failure-condition condition :path path)))))
     (sb-posix:syscall-error (condition)
       (error (%append-failure-condition condition :path path)))))
@@ -904,7 +904,7 @@ The rollback in %APPEND-LINES and the RETRY-APPEND restart in
   "Truncate PATH to SIZE bytes."
   (let ((descriptor (sb-posix:open path sb-posix:o-wronly)))
     (unwind-protect (%with-filesystem-errors (path) (sb-posix:ftruncate descriptor size))
-      (ignore-errors (sb-posix:close descriptor)))))
+      (handler-case (progn (sb-posix:close descriptor)) (error (condition) (declare (ignore condition)) nil)))))
 
 (defun %repair (backend meta offset)
   "Truncate the log file to OFFSET bytes and fsync (discard the crash tail)."

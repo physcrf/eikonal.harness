@@ -114,8 +114,8 @@ SERVICE-ACTIVATION-FAILED."
             ;; withdrawn even when the teardown itself signals.
             (unwind-protect
                  (progn
-                   (ignore-errors (%run-effect-frame frame))
-                   (ignore-errors (deactivate service)))
+                   (cleanup-ignoring-errors (%run-effect-frame frame))
+                   (cleanup-ignoring-errors (deactivate service)))
               (%unregister-service context service))
             (setf (fiber-cleanups fiber)
                   (remove mount (fiber-cleanups fiber) :test #'eq)
@@ -141,7 +141,7 @@ the failure.  Answers the mounted services in start order."
           (nreverse started))
       (error (condition)
         (dolist (service started)
-          (ignore-errors (context-unmount-service context service)))
+          (cleanup-ignoring-errors (context-unmount-service context service)))
         (error condition)))))
 
 (defun context-unmount-service (context service)
@@ -155,7 +155,7 @@ scope's history, and batch rollback must not erase it while unmounting a sibling
                       :key #'mount-record-service :test #'eq)))
     (unless mount
       (return-from context-unmount-service nil))
-    (ignore-errors (%run-mount mount))
+    (cleanup-ignoring-errors (%run-mount mount))
     (setf (fiber-mounts fiber) (remove mount (fiber-mounts fiber) :test #'eq)
           (fiber-cleanups fiber) (remove mount (fiber-cleanups fiber) :test #'eq))
     ;; A failure stays recorded on the fiber: unmounting a sibling during batch
@@ -271,7 +271,7 @@ failure loud calls FIBER-AWAIT, which re-signals it."
                      (context-provide scope item (service-for item)))))))
           (context-fiber scope))
       (error (condition)
-        (ignore-errors (dispose-context scope))
+        (cleanup-ignoring-errors (dispose-context scope))
         (let ((fiber (context-fiber scope)))
           (setf (fiber-state fiber) :failed
                 (fiber-error fiber) condition)

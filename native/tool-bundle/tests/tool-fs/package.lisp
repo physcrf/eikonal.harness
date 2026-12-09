@@ -9,6 +9,7 @@
 
 (defpackage #:eikonal.harness.native.tool-fs/tests
   (:use #:cl #:fiveam)
+  (:import-from #:eikonal.harness.util.test-support #:signals-p #:signalled-with)
   (:import-from #:eikonal.harness.native.tool-fs
                 #:make-tool-fs-service
                 #:tool-fs-service

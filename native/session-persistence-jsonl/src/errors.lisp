@@ -230,6 +230,27 @@ build can use.")
                    (format stream "session-persistence-jsonl: configured compression ~s is not a physical encoding this build implements; state compression :zstd or :none"
                            (zstd-unsupported-error-value condition)))))))
 
+(eikonal.harness.util.closed-set:define-closed-set +zstd-scan-reasons+
+    zstd-scan-reason-p
+  (:magic :reserved-header-bit :reserved-block-type))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %zstd-scan-reason-text
+    (reason) +zstd-scan-reasons+
+  (:magic "invalid frame magic")
+  (:reserved-header-bit "reserved frame-header bit")
+  (:reserved-block-type "reserved block type"))
+
+(eikonal.harness.util.closed-set:define-closed-set +zstd-decoder-reasons+
+    zstd-decoder-reason-p
+  (:already-started :closed :trailing-input :output-too-large))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %zstd-decoder-reason-text
+    (reason) +zstd-decoder-reasons+
+  (:already-started "Zstandard frame decoder was already started")
+  (:closed "cannot start a closed Zstandard frame decoder")
+  (:trailing-input "Zstandard frame decoder left trailing input")
+  (:output-too-large "Zstandard frame output exceeds the largest array this implementation can allocate"))
+
 (define-condition zstd-frame-scan-error (jsonl-error)
   ((reason :initarg :reason :reader zstd-frame-scan-error-reason)
    (offset :initarg :offset :reader zstd-frame-scan-error-offset))
@@ -243,10 +264,7 @@ answers a scan's TORN-START instead, because an interrupted append is repairable
 where a malformed structure is not.")
   (:report (lambda (condition stream)
              (format stream "corrupt Zstandard session log: ~a at byte ~d"
-                     (ecase (zstd-frame-scan-error-reason condition)
-                       (:magic "invalid frame magic")
-                       (:reserved-header-bit "reserved frame-header bit")
-                       (:reserved-block-type "reserved block type"))
+                     (%zstd-scan-reason-text (zstd-frame-scan-error-reason condition))
                      (zstd-frame-scan-error-offset condition)))))
 
 (define-condition zstd-empty-log-error (jsonl-error)
@@ -303,15 +321,8 @@ this implementation can allocate.
 
 REASON is `:already-started', `:closed', `:trailing-input', or `:output-too-large'.")
   (:report (lambda (condition stream)
-             (ecase (zstd-decoder-error-reason condition)
-               (:already-started
-                (format stream "Zstandard frame decoder was already started"))
-               (:closed
-                (format stream "cannot start a closed Zstandard frame decoder"))
-               (:trailing-input
-                (format stream "Zstandard frame decoder left trailing input"))
-               (:output-too-large
-                (format stream "Zstandard frame output exceeds the largest array this implementation can allocate"))))))
+             (format stream "~a" (%zstd-decoder-reason-text
+                                  (zstd-decoder-error-reason condition))))))
 
 (define-condition zstd-runtime-error (jsonl-error)
   ()

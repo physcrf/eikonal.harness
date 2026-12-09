@@ -187,6 +187,28 @@ NAME names the class `<NAME>-EVENT'.  TYPE is the wire `:type' keyword.
 PARAMETERS is a list of `(SLOT TYPE &key :required)'; each slot gets a reader
 `<NAME>-EVENT-<SLOT>' and a presence reader `<NAME>-EVENT-<SLOT>-PRESENT-P'.
 A required slot is always encoded; an optional one only when it was stated."
+  (unless (symbolp name)
+    (error "DEFINE-EVENT: NAME must be a symbol; got ~s" name))
+  (unless (keywordp type)
+    (error "DEFINE-EVENT ~s: :TYPE must be a keyword; got ~s" name type))
+  (unless (listp parameters)
+    (error "DEFINE-EVENT ~s: :PARAMETERS must be a list; got ~s"
+           name parameters))
+  (dolist (spec parameters)
+    (unless (and (consp spec)
+                 (consp (cdr spec))
+                 (listp (cddr spec))
+                 (symbolp (first spec)))
+      (error "DEFINE-EVENT ~s: each parameter must be (SLOT TYPE . OPTIONS); got ~s"
+             name spec))
+    (let ((options (cddr spec)))
+      (unless (evenp (length options))
+        (error "DEFINE-EVENT ~s: parameter ~s has an odd option list"
+               name (first spec)))
+      (loop for (key value) on options by #'cddr
+            unless (member key '(:required))
+              do (error "DEFINE-EVENT ~s: unknown option ~s for parameter ~s"
+                        name key (first spec)))))
   (let* ((package *package*)
          (class (intern (format nil "~A-EVENT" (symbol-name name)) package))
          (constructor (intern (format nil "MAKE-~A-EVENT" (symbol-name name))
@@ -277,20 +299,29 @@ A required slot is always encoded; an optional one only when it was stated."
                                                   package))))))
 
        (setf (gethash ,type *event-decoders*)
+             ;; One pass over the envelope: six JSON-OBJECT-FIELD scans per event
+             ;; was the decode hotspot in profile.txt; a duplicate key keeps the
+             ;; last value, which no wire producer emits.
              (lambda (plist)
-               (let ((data (nth-value 0 (json-object-field plist :data))))
+               (let (seq time data surface-op source-event-seqs ignorable)
+                 (when (consp plist)
+                   (loop for (key item) on plist by #'cddr
+                         do (case key
+                              (:seq (setf seq item))
+                              (:time (setf time item))
+                              (:data (setf data item))
+                              (:surface-op (setf surface-op item))
+                              (:source-event-seqs (setf source-event-seqs item))
+                              (:ignorable (setf ignorable item))
+                              (otherwise nil))))
                  (make-instance ',class
                                 :type ,type
-                                :seq (nth-value 0 (json-object-field plist :seq))
-                                :time (nth-value 0 (json-object-field plist :time))
+                                :seq seq
+                                :time time
                                 :data data
-                                :surface-op (nth-value 0 (json-object-field
-                                                          plist :surface-op))
-                                :source-event-seqs (nth-value 0 (json-object-field
-                                                                 plist
-                                                                 :source-event-seqs))
-                                :ignorable (nth-value 0 (json-object-field
-                                                         plist :ignorable))
+                                :surface-op surface-op
+                                :source-event-seqs source-event-seqs
+                                :ignorable ignorable
                                 :raw plist
                                 ,@(loop for (slot reader presence required) in slots
                                         for key = (intern (string-upcase

@@ -77,6 +77,39 @@
                         :test #'equal))))
     (is (null (inactive-entries tree)))))
 
+(test a-bundle-row-can-carry-its-constructor
+  ;; RH3.1: the composition root constructs the object and the row only names
+  ;; the function.  The service's own :NAME is the publish key, so no :PROVIDE
+  ;; mapping is needed.
+  (let* ((host (make-host-context :name "loader-constructor"))
+         (tree (mount-tree
+                host
+                (list (list :id "constructed" :name "native-context-plugin"
+                            :config
+                            (list :services
+                                  (vector (lambda (host config)
+                                            (declare (ignore host))
+                                            (make-instance 'provider
+                                                           :name :constructed
+                                                           :value (getf config :value))))
+                                  :config (list :value 7)))))))
+    (is (null (inactive-entries tree)))
+    (let ((service (context-service host :constructed)))
+      (is (typep service 'provider))
+      (is (= 7 (provider-value service))))))
+
+(test a-constructor-that-answers-nil-fails-the-row
+  (let* ((host (make-host-context :name "loader-constructor-nil"))
+         (tree (mount-tree
+                host
+                (list (list :id "empty" :name "native-context-plugin"
+                            :config (list :services
+                                          (vector (lambda (host config)
+                                                    (declare (ignore host config))
+                                                    nil))))))))
+    (is (not (null (inactive-entries tree))))
+    (is (eq :failed (entry-state-of tree "empty")))))
+
 (test a-row-publishes-its-service-name-by-default
   (let* ((host (make-host-context))
          (tree (mount-tree host (list (list :id "provider" :name :provider
@@ -278,3 +311,11 @@
         (is (startup-entry-diagnostic-required diagnostic))
         (is (eq :failed (startup-outcome-kind
                          (startup-entry-diagnostic-outcome diagnostic))))))))
+
+(test a-malformed-hosted-service-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(define-hosted-service 42 (host config) :value 1)))
+  (signals error
+    (macroexpand-1 '(define-hosted-service weird (host config) :value)))
+  (signals error
+    (macroexpand-1 '(define-hosted-service weird (host config) "value" 1))))

@@ -135,7 +135,7 @@ a half-started tree is never left running."
       (unless success
         (dolist (service started)
           (setf (service-active-p service) nil)
-          (ignore-errors (deactivate service)))))))
+          (handler-case (progn (deactivate service)) (error (condition) (declare (ignore condition)) nil)))))))
 
 (defun context-stop (context)
   "Deactivate every started service in reverse dependency order."

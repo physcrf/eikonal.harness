@@ -8,6 +8,7 @@
 
 | 文档 | 一句话 |
 |---|---|
+| [`lispification-priority.md`](lispification-priority.md) | RH3：Lisp 化优先、port 降为脚手架；五条规则、四个战场与首个 90 天的验收 |
 | [`replan-2026-12.md`](replan-2026-12.md) | RH1 重规划：冻结基线、回合事务、收窄 API、活上下文、信任边界 |
 | [`threat-model.md`](threat-model.md) | RH1.4 威胁模型：资产、边界、exfil 场景、红队用例 |
 | [`approval-policy.md`](approval-policy.md) | RH1.4 审批策略：预设、策略词汇、API、已知缺口 |
@@ -34,6 +35,11 @@
 | [`concurrency-contract.md`](concurrency-contract.md) | 单写者、叶子锁、快照读与已知不支持项 |
 | [`cancellation.md`](cancellation.md) | C2：abort-signal、fuse、各层检查点与合作式边界 |
 | [`type-conventions.md`](type-conventions.md) | `deftype` / 边界 `check-type` / 公共 `ftype` / 热循环声明 |
+| [`PORT-DIFF.md`](PORT-DIFF.md) | 与上游不同的地方，每模块 ≤10 行；文件头只留指针 |
+| [`closed-sets.md`](closed-sets.md) | P8.2 封闭集盘点、已转换清单与负向测试 |
+| [`reload-matrix.md`](reload-matrix.md) | P8.4：有状态服务的 reload 语义与证据 |
+| [`definition-checks.md`](definition-checks.md) | P8.5：定义宏的展开期负例清单 |
+| [`getf-boundary.md`](getf-boundary.md) | RH3.2：剩余 getf 的模块级边界与后续候选 |
 | [`package-api.md`](package-api.md) | 包边界规则：生产只用导出符号，测试可白盒 |
 | [`platform-contract.md`](platform-contract.md) | 跨仓平台契约：命令/工具、四档动作空间、审批与错误码 |
 
@@ -57,7 +63,7 @@
 | [`profile.txt`](profile.txt) | `sbcl --non-interactive --load tools/profile.lisp` 生成：200 个 text 回合的 sb-sprof CPU 采样与热点（当前 `json-object-field` 16% self / `decode-event` 54% cumul） |
 | [`coverage.txt`](coverage.txt) | `sbcl --non-interactive --load tools/coverage.lisp` + `python3 tools/coverage-report.py` 生成：native.tools 套件的 sb-cover 覆盖与从未执行的行（含未走到的 recovery handler） |
 | [`reference/`](reference/) | `sbcl --non-interactive --load tools/reference.lisp` 生成：`eikonal.harness.native.tools` 与 `eikonal.harness.boot.turn` 的外部符号 API 表（签名/槽/文档首行）；`tools/check-reference.lisp` 重新生成并比较 |
-| [`usage.tsv`](usage.tsv) | `python3 tools/usage-report.py` 生成：78 个**模块**源的 GUI/CLI/测试/无 用途（`none` 是删除候选）；`tools/report.lisp` 从 ASDF 生成 [`facts.sexp`](facts.sexp)（全部源系统 81，含 umbrella/host，测试系统 118） |
+| [`usage.tsv`](usage.tsv) | `python3 tools/usage-report.py` 生成：58 个**模块**源的 GUI/CLI/测试/无 用途（`none` 是删除候选；当前为空）；`tools/report.lisp` 从 ASDF 生成 [`facts.sexp`](facts.sexp)（全部源系统 60，含 umbrella/host；测试系统 118；包/导出 161/6,612） |
 
 ## 历史
 

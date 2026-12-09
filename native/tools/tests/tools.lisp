@@ -1707,3 +1707,9 @@ the object the tree provides under +APPROVAL-SERVICE-NAME+."
                       (declare (ignore args exec))
                       "ok")
            :safety :bogus))))
+
+(test an-unsupported-parameter-type-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(define-tool bad-typed-tool
+                       (:name "bad_typed_tool" :description "x")
+                     ((value uuid))))))

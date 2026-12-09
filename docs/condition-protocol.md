@@ -182,7 +182,7 @@ L3 是唯一允许"继续"的形态，但有两条硬约束：
 | subagent drain | `native/subagent/src/continuation-activation.lisp` | `activation-teardown-failed-error`（既有 typed 聚合） | 无；`dispose-roots` 收集每个分支 | 所有 target 的 teardown 失败进入一个 typed 聚合，不再吞非 root 失败 |
 | job 事件监听器 | `native/jobs/src/jobs-events.lisp`、`src/errors.lisp` | `job-event-listener-failed`（signal-only，带 `:event`/`:cause`） | 无；投递继续给下一个监听器 | 监听器失败不再变成 NIL，先 `signal` typed 通知再继续 |
 | spill 保留 | `native/spill/src/spill-policy-index.lisp` | `spill-retention-failed`（signal-only，带 `:cause`/`:tool-name`/`:call-id`） | `retry-retention`、`use-inline-content`（`%bound`） | 没 handler 时记日志并保留 inline content（文档 fallback）；handler 可重试或显式放弃 |
-| skill 发现跳过 | `native/skill-filesystem/src/index.lisp`、`src/errors.lisp` | `skill-file-skipped`（signal-only，带 `:path`/`:reason`/`:cause`） | 无；发现继续扫描兄弟文件 | 无效文件仍被 warning + 跳过，但现在有 typed 通知 |
+| skill 发现跳过 | `native/skill/src/skill-filesystem-index.lisp`、`src/errors.lisp` | `skill-file-skipped`（signal-only，带 `:path`/`:reason`/`:cause`） | 无；发现继续扫描兄弟文件 | 无效文件仍被 warning + 跳过，但现在有 typed 通知 |
 | DeepSeek upload index 丢弃 | `native/llm-deepseek/src/upload-index.lisp` | `upload-index-discarded`（signal-only，带 `:path`/`:cause`） | 无；坏缓存仍按文档降级为空索引 | 空索引 fallback 保留，但不再是静默 NIL |
 | schedule 后台 tick | `native/schedule-runtime/src/runtime.lisp` | `schedule-runtime-tick-failed`（signal-only，带 `:cause`） | 无；循环在下一个 interval 重试 | pass 级失败可被观察，不再静默杀死循环 |
 
@@ -190,8 +190,8 @@ L3 是唯一允许"继续"的形态，但有两条硬约束：
 （ENOSPC）、PTY 断连、token 预算耗尽（`turn/end :kind :max-tokens`）；传输层的
 retry/fallback 在 `native/llm-deepseek/tests/adapter.lisp`，JSONL torn 降级在
 `native/session-persistence-jsonl/tests/zstd.lisp`。本轮新增的五个通知各有断言：
-`native/jobs/tests/events.lisp`、`native/spill-policy/tests/index.lisp`、
-`native/skill-filesystem/tests/discovery.lisp`、`native/llm-deepseek/tests/files.lisp`。
+`native/jobs/tests/events.lisp`、`native/spill/tests/spill-policy/index.lisp`、
+`native/skill/tests/skill-filesystem-discovery.lisp`、`native/llm-deepseek/tests/files.lisp`。
 
 ## 7. P4 review 桶复核结果（2026-12-03 第三轮）
 

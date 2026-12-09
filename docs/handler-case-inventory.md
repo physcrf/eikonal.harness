@@ -11,27 +11,28 @@
 
 | 桶 | 站点 | 含义 |
 |---|---:|---|
-| restart | 17 | 调用 restart 或 `handler-bind`：可恢复失败，P4 优先看 |
+| restart | 18 | 调用 restart 或 `handler-bind`：可恢复失败，P4 优先看 |
 | resignal | 248 | 处理体里重抛/包装 condition：断言与重抛的候选 |
-| codec | 92 | 处理体构造/解析值：边界投影，保留 `handler-case` |
-| isolation | 138 | 只记日志后继续：有意的隔离，保留 |
-| cleanup | 64 | 只做清理/回滚后继续或重抛：合法形态 L2 |
+| codec | 76 | 处理体构造/解析值：边界投影，保留 `handler-case` |
+| isolation | 169 | 只记日志后继续：有意的隔离，保留 |
+| cleanup | 90 | 只做清理/回滚后继续或重抛：合法形态 L2 |
 | test | 2 | 测试替身：不进生产代码 |
 | review | 0 | 启发式判不出，需人工看 |
-| **合计** | **561** | |
+| **合计** | **603** | |
 
-其中 `handler-bind` 4 处（全部归 restart 桶），`handler-case` 557 处；人工复核标注 329 处（`tools/handler-case-annotations.tsv`）。
+其中 `handler-bind` 6 处（全部归 restart 桶），`handler-case` 597 处；人工复核标注 372 处（`tools/handler-case-annotations.tsv`）。
 
 ## 按目录
 
 | 目录 | 站点 |
 |---|---:|
-| `native` | 513 |
-| `util` | 18 |
+| `native` | 537 |
+| `util` | 24 |
+| `boot` | 17 |
 | `session` | 14 |
-| `boot` | 13 |
+| `eval` | 7 |
 | `core` | 2 |
-| `experimental` | 1 |
+| `test-support` | 2 |
 
 ## restart 桶（P4 的排期对象）
 
@@ -40,7 +41,8 @@
 | `native/tools/src/execution-pipeline.lisp` | 3 |
 | `native/commands/src/checkpoint-policy-index.lisp` | 2 |
 | `native/compaction-basic/src/index.lisp` | 2 |
-| `native/skill-filesystem/src/index.lisp` | 2 |
+| `native/skill/src/skill-filesystem-index.lisp` | 2 |
+| `eval/scenario.lisp` | 1 |
 | `native/commands/src/command-compact-index.lisp` | 1 |
 | `native/host/src/loader.lisp` | 1 |
 | `native/jobs/src/jobs-events.lisp` | 1 |
@@ -48,26 +50,27 @@
 | `native/llm/src/service.lisp` | 1 |
 | `native/session-persistence-jsonl/src/format.lisp` | 1 |
 | `native/spill/src/spill-policy-index.lisp` | 1 |
+| `native/tools/src/recovery-policy.lisp` | 1 |
 
 ## 站点最多的文件
 
 | 文件 | 站点 |
 |---|---:|
-| `native/session-persistence-jsonl/src/index.lisp` | 21 |
+| `native/session-persistence-jsonl/src/index.lisp` | 23 |
+| `native/session-persistence-jsonl/src/generation.lisp` | 21 |
 | `native/agent-loop/src/index.lisp` | 16 |
-| `native/session-persistence-jsonl/src/generation.lisp` | 16 |
 | `native/shell/src/terminal-bash-session.lisp` | 15 |
-| `native/fs/src/fs-local-fsio.lisp` | 13 |
-| `native/skill-filesystem/src/index.lisp` | 13 |
+| `native/fs/src/fs-local-fsio.lisp` | 14 |
+| `native/skill/src/skill-filesystem-index.lisp` | 13 |
+| `native/subprocess/src/subprocess-local-terminal.lisp` | 13 |
 | `native/subagent/src/continuation-activation.lisp` | 12 |
-| `native/subprocess-local/src/terminal.lisp` | 12 |
+| `util/http/src/http.lisp` | 11 |
 | `native/agent-loop/src/agent.lisp` | 10 |
-| `native/subprocess-local/src/spawn.lisp` | 10 |
+| `native/attachment/src/attachment-local-store.lisp` | 10 |
+| `native/session-persistence-jsonl/src/lease.lisp` | 10 |
+| `native/subprocess/src/subprocess-local-spawn.lisp` | 10 |
 | `native/tools/src/execution-pipeline.lisp` | 10 |
-| `native/goal-round-driver/src/index.lisp` | 9 |
-| `native/spill/src/spill-local-cleanup.lisp` | 9 |
-| `native/attachment-local/src/store.lisp` | 8 |
-| `native/session-persistence-jsonl/src/lease.lisp` | 8 |
+| `native/goal/src/goal-round-driver-index.lisp` | 9 |
 
 ## P4 转换记录（2026-12-03）
 
@@ -82,8 +85,8 @@
 | JSONL reader | native/session-persistence-jsonl/src/format.lisp, generation.lisp, index.lisp, storage.lisp | committed-event-error/session-log-corruption-error now carry :cause; zstd-torn-prefix-degraded (signal-only) records an unrecoverable torn frame | none (the degradation is a SIGNALled notification plus :torn-recovery on the result) | a corrupt committed row is a typed issue with a cause; an unrecoverable torn Zstandard prefix keeps the committed frames and records why the recovered tail is empty |
 | agent-loop driver containment | native/agent-loop/src/agent.lisp, src/errors.lisp | agent-failure-contained (signal-only) for a failure that escaped a turn boundary unreported; the step cleanup records instead of swallowing | none (containment is the documented degradation; the notification is observable) | an unhandled failure still converges and is recorded through agent/error instead of becoming NIL |
 | subagent drain | native/subagent/src/continuation-activation.lisp | activation-teardown-failed-error aggregate (existing typed condition) | none: dispose-roots reports every branch instead of swallowing non-root failures | all target teardown failures are reported in one typed aggregate |
-| job event listener containment | native/jobs/src/jobs-events.lisp, src/errors.lisp | job-event-listener-failed (signal-only, with :event/:cause) | none (delivery keeps the remaining listeners; the notification is observable) | a listener failure no longer disappears as NIL; it is signalled before the next listener runs |
-| spill retention | native/spill/src/spill-policy-index.lisp | spill-retention-failed (signal-only, with :cause/:tool-name/:call-id) | retry-retention, use-inline-content (%bound) | the handler chooses retry or the documented inline fallback; without one the failure is logged and inline content stays |
+| job event listener containment | native/jobs/src/events.lisp, src/errors.lisp | job-event-listener-failed (signal-only, with :event/:cause) | none (delivery keeps the remaining listeners; the notification is observable) | a listener failure no longer disappears as NIL; it is signalled before the next listener runs |
+| spill retention | native/spill-policy/src/index.lisp | spill-retention-failed (signal-only, with :cause/:tool-name/:call-id) | retry-retention, use-inline-content (%bound) | the handler chooses retry or the documented inline fallback; without one the failure is logged and inline content stays |
 | skill discovery skip | native/skill-filesystem/src/index.lisp, src/errors.lisp | skill-file-skipped (signal-only, with :path/:reason/:cause) | none (discovery keeps scanning siblings; the skip is observable) | an invalid file still drops out with its warning, but now has a typed notification |
 | DeepSeek upload index discard | native/llm-deepseek/src/upload-index.lisp | upload-index-discarded (signal-only, with :path/:cause) | none (a corrupt cache is still discarded; the discard is observable) | the documented empty-index fallback remains, without a silent NIL |
 | schedule runtime tick containment | native/schedule-runtime/src/runtime.lisp | schedule-runtime-tick-failed (signal-only, with :cause) | none (the background loop retries at the next interval) | a pass-level failure stays observable instead of killing the loop silently |

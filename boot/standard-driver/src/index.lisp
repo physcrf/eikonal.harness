@@ -56,9 +56,10 @@ RUN-TURN's `:recovery-policy'."
   "Mount the standard tree over OPTIONS and answer the driver.
 
 The answer is a plist carrying `:CTX' (the native host context), `:CONFIG' (the resolved
-configuration), `:TREE-PATH', `:INACTIVE' (every row that did not activate), and
-`:STOP', a function of no arguments that disposes the context and removes the
-tree file.  A tree that fails to mount signals before a driver exists."
+configuration), `:TREE-PATH' (NIL since RH3.1: the tree is mounted from the
+in-memory manifest, not a generated file), `:INACTIVE' (every row that did not
+activate), and `:STOP', a function of no arguments that disposes the context.
+A tree that fails to mount signals before a driver exists."
   ;; The dev image's `:debug` policy is wired before the first mount so a boot
   ;; failure itself reaches the debugger; a production boot (`DSH_DEBUG` unset)
   ;; installs the same hook but it delegates to the previous one.

@@ -32,14 +32,22 @@ The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
                "eikonal.harness.native.llm"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
-               "eikonal.harness.native.session-projection")
+               "eikonal.harness.native.session-projection"
+               ;; merged from native/goal-round-driver (RH3.4): the round driver
+               ;; is the goal service's loop.
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.host")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
                              (:file "fold")
-                             (:file "index"))))
+                             (:file "index")
+                             ;; merged from native/goal-round-driver.
+                             (:file "goal-round-driver-package")
+                             (:file "goal-round-driver-prompt")
+                             (:file "goal-round-driver-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.goal/tests"))))
 
 (defsystem "eikonal.harness.native.goal/tests"
@@ -73,3 +81,20 @@ The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
                              (:file "replay"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.goal/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.goal/goal-round-driver.tests"
+  :description "FiveAM suite for the goal round driver merged into goal"
+  :depends-on ("eikonal.harness.native.goal"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "goal-round-driver-package")
+                             (:file "goal-round-driver-suite")
+                             (:file "goal-round-driver-goal-round-driver"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.goal-round-driver/tests
+                          '#:run-tests)))

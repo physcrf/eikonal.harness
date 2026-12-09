@@ -75,12 +75,6 @@
   "Whether the wire OBJECT carries NAME at all."
   (nth-value 1 (json-object-field object name)))
 
-(defun signals-with (fragment thunk)
-  "Whether THUNK signalled an error whose message names FRAGMENT."
-  (handler-case (progn (funcall thunk) nil)
-    (error (condition)
-      (and (search fragment (princ-to-string condition)) t))))
-
 (defun signalled-error (thunk)
   "The condition THUNK signalled, or NIL when it answered."
   (handler-case (progn (funcall thunk) nil)
@@ -387,14 +381,14 @@ can find one; `getf' would compare two distinct string objects by identity."
   (is (equal '("one" " two ")
              (parse-search-args (list "queries" (vector "one" "one" " two "))
                                 +web-search-max-queries+)))
-  (is (signals-with "at least one query"
+  (is (signalled-with "at least one query"
                     (lambda () (parse-search-args (list "queries" (vector))
                                                   +web-search-max-queries+))))
-  (is (signals-with "at most 1 query"
+  (is (signalled-with "at most 1 query"
                     (lambda () (parse-search-args (list "queries" (vector "one" "two")) 1))))
-  (is (signals-with "at most 2 queries"
+  (is (signalled-with "at most 2 queries"
                     (lambda () (parse-search-args (list "queries" (vector "one" "two" "three")) 2))))
-  (is (signals-with "each query must be a non-empty string"
+  (is (signalled-with "each query must be a non-empty string"
                     (lambda () (parse-search-args (list "queries" (vector "ok" " "))
                                                   +web-search-max-queries+)))))
 
@@ -641,7 +635,7 @@ can find one; `getf' would compare two distinct string objects by identity."
     (is (search "Content truncated" out))))
 
 (test validates-url-with-no-timeout-parameter
-  (is (signals-with "non-empty" (lambda () (check-fetch-url " "))))
+  (is (signalled-with "non-empty" (lambda () (check-fetch-url " "))))
   (is (equal "https://a.test" (check-fetch-url "https://a.test"))))
 
 (test presents-a-fetch-call-as-a-fetch-kind-card-titled-by-the-url

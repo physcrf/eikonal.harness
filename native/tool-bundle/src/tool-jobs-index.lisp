@@ -376,7 +376,7 @@ limit, and the job id plus the collection action survive every cut."
 A peek is a best-effort read of a producer's delta: a registry that does not
 implement it, or a job that vanished between settlement and this listener, simply
 means the notice carries no output."
-  (ignore-errors (job-registry-peek-output jobs (job-snapshot-id snapshot) owner)))
+  (handler-case (progn (job-registry-peek-output jobs (job-snapshot-id snapshot) owner)) (error (condition) (declare (ignore condition)) nil)))
 
 (defun %completion-summary (snapshot)
   "One-line account of a settled SNAPSHOT for the notice form's collapsed row."
@@ -433,13 +433,14 @@ long wait does not spin.")
 
 Input queued for a LATER turn does not count: a prompt the user scheduled for the
 next turn is not a decision to stop waiting now, while a chat steer is."
-  (let ((inbox (and agent (ignore-errors (agent-inbox agent)))))
+  (let ((inbox (and agent (handler-case (progn (agent-inbox agent)) (error (condition) (declare (ignore condition)) nil)))))
     (when inbox
-      (ignore-errors
-       (some (lambda (message)
-               (eq :user (ignore-errors
-                          (message-source-kind (message-source message)))))
-             (coerce (inbox-next-step inbox) 'list))))))
+      (handler-case (progn (some (lambda (message)
+               (eq :user (handler-case (progn (message-source-kind (message-source message))) (error (condition) (declare (ignore condition)) nil))))
+             (coerce (inbox-next-step inbox) 'list)))
+        (error (condition)
+          (declare (ignore condition))
+          nil)))))
 
 (defun %visible-output-limit (jobs exec)
   "The output-limit byte cap EXEC should render under, or NIL.
@@ -703,8 +704,7 @@ instead of opening another one.
 Only consulted after AGENT-STATUS answered `:idle', so the scan runs at most once
 per settlement on an idle owner.  A session that cannot be read answers `nil':
 the caller then keeps the status-based lane, which is the pre-existing behavior."
-  (ignore-errors
-    (let* ((session (agent-session owner))
+  (handler-case (progn (let* ((session (agent-session owner))
            (events (session-events session 0 nil :decode t))
            (last-start -1)
            (last-end -1))
@@ -712,7 +712,10 @@ the caller then keeps the status-based lane, which is the pre-existing behavior.
             for type = (event-type (aref events index))
             do (cond ((eq type :turn/start) (setf last-start index))
                      ((eq type :turn/end) (setf last-end index))))
-      (> last-start last-end))))
+      (> last-start last-end)))
+    (error (condition)
+      (declare (ignore condition))
+      nil)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Registration
@@ -796,8 +799,7 @@ or wake budget registers nothing at all."
                    :unread (%peek-job-output jobs snapshot owner)
                    :inline-bytes (getf resolved :inline-output-bytes))
                 (when inlined-p
-                  (ignore-errors
-                   (job-registry-claim-peeked-output jobs (job-snapshot-id snapshot) owner)))
+                  (handler-case (progn (job-registry-claim-peeked-output jobs (job-snapshot-id snapshot) owner)) (error (condition) (declare (ignore condition)) nil)))
                 (let ((message
                         (create-user-message
                          (vector (list :type :text :text notice))

@@ -359,3 +359,26 @@ which is what lets a case keep its `order' in a lexical variable."))
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests session-checkpoint-policy-suite "Harness session checkpoint policy suite Common Lisp port")
+
+(test a-handler-can-skip-the-failed-checkpoint
+  ;; recovery-policies.md's skip-checkpoint row: no default policy, but the
+  ;; restart must be visible to a host handler and skipping must let the request
+  ;; proceed (this is the documented "host decides" branch).
+  (let* ((ctx (mounted))
+         (session (create-session ctx "request-skip"))
+         (order '()))
+    (context-on ctx 'session/flush
+                (lambda (current)
+                  (declare (ignore current))
+                  (error "disk unavailable")))
+    (llm-register-adapter ctx (list "mock")
+                          (make-instance 'recording-adapter
+                                         :record (lambda (entry) (push entry order))))
+    (handler-bind
+        ((error (lambda (condition)
+                  (declare (ignore condition))
+                  (let ((restart (find-restart 'skip-checkpoint)))
+                    (when restart (invoke-restart restart))))))
+      (llm-stream ctx (list :provider "mock" :model "mock" :messages #()
+                            :session-id (session-id session))))
+    (is (plusp (length order)))))

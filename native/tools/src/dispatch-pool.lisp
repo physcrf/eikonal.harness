@@ -219,20 +219,24 @@ no failure here may disturb the caller: this is a diagnostic, run from the
 expiry path of a group that has already failed.  Does nothing when
 `*DUMP-THREAD-BACKTRACES-ON-TIMEOUT*' is NIL."
   (when *dump-thread-backtraces-on-timeout*
-    (let ((self (ignore-errors (eikonal.harness.threads:current-thread))))
-      (dolist (thread (ignore-errors (eikonal.harness.threads:all-threads)))
+    (let ((self (handler-case (progn (eikonal.harness.threads:current-thread)) (error (condition) (declare (ignore condition)) nil))))
+      (dolist (thread (handler-case (progn (eikonal.harness.threads:all-threads)) (error (condition) (declare (ignore condition)) nil)))
         (unless (eq thread self)
           (let ((done (list nil)))
-            (ignore-errors
-             (eikonal.harness.threads:interrupt-thread
+            (handler-case (progn (eikonal.harness.threads:interrupt-thread
               thread
               (lambda ()
-                (ignore-errors
-                 (format *error-output* "~&--- thread ~a ---~%"
-                         (or (ignore-errors (eikonal.harness.threads:thread-name thread)) thread))
+                (handler-case (progn (format *error-output* "~&--- thread ~a ---~%"
+                         (or (handler-case (progn (eikonal.harness.threads:thread-name thread)) (error (condition) (declare (ignore condition)) nil)) thread))
                  (sb-debug:print-backtrace :stream *error-output* :count 100)
                  (finish-output *error-output*)
-                 (setf (car done) t)))))
+                 (setf (car done) t))
+                  (error (condition)
+                    (declare (ignore condition))
+                    nil)))))
+              (error (condition)
+                (declare (ignore condition))
+                nil))
             ;; Short grace per thread: a whole dump over ten-plus threads must stay
             ;; quick, and a thread that cannot answer is exactly the interesting one.
             (loop repeat 5 until (car done) do (sleep 0.1))))))))

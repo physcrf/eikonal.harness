@@ -6,16 +6,7 @@
 ;;;; them; BOOT-TREE mounts the file TREE.LISP builds into a native host and
 ;;;; DISPOSE-TREE tears both down.
 ;;;;
-;;;; Differently from the original:
-;;;;
-;;;;   The configuration is one plist, and its defaults are stated here
-;;;;     Upstream lets the loader's expression scope read `process.cwd()', the
-;;;;     environment, and `dshHomePath()'.  Those reads happen once here, which is
-;;;;     what a host states, and the rows carry the resolved strings.
-;;;;   The permission mode is a keyword
-;;;;     `DSH_PERMISSION_MODE' names one of the three modes as a string; the tree
-;;;;     states it as the keyword the sandbox policy and the approval row validate
-;;;;     against, so a typo fails at configuration resolution rather than at a row.
+;;;; Divergences: docs/PORT-DIFF.md §2 boot.standard-driver (why, not how).
 
 (in-package #:eikonal.harness.boot.standard-driver)
 
@@ -100,6 +91,16 @@ an unset or blank variable takes upstream's `workspace-write' default."
         (error "standard-driver: permission mode ~s is not one of ~{~a~^, ~}"
                name (mapcar #'car +permission-modes+)))))
 
+(eikonal.harness.util.closed-set:define-closed-set +driver-required-keys+
+    driver-required-key-p
+  (:provider :model :api-key-env))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %driver-required-value
+    (key view) +driver-required-keys+
+  (:provider (driver-config-provider view))
+  (:model (driver-config-model view))
+  (:api-key-env (driver-config-api-key-env view)))
+
 (defun resolve-config (&optional options)
   "The resolved driver configuration for the OPTIONS plist.
 
@@ -128,11 +129,8 @@ there replaces the standard preset's persona text."
       (unless (and (stringp (driver-config-home view))
                    (plusp (length (driver-config-home view))))
         (error "standard-driver: :home must be a non-empty string"))
-      (dolist (key '(:provider :model :api-key-env))
-        (let ((value (ecase key
-                       (:provider (driver-config-provider view))
-                       (:model (driver-config-model view))
-                       (:api-key-env (driver-config-api-key-env view)))))
+      (dolist (key +driver-required-keys+)
+        (let ((value (%driver-required-value key view)))
           (unless (and (stringp value) (plusp (length value)))
             (error "standard-driver: ~s must be a non-empty string" key))))
       (when (driver-config-base-url view)
@@ -235,27 +233,33 @@ both; a broken definition has no revision and therefore no tree."
               collect tree))))
 
 (defun boot-tree (config &key extra-rows patches)
-  "Mount the standard tree for CONFIG and answer (VALUES HOST TREE-PATH).
+  "Mount the standard tree for CONFIG and answer (VALUES HOST NIL).
 
 EXTRA-ROWS is appended to the profile's rows, PATCHES is handed to MOUNT-TREE as
 overlay patches.  A co-resident host adds a plugin that way instead of editing
 TREE-ROWS; the profile stays the default composition.
+
+RH3.1: the root mounts the in-memory row list directly.  The old path wrote
+TREE-ROWS to a temporary Lisp file and read it back first; that round trip
+existed only to hand the data through a file, so there is no generated tree file
+any more and the second value is NIL.  WRITE-TREE-FILE and READ-TREE-FILE remain
+for callers that want the deployment manifest on disk (diff, preset swap,
+debugging).
 
 The tree is mounted into a fresh EIKONAL.HARNESS.NATIVE.HOST context, and the
 same startup audit an application boot uses runs against it with the required
 ids.  The preset's own host tree is audited too, because the agent face mounts
 there rather than in the root tree.
 
-A tree that fails to mount removes the file it was written to and disposes the
-partial host before signalling, so a failed boot leaves neither a generated file
-nor a half-started host behind."
-  (let ((path (write-tree-file config :extra-rows extra-rows))
+A tree that fails to mount disposes the partial host before signalling, so a
+failed boot leaves no half-started host behind."
+  (let ((rows (append (tree-rows config) (copy-list extra-rows)))
         (host nil))
     (handler-case
         (progn
           (setf host (eikonal.harness.native.host:make-host-context :name +bin-name+))
           (eikonal.harness.native.host:mount-tree
-           host (read-tree-file path) :patches patches)
+           host rows :patches patches)
           (eikonal.harness.native.host:audit-startup-entries
            host +bin-name+
            :required eikonal.harness.native.host:+required-startup-entry-ids+)
@@ -263,10 +267,9 @@ nor a half-started host behind."
             (eikonal.harness.native.host:audit-startup-entries
              tree +bin-name+
              :required eikonal.harness.native.host:+required-startup-entry-ids+))
-          (values host path))
+          (values host nil))
       (error (condition)
-        (when host (ignore-errors (eikonal.harness.native.host:dispose-context host)))
-        (ignore-errors (delete-file path))
+        (when host (handler-case (progn (eikonal.harness.native.host:dispose-context host)) (error (condition) (declare (ignore condition)) nil)))
         (error condition)))))
 
 (defun dispose-tree (ctx path)
@@ -278,7 +281,7 @@ teardown called twice, or on a half-built deployment, still answers T."
     (handler-case (eikonal.harness.native.host:dispose-context ctx)
       (error () nil)))
   (when (and path (uiop:file-exists-p path))
-    (ignore-errors (delete-file path)))
+    (handler-case (progn (delete-file path)) (error (condition) (declare (ignore condition)) nil)))
   t)
 
 (defun audit-tree (ctx)

@@ -42,6 +42,8 @@ name publishes under itself, and `:ALL'/NIL state nothing extra.  A group row's
 `:CONFIG' is its child-entry list, not a plugin config, so it publishes nothing."
   (when (getf row :group)
     (return-from %row-provided-keys '()))
+  (when (getf row :publishes)
+    (return-from %row-provided-keys (copy-list (getf row :publishes))))
   (let ((spec (getf (getf row :config) :provide)))
     (cond
       ((null spec) '())
@@ -85,12 +87,12 @@ row, which is what shadows the deployment default inside the preset's scope."
    ;; The plugin registers under its own symbol name, which is what the loader's
    ;; table lookup hyphenates.
    (row "preset-standard" "native-context-plugin"
-        (list :services (vector :agent-preset-integration-service)
+        (list :services (vector '%agent-preset-integration-service)
               :provide nil
               :config (list :id "standard"
                             :order 1
                             :plugins (coerce (append (list (row "persona" "native-context-plugin"
-                                                                (list :services (vector :persona-service)
+                                                                (list :services (vector '%persona-service)
                                                                       :provide nil
                                                                       :config (list :prefix (persona-prefix config)))
                                                                 :inject (list eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
@@ -966,7 +968,7 @@ The row's config is the bundle payload: SERVICES names the native keyword the
 hosted rule above constructs, and CONFIG is what that rule hands the service's
 configuration object."
   (row "tool-todo" "native-context-plugin"
-       (list :services (vector :todo-tool)
+       (list :services (vector '%todo-tool)
              ;; The tool registers itself with the registries; nothing needs the
              ;; service object from the surrounding tree, and a preset refuses
              ;; services that are not in an isolate realm.
@@ -975,6 +977,352 @@ configuration object."
                            :allow-parallel-in-progress t))
        :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                      eikonal.harness.native.session-projection:+session-projections-service-name+)))
+
+;;; ---------------------------------------------------------------------------
+;;; The agent face's object graph (RH3.1)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The face mounts in the preset's own host tree, so its rows can carry the same
+;;; constructor form the host face uses.  A tool service is private (no consumer
+;;; resolves it), so the constructor keeps the class keyword and the row keeps
+;;; `:provide nil'.
+
+(defun %agent-instructions-service (host config)
+  (make-instance 'eikonal.harness.native.agent-instructions:agent-instructions-service
+                 :agents
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.agent:+agents-service-name+)
+                 :filesystem
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.fs:+fs-service-name+)
+                 :on (eikonal.harness.native.host:listener-capability host)
+                 :warn
+                 (let ((logger (eikonal.harness.native.host:context-logger host)))
+                   (lambda (control &rest arguments)
+                     (apply #'eikonal.harness.native.host:logger-warn
+                            logger control arguments)))
+                 :configuration config))
+
+(defun %tool-bash-service (host config)
+  (make-instance 'eikonal.harness.native.tool-bash:tool-bash-service
+                 :context host
+                 :services
+                 (list :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                       :prompts
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                       :shell
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.shell:+shell-service-name+)
+                       :shell-env
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.shell-env:+shell-env-service-name+)
+                       :sandbox-policy
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+                       :jobs
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.jobs:+jobs-service-name+)
+                       :approval
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.user-approval:+approval-service-name+))
+                 :configuration config))
+
+(defun %tool-fs-service (host config)
+  (make-instance 'eikonal.harness.native.tool-fs:tool-fs-service
+                 :context host
+                 :services
+                 (list :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                       :prompts
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                       :fs
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.fs:+fs-service-name+)
+                       :working-directory
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.working-directory:+working-directory-service-name+)
+                       :attachments
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.attachment:+attachments-service-name+)
+                       :sandbox-policy
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+                       :approval
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.user-approval:+approval-service-name+)
+                       :llm
+                       (eikonal.harness.native.host:host-service
+                        host 'eikonal.harness.native.llm:llm))
+                 :configuration config))
+
+(defun %tool-fs-search-service (host config)
+  (make-instance 'eikonal.harness.native.tool-fs-search:tool-fs-search-service
+                 :context host
+                 :services
+                 (list :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                       :prompts
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                       :subprocess
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.subprocess:+subprocess-service-name+)
+                       :spill
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.spill:+spill-store-service-name+))
+                 :configuration config))
+
+(defun %tool-jobs-service (host config)
+  (make-instance 'eikonal.harness.native.tool-jobs:tool-jobs-service
+                 :context host
+                 :services
+                 (list :jobs
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.jobs:+jobs-service-name+)
+                       :prompts
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                       :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+))
+                 :configuration config))
+
+(defun %skill-filesystem-service (host config)
+  (make-instance 'eikonal.harness.native.skill-filesystem:skill-filesystem-service
+                 :context host
+                 :services
+                 (list :skills
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.skill:+skills-service-name+)
+                       :fs
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.fs:+fs-service-name+)
+                       :on (eikonal.harness.native.host:listener-capability host)
+                       :warn
+                       (let ((logger (eikonal.harness.native.host:context-logger host)))
+                         (lambda (control &rest arguments)
+                           (apply #'eikonal.harness.native.host:logger-warn
+                                  logger control arguments))))
+                 :configuration config))
+
+(defun %tool-skill-service (host config)
+  (make-instance 'eikonal.harness.native.tool-skill:tool-skill-service
+                 :context host
+                 :services
+                 (list :agents
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.agent:+agents-service-name+)
+                       :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                       :skills
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.skill:+skills-service-name+))
+                 :configuration config))
+
+(defun %command-goal-service (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.command-goal:command-goal-service
+                 :context host
+                 :runtime
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.commands:+commands-service-name+)))
+
+(defun %goal-tool-service (host config)
+  (make-instance 'eikonal.harness.native.tool-goal:goal-tool-service
+                 :context host
+                 :services
+                 (list :agents
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.agent:+agents-service-name+)
+                       :goal
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.goal:+goal-service-name+)
+                       :projections
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.session-projection:+session-projections-service-name+)
+                       :prompts
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                       :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+))
+                 :configuration config))
+
+(defun %persona-service (host config)
+  (make-instance 'eikonal.harness.native.persona:persona-service
+                 :context host
+                 :prompts
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 :configuration config))
+
+(defun %plan-mode-controller (host config)
+  (make-instance 'eikonal.harness.native.plan-mode:plan-mode-controller
+                 :name eikonal.harness.native.plan-mode:+plan-mode-service-name+
+                 :context host
+                 :tools
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 :prompts
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 :projections
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 :agents
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.agent:+agents-service-name+)
+                 :configuration config))
+
+(defun %basic-compaction-engine (host config)
+  (make-instance 'eikonal.harness.native.compaction-basic:basic-compaction-engine
+                 :name eikonal.harness.native.compaction:+compaction-service-name+
+                 :llm (eikonal.harness.native.host:host-service
+                       host 'eikonal.harness.native.llm:llm)
+                 :meter
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.compaction-basic:+token-meter-service-name+)
+                 :sessions
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.session:+sessions-service-name+)
+                 :pruner
+                 (lambda ()
+                   (eikonal.harness.native.host:host-service
+                    host
+                    eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
+                 :on (eikonal.harness.native.host:listener-capability host)
+                 :on-prepend
+                 (lambda (name handler)
+                   (eikonal.harness.native.host:context-on
+                    host name handler :prepend t))
+                 :log
+                 (let ((logger (eikonal.harness.native.host:context-logger host)))
+                   (lambda (control &rest arguments)
+                     (apply #'eikonal.harness.native.host:logger-info
+                            logger control arguments)))
+                 :warn
+                 (let ((logger (eikonal.harness.native.host:context-logger host)))
+                   (lambda (control &rest arguments)
+                     (apply #'eikonal.harness.native.host:logger-warn
+                            logger control arguments)))
+                 :recover
+                 (lambda (payload)
+                   (eikonal.harness.native.host:context-waterfall
+                    host 'compaction/summary-error payload
+                    (lambda (&rest ignored)
+                      (declare (ignore ignored))
+                      nil)))
+                 :configuration config))
+
+(defun %command-compact-service (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.command-compact:command-compact-service
+                 :context host
+                 :runtime
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.commands:+commands-service-name+)
+                 :compaction
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.compaction:+compaction-service-name+)))
+
+(defun %tool-result-pruner (host config)
+  (make-instance
+   'eikonal.harness.native.compaction-tool-result-pruner:tool-result-pruner
+   :name
+   eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+
+   :estimate-message
+   (let ((meter (eikonal.harness.native.host:host-service
+                 host
+                 eikonal.harness.native.compaction-basic:+token-meter-service-name+)))
+     (lambda (message)
+       (eikonal.harness.native.compaction-basic:token-meter-estimate-message
+        meter message)))
+   :configuration config))
+
+(defun %ask-user-tool-service (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.tool-ask-user:ask-user-tool-service
+                 :registry
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 :context host
+                 :questions
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.user-questions:+user-questions-service-name+)))
+
+(defun %todo-tool (host config)
+  (make-instance 'eikonal.harness.native.tool-todo:todo-tool
+                 :registry
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 :projections
+                 (eikonal.harness.native.host:context-get
+                  (eikonal.harness.native.host:context-root host)
+                  eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 :context host
+                 :configuration
+                 (eikonal.harness.native.tool-todo:make-todo-config config)))
+
+(defun %tool-web-service (host config)
+  (make-instance 'eikonal.harness.native.tool-web:tool-web-service
+                 :context host
+                 :services
+                 (list :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                       :web
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.web:+web-service-name+)
+                       :prompts
+                       (eikonal.harness.native.host:host-service
+                        host
+                        eikonal.harness.native.system-prompt:+system-prompt-service-name+))
+                 :configuration config))
+
+(defun %present-tool-service (host config)
+  (make-instance 'eikonal.harness.native.tool-present:present-tool-service
+                 :context host
+                 :services
+                 (list :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                       :fs
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.fs:+fs-service-name+)
+                       :agents
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.agent:+agents-service-name+))
+                 :configuration config))
+
+(defun %agent-preset-integration-service (host config)
+  (make-instance
+   'eikonal.harness.native.agent-preset-integration:agent-preset-integration-service
+   :context host
+   :registry
+   (eikonal.harness.native.host:host-service
+    host eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)
+   :configuration config))
 
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.
@@ -988,39 +1336,39 @@ preset tree and id-patches do not reach into it."
   (declare (ignorable config))
   (list
    (row "agent-instructions" "native-context-plugin"
-        (list :services (vector :agent-instructions-service)
+        (list :services (vector '%agent-instructions-service)
               :provide nil
               :config (list :max-bytes 65536))
         :inject eikonal.harness.native.agent-instructions:+injects+)
    (row "tool-bash" "native-context-plugin"
-        (list :services (vector :tool-bash-service) :provide nil)
+        (list :services (vector '%tool-bash-service) :provide nil)
         :inject eikonal.harness.native.tool-bash:+tool-bash-inject+)
    (row "tool-fs" "native-context-plugin"
-        (list :services (vector :tool-fs-service) :provide nil)
+        (list :services (vector '%tool-fs-service) :provide nil)
         :inject eikonal.harness.native.tool-fs:+tool-fs-inject+)
    (row "tool-fs-search" "native-context-plugin"
-        (list :services (vector :tool-fs-search-service) :provide nil
+        (list :services (vector '%tool-fs-search-service) :provide nil
               :config (list :sample-over-cap-glob-results nil))
         :inject eikonal.harness.native.tool-fs-search:+tool-fs-search-inject+)
    (row "tool-jobs" "native-context-plugin"
-        (list :services (vector :tool-jobs-service) :provide nil)
+        (list :services (vector '%tool-jobs-service) :provide nil)
         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                       eikonal.harness.native.jobs:+jobs-service-name+
                       eikonal.harness.native.system-prompt:+system-prompt-service-name+))
    (row "skill-filesystem" "native-context-plugin"
-        (list :services (vector :skill-filesystem-service) :provide nil)
+        (list :services (vector '%skill-filesystem-service) :provide nil)
         :inject eikonal.harness.native.skill-filesystem:+injects+)
    (row "tool-skill" "native-context-plugin"
-        (list :services (vector :tool-skill-service) :provide nil)
+        (list :services (vector '%tool-skill-service) :provide nil)
         :inject (list eikonal.harness.native.agent:+agents-service-name+
                       eikonal.harness.native.tools:+tool-runtime-service-name+
                       eikonal.harness.native.skill:+skills-service-name+))
    (row "command-goal" "native-context-plugin"
-        (list :services (vector :command-goal-service) :provide nil)
+        (list :services (vector '%command-goal-service) :provide nil)
         :inject (list eikonal.harness.native.commands:+commands-service-name+
                       eikonal.harness.native.goal:+goal-service-name+))
    (row "tool-goal" "native-context-plugin"
-        (list :services (vector :goal-tool-service) :provide nil)
+        (list :services (vector '%goal-tool-service) :provide nil)
         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                       eikonal.harness.native.system-prompt:+system-prompt-service-name+
                       eikonal.harness.native.agent:+agents-service-name+
@@ -1028,14 +1376,13 @@ preset tree and id-patches do not reach into it."
                       eikonal.harness.native.session-projection:+session-projections-service-name+))
    (group "planning"
           (list (row "plan-mode" "native-context-plugin"
-                     (list :services (vector :plan-mode-controller)
-                           :provide (list (cons :plan-mode-controller
-                                                eikonal.harness.native.plan-mode:+plan-mode-service-name+))
+                     (list :services (vector '%plan-mode-controller)
                            :config (list :section +plan-mode-section+))
                      :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                                    eikonal.harness.native.system-prompt:+system-prompt-service-name+
                                    eikonal.harness.native.session-projection:+session-projections-service-name+
-                                   eikonal.harness.native.agent:+agents-service-name+)))
+                                   eikonal.harness.native.agent:+agents-service-name+)
+                     :publishes (list eikonal.harness.native.plan-mode:+plan-mode-service-name+)))
           (list (cons +plan-mode-service-name+ t)))
    ;; The preset isolates compaction's services one realm per preset.  The
    ;; standard tree mounts one preset, but it lives under the host tree's root
@@ -1043,9 +1390,7 @@ preset tree and id-patches do not reach into it."
    ;; second mounted preset (or a host row) from colliding on these names.
    (group "compaction"
           (list (row "compaction-basic" "native-context-plugin"
-                     (list :services (vector :basic-compaction-engine)
-                           :provide (list (cons :basic-compaction-engine
-                                                eikonal.harness.native.compaction:+compaction-service-name+))
+                     (list :services (vector '%basic-compaction-engine)
                            ;; Deployment policy, absent by default: a host that
                            ;; needs a tighter budget states it in the resolved
                            ;; driver plist (`:compaction-policy'), and the row
@@ -1053,32 +1398,32 @@ preset tree and id-patches do not reach into it."
                            ;; keeps the service's own defaults, exactly as upstream
                            ;; does.
                            :config (getf config :compaction-policy))
-                     :inject eikonal.harness.native.compaction-basic:+compaction-inject+)
+                     :inject eikonal.harness.native.compaction-basic:+compaction-inject+
+                     :publishes (list eikonal.harness.native.compaction:+compaction-service-name+))
                 (row "command-compact" "native-context-plugin"
-                     (list :services (vector :command-compact-service) :provide nil)
+                     (list :services (vector '%command-compact-service) :provide nil)
                      :inject (list eikonal.harness.native.commands:+commands-service-name+
                                    eikonal.harness.native.compaction:+compaction-service-name+))
                 (row "tool-result-pruner" "native-context-plugin"
-                     (list :services (vector :tool-result-pruner)
-                           :provide (list (cons :tool-result-pruner
-                                                eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
+                     (list :services (vector '%tool-result-pruner)
                            :config (getf config :tool-result-pruner-policy))
-                     :inject (list eikonal.harness.native.compaction-basic:+token-meter-service-name+)))
+                     :inject (list eikonal.harness.native.compaction-basic:+token-meter-service-name+)
+                     :publishes (list eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))
    (row "tool-ask-user" "native-context-plugin"
-        (list :services (vector :ask-user-tool-service) :provide nil)
+        (list :services (vector '%ask-user-tool-service) :provide nil)
         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                       eikonal.harness.native.user-questions:+user-questions-service-name+))
    (native-todo-row)
    (row "tool-web" "native-context-plugin"
-        (list :services (vector :tool-web-service) :provide nil
+        (list :services (vector '%tool-web-service) :provide nil
               :config (list :fetch t :search-timeout-ms 60000))
         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                       eikonal.harness.native.web:+web-service-name+
                       eikonal.harness.native.system-prompt:+system-prompt-service-name+))
    (row "present" "native-context-plugin"
-        (list :services (vector :present-tool-service) :provide nil)
+        (list :services (vector '%present-tool-service) :provide nil)
         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                       eikonal.harness.native.agent:+agents-service-name+
                       eikonal.harness.native.fs:+fs-service-name+))))

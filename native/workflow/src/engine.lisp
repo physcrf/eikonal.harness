@@ -138,8 +138,7 @@ engine — owns the listener set."
         (error (condition)
           (let ((warn (workflow-engine-warn engine)))
             (when warn
-              (ignore-errors
-                (funcall warn "workflow: ~a listener failed: ~a" name condition))))))))
+              (handler-case (progn (funcall warn "workflow: ~a listener failed: ~a" name condition)) (error (condition) (declare (ignore condition)) nil))))))))
   nil)
 
 (defun workflow-settle (engine run &key status value error)

@@ -18,7 +18,10 @@ rows did not activate and why.
 No dependency on an external container or schema framework."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.native.service" "uiop")
+  :depends-on ("eikonal.harness.native.service" "uiop"
+               ;; merged from native/timer (RH3.4): the host owns the timer
+               ;; facility its rows mount.
+               "alexandria" "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -30,7 +33,11 @@ No dependency on an external container or schema framework."
                              (:file "context")
                              (:file "lifecycle")
                              (:file "loader")
-                             (:file "diagnostics"))))
+                             (:file "diagnostics")
+                             ;; merged from native/timer.
+                             (:file "timer-package")
+                             (:file "timer-errors")
+                             (:file "timer-timer"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.host/tests"))))
 
 (defsystem "eikonal.harness.native.host/tests"
@@ -51,3 +58,17 @@ No dependency on an external container or schema framework."
                              (:file "loader"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.host/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.host/timer.tests"
+  :description "FiveAM suite for the timer service merged into host"
+  :depends-on ("eikonal.harness.native.host"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "timer-package")
+                             (:file "timer-suite")
+                             (:file "timer-timer"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.timer/tests '#:run-tests)))

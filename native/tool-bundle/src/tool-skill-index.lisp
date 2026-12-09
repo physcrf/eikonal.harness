@@ -120,12 +120,15 @@ single registration, so a refused bound leaves the registries untouched."
   "NAME's value in the JSON object OBJECT, or NIL when absent."
   (json-object-field object name))
 
+(eikonal.harness.util.closed-set:define-closed-dispatch %resource-base-value-by-kind
+    (kind base) eikonal.harness.native.skill::+skill-resource-base-kinds+
+  (:directory (list "kind" "directory" "path" (skill-resource-base-path base)))
+  (:url (list "kind" "url" "url" (skill-resource-base-url base)))
+  (:opaque (list "kind" "opaque" "description" (skill-resource-base-description base))))
+
 (defun %resource-base-value (base)
   "BASE as the output's JSON object."
-  (ecase (skill-resource-base-kind base)
-    (:directory (list "kind" "directory" "path" (skill-resource-base-path base)))
-    (:url (list "kind" "url" "url" (skill-resource-base-url base)))
-    (:opaque (list "kind" "opaque" "description" (skill-resource-base-description base)))))
+  (%resource-base-value-by-kind (skill-resource-base-kind base) base))
 
 (defun %resource-base-from-value (value)
   "VALUE as a resource base, or NIL when it names no kind this build knows."

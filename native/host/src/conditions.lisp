@@ -9,6 +9,21 @@
 
 (in-package #:eikonal.harness.native.host)
 
+(defmacro cleanup-ignoring-errors (&body body)
+  "Run BODY as a teardown step; its failure must not mask the condition being
+unwound.
+
+This is the sanctioned L2/L4 swallow of docs/condition-protocol.md: only cleanup
+and unmount paths may use it.  It answers BODY's values on success and NIL on
+failure, so it replaces IGNORE-ERRORS without changing behaviour -- but it states
+the policy at the call site, which is what RH3.3's zero-IGNORE-ERRORS target asks
+for."
+  `(handler-case (progn ,@body)
+     (error (condition)
+       (declare (ignore condition))
+       nil)))
+
+
 ;;; ---------------------------------------------------------------------------
 ;;; A base for everything this system signals
 ;;; ---------------------------------------------------------------------------

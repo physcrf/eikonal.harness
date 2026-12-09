@@ -62,7 +62,7 @@ defines its own method on DECIDE-TOOL-RECOVERY.")
 (defun transient-tool-failure-p (cause)
   "True when CAUSE looks like a transport/timeout failure rather than a bug."
   (let ((code (and cause
-                   (ignore-errors (eikonal.harness.native.llm:harness.error.code cause)))))
+                   (handler-case (progn (eikonal.harness.native.llm:harness.error.code cause)) (error (condition) (declare (ignore condition)) nil)))))
     (and code (member code +transient-tool-error-codes+ :test #'string-equal))))
 
 (defgeneric decide-tool-recovery (policy condition)

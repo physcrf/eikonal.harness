@@ -13,6 +13,7 @@
 
 (defpackage #:eikonal.harness.native.tool-bash-persistent/tests
   (:use #:cl #:fiveam)
+  (:import-from #:eikonal.harness.util.test-support #:signals-p #:signalled-with)
   (:import-from #:eikonal.harness.native.tool-bash-persistent
                 #:tool-bash-persistent-service
                 #:make-tool-bash-persistent-service

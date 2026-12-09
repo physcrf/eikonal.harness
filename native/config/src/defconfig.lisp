@@ -6,6 +6,30 @@
 
 (in-package #:eikonal.harness.native.config)
 
+(defun %validate-slot-specs (name body)
+  "Refuse a malformed slot spec at macroexpansion time.
+
+A spec is `(SLOT &key type default required documentation)'.  The schema builder
+would eventually signal on some of these, but only when the file loads; a slot
+with an odd option list can otherwise expand into a class whose schema silently
+drops the trailing value."
+  (dolist (spec body)
+    (unless (and (consp spec) (symbolp (first spec)))
+      (error "DEFCONFIG ~s: each slot spec must be (SLOT . OPTIONS); got ~s"
+             name spec))
+    (let ((options (rest spec)))
+      (unless (evenp (length options))
+        (error "DEFCONFIG ~s: slot ~s has an odd option list"
+               name (first spec)))
+      (loop for (key value) on options by #'cddr
+            unless (member key '(:type :default :required :documentation))
+              do (error "DEFCONFIG ~s: unknown option ~s for slot ~s"
+                        name key (first spec)))
+      (when (and (getf options :required) (member :default options))
+        (error "DEFCONFIG ~s: slot ~s is both :REQUIRED and :DEFAULT"
+               name (first spec)))))
+  body)
+
 (defmacro defconfig (name &body specs)
   "Define NAME as a configuration class, its schema, and MAKE-NAME.
 
@@ -20,32 +44,33 @@ they are matched by name, so `:max-items' and `'max-items' are the same field.
 
     (make-todo-config '(:max-items 5))   ; => TODO-CONFIG
     (todo-config-max-items ...)          ; => 5"
-  (let* ((body (if (and (= 1 (length specs))
-                        (consp (first specs))
-                        (consp (first (first specs))))
-                   (first specs)
-                   specs))
-         (package (symbol-package name))
-         (class-name (symbol-name name))
-         (reader (lambda (slot)
-                   (intern (format nil "~A-~A" class-name (symbol-name slot))
-                           package)))
-         (maker (intern (format nil "MAKE-~A" class-name) package))
-         (schema (intern (format nil "~A-SCHEMA" class-name) package))
-         (slots
-           (loop for spec in body
-                 for slot = (first spec)
-                 for options = (rest spec)
-                 collect `(,slot
-                           :initarg ,(intern (symbol-name slot) :keyword)
-                           :reader ,(funcall reader slot)
-                           ,@(when (getf options :documentation)
-                               `(:documentation ,(getf options :documentation)))))))
-    `(progn
-       (defclass ,name () ,slots)
-       (defparameter ,schema (make-config-schema ',name ',body)
-         ,(format nil "The schema DEFCONFIG generated for ~a." name))
-       (defun ,maker (plist)
-         ,(format nil "Construct a ~a from PLIST, validated by its schema." name)
-         (config-from-plist ,schema ',name plist))
-       ',name)))
+  (let ((body (if (and (= 1 (length specs))
+                       (consp (first specs))
+                       (consp (first (first specs))))
+                  (first specs)
+                  specs)))
+    (%validate-slot-specs name body)
+    (let* ((package (symbol-package name))
+           (class-name (symbol-name name))
+           (reader (lambda (slot)
+                     (intern (format nil "~A-~A" class-name (symbol-name slot))
+                             package)))
+           (maker (intern (format nil "MAKE-~A" class-name) package))
+           (schema (intern (format nil "~A-SCHEMA" class-name) package))
+           (slots
+             (loop for spec in body
+                   for slot = (first spec)
+                   for options = (rest spec)
+                   collect `(,slot
+                             :initarg ,(intern (symbol-name slot) :keyword)
+                             :reader ,(funcall reader slot)
+                             ,@(when (getf options :documentation)
+                                 `(:documentation ,(getf options :documentation)))))))
+      `(progn
+         (defclass ,name () ,slots)
+         (defparameter ,schema (make-config-schema ',name ',body)
+           ,(format nil "The schema DEFCONFIG generated for ~a." name))
+         (defun ,maker (plist)
+           ,(format nil "Construct a ~a from PLIST, validated by its schema." name)
+           (config-from-plist ,schema ',name plist))
+         ',name))))

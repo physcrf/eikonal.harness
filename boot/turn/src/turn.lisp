@@ -6,19 +6,7 @@
 ;;;; any process host uses the same functions, so a surface and the wire cannot
 ;;;; disagree about what "one turn" means.
 ;;;;
-;;;; Differently from the original:
-;;;;
-;;;;   The transcript is read from the session, not from the run's stream
-;;;;     `packages/bundle/headless' subscribes to the provider's live stream and
-;;;;     writes reasoning deltas as they arrive.  The readers here take the
-;;;;     settled history instead, which is the same history the JSON-RPC answer
-;;;;     is derived from, so a surface has one source of truth rather than two.
-;;;;
-;;;;   An agent is created and disposed explicitly
-;;;;     Upstream's bundle owns the agent for the life of the process.  Here
-;;;;     CREATE-AGENT answers the dispose function with the agent, so a host that
-;;;;     keeps the agent's identity for a later resume can release it without
-;;;;     disposing the tree.
+;;;; Divergences: docs/PORT-DIFF.md §3 boot.turn (why, not how).
 
 (in-package #:eikonal.harness.boot.turn)
 

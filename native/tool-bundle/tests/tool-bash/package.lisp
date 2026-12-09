@@ -9,6 +9,7 @@
 
 (defpackage #:eikonal.harness.native.tool-bash/tests
   (:use #:cl #:fiveam)
+  (:import-from #:eikonal.harness.util.test-support #:signals-p #:signalled-with)
   (:import-from #:eikonal.harness.native.tool-bash
                 #:make-tool-bash-service
                 #:tool-bash-service

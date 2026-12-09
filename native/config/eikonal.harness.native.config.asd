@@ -32,7 +32,10 @@ macros."
                              (:file "schema")
                              (:file "config")
                              (:file "defconfig")
-                             (:file "view"))))
+                             (:file "view")
+                             ;; merged from util/chunked-list (RH3.4).
+                             (:file "chunked-list-package")
+                             (:file "chunked-list-chunked-list"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.config/tests"))))
 
 (defsystem "eikonal.harness.native.config/tests"
@@ -48,3 +51,17 @@ macros."
                              (:file "schema"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.config/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.config/chunked-list.tests"
+  :description "FiveAM suite for the chunked list merged into config"
+  :depends-on ("eikonal.harness.native.config"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "chunked-list-package")
+                             (:file "chunked-list-suite")
+                             (:file "chunked-list-chunked-list"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.util.chunked-list/tests '#:run-tests)))

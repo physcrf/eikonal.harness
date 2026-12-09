@@ -404,3 +404,11 @@
       (is (= (schema-uid inner) (getf (getf data :dict) :name))))
     (let ((data (cdr (assoc (schema-uid inner) refs))))
       (is (eq :string (getf data :type))))))
+
+(test a-malformed-slot-spec-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(defconfig bad-config (42))))
+  (signals error
+    (macroexpand-1 '(defconfig bad-config ((slot :bogus 1)))))
+  (signals error
+    (macroexpand-1 '(defconfig bad-config ((slot :required t :default 1))))))

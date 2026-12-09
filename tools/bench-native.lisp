@@ -60,6 +60,7 @@
     ("tool-runtime-get" . 8.5)
     ("jsonl-encode" . 4.5)
     ("tool-call-conversion" . 3.0)
+    ("event-decode" . 0.09)
     ("message-conversion" . 2.0))
   "Default per-case budgets in microseconds per operation.
 
@@ -176,6 +177,14 @@ probe cap is reached); the measured rate sizes the real run to TARGET-SECONDS."
       (lambda ()
         (eikonal.harness.native.session:session-append
          session :plugin/bench (list :i 1 :note "x"))))))
+
+(defun %event-decode-factory ()
+  "One typed step/start event plist; each call decodes it into its class."
+  (let ((plist (list :type :step/start :seq 1 :time 2
+                     :data (list :turn 1 :step 2))))
+    (lambda ()
+      (lambda ()
+        (eikonal.harness.native.session:decode-event plist)))))
 
 (defun %make-bench-tool (index)
   (eikonal.harness.native.tools:define-tool
@@ -307,6 +316,7 @@ tool-runtime-get path the P5 checklist expects a measured fix on."
                       (cons "tool-runtime-get" (%scoped-tool-lookup-factory))
                       (cons "jsonl-encode" (%jsonl-factory))
                       (cons "tool-call-conversion" (%tool-call-factory))
+                      (cons "event-decode" (%event-decode-factory))
                       (cons "message-conversion" (%message-factory))))
          (failures '()))
     (dolist (case cases)

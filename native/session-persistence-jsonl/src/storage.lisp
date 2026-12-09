@@ -707,5 +707,5 @@ earlier ones succeeded is rolled back here before the condition is re-signalled.
             (nreverse disposers))
         (error (condition)
           (dolist (dispose disposers)
-            (ignore-errors (funcall dispose)))
+            (handler-case (progn (funcall dispose)) (error (condition) (declare (ignore condition)) nil)))
           (error condition))))))

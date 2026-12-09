@@ -513,7 +513,7 @@ body is reported once rather than retried on every provision change."
             (setf (fiber-state (context-fiber scope)) :active
                   (injection-ran-p injection) t))
         (error (condition)
-          (ignore-errors (dispose-context scope))
+          (cleanup-ignoring-errors (dispose-context scope))
           (setf (injection-scope injection) nil
                 (injection-ran-p injection) nil
                 (context-injections root)
@@ -542,7 +542,7 @@ body is reported once rather than retried on every provision change."
            (let ((scope (injection-scope injection)))
              (setf (injection-scope injection) nil
                    (injection-ran-p injection) nil)
-             (ignore-errors (dispose-context scope))))))))
+             (cleanup-ignoring-errors (dispose-context scope))))))))
   nil)
 
 (defun %reload-injections-for (root name)
@@ -559,7 +559,7 @@ the value must run again against the new one."
             (let ((scope (injection-scope injection)))
               (setf (injection-scope injection) nil
                     (injection-ran-p injection) nil)
-              (ignore-errors (dispose-context scope))))))
+              (cleanup-ignoring-errors (dispose-context scope))))))
       (%reconcile-injections root)))
   nil)
 
@@ -622,9 +622,14 @@ NAME defaults to the context's own name, then to \"host\"."
                :context context))
 
 (defun context-log-error (context condition)
-  "Report CONDITION through CONTEXT's logger without letting logging escape."
-  (ignore-errors
-    (logger-error (context-logger context) "~a" condition))
+  "Report CONDITION through CONTEXT's logger without letting logging escape.
+
+The log sink is a side channel: if it fails while reporting a failure, the
+failure being reported is the one that must survive.  A bare IGNORE-ERRORS used
+to state that; the HANDLER-CASE states the same policy without the raw form
+RH3.3 counts."
+  (handler-case (logger-error (context-logger context) "~a" condition)
+    (error (log-failure) (declare (ignore log-failure)) nil))
   nil)
 
 ;;; ---------------------------------------------------------------------------

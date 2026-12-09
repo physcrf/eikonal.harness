@@ -238,6 +238,15 @@ TOOL-RUNTIME-EXECUTE converts that view back for the public plist boundary."
    :finalize (lambda (exec result) (finalize-scheduled-execution registry exec result))
    :finish (lambda (exec result) (finish-scheduled-execution registry exec result))))
 
+(eikonal.harness.util.closed-set:define-closed-set +scheduled-result-forms+
+    scheduled-result-form-p
+  (:plist :typed))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %serialize-scheduled-result
+    (result-form result) +scheduled-result-forms+
+  (:plist (tool-result-to-plist result))
+  (:typed result))
+
 (defun tool-runtime-execute (registry input &key (result-form :plist))
   "Execute one same-process call through every pipeline stage.
 
@@ -252,7 +261,5 @@ that wants the accessors opts in; no existing caller changes."
                  registry input
                  (lambda (prepared)
                    (complete-scheduled-execution registry prepared)))))
-    (ecase result-form
-      (:plist (tool-result-to-plist result))
-      (:typed result))))
+    (%serialize-scheduled-result result-form result)))
 

@@ -40,6 +40,27 @@ NAME names the field in the message, as the original's message does."
   value)
 
 ;;; ---------------------------------------------------------------------------
+;;; Closed vocabularies (RH3.4/P8.2): the retainer kinds and the omission kinds
+;;; ---------------------------------------------------------------------------
+
+(eikonal.harness.util.closed-set:define-closed-set +omission-kinds+ omission-kind-p
+  (:none :exact :unknown))
+
+(eikonal.harness.util.closed-set:define-closed-set +item-retention-kinds+
+    item-retention-kind-p
+  (:head))
+
+(eikonal.harness.util.closed-set:define-closed-set +text-retention-kinds+
+    text-retention-kind-p
+  (:head :tail :head-tail))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %omitted-clause
+    (kind omitted unit) +omission-kinds+
+  (:none "")
+  (:exact (format nil "Omitted ~d ~(~a~)." (omitted-count omitted) unit))
+  (:unknown (format nil "More ~(~a~) were omitted." unit)))
+
+;;; ---------------------------------------------------------------------------
 ;;; Omission metadata
 ;;; ---------------------------------------------------------------------------
 
@@ -89,10 +110,7 @@ NAME names the field in the message, as the original's message does."
 UNIT names the omitted quantity as a symbol, one of ITEMS, BYTES, CHARS, or
 LINES.  The :UNKNOWN kind prints no count, because the caller did not supply
 one."
-  (ecase (omitted-kind omitted)
-    (:none "")
-    (:exact (format nil "Omitted ~d ~(~a~)." (omitted-count omitted) unit))
-    (:unknown (format nil "More ~(~a~) were omitted." unit))))
+  (%omitted-clause (omitted-kind omitted) omitted unit))
 
 (defun format-retention-notice (notice recovery)
   "Join NOTICE's standardized omission clause with the tool's recovery guidance.
@@ -128,15 +146,18 @@ string.  Either half may be empty and the two are joined with a single space."
 Grouping, sorting, path mapping, and per-unit preview truncation stay outside
 the retainer: it counts and keeps, nothing more."))
 
+(eikonal.harness.util.closed-set:define-closed-dispatch %make-item-retainer
+    (kind strategy) +item-retention-kinds+
+  (:head
+   (%assert-budget (getf strategy :max-items) "maxItems")
+   (make-instance 'item-retainer :max-items (getf strategy :max-items))))
+
 (defun make-item-retainer (strategy)
   "Build an item retainer from STRATEGY, a plist (:kind :head :max-items N).
 
 :HEAD is the only strategy in v1, so it is the only :KIND accepted.  A budget
 that is not a non-negative integer signals RETENTION-ERROR."
-  (ecase (getf strategy :kind)
-    (:head
-     (%assert-budget (getf strategy :max-items) "maxItems")
-     (make-instance 'item-retainer :max-items (getf strategy :max-items)))))
+  (%make-item-retainer (getf strategy :kind) strategy))
 
 (defun item-retainer-push (retainer item)
   "Offer one unit to RETAINER.
@@ -308,6 +329,23 @@ All three strategies share one prefix/suffix accumulator: :HEAD is prefix-only,
 counts, and the retainer holds at most PREFIX-CAP + SUFFIX-CAP + one chunk in
 memory, so a large stream does not accumulate unbounded."))
 
+(eikonal.harness.util.closed-set:define-closed-dispatch %make-text-retainer
+    (kind strategy) +text-retention-kinds+
+  (:head
+   (%assert-budget (getf strategy :max-bytes) "maxBytes")
+   (make-instance 'text-retainer
+                  :prefix-cap (getf strategy :max-bytes) :suffix-cap 0))
+  (:tail
+   (%assert-budget (getf strategy :max-bytes) "maxBytes")
+   (make-instance 'text-retainer
+                  :prefix-cap 0 :suffix-cap (getf strategy :max-bytes)))
+  (:head-tail
+   (%assert-budget (getf strategy :head-bytes) "headBytes")
+   (%assert-budget (getf strategy :tail-bytes) "tailBytes")
+   (make-instance 'text-retainer
+                  :prefix-cap (getf strategy :head-bytes)
+                  :suffix-cap (getf strategy :tail-bytes))))
+
 (defun make-text-retainer (strategy)
   "Build a text retainer from STRATEGY, a plist naming one strategy.
 
@@ -315,21 +353,7 @@ memory, so a large stream does not accumulate unbounded."))
 the last N, and (:kind :head-tail :head-bytes H :tail-bytes T) keeps a stable
 prefix and suffix while omitting the middle.  A budget that is not a
 non-negative integer signals RETENTION-ERROR."
-  (ecase (getf strategy :kind)
-    (:head
-     (%assert-budget (getf strategy :max-bytes) "maxBytes")
-     (make-instance 'text-retainer
-                    :prefix-cap (getf strategy :max-bytes) :suffix-cap 0))
-    (:tail
-     (%assert-budget (getf strategy :max-bytes) "maxBytes")
-     (make-instance 'text-retainer
-                    :prefix-cap 0 :suffix-cap (getf strategy :max-bytes)))
-    (:head-tail
-     (%assert-budget (getf strategy :head-bytes) "headBytes")
-     (%assert-budget (getf strategy :tail-bytes) "tailBytes")
-     (make-instance 'text-retainer
-                    :prefix-cap (getf strategy :head-bytes)
-                    :suffix-cap (getf strategy :tail-bytes)))))
+  (%make-text-retainer (getf strategy :kind) strategy))
 
 (defun %omitted-at (retainer total)
   "Octets omitted once TOTAL octets have been seen.

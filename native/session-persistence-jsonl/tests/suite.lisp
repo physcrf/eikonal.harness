@@ -185,6 +185,18 @@
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
+(test the-zstd-reason-sets-are-closed
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-zstd
+          (reason) eikonal.harness.native.session-persistence-jsonl::+zstd-scan-reasons+
+        (:magic nil))))
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-decoder
+          (reason) eikonal.harness.native.session-persistence-jsonl::+zstd-decoder-reasons+
+        (:closed nil)))))
+
 (defun run-tests ()
   "Run the whole suite and report.
 

@@ -29,17 +29,6 @@
 ;;; Assertions
 ;;; ---------------------------------------------------------------------------
 
-(defun signals-p (thunk)
-  "Call THUNK and answer whether it signalled an error at all."
-  (handler-case (progn (funcall thunk) nil)
-    (error () t)))
-
-(defun signalled-with (fragment thunk)
-  "Call THUNK and answer whether it signalled an error naming FRAGMENT."
-  (handler-case (progn (funcall thunk) nil)
-    (error (condition)
-      (and (search fragment (princ-to-string condition)) t))))
-
 (defun signalled (thunk)
   "The condition THUNK signalled, or NIL when it signalled none."
   (handler-case (progn (funcall thunk) nil)

@@ -62,33 +62,133 @@
       (walk system))
     files))
 
+(defun comment-free-text (path)
+  "PATH's text with `;' comments removed, respecting strings.
+
+  The package and export counts below live in source forms, not in ASDF
+  metadata.  Files are valid CL but their package-qualified symbols cannot be
+  read without loading the systems, so the scan works on text and only needs
+  the reader's two lexical rules: a `;' outside a string starts a comment, and
+  a backslash escapes inside a string."
+  (let ((text (uiop:read-file-string path))
+        (out (make-string-output-stream)))
+    (loop with length = (length text)
+          with index = 0
+          with in-string = nil
+          with escaped = nil
+          while (< index length)
+          for character = (char text index)
+          do (cond
+               (escaped
+                (write-char character out)
+                (setf escaped nil))
+               ((and in-string (char= character #\\))
+                (write-char character out)
+                (setf escaped t))
+               ((char= character #\")
+                (write-char character out)
+                (setf in-string (not in-string)))
+               ((and (not in-string) (char= character #\;))
+                (loop while (and (< index length)
+                                 (not (char= (char text index) #\Newline)))
+                      do (incf index))
+                (when (< index length)
+                  (write-char #\Newline out)))
+               (t (write-char character out)))
+             (incf index))
+    (get-output-stream-string out)))
+
+(defun count-occurrences (needle text)
+  (loop with start = 0
+        with count = 0
+        for position = (search needle text :start2 start :test #'char-equal)
+        while position
+        do (incf count)
+           (setf start (+ position (length needle)))
+        finally (return count)))
+
+(defun count-list-tokens (text start)
+  "Count the tokens of the list whose `(' is at START; return count and end.
+
+  START is the `(' itself.  The leading keyword (usually `:export') is not a
+  symbol being exported, so it is subtracted by the caller."
+  (let ((index start)
+        (depth 0)
+        (tokens 0)
+        (in-token nil)
+        (length (length text)))
+    (loop while (< index length)
+          for character = (char text index)
+          do (cond
+               ((char= character #\()
+                (incf depth)
+                (setf in-token nil))
+               ((char= character #\))
+                (decf depth)
+                (setf in-token nil)
+                (incf index)
+                (when (zerop depth)
+                  (loop-finish)))
+               ((member character '(#\Space #\Tab #\Newline #\Return))
+                (setf in-token nil))
+               (t
+                (unless in-token
+                  (incf tokens)
+                  (setf in-token t))))
+             (incf index))
+    (values tokens index)))
+
+(defun package-facts (files)
+  "Count `(defpackage ...)' forms and the symbols in their `(:export ...)' lists."
+  (let ((packages 0)
+        (exports 0))
+    (dolist (file files)
+      (let ((text (comment-free-text file)))
+        (incf packages (count-occurrences "(defpackage" text))
+        (loop with start = 0
+              for position = (search "(:export" text :start2 start
+                                                :test #'char-equal)
+              while position
+              do (multiple-value-bind (tokens end)
+                     (count-list-tokens text position)
+                   (incf exports (1- tokens))
+                   (setf start end)))))
+    (list :packages packages :exported-symbols exports)))
+
 (defun facts ()
-  "The plist docs quote: systems, tests, and their file counts."
+  "The plist docs quote: systems, tests, their file counts, and packages."
   (load-definitions)
   (let ((source-systems '())
         (test-systems '())
-        (source-files 0)
+        (source-paths '())
         (test-files 0))
     (dolist (name (asdf:registered-systems))
       (let* ((system (asdf:find-system name nil))
              (source (and system (asdf:system-source-file system)))
              (ours (and source
                         (uiop:subpathp source *checkout*)))
-             (files (and ours (length (system-files system)))))
-        (when (and ours files)
+             (files (and ours (system-files system))))
+        (when ours
           (if (test-system-p name)
-              (progn (push name test-systems) (incf test-files files))
-              (progn (push name source-systems) (incf source-files files))))))
-    (list :date (multiple-value-bind (second minute hour day month year)
-                    (decode-universal-time (get-universal-time))
-                  (declare (ignore second minute hour))
-                  (format nil "~4,'0d-~2,'0d-~2,'0d" year month day))
-          :source-systems (length source-systems)
-          :test-systems (length test-systems)
-          :source-files source-files
-          :test-files test-files
-          :native-directories
-          (length (uiop:subdirectories (merge-pathnames "native/" *checkout*))))))
+              (progn (push name test-systems) (incf test-files (length files)))
+              (progn (push name source-systems)
+                     (setf source-paths (append files source-paths)))))))
+    (setf source-paths
+          (remove-duplicates source-paths :test #'uiop:pathname-equal))
+    (let ((packages (package-facts source-paths)))
+      (list :date (multiple-value-bind (second minute hour day month year)
+                      (decode-universal-time (get-universal-time))
+                    (declare (ignore second minute hour))
+                    (format nil "~4,'0d-~2,'0d-~2,'0d" year month day))
+            :source-systems (length source-systems)
+            :test-systems (length test-systems)
+            :source-files (length source-paths)
+            :test-files test-files
+            :packages (getf packages :packages)
+            :exported-symbols (getf packages :exported-symbols)
+            :native-directories
+            (length (uiop:subdirectories
+                     (merge-pathnames "native/" *checkout*)))))))
 
 (defun facts-file ()
   (merge-pathnames "docs/facts.sexp" *checkout*))

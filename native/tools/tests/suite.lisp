@@ -564,5 +564,22 @@ otherwise have to filter these out by hand.")
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; Closed result forms (P8.2)
+;;;
+
+(test the-scheduled-result-forms-are-closed
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-result
+          (result-form result) eikonal.harness.native.tools::+scheduled-result-forms+
+        (:plist nil)))))
+
+(test a-malformed-execution-access-is-refused-at-expansion
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.native.tools::define-execution-access
+          42 %execution-name :name))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests tools-suite "Harness tools Common Lisp port")

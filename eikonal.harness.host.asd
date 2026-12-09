@@ -31,10 +31,9 @@ Like the main umbrella this file carries names only, and no `/tests' system."
   :version "0.1.0"
   :license "MIT"
   :depends-on (
-               ;; experimental
-               "eikonal.harness.experimental.tool-session-query"
+               ;; boot, profiles, and drivers
+               "eikonal.harness.boot.delivery"
                ;; native
-               "eikonal.harness.native.open-in-app"
                "eikonal.harness.native.session-query"
                "eikonal.harness.native.workspace"
                ))

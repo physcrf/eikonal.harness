@@ -323,3 +323,14 @@ plist, so declaring the member changes no wire byte."
     ;; the undecoded log has.
     (is (equal "m1" (message-id (event-message user-wire))))
     (is (null (event-message turn-wire)))))
+
+(test a-malformed-parameter-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(eikonal.harness.native.session::define-event bad-event :type :bad-event
+                     :parameters ((turn)))))
+  (signals error
+    (macroexpand-1 '(eikonal.harness.native.session::define-event bad-event :type :bad-event
+                     :parameters ((turn integer :bogus 1)))))
+  (signals error
+    (macroexpand-1 '(eikonal.harness.native.session::define-event bad-event :type "not-a-keyword"
+                     :parameters ((turn integer))))))

@@ -26,23 +26,23 @@ handler 在 `native/tools/src/execution-pipeline.lisp`，默认策略只重试
 | `continue-tool-call` | 工具体失败 | 无默认 policy | 否，宿主用缓存/降级值 | `continues-a-failed-body…` |
 | `abort-tool-call` | 工具体失败 | 无默认 policy | 否，宿主给结构化失败 | `aborts-a-failed-body…` |
 | `retry-approval` | 审批通道 `:unavailable` | eikonal `code/chat/harness/harness-interaction.lisp` 的 `handler-bind` | **是**，仅 `:unavailable`；`:rejected`/`:cancelled` 不重问 | eikonal `harness-interaction.lisp`；harness `retries-a-refused-approval…` |
-| `deny-approval` | 审批拒绝 | 无默认 policy | 否，按拒绝收尾 | `native/tools/tests/tools.lisp` |
+| `deny-approval` | 审批拒绝 | 无默认 policy | 否，按拒绝收尾 | `native/tools/tests/recovery-policy.lisp` 的 `approval-policy-can-deny-without-asking-again` |
 | `request-approval` | 审批通道拒绝/取消/不可用 | `native/tools/src/execution-pipeline.lisp` 的 `handler-bind` 记录拒绝并暴露 restart | 否；宿主用重启给出决定 | `native/tools/tests/tools.lisp` 的 `a-handler-can-answer-the-approval-request-directly` |
 | `retry-compaction` | 压缩 summarizer 失败 | `native/compaction-basic/src/index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `native/compaction-basic/tests/engine.lisp` 的两条 retry/re-signal 用例 |
 | `skip-compaction` | 压缩 summarizer 失败 | 无默认 policy | 否，宿主显式跳过本次压缩 | 同文件的 restart 可用性由 `retry-compaction` 用例覆盖 |
-| `retry-checkpoint` | durable flush 失败 | `native/commands/src/checkpoint-policy-index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `native/checkpoint-policy/tests/suite.lisp` 的 `retries-a-transient-checkpoint-failure-once` |
-| `skip-checkpoint` | durable flush 失败 | 无默认 policy | 否，宿主显式跳过本次检查点 | 同文件的 retry 用例覆盖重新抛出路径 |
+| `retry-checkpoint` | durable flush 失败 | `native/commands/src/checkpoint-policy-index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `native/commands/tests/checkpoint-policy/suite.lisp` 的 `retries-a-transient-checkpoint-failure-once` |
+| `skip-checkpoint` | durable flush 失败 | 无默认 policy | 否，宿主显式跳过本次检查点 | `native/commands/tests/checkpoint-policy/suite.lisp` 的 `a-handler-can-skip-the-failed-checkpoint` |
 | `retry-service` | 原生服务 `activate` 失败 | host loader 的 `entry-mount-failed` 让宿主决定（`native/host/src/loader.lisp`）；`native/service` 的 `context-start` 同义 | 否，组合决定 | `retry-service-re-enters-activation`；`fault-injection` 的 `a-pty-disconnect-…` |
 | `skip-service` | 原生服务 `activate` 失败 | 同上，宿主显式跳过 | 否，可选服务/行用降级 | `skip-service-lets-the-start-continue`；`fault-injection` 的同一用例 |
 | `abort-start` | 原生服务 `activate` 失败 | 同上，显式中止 | 否 | `abort-start-rolls-back-what-started` |
-| `retry-append` | durable append 失败（含 ENOSPC） | 无默认 policy；`fault-injection` 用例演示宿主重试 | 否，宿主决定 | `jsonl-disk-full-is-classified-and-retry-append-lands-the-batch` |
-| `abort-append` | durable append 失败 | 无默认 policy | 否，宿主给终止结果 | 同上用例的 abort 段 |
-| `retry-model-request` | provider 请求失败 | 无默认 policy；durable 重试由 `llm-retry` 的 `agent/request-error` 负责 | 否，宿主显式重发 | `a-provider-500-…` 用例的 retry 段 |
-| `use-fallback-chunks` | provider 请求失败 | 无默认 policy | 否，宿主给降级 chunk | 同上用例的 fallback 段 |
+| `retry-append` | durable append 失败（含 ENOSPC） | 无默认 policy；`fault-injection` 用例演示宿主重试 | 否，宿主决定 | `native/session-persistence-jsonl/tests/backend.lisp` 的 `an-append-failure-offers-retry-and-abort`（retry 段） |
+| `abort-append` | durable append 失败 | 无默认 policy | 否，宿主给终止结果 | `native/session-persistence-jsonl/tests/backend.lisp` 的 `an-append-failure-offers-retry-and-abort`（abort 段） |
+| `retry-model-request` | provider 请求失败 | 无默认 policy；durable 重试由 `llm-retry` 的 `agent/request-error` 负责 | 否，宿主显式重发 | `native/llm/tests/service.lisp` 的 `a-provider-failure-can-be-retried-by-the-handler` |
+| `use-fallback-chunks` | provider 请求失败 | 无默认 policy | 否，宿主给降级 chunk | `native/llm/tests/service.lisp` 的 `a-provider-failure-can-use-fallback-chunks` |
 | `retry-transport-request` | provider 传输断连/超时/截断（`transport-failure` 一族） | 无默认 policy；adapter 级重发，不经过 `llm/stream` waterfall | 否，宿主显式重发；durable 重试仍归 `llm-retry` | `native/llm-deepseek/tests/adapter.lisp` 的 `a-chat-transport-failure-can-be-retried-in-place` |
 | `use-transport-fallback` | provider 传输失败 | 无默认 policy | 否，宿主给 chunk 向量 | 同文件的 `a-messages-transport-failure-can-use-fallback-chunks` |
-| `retry-retention` | spill 存储/定价失败 | 无默认 policy；`%bound` 建立 restart，`spill-retention-failed` signal-only | 否，宿主显式重试 | `native/spill-policy/tests/index.lisp` 的 `a-failed-retention-signals-and-offers-both-restarts` |
-| `use-inline-content` | spill 存储/定价失败 | 无默认 policy | 否，宿主保留 inline content | 同上用例的 fallback 段 |
+| `retry-retention` | spill 存储/定价失败 | 无默认 policy；`%bound` 建立 restart，`spill-retention-failed` signal-only | 否，宿主显式重试 | `native/spill/tests/spill-policy/index.lisp` 的 `a-failed-retention-signals-and-offers-both-restarts` |
+| `use-inline-content` | spill 存储/定价失败 | 无默认 policy | 否，宿主保留 inline content | `native/spill/tests/spill-policy/index.lisp` 的 `a-failed-retention-signals-and-offers-both-restarts`（fallback 段） |
 
 ## 2. 为什么只有 `retry-tool-call` 自动
 

@@ -1,42 +1,14 @@
-# EXAMPLE USAGE:
+# lefthook.yml --- the repository's own hooks (RH3.5).
 #
-#   Refer for explanation to following link:
-#   https://lefthook.dev/configuration/
+# The checks live in tools/pre-commit.sh so a checkout without lefthook gets the
+# same gate from ./tools/install-hooks.sh.  This file only names that command;
+# `lefthook install` is the alternative delivery path.
 #
-# pre-push:
-#   jobs:
-#     - name: packages audit
-#       tags:
-#         - frontend
-#         - security
-#       run: yarn audit
-#
-#     - name: gems audit
-#       tags:
-#         - backend
-#         - security
-#       run: bundle audit
-#
-# pre-commit:
-#   parallel: true
-#   jobs:
-#     - run: yarn eslint {staged_files}
-#       glob: "*.{js,ts,jsx,tsx}"
-#
-#     - name: rubocop
-#       glob: "*.rb"
-#       exclude:
-#         - config/application.rb
-#         - config/routes.rb
-#       run: bundle exec rubocop --force-exclusion -- {all_files}
-#
-#     - name: govet
-#       files: git ls-files -m
-#       glob: "*.go"
-#       run: go vet -- {files}
-#
-#     - script: "hello.js"
-#       runner: node
-#
-#     - script: "hello.go"
-#       runner: go run
+# pre-commit is the "seconds, not minutes" half: documentation and generated
+# files must be consistent before a commit.  The full suite and the behavioral
+# probes are tools/nightly.sh.  See docs/lispification-priority.md §3 rule 4 and
+# §4 RH3.5 for what is a budget (non-zero exit) and what is a report.
+pre-commit:
+  jobs:
+    - name: rh3-gates
+      run: ./tools/pre-commit.sh

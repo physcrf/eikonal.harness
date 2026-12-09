@@ -39,9 +39,9 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
                "eikonal.harness.native.service"
                "eikonal.harness.native.settings"
                "eikonal.harness.native.llm"
-               "eikonal.harness.native.deepseek-llm-api-extensions"
                "eikonal.harness.native.credentials"
-               "eikonal.harness.native.anonymous-user-id"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.credentials"
                "eikonal.harness.util.json"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
@@ -53,7 +53,13 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
   :serial t
   :components ((:module "src"
                 :serial t
-                :components ((:file "package")
+                :components (;; merged from native/deepseek-llm-api-extensions
+                             ;; (RH3.4): its package must exist before this
+                             ;; system's PACKAGE imports from it.
+                             (:file "api-extensions-package")
+                             (:file "api-extensions-errors")
+                             (:file "api-extensions-api-extensions")
+                             (:file "package")
                              (:file "errors")
                              (:file "http")
                              (:file "sse")
@@ -80,7 +86,12 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
                              (:file "messages-images")
                              (:file "messages-adapter")
                              (:file "adapter")
-                             (:file "index"))))
+                             (:file "index")
+                             ;; merged from native/session-log-deepseek (RH3.4):
+                             ;; the provider's session-log backend.
+                             (:file "session-log-deepseek-package")
+                             (:file "session-log-deepseek-errors")
+                             (:file "session-log-deepseek-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.llm-deepseek/tests"))))
 
 (defsystem "eikonal.harness.native.llm-deepseek/tests"
@@ -92,9 +103,8 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
                "eikonal.harness.test-support"
                "eikonal.harness.util.test-support"
                "eikonal.harness.native.llm"
-               "eikonal.harness.native.deepseek-llm-api-extensions"
                "eikonal.harness.native.credentials"
-               "eikonal.harness.native.anonymous-user-id"
+               "eikonal.harness.native.credentials"
                "eikonal.harness.util.json"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.workspace-path"
@@ -113,6 +123,39 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
                              (:file "files")
                              (:file "wire")
                              (:file "adapter")
-                             (:file "index"))))
+                             (:file "index")
+)))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.llm-deepseek/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.llm-deepseek/api-extensions.tests"
+  :description "FiveAM suite for the DeepSeek request-field registry merged into llm-deepseek"
+  :depends-on ("eikonal.harness.native.llm-deepseek"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "api-extensions-package")
+                             (:file "api-extensions-suite")
+                             (:file "api-extensions-registry"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.deepseek-llm-api-extensions/tests
+                          '#:run-tests)))
+
+(defsystem "eikonal.harness.native.llm-deepseek/session-log-deepseek.tests"
+  :description "FiveAM suite for the DeepSeek session log merged into llm-deepseek"
+  :depends-on ("eikonal.harness.native.llm-deepseek"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.host"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "session-log-deepseek-package")
+                             (:file "session-log-deepseek-suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.session-log-deepseek/tests
+                          '#:run-tests)))

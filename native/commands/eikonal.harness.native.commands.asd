@@ -31,9 +31,16 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.compaction-basic"
                "eikonal.harness.native.goal"
                "eikonal.harness.native.llm"
-               "eikonal.harness.native.anonymous-user-id"
+               "eikonal.harness.native.credentials"
                "eikonal.harness.native.system-prompt"
-               "eikonal.harness.native.tools")
+               "eikonal.harness.native.tools"
+               ;; merged from native/plan-mode (RH3.4): the plan controller is
+               ;; a command-surface participant.
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.settings"
+               "eikonal.harness.native.user-approval")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -53,7 +60,15 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                              (:file "checkpoint-policy-index")
                              (:file "repeat-tool-reminder-package")
                              (:file "repeat-tool-reminder-errors")
-                             (:file "repeat-tool-reminder-index"))))
+                             (:file "repeat-tool-reminder-index")
+                             ;; merged from native/plan-mode (RH3.4).
+                             (:file "plan-mode-package")
+                             (:file "plan-mode-errors")
+                             (:file "plan-mode-index")
+                             ;; merged from native/permission-presets (RH3.4).
+                             (:file "permission-presets-package")
+                             (:file "permission-presets-errors")
+                             (:file "permission-presets-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.commands/tests"))))
 
 (defsystem "eikonal.harness.native.commands/tests"
@@ -230,3 +245,41 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (symbol-call '#:eikonal.harness.native.persona/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.commands/plan-mode.tests"
+  :description "FiveAM suite for the plan mode controller merged into commands"
+  :depends-on ("eikonal.harness.native.commands"
+               "eikonal.harness.native.tools"
+               "eikonal.harness.native.system-prompt"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "plan-mode-package")
+                             (:file "plan-mode-suite")
+                             (:file "plan-mode-projection")
+                             (:file "plan-mode-controller")
+                             (:file "plan-mode-tool"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.plan-mode/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.commands/permission-presets.tests"
+  :description "FiveAM suite for the permission presets merged into commands"
+  :depends-on ("eikonal.harness.native.commands"
+               "eikonal.harness.native.sandbox"
+               "eikonal.harness.native.shell"
+               "eikonal.harness.native.settings"
+               "eikonal.harness.native.user-approval"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "permission-presets-package")
+                             (:file "permission-presets-suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.permission-presets/tests
+                          '#:run-tests)))

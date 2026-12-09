@@ -72,11 +72,11 @@
 
 (defun %host-file-size (path)
   "PATH's byte size, or NIL when it cannot be read."
-  (ignore-errors (with-open-file (stream path) (file-length stream))))
+  (handler-case (progn (with-open-file (stream path) (file-length stream))) (error (condition) (declare (ignore condition)) nil)))
 
 (defun %host-stat-file (path)
   "PROBE PATH on the host, answering a stat-file probe plist."
-  (let ((truename (ignore-errors (probe-file path))))
+  (let ((truename (handler-case (progn (probe-file path)) (error (condition) (declare (ignore condition)) nil))))
     (cond ((null truename) (list :kind :absent))
           ((uiop:directory-pathname-p truename) (list :kind :absent))
           (t (list :kind :present
@@ -115,7 +115,7 @@
             (not (null (file-system-stat file-system target signal))))
         (fs-error (condition)
           (if (%missing-provider-path-error-p condition) nil (error condition))))
-      (not (null (ignore-errors (probe-file path))))))
+      (not (null (handler-case (progn (probe-file path)) (error (condition) (declare (ignore condition)) nil))))))
 
 (defun find-project-root (cwd markers file-system signal)
   "Walk upward to the first directory containing a configured root marker.
@@ -197,10 +197,12 @@ Answers CWD itself when no marker exists."
 
 (defun %read-host-text (path)
   "PATH's whole text, or NIL when it cannot be read."
-  (ignore-errors
-    (with-open-file (stream path :external-format :utf-8)
+  (handler-case (progn (with-open-file (stream path :external-format :utf-8)
       (let ((content (make-string (file-length stream))))
-        (subseq content 0 (read-sequence content stream))))))
+        (subseq content 0 (read-sequence content stream)))))
+    (error (condition)
+      (declare (ignore condition))
+      nil)))
 
 (defun %read-bounded (file max-source-bytes file-system signal)
   "FILE's content under MAX-SOURCE-BYTES, or NIL when unavailable or too large."

@@ -226,3 +226,17 @@ rule is silent until the mount, so this pins the ones no harness row exercises."
                    :key (lambda (entry) (getf entry :id)) :test #'equal)))
     ;; The row is an adapter row now: the executor's payload is the nested :config.
     (is (equal 60000 (getf (getf (getf row :config) :config) :timeout-ms)))))
+
+(test the-mounted-service-table-has-the-documented-surface
+  ;; RH3.1 exit: one mounted tree, one service table.  The count is the
+  ;; deployment surface (root tree; preset-scoped services publish inside their
+  ;; own realm), so an accidental extra publish -- the command-feedback row
+  ;; already produced one during the migration -- fails here.
+  (let* ((config (test-config))
+         (driver (start config)))
+    (unwind-protect
+         (let ((names (eikonal.harness.native.host:context-service-names
+                       (getf driver :ctx))))
+           (is (= 39 (length names))
+               (format nil "service table: ~s" names)))
+      (stop driver))))

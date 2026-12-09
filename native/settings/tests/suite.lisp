@@ -82,6 +82,13 @@ replacing the sink here observes what any service logging through CTX reports."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
+(test the-setting-write-modes-are-closed
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-mode
+          (mode) eikonal.harness.native.settings::+setting-write-modes+
+        (:merge nil)))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests settings-suite "Harness user-settings seam native port")
 

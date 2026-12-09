@@ -80,6 +80,16 @@ whole string has to be the number, which is what makes `1000000x' a refusal."
         (error 'driver-config-error :name :context-window))
       value)))
 
+(eikonal.harness.util.closed-set:define-closed-set +minimal-required-keys+
+    minimal-required-key-p
+  (:provider :model :api-key-env))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %minimal-required-value
+    (name view) +minimal-required-keys+
+  (:provider (minimal-config-provider view))
+  (:model (minimal-config-model view))
+  (:api-key-env (minimal-config-api-key-env view)))
+
 (defun resolve-config (options)
   "The resolved driver configuration for the START options plist OPTIONS.
 
@@ -107,11 +117,8 @@ to point llm-deepseek at a local endpoint, a `:BASE-URL'."
       (unless (and (integerp (minimal-config-port view))
                    (<= 0 (minimal-config-port view) 65535))
         (error 'driver-config-error :name :port))
-      (dolist (name '(:provider :model :api-key-env))
-        (let ((value (ecase name
-                       (:provider (minimal-config-provider view))
-                       (:model (minimal-config-model view))
-                       (:api-key-env (minimal-config-api-key-env view)))))
+      (dolist (name +minimal-required-keys+)
+        (let ((value (%minimal-required-value name view)))
           (unless (and (stringp value) (plusp (length value)))
             (error 'driver-config-error :name name))))
       (when (minimal-config-base-url view)
@@ -153,34 +160,39 @@ which is the same rule APP-BOOT's reader applies to its layers."
         form))))
 
 (defun boot-tree (config &key extra-rows patches)
-  "Mount the minimal tree for CONFIG and answer (VALUES HOST TREE-PATH).
+  "Mount the minimal tree for CONFIG and answer (VALUES HOST NIL).
 
 EXTRA-ROWS is appended to the profile's rows (see WRITE-TREE-FILE), and PATCHES
 is handed to MOUNT-TREE as overlay patches.  Together they are the composition
 seam a co-resident host uses to add a plugin or re-enable a row without forking
 this profile.
 
+RH3.1: the composition root mounts the in-memory row list straight into
+MOUNT-TREE.  The old path wrote TREE-ROWS to a temporary Lisp file and read it
+back before mounting; that round trip existed only to hand the data through a
+file, so there is no generated tree file any more and the second value is NIL.
+WRITE-TREE-FILE and READ-TREE-FILE remain for a caller that wants the deployment
+manifest on disk (diff, preset swap, debugging).
+
 The tree is mounted into a fresh EIKONAL.HARNESS.NATIVE.HOST context, and the
 same startup audit an application boot uses runs against it with the profile's
-required ids.  A tree that fails to mount removes the file it was written to and
-disposes the partial host before signalling, so a failed boot leaves neither a
-generated file nor a half-started host behind."
+required ids.  A tree that fails to mount disposes the partial host before
+signalling, so a failed boot leaves no half-started host behind."
   ;; The dev image's `:debug` policy is wired before the first mount so a boot
   ;; failure itself reaches the debugger; a production boot (`DSH_DEBUG` unset)
   ;; installs the same hook but it delegates to the previous one.
   (install-debug-policy)
-  (let ((path (write-tree-file config :extra-rows extra-rows))
+  (let ((rows (append (tree-rows config) (copy-list extra-rows)))
         (host nil))
     (handler-case
         (progn
           (setf host (make-host-context :name +bin-name+))
-          (mount-tree host (read-tree-file path) :patches patches)
+          (mount-tree host rows :patches patches)
           (audit-startup-entries host +bin-name+
                                  :required +required-startup-entry-ids+)
-          (values host path))
+          (values host nil))
       (error (condition)
-        (when host (ignore-errors (dispose-context host)))
-        (ignore-errors (delete-file path))
+        (when host (handler-case (progn (dispose-context host)) (error (condition) (declare (ignore condition)) nil)))
         (error condition)))))
 
 (defun dispose-tree (ctx path)
@@ -192,5 +204,5 @@ teardown that is called twice, or on a half-built deployment, still answers T."
     (handler-case (dispose-context ctx)
       (error () nil)))
   (when (and path (uiop:file-exists-p path))
-    (ignore-errors (delete-file path)))
+    (handler-case (progn (delete-file path)) (error (condition) (declare (ignore condition)) nil)))
   t)

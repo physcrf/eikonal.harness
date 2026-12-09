@@ -21,13 +21,24 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.service"
                "eikonal.harness.util.json"
                "eikonal.harness.util.json"
-               "eikonal.harness.native.session")
+               "eikonal.harness.native.session"
+               ;; merged from native/session-projection-cache (RH3.4): the cache
+               ;; is the persisted half of this projection seam.
+               "cosmokit"
+               "eikonal.harness.native.config"
+               "eikonal.harness.native.storage")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
-                             (:file "index"))))
+                             (:file "index")
+                             ;; merged from native/session-projection-cache:
+                             ;; package, then errors/spec, then the service.
+                             (:file "session-projection-cache-package")
+                             (:file "session-projection-cache-errors")
+                             (:file "session-projection-cache-spec")
+                             (:file "session-projection-cache-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.session-projection/tests"))))
 
 (defsystem "eikonal.harness.native.session-projection/tests"
@@ -48,3 +59,23 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                              (:file "registry"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.session-projection/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.session-projection/session-projection-cache.tests"
+  :description "FiveAM suite for the persisted projection cache merged into session-projection"
+  :depends-on ("eikonal.harness.native.session-projection"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.storage"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.config"
+               "eikonal.harness.native.session"
+               "eikonal.harness.util.json"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "session-projection-cache-package")
+                             (:file "session-projection-cache-suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.session-projection-cache/tests
+                          '#:run-tests)))

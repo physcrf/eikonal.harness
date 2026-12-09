@@ -1,0 +1,52 @@
+# getf-allowlist.txt --- where a plist is the wire, not an internal shape.
+#
+# docs/lispification-priority.md RH3.2: the four wire exits are the only places
+# where `getf' is structural, because the wire itself is a plist.  Everything
+# else is a candidate to carry an object instead.  This file is the allowlist
+# the audit reports against; it is not a gate yet (see RH3.2's remaining work).
+#
+# One path per line, relative to the checkout root.  Add a file only when it is
+# an encoder/decoder for one of the four exits, never to silence a count:
+#   1. tool result  (tool-result-to-plist / tool-result-from-plist)
+#   2. session log  (encode-event / decode-event, JSONL event line)
+#   3. provider wire (request/response serialization)
+#   4. configuration (plist -> schema object -> CLOS view)
+native/tools/src/result.lisp
+native/session/src/event.lisp
+native/llm-deepseek/src/chat-serialize.lisp
+native/llm-deepseek/src/messages-serialize.lisp
+native/config/src/config.lisp
+native/config/src/schema.lisp
+native/config/src/defconfig.lisp
+
+# 5. legacy on-disk session format (v0-v3) and the JSONL event line: these
+#    read and write a frozen historical wire, so their plist access is wire
+#    access by definition.  They are not internal shapes to objectify.
+session/session-format-v3-to-v4/src/catalog-current.lisp
+session/session-format-v3-to-v4/src/format-catalog.lisp
+session/session-format-v3-to-v4/src/format-chain.lisp
+session/session-format-v3-to-v4/src/format-json.lisp
+session/session-format-v3-to-v4/src/helpers.lisp
+session/session-format-v3-to-v4/src/migration.lisp
+session/session-format-v3-to-v4/src/sources.lisp
+session/session-format-v3-to-v4/src/tool-role.lisp
+session/session-format-v3-to-v4/src/v0-codec.lisp
+session/session-format-v3-to-v4/src/v0-migration.lisp
+session/session-format-v3-to-v4/src/v0-payload-validation.lisp
+session/session-format-v3-to-v4/src/v0-relationships.lisp
+session/session-format-v3-to-v4/src/v0-validation-helpers.lisp
+session/session-format-v3-to-v4/src/v0-validation.lisp
+session/session-format-v3-to-v4/src/v1-codec.lisp
+session/session-format-v3-to-v4/src/v1-migration.lisp
+session/session-format-v3-to-v4/src/v1-validation.lisp
+session/session-format-v3-to-v4/src/v2-codec.lisp
+session/session-format-v3-to-v4/src/v2-helpers.lisp
+session/session-format-v3-to-v4/src/v2-migration.lisp
+session/session-format-v3-to-v4/src/v2-payload.lisp
+session/session-format-v3-to-v4/src/v2-references.lisp
+session/session-format-v3-to-v4/src/v2-validation.lisp
+native/session-persistence-jsonl/src/index.lisp
+native/session-persistence-jsonl/src/generation.lisp
+# 6. request/header is the payload of the session event it normalizes; the
+#    header plist is the wire shape, compared and logged as-is.
+native/session/src/request-header.lisp

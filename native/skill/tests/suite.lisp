@@ -292,5 +292,23 @@ condition's report instead.")
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; Closed skill vocabularies (P8.2)
+;;;
+
+(test the-yaml-chomp-hints-are-closed
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-chomp
+          (chomp text) eikonal.harness.native.skill::+yaml-chomp-hints+
+        (:strip nil)))))
+
+(test the-skill-resource-base-kinds-are-closed
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-base
+          (kind base) eikonal.harness.native.skill::+skill-resource-base-kinds+
+        (:directory nil)))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests skill-suite "Harness native agent skill registry Common Lisp port")

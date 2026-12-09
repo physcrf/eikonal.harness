@@ -8,7 +8,10 @@ The rule is a dependency-closure probe, not a runtime profiler:
 
 - GUI: host/client systems (the same HOST_SYSTEMS set generate-umbrellas.py
   uses) plus their dependency closure.
-- CLI: boot.delivery / boot.minimal / boot.standard-driver closure.
+- CLI: boot.delivery / boot.minimal / boot.standard-driver closure, plus the
+  systems an `eval/*.lisp` script loads at run time (`ql:quickload`,
+  `asdf:load-system`, `require-system`).  The deterministic scenario probe lives
+  there; without this root a system it loads would be mislabelled `none`.
 - tests: any ``*/tests`` system that depends on the source system.
 - none: none of the above (a deletion candidate).
 
@@ -50,6 +53,17 @@ CLI_ROOTS = {
     "eikonal.harness.boot.minimal",
     "eikonal.harness.boot.standard-driver",
 }
+
+
+def runtime_roots():
+    """Systems an `eval/*.lisp` entry point loads, not just compiles against."""
+    roots = set()
+    pattern = re.compile(r'(?:quickload|load-system|require-system)\s+"([^"]+)"', re.I)
+    for path in glob.glob(os.path.join(ROOT, "eval", "*.lisp")):
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            roots |= set(pattern.findall(handle.read()))
+    return {name for name in roots
+            if not (name.endswith("/tests") or name.endswith(".tests"))}
 
 
 def asd_files():
@@ -148,7 +162,7 @@ def main(argv=None):
 
     edges, names, tests = graph()
     gui = closure(edges, GUI_ROOTS)
-    cli = closure(edges, CLI_ROOTS)
+    cli = closure(edges, CLI_ROOTS | runtime_roots())
     test_use = set()
     for name in tests:
         test_use |= (closure(edges, {name}) - {name})

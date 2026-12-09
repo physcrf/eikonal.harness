@@ -4,16 +4,19 @@
   "The portable subset of `packages/bundle/sdk-minimal` as this port mounts it,
 with none of the process host.
 
-TREE.LISP builds the rows as Lisp data and writes them to a file.  CONFIG.LISP
-resolves the start options and the environment into the values those rows need
-(RESOLVE-CONFIG), mounts the file through EIKONAL.HARNESS.NATIVE.HOST
-(BOOT-TREE), and tears both down (DISPOSE-TREE).  ERRORS.LISP carries the one
+TREE.LISP is the composition root: it builds the service objects with
+MAKE-INSTANCE (dependencies resolved as objects), owns the deployment manifest,
+and answers the constructor for each row.  CONFIG.LISP resolves the start
+options and the environment into the values those constructors need
+(RESOLVE-CONFIG), mounts the rows through EIKONAL.HARNESS.NATIVE.HOST
+(BOOT-TREE), and tears the host down (DISPOSE-TREE).  ERRORS.LISP carries the one
 refusal they all share.
 
 The loader, the scope chain, the event bus, the logger, and the startup audit
 are the native host's.  A row names `native-context-plugin`, the service-bundle
-shape the host mounts; a hosted rule is HOST:DEFINE-HOSTED-SERVICE and reads its
-dependencies with HOST:HOST-SERVICE.
+shape the host mounts, and carries its constructor function; RH3.1 removed the
+keyword rules and the `:provide' mapping from this profile, so the manifest no
+longer needs a file round trip or a second name table.
 
 This system opens no socket, reads no terminal, and does not load the SBCL POSIX
 layer.  A process entry is a separate system (BOOT/DELIVERY is the standard
@@ -21,36 +24,36 @@ profile's); an editor in the same image depends on this system and on BOOT/TURN
 only."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria"
+  :depends-on ("alexandria" "eikonal.harness.util.closed-set"
                "eikonal.harness.native.host"
                "eikonal.harness.native.service"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.agent-loop"
-               "eikonal.harness.native.timer"
+               "eikonal.harness.native.host"
                "eikonal.harness.native.session"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.tools"
                ;; TREE.LISP names these services' keys in its hosted rule and in
                ;; the tool row's inject list, so their packages must exist at read
                ;; time even though this profile mounts only the sandbox-policy one.
-               "eikonal.harness.native.ptc-runtime"
+               "eikonal.harness.native.tools"
                "eikonal.harness.native.user-approval"
                "eikonal.harness.native.workspace"
                "eikonal.harness.native.tool-bundle"
                ;; The main Agent joins the deployment's live preset composition
                ;; before publication, so BOOT-TREE's caller needs the registry.
                "eikonal.harness.native.agent-preset-registry"
-               "eikonal.harness.native.deepseek-llm-api-extensions"
+               "eikonal.harness.native.llm-deepseek"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.session-persistence-jsonl"
-               "eikonal.harness.native.llm-retry"
+               "eikonal.harness.native.agent"
                "eikonal.harness.native.llm-deepseek"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.tool-bundle"
                "eikonal.harness.native.subprocess"
-               "eikonal.harness.native.subprocess-local"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.native.shell"
                "eikonal.harness.native.shell"
                "eikonal.harness.util.crypto"
@@ -66,4 +69,19 @@ only."
                 :components ((:file "package")
                              (:file "errors")
                              (:file "tree")
-                             (:file "config")))))
+                             (:file "config"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.boot.minimal/tests"))))
+
+(defsystem "eikonal.harness.boot.minimal/tests"
+  :description "FiveAM suite for the minimal profile's object graph and service table"
+  :depends-on ("eikonal.harness.boot.minimal"
+               "eikonal.harness.native.service"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.boot.minimal/tests '#:run-tests)))

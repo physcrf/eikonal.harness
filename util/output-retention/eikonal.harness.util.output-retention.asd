@@ -16,7 +16,7 @@ stay with the caller.  The original's `Uint8Array` is a (unsigned-byte 8) vector
 here, and its `undefined` is NIL."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop")
+  :depends-on ("uiop" "eikonal.harness.util.closed-set")
   :serial t
   :components ((:module "src"
                 :serial t

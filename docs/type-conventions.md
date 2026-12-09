@@ -397,7 +397,7 @@ the fix for a slice with a caller that needs it.
 ## 8. Remaining P5 checklist
 
 - [x] Convention (this file).
-- [x] `tools/bench-native.lisp`: nine cases, three-run median, per-case budgets,
+- [x] `tools/bench-native.lisp`: ten cases, three-run median, per-case budgets,
       non-zero exit on an over-budget median; it runs in `tools/ci-test.sh` after
       wire fixtures and before the image gate.
 - [x] `native/host` event dispatch typed; measured fix (`events-emit`, persistent
@@ -419,19 +419,21 @@ the fix for a slice with a caller that needs it.
 - [x] JSONL event encoding: `ftype`s on `event-line` / `event-lines`, with the
       `EVENT` domain type imported from `native/session`; `seq-ranges` typed
       (`encode-seq-ranges`, `decode-seq-ranges`, and the two helpers).
-- [x] Before/after recorded for all nine cases; the untouched control
+- [x] Before/after recorded for all ten cases; the untouched control
       (`jsonl-encode`) is inside the noise band.
 - [x] `sb-sprof` re-run on the tool and LLM slices; attribution and the one
       applied fix are in §7.
-- [x] `tools/audit-native.py`'s I7 counter counts the new cases: 12 total
-      (3 P0 + 9 P5), verified with `python3 tools/audit-native.py`.
+- [x] `tools/audit-native.py`'s I7 counter counts the cases: 13 total
+      (3 P0 + 10 P5), verified with `python3 tools/audit-native.py`.  The tenth
+      P5 case is `event-decode` (added 2026-12-09 with the one-pass decoder).
 - [x] Boundary tests and the full gate: affected suites green, `CI-TESTS-OK`,
       `check-warnings` project=0, ASD coverage and umbrellas unchanged.
-- [ ] **Deferred, with reasons.**  (1) The `format-catalog` encode path
+- [x] **One deferred item resolved, one still deferred.**  (2) `EXECUTION-FROM-PLIST`
+      was rewritten as one pass over the plist (2026-12-09); the bench case
+      `tool-call-conversion` fell from 0.3011 to 0.1947 µs median (−35.3%), and
+      all tool tests stay green.  The `tool-call` boundary readers are unchanged.
+      (1) The `format-catalog` encode path
       (`session-format-catalog-encode-current-event`) is in the pure
       `eikonal.harness.session.session-format` system, which does not depend on
       `native/session`; declaring its event argument as the `EVENT` domain type
       would add a dependency cycle, so its contract stays `event-line`'s.
-      (2) `tool-call-conversion` is attributed but not rewritten: `EXECUTION-FROM-PLIST`
-      does fourteen linear field scans (72.7% of the case), and a one-pass reader
-      needs a caller that measures a hot path.

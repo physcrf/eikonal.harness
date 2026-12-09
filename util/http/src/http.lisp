@@ -239,7 +239,7 @@ error.  Always closes STREAM and unsubscribes."
              signal
              (lambda (reason)
                (declare (ignore reason))
-               (ignore-errors (close stream)))))))
+               (handler-case (progn (close stream)) (error (condition) (declare (ignore condition)) nil)))))))
     (unwind-protect
          (handler-case
              (progn
@@ -255,7 +255,7 @@ error.  Always closes STREAM and unsubscribes."
                         :reason (eikonal.harness.util.timeout:abort-signal-reason signal))
                  (error condition))))
       (when unsubscribe (funcall unsubscribe))
-      (ignore-errors (close stream)))))
+      (handler-case (progn (close stream)) (error (condition) (declare (ignore condition)) nil)))))
 
 (defun %refuse-over-cap (body max-bytes)
   "Refuse BODY when the bounded read took one octet more than MAX-BYTES.
@@ -378,7 +378,7 @@ calls THUNK on this thread."
            ;; own thread; a cancellation signal it watches (the capped body read)
            ;; can close the stream, so the thread unwinds instead of blocking
            ;; until the peer gives up.
-           (when on-timeout (ignore-errors (funcall on-timeout)))
+           (when on-timeout (handler-case (progn (funcall on-timeout)) (error (condition) (declare (ignore condition)) nil)))
            (error 'http-request-timeout-error :seconds seconds))
           ((and (consp outcome) (eq (car outcome) :failed))
            (error (cadr outcome)))
@@ -595,7 +595,7 @@ the provider's idle timeout instead of a transport failure."
                                                 (incf filled)))))
                           (%mailbox-post mailbox
                                          (list :chunk (subseq buffer 0 filled)))))))
-               (ignore-errors (close stream))))))
+               (handler-case (progn (close stream)) (error (condition) (declare (ignore condition)) nil))))))
     (%discard-pooled-connections)
     (handler-case
         (multiple-value-bind (stream status response-headers)
@@ -662,7 +662,7 @@ a streaming read; a NIL there waits without a bound."
                ;; Closing the response is what unblocks a reader sitting in a
                ;; read; the join is a short handoff, not a wait.
                (let ((stream (first cell)))
-                 (when stream (ignore-errors (close stream))))
+                 (when stream (handler-case (progn (close stream)) (error (condition) (declare (ignore condition)) nil))))
                (eikonal.harness.threads:join-thread reader :timeout 0.05 :default nil))
              (give-up ()
                (stop-reader)

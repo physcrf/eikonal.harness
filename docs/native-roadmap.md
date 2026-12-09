@@ -902,6 +902,20 @@ wire fixtures、`BENCH-OK`、doc drift、image 门禁）；`check-warnings.sh` �
 `ci-test.sh` 全绿、`WARNINGS-OK project=0`、`DOC-DRIFT-OK`；不设行数预算。
 **语义声明必须能指向一条测试或一个可观察出口**，否则只算风格改动。
 
+**P8.5 进展（2026-12-09）**：定义宏的展开期负例补齐。`define-service`、`define-event`、
+`define-hosted-service`、`defconfig` 新增形状校验（名字/混合清单/依赖、事件参数、
+initarg 键、slot 选项与 `:required`+`:default` 冲突）；非法定义在 `macroexpand-1`
+即报错。`define-tool`（参数类型）、`define-harness-error`（缺 `:code`）、
+`define-closed-set`/`define-closed-dispatch`（缺 clause / 非成员 head）原有校验不变，
+负例见 `native/tools/tests/tools.lisp`、`native/llm/tests/error.lisp`、
+`util/closed-set/tests/suite.lisp`。新增负例在 `native/service/tests/suite.lisp`、
+`native/session/tests/event.lisp`、`native/host/tests/loader.lisp`、
+`native/config/tests/schema.lisp`；`defconfig` 的 schema 类型校验仍在加载期
+（`make-config-schema`），P8.5 的“加载/编译期失败”口径不变。
+`./run-tests.sh native.service native.host native.config native.session native.tools native.llm`
+= 15/15 套件通过。
+
+
 ## 3. 三条执行原则
 
 1. **Strangler，不大爆炸**：原生核 + 适配器并存，cordis 只缩不涨，最后一个提交删掉。

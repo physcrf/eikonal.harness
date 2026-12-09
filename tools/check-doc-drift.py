@@ -8,8 +8,11 @@ Two checks, both limited to what the checkout can answer:
     ``.sh``, ``.md``, ``.sexp``, ``.tsv``) exist, either in this checkout or in
     the sibling ``eikonal/`` checkout the docs cite.
 
-History and archives keep their old paths by design and are skipped.  The gate
-does not check prose facts or line numbers.
+History and archives keep their old paths by design and are skipped.  A dated
+snapshot outside those directories may opt out the same way by starting with an
+HTML comment ``<!-- doc-drift: frozen-snapshot -->`` in its first five lines; the
+marker is a declaration that the paths are the record, not a live pointer.  The
+gate does not check prose facts or line numbers.
 """
 
 import re
@@ -45,6 +48,14 @@ def resolves(target, doc):
         (SIBLINGS / "eikonal" / target).resolve(),
     ]
     return any(c.exists() for c in candidates)
+
+
+frozen_marker = "doc-drift: frozen-snapshot"
+
+
+def is_frozen_snapshot(text):
+    """A dated snapshot declares that its paths are the record, not pointers."""
+    return any(frozen_marker in line for line in text.splitlines()[:5])
 
 
 def check_links(path, text):
@@ -124,6 +135,8 @@ def main():
         if any(part in SKIP_PARTS for part in parts):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
+        if is_frozen_snapshot(text):
+            continue
         check_links(path, text)
         check_spans(path, text)
     if failures:

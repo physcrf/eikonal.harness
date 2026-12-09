@@ -12,6 +12,7 @@
 
 (defpackage #:eikonal.harness.native.tool-web/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.tool-web)
+  (:import-from #:eikonal.harness.util.test-support #:signalled-with)
   (:import-from #:host
                 #:make-context
                 #:context-get

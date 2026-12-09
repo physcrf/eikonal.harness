@@ -33,7 +33,14 @@ functions they call."
   :depends-on ("alexandria"
                "cosmokit"
                "eikonal.harness.native.service"
-               "eikonal.harness.util.timeout")
+               "eikonal.harness.util.timeout"
+               ;; merged from native/attachment-local (RH3.4): the local store
+               ;; is this seam's backend.
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.config"
+               "eikonal.harness.util.workspace-path"
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -42,7 +49,18 @@ functions they call."
                              (:file "types")
                              (:file "request-projection")
                              (:file "index")
-                             (:file "admission"))))
+                             (:file "admission")
+                             ;; merged from native/attachment-local.
+                             (:file "attachment-local-package")
+                             (:file "attachment-local-errors")
+                             (:file "attachment-local-sha256")
+                             (:file "attachment-local-ladder")
+                             (:file "attachment-local-image")
+                             (:file "attachment-local-normalization")
+                             (:file "attachment-local-request-image")
+                             (:file "attachment-local-store")
+                             (:file "attachment-local-file-store")
+                             (:file "attachment-local-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.attachment/tests"))))
 
 (defsystem "eikonal.harness.native.attachment/tests"
@@ -62,3 +80,25 @@ functions they call."
                              (:file "service"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.attachment/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.attachment/local.tests"
+  :description "FiveAM suite for the local attachment store merged into attachment"
+  :depends-on ("eikonal.harness.native.attachment"
+               "eikonal.harness.native.host"
+               "eikonal.harness.native.config"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "attachment-local-package")
+                             (:file "attachment-local-suite")
+                             (:file "attachment-local-sha256")
+                             (:file "attachment-local-ladder")
+                             (:file "attachment-local-store")
+                             (:file "attachment-local-file-store")
+                             (:file "attachment-local-service"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.attachment-local/tests
+                          '#:run-tests)))

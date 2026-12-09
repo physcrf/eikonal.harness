@@ -86,4 +86,17 @@
     (is (equal "boom" (getf outcome :detail))))
   (is (equal "unknown error" (getf (job-outcome-of :error 0 nil nil 100 t) :detail))))
 
+;;; ---------------------------------------------------------------------------
+;;; Closed run statuses (P8.2)
+;;;
+
+(test the-workflow-run-statuses-are-closed
+  (let ((set (find-symbol "+WORKFLOW-RUN-STATUSES+" "EIKONAL.HARNESS.NATIVE.TOOL-WORKFLOW")))
+    (is (not (null set)))
+    (fiveam:signals error
+      (macroexpand-1
+       `(eikonal.harness.util.closed-set:define-closed-dispatch %probe-status
+            (status run config) ,set
+          (:completed nil))))))
+
 (eikonal.harness.util.test-support:define-test-runner run-tests tool-workflow-suite "Harness workflow tool Common Lisp port")

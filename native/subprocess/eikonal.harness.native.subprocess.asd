@@ -21,7 +21,13 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, INDEX, CONTROL."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "eikonal.harness.native.service")
+               "eikonal.harness.native.service"
+               ;; merged from native/subprocess-local (RH3.4): the local
+               ;; backend is the protocol's implementation.
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.threads"
+               "eikonal.harness.util.timeout"
+               "uiop")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -29,7 +35,16 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, INDEX, CONTROL."
                              (:file "errors")
                              (:file "vocabulary")
                              (:file "index")
-                             (:file "control"))))
+                             (:file "control")
+                             ;; merged from native/subprocess-local.
+                             (:file "subprocess-local-package")
+                             (:file "subprocess-local-errors")
+                             (:file "subprocess-local-collect")
+                             (:file "subprocess-local-spawn")
+                             (:file "subprocess-local-inspector")
+                             (:file "subprocess-local-shell-activity")
+                             (:file "subprocess-local-index")
+                             (:file "subprocess-local-terminal"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.subprocess/tests"))))
 
 (defsystem "eikonal.harness.native.subprocess/tests"
@@ -52,3 +67,23 @@ The components load in the order PACKAGE, ERRORS, VOCABULARY, INDEX, CONTROL."
                              (:file "egress"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.subprocess/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.subprocess/local.tests"
+  :description "FiveAM suite for the local subprocess backend merged into subprocess"
+  :depends-on ("eikonal.harness.native.subprocess"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "subprocess-local-package")
+                             (:file "subprocess-local-suite")
+                             (:file "subprocess-local-resolve")
+                             (:file "subprocess-local-spawn")
+                             (:file "subprocess-local-collect")
+                             (:file "subprocess-local-terminal")
+                             (:file "subprocess-local-service"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.subprocess-local/tests
+                          '#:run-tests)))

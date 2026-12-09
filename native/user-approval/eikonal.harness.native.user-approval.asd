@@ -40,7 +40,8 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
-                             (:file "index"))))
+                             (:file "index")
+)))
   :in-order-to ((test-op (test-op "eikonal.harness.native.user-approval/tests"))))
 
 (defsystem "eikonal.harness.native.user-approval/tests"

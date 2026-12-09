@@ -28,6 +28,7 @@
    ;; tree.lisp
    #:tree-rows
    #:write-tree-file
+   #:read-tree-file
    ;; errors.lisp
    #:minimal-profile-error
    #:minimal-profile-error-code

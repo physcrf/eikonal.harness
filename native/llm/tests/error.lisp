@@ -139,3 +139,11 @@
     (is (null (harness-error-registration-code entry)))
     (is (eq t (harness-error-registration-abstract entry)))
     (is (subtypep 'test-family-error 'harness.error))))
+
+(test a-harness-error-without-a-code-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(define-harness-error ghost-harness-error (error) ())))
+  (signals error
+    (macroexpand-1 '(define-harness-error ghost-harness-error (error)
+                       (:abstract t :code "X")
+                     ()))))

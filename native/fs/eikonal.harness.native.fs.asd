@@ -29,7 +29,7 @@ The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
                "eikonal.harness.util.workspace-path"
                "uiop"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.sandbox-policy")
+               "eikonal.harness.native.sandbox")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -129,7 +129,7 @@ The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
                "eikonal.harness.native.llm"
                "eikonal.harness.native.fs"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.test-support"
                "eikonal.harness.native.host"
                "fiveam")

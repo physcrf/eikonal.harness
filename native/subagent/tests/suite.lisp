@@ -264,3 +264,8 @@ reported and, when the suite itself passed, signalled too."
     (is (= 2 (subagent-config-max-depth config)))
     (is (= 4 (subagent-config-max-active-subagents config)))
     (is (eq config (make-subagent-config config)))))
+
+(test a-subagent-failure-without-a-code-is-refused-at-expansion
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.native.subagent::define-subagent-failure probe-error))))

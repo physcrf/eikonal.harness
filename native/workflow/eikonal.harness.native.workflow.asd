@@ -23,13 +23,28 @@ The components load in the order PACKAGE, TYPES, ENGINE."
   :depends-on ("alexandria"
                "cl-ppcre"
                "eikonal.harness.native.service"
-               "eikonal.harness.util.json")
+               "eikonal.harness.util.json"
+               ;; merged from native/workflow-ptc (RH3.4): the PTC execution
+               ;; engine is the workflow's execution form.
+               "eikonal.harness.native.config"
+               "eikonal.harness.native.jobs"
+               "eikonal.harness.native.subagent"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.closed-set")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "types")
-                             (:file "engine"))))
+                             (:file "engine")
+                             ;; merged from native/workflow-ptc: its package
+                             ;; imports from this system's package.
+                             (:file "ptc-package")
+                             (:file "ptc-runtime")
+                             (:file "ptc-combinators")
+                             (:file "ptc-plan")
+                             (:file "ptc-engine"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.workflow/tests"))))
 
 (defsystem "eikonal.harness.native.workflow/tests"
@@ -44,3 +59,21 @@ The components load in the order PACKAGE, TYPES, ENGINE."
                              (:file "suite"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.workflow/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.workflow/ptc.tests"
+  :description "FiveAM suite for the PTC workflow engine merged into workflow"
+  :depends-on ("eikonal.harness.native.workflow"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.native.config"
+               "eikonal.harness.native.jobs"
+               "eikonal.harness.native.subagent"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "ptc-package")
+                             (:file "ptc-suite")
+                             (:file "ptc-combinators")
+                             (:file "ptc-engine"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.workflow-ptc/tests '#:run-tests)))

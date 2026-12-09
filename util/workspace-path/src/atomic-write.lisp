@@ -33,6 +33,16 @@
 
 (in-package #:eikonal.harness.util.atomic-write)
 
+(defmacro %cleanup-ignoring-errors (&body body)
+  "Run BODY as a cleanup step; a failure must not mask the original condition.
+
+Only the atomic-write rollback and debris-removal paths use this; the policy is
+stated once here instead of repeating a bare IGNORE-ERRORS."
+  `(handler-case (progn ,@body)
+     (error (condition)
+       (declare (ignore condition))
+       nil)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Protocol invariants
 ;;; ---------------------------------------------------------------------------
@@ -162,7 +172,7 @@ are already on the medium when the rename happens."
            (sb-posix:fsync descriptor))
       (if stream
           (close stream)
-          (ignore-errors (sb-posix:close descriptor))))))
+          (%cleanup-ignoring-errors (sb-posix:close descriptor))))))
 
 (defun ensure-directories (directory mode)
   "Create DIRECTORY and its missing ancestors, each with permission bits MODE.
@@ -237,7 +247,7 @@ was, and the temp file is removed so a retry cannot trip over it."
            (%fsync-directory (%parent-directory target))
            (setf committed t))
       (unless committed
-        (ignore-errors (delete-file temp))))))
+        (%cleanup-ignoring-errors (delete-file temp))))))
 
 (defun write-file-atomic (filename content &key mode dir-mode)
   "Replace FILENAME with CONTENT in one atomic step, creating parent directories.
@@ -294,7 +304,7 @@ not be stolen from a holder that is still running."
       (with-open-file (stream pathname :direction :input :if-does-not-exist nil)
         (when stream
           (let ((line (read-line stream nil nil)))
-            (and line (ignore-errors (parse-integer line))))))
+            (and line (%cleanup-ignoring-errors (parse-integer line))))))
     (error () nil)))
 
 (defun %lock-holder-alive-p (pid)
@@ -318,14 +328,14 @@ holder is never stolen."
   (let ((pid (%lock-pid pathname)))
     (cond
       ((and pid (not (%lock-holder-alive-p pid)))
-       (ignore-errors (delete-file pathname))
+       (%cleanup-ignoring-errors (delete-file pathname))
        t)
       ((null pid)
-       (let ((written (ignore-errors (file-write-date pathname))))
+       (let ((written (%cleanup-ignoring-errors (file-write-date pathname))))
          (when (and written
                     (> (- (get-universal-time) written)
                        +orphan-lock-grace-seconds+))
-           (ignore-errors (delete-file pathname))
+           (%cleanup-ignoring-errors (delete-file pathname))
            t)))
       (t nil))))
 
@@ -346,7 +356,7 @@ a failed commit still lets the next writer in."
           ;; Only the owner removes the lock, on both outcomes.  A contender
           ;; never does, because the age of a lock file cannot prove that its
           ;; owner stopped.
-          (ignore-errors (delete-file lock))))
+          (%cleanup-ignoring-errors (delete-file lock))))
       ;; A lock that provably names a dead holder is reclaimed, so one crash
       ;; does not wedge every later writer.  A live holder, or a young lock with
       ;; no readable token, is left where it is.

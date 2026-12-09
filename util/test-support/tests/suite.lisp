@@ -29,4 +29,10 @@
              (code-of (lambda () (error 'code-error :code "the-code"))
                       #'code-error-code))))
 
+(test a-malformed-test-runner-is-refused-at-expansion
+  (fiveam:signals error
+    (macroexpand-1
+     '(eikonal.harness.util.test-support::define-test-runner
+          "not-a-name" probe-suite "label"))))
+
 (eikonal.harness.util.test-support:define-test-runner run-tests support-suite "Harness test support Common Lisp port")

@@ -75,18 +75,26 @@ policy read so a caller can force either arm without touching a global."
       :invoke-debugger
       :delegate))
 
+(eikonal.harness.util.closed-set:define-closed-set +debug-policy-actions+
+    debug-policy-action-p
+  (:invoke-debugger :delegate))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %debug-policy-action-dispatch
+    (action condition previous-hook invoke) +debug-policy-actions+
+  (:invoke-debugger (funcall invoke condition))
+  (:delegate
+   (if previous-hook
+       (funcall previous-hook condition previous-hook)
+       (funcall invoke condition))))
+
 (defun debug-policy-dispatch (condition previous-hook &key (invoke #'invoke-debugger))
   "Run one `*DEBUGGER-HOOK*` dispatch under the current policy.
 
 Enabled, INVOKE receives CONDITION.  Disabled, PREVIOUS-HOOK receives CONDITION and
 itself — the standard `*DEBUGGER-HOOK*` protocol — so the image keeps whatever
 behaviour it had before this system was loaded."
-  (ecase (debug-policy-action)
-    (:invoke-debugger (funcall invoke condition))
-    (:delegate
-     (if previous-hook
-         (funcall previous-hook condition previous-hook)
-         (funcall invoke condition)))))
+  (%debug-policy-action-dispatch (debug-policy-action)
+                                  condition previous-hook invoke))
 
 (defun maybe-start-slynk (&key (port *debug-slynk-port*))
   "Start Slynk on PORT when the host carries it, answering T or NIL.

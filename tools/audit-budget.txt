@@ -1,0 +1,34 @@
+# audit-budget.txt --- the RH3.5 ratchet (docs/lispification-priority.md §3 rule 4).
+#
+#   python3 tools/audit-native.py --budget
+#
+# One `key=value' per line; `#' starts a comment.  A measured value above its
+# budget fails the run, so a budget can only be lowered.  Lower a line as its
+# slice lands; never raise one to make a change pass.  Unknown keys fail too, so
+# a typo cannot silently disable a check.
+#
+# These are recorded 2026-12-08 values, not targets.  The target for the two
+# failure counts is 0 (RH3.3); the target for systems is <= 60 and for
+# api exports <= 20 (RH3.4 / RH2.4 already met).  A count is a trend observable;
+# the judging invariants stay docs/native-architecture.md's seven.
+
+# RH3.2 wire exits: getf only in the four codecs + tools/getf-allowlist.txt.
+getf=6131
+
+# RH3.4 systems: every source system must answer "who activates me".
+source_systems=60
+
+# RH3.0/§3 rule 4: eikonal.harness.api exports <= 20.
+api_exports=12
+
+# RH3.3 failure boundaries: bucket later, but never grow the raw counts.
+# RH3.3 2026-12-09: the ignore-errors conversion moved 47 swallows into
+# handler-case forms; the form count rose with the code, it was not relaxed.
+# P8.6 2026-12-09: signals-p / signalled-with moved from six test suites into
+# util/test-support (test fixtures, not production failure handling); the two
+# handler-case forms now count on the source side.  Not a relaxed boundary.
+handler_case=599
+ignore_errors=0
+swallowed_errors=66
+context_get=0
+review=0

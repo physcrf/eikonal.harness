@@ -146,8 +146,8 @@
                           (sb-posix:fsync descriptor))
                 (close stream)))
           (error (condition)
-            (ignore-errors (sb-posix:close descriptor))
-            (ignore-errors (sb-posix:unlink path))
+            (handler-case (progn (sb-posix:close descriptor)) (error (condition) (declare (ignore condition)) nil))
+            (handler-case (progn (sb-posix:unlink path)) (error (condition) (declare (ignore condition)) nil))
             (error condition)))
         t)
     (sb-posix:syscall-error (condition)
@@ -159,14 +159,14 @@
   "Fsync PATH's own bytes."
   (let ((descriptor (sb-posix:open path sb-posix:o-rdonly)))
     (unwind-protect (%with-filesystem-errors (path) (sb-posix:fsync descriptor))
-      (ignore-errors (sb-posix:close descriptor)))))
+      (handler-case (progn (sb-posix:close descriptor)) (error (condition) (declare (ignore condition)) nil)))))
 
 (defun %sync-directory (path)
   "Fsync PATH's directory entry, so a new name in it is crash-durable."
   (%with-filesystem-errors (path)
     (let ((descriptor (sb-posix:open path sb-posix:o-rdonly)))
       (unwind-protect (sb-posix:fsync descriptor)
-        (ignore-errors (sb-posix:close descriptor))))))
+        (handler-case (progn (sb-posix:close descriptor)) (error (condition) (declare (ignore condition)) nil))))))
 
 (defun %link (existing new)
   "Hard-link EXISTING to NEW, signalling a filesystem condition on failure."
@@ -174,7 +174,7 @@
 
 (defun %unlink-careless (path)
   "Remove PATH, ignoring absence and failure."
-  (ignore-errors (sb-posix:unlink path))
+  (handler-case (progn (sb-posix:unlink path)) (error (condition) (declare (ignore condition)) nil))
   (values))
 
 (defun %random-hex (byte-count)

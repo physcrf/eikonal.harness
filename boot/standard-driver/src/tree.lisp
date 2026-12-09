@@ -18,32 +18,7 @@
 ;;;; web-app bundle, so the driver states that block itself and takes the base
 ;;;; rows it does not disable.  See log.md §4.7.
 ;;;;
-;;;; Differently from the original:
-;;;;
-;;;;   Rows name this port's plugins, not npm packages
-;;;;     Each row's plugin is the name the port registers, taken from the
-;;;;     registry a loaded image carries (log.md §4.7 lists the mapping).  A row
-;;;;     whose upstream package has no plugin here, or whose `disabled' expression
-;;;;     could only be true, is not carried and is listed in +OMITTED-*-ROWS+ with
-;;;;     its reason.
-;;;;   The `!!js' values are resolved by the driver, not by the loader
-;;;;     Upstream evaluates `process.cwd()', `process.env', and `dshHomePath()' in
-;;;;     the loader's expression scope.  This port resolves them once in
-;;;;     RESOLVE-CONFIG, which is what a host states, and writes concrete strings
-;;;;     into the file — the same reading the minimal driver records.
-;;;;   The agent face's realm groups are mounted as plain groups
-;;;;     `planning' and `compaction' carry `isolate:' maps so that several presets
-;;;;     can be mounted at once, each with its own instance of the same service.
-;;;;     The reduced driver mounts exactly one preset, so the group structure is
-;;;;     kept — it is what the preset declares — and the realms are not, because
-;;;;     there is no second instance for them to separate.  Nothing else in either
-;;;;     face provides `planMode', `compaction', or `toolResultPruner', so the
-;;;;     rows cannot collide in the root realm.
-;;;;   The two cuts are not restated per row
-;;;;     The delegation group and the workflow family are dropped whole, and their
-;;;;     host rows with them; the disabled `skill-badge', `tool-ralph', and
-;;;;     `tool-plugin-manager' rows are left out.  +OMITTED-*-ROWS+ names every one
-;;;;     of them, so a reader can tell a deliberate omission from an oversight.
+;;;; Divergences: docs/PORT-DIFF.md §2 boot.standard-driver (why, not how).
 
 (in-package #:eikonal.harness.boot.standard-driver)
 
@@ -51,7 +26,7 @@
 ;;; Row construction
 ;;; ---------------------------------------------------------------------------
 
-(defun row (id name &optional config &key inject)
+(defun row (id name &optional config &key inject publishes)
   "One loader entry option plist.
 
 CONFIG is omitted when absent, so a row without configuration is exactly what the
@@ -60,7 +35,8 @@ activation must wait for; a native service reads host services from its rule, so
 it states them here the way a plugin stated its own inject list."
   (append (list :id id :name name)
           (when config (list :config config))
-          (when inject (list :inject inject))))
+          (when inject (list :inject inject))
+          (when publishes (list :publishes publishes))))
 
 (defun group (id children &optional isolate)
   "One nested group entry holding CHILDREN, with ISOLATE as its realm map.

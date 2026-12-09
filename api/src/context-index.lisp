@@ -54,6 +54,8 @@ context-section. A higher PRIORITY is rendered first."
   (define-context-provider :current-buffer
     :priority 100 :max-tokens 800
     :collect (lambda (ctx) ...))"
+  (unless (or (keywordp name) (symbolp name))
+    (error "DEFINE-CONTEXT-PROVIDER ~s: NAME must be a keyword or symbol" name))
   `(register-context-provider
     (make-context-provider ,name :priority ,priority :max-tokens ,max-tokens
                                  :collect ,collect)))

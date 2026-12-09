@@ -355,7 +355,7 @@ the definition registered and broken, which is what the roster reports."
                nil)
            (error (condition)
              (setf (agent-preset-definition-broken definition) (mount-detail condition))
-             (ignore-errors (eikonal.harness.core.scope:scope-dispose scope))
+             (handler-case (progn (eikonal.harness.core.scope:scope-dispose scope)) (error (condition) (declare (ignore condition)) nil))
              (agent-preset-definition-broken definition))))))
     definition))
 

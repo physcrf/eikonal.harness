@@ -23,7 +23,10 @@ The debug policy itself belongs to P4: this system only calls
 fail-closed fallback otherwise (see docs/image-deployment.md)."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.boot.standard-driver" "uiop")
+  :depends-on ("eikonal.harness.boot.standard-driver" "uiop"
+               ;; merged from native/open-in-app (RH3.4): the desktop launcher's
+               ;; resolver is attached to the same delivery surface.
+               "alexandria" "eikonal.harness.util.workspace-path")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -31,7 +34,10 @@ fail-closed fallback otherwise (see docs/image-deployment.md)."
                              (:file "options")
                              (:file "entry")
                              (:file "lock")
-                             (:file "build"))))
+                             (:file "build")
+                             ;; merged from native/open-in-app.
+                             (:file "open-in-app-package")
+                             (:file "open-in-app-resolver"))))
   :in-order-to ((test-op (test-op "eikonal.harness.boot.delivery/tests"))))
 
 (defsystem "eikonal.harness.boot.delivery/tests"
@@ -52,3 +58,16 @@ fail-closed fallback otherwise (see docs/image-deployment.md)."
                              (:file "reload"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.boot.delivery/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.boot.delivery/open-in-app.tests"
+  :description "FiveAM suite for the open-in-app resolver merged into delivery"
+  :depends-on ("eikonal.harness.boot.delivery"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "open-in-app-package")
+                             (:file "open-in-app-suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.open-in-app/tests '#:run-tests)))

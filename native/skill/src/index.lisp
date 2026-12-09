@@ -291,6 +291,29 @@ alone."
                (#\> (write-string "&gt;" out))
                (t (write-char char out))))))
 
+(eikonal.harness.util.closed-set:define-closed-set +skill-resource-base-kinds+
+    skill-resource-base-kind-p
+  (:directory :url :opaque))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %render-resource-hint-by-kind
+    (kind base) +skill-resource-base-kinds+
+  (:directory
+   (list (format nil "Base directory for this skill: ~a"
+                 (escape-text (skill-resource-base-path base)))
+         (concatenate 'string
+                      "Resolve relative paths mentioned by this skill against the base"
+                      " directory before using them. Load referenced resources only as needed.")))
+  (:url
+   (list (format nil "Base URL for this skill: ~a"
+                 (escape-text (skill-resource-base-url base)))
+         (concatenate 'string
+                      "Resolve relative URLs mentioned by this skill against the base URL"
+                      " before using them. Load referenced resources only as needed.")))
+  (:opaque
+   (list (format nil "Resources for this skill: ~a"
+                 (escape-text (skill-resource-base-description base)))
+         "Load referenced resources only as needed.")))
+
 (defun %render-resource-hint (skill)
   "The two-line resource hint for SKILL, as a list of strings."
   (let ((base (skill-summary-resource-base skill)))
@@ -298,23 +321,7 @@ alone."
         (list (format nil "Resources for this skill are managed by provider \"~a\"."
                       (escape-text (skill-summary-provider skill)))
               "Load referenced resources only as needed.")
-        (ecase (skill-resource-base-kind base)
-          (:directory
-           (list (format nil "Base directory for this skill: ~a"
-                         (escape-text (skill-resource-base-path base)))
-                 (concatenate 'string
-                              "Resolve relative paths mentioned by this skill against the base"
-                              " directory before using them. Load referenced resources only as needed.")))
-          (:url
-           (list (format nil "Base URL for this skill: ~a"
-                         (escape-text (skill-resource-base-url base)))
-                 (concatenate 'string
-                              "Resolve relative URLs mentioned by this skill against the base URL"
-                              " before using them. Load referenced resources only as needed.")))
-          (:opaque
-           (list (format nil "Resources for this skill: ~a"
-                         (escape-text (skill-resource-base-description base)))
-                 "Load referenced resources only as needed."))))))
+        (%render-resource-hint-by-kind (skill-resource-base-kind base) base))))
 
 (defun render-skill-content (skill)
   "The complete model-facing `<skill_content>' block for SKILL.

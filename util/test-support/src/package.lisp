@@ -9,4 +9,6 @@
    #:octets
    #:octet-vector
    #:define-test-runner
+   #:signals-p
+   #:signalled-with
    #:mount-test-plugin))

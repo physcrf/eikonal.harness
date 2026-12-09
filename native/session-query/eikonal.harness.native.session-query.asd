@@ -35,7 +35,10 @@ CORPUS."
                              (:file "extraction")
                              (:file "config")
                              (:file "documents")
-                             (:file "corpus"))))
+                             (:file "corpus")
+                             ;; merged from experimental/tool-session-query.
+                             (:file "tool-session-query-package")
+                             (:file "tool-session-query-input"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.session-query/tests"))))
 
 (defsystem "eikonal.harness.native.session-query/tests"
@@ -51,6 +54,23 @@ CORPUS."
                              (:file "suite")
                              (:file "extraction")
                              (:file "documents")
-                             (:file "corpus"))))
+                             (:file "corpus")
+                             ;; merged from experimental/tool-session-query/tests.
+                             (:file "tool-session-query-package")
+                             (:file "tool-session-query-suite"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.session-query/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.session-query/tool-session-query.tests"
+  :description "FiveAM suite for the session-query tool input merged into session-query"
+  :depends-on ("eikonal.harness.native.session-query"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "tool-session-query-package")
+                             (:file "tool-session-query-suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.experimental.tool-session-query/tests
+                          '#:run-tests)))

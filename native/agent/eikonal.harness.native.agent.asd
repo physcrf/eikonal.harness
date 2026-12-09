@@ -35,7 +35,12 @@ MODEL-SELECTION, PROJECTION, INDEX."
                              (:file "consumed-work")
                              (:file "model-selection")
                              (:file "projection")
-                             (:file "index"))))
+                             (:file "index")
+                             ;; merged from native/llm-retry (RH3.4): the retry
+                             ;; decision and its agent/request-error listener.
+                             (:file "llm-retry-package")
+                             (:file "llm-retry-retry")
+                             (:file "llm-retry-plugin"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.agent/tests"))))
 
 (defsystem "eikonal.harness.native.agent/tests"
@@ -66,3 +71,22 @@ MODEL-SELECTION, PROJECTION, INDEX."
                              (:file "plugin"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.agent/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.agent/llm-retry.tests"
+  :description "FiveAM suite for the llm retry policy merged into agent"
+  :depends-on ("eikonal.harness.native.agent"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.native.session"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.native.host"
+               "eikonal.harness.util.test-support"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "llm-retry-package")
+                             (:file "llm-retry-suite")
+                             (:file "llm-retry-retry")
+                             (:file "llm-retry-plugin"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.llm-retry/tests '#:run-tests)))

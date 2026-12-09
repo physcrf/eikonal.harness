@@ -1,11 +1,15 @@
-;;;; tree.lisp --- the minimal plugin tree as data, and the file it is written to
+;;;; tree.lisp --- the minimal plugin tree as data, and its deployment manifest
 ;;;;
 ;;;; Port of the portable subset of
 ;;;; `packages/bundle/sdk-minimal/cordis.patch.yml'.  Upstream's bundle is a
 ;;;; YAML overlay whose rows name npm packages and whose `disabled' members are
-;;;; JavaScript expressions; a host here mounts a configuration that is Lisp data
-;;;; and is read, never loaded, so the rows are built in code and written to a
-;;;; file that BOOT-TREE reads and mounts through EIKONAL.HARNESS.NATIVE.HOST.
+;;;; JavaScript expressions; here the composition root constructs the service
+;;;; objects itself (the %-functions below), and a row is the deployment
+;;;; manifest: id, injection names, configuration, and the constructor to call.
+;;;; EIKONAL.HARNESS.NATIVE.HOST:MOUNT-TREE mounts those objects and owns their
+;;;; lifecycle.  RH3.1 dropped the generated file and the keyword-rule /
+;;;; `:provide' indirection on this profile; WRITE-TREE-FILE remains the manifest
+;;;; for diff, preset swap, or debugging.
 ;;;;
 ;;;; `llm-retry' is carried.  The port of @deepseek-ai/dsh-llm-retry now includes
 ;;;; the service that injects `agents' and `sessionProjections' and listens on
@@ -17,178 +21,208 @@
 ;;;; registry is what the plugin injects.  Every service the tree does mount
 ;;;; resolves, and the audit sees no inactive entry.
 ;;;;
-;;;; Differently from the original:
-;;;;
-;;;;   Rows name this port's plugins, not npm packages
-;;;;     `@deepseek-ai/dsh-subprocess-local' is the plugin `local-subprocess-runtime'
-;;;;     here, `@deepseek-ai/dsh-terminal' is `terminal-session-service', and
-;;;;     `@deepseek-ai/dsh-tools' is `tool-runtime'.  The ids are upstream's, or
-;;;;     the nearest name for a row upstream folds into `sdk-app-startup'.  The
-;;;;     `timer' row and the `deepseek-llm-api-extensions' row keep upstream's
-;;;;     names, because this port's plugins carry the same ones.
-;;;;   The workspace root and the endpoint are data, not expressions
-;;;;     Upstream computes them with `!!js process.cwd()' and an environment read
-;;;;     in the loader's expression scope.  This port reads them in the driver
-;;;;     configuration, which is where a host states its own values, and writes
-;;;;     the resolved strings into the file.
-;;;;   `sandbox' is not mounted
-;;;;     Nothing in this tree injects the `sandbox' service, and the only reader —
-;;;;     terminal-bash's `spawnArgv' under a mode other than danger-full-access —
-;;;;     fails closed when it is absent.  Under `:danger-full-access' no provider
-;;;;     is consulted, so the row is unnecessary; the reasoning is recorded in
-;;;;     log.md.
-;;;;   Omitted upstream rows
-;;;;     `session-log-deepseek', `plugin-package-inventory-deepseek',
-;;;;     `session-title', `mcp-resources', `jobs-local', the four `invariants'
-;;;;     rows, `terminal-pwsh' and `persistent-pwsh' (Windows-only, and the pwsh
-;;;;     dialect is not ported), `session-persistence-jsonl', and `sandbox'.
-;;;;     Each is an optional producer or a persistence backend a one-turn driver
-;;;;     does not use.
+;;;; Divergences: docs/PORT-DIFF.md §1 boot.minimal (why, not how).
 
 (in-package #:eikonal.harness.boot.minimal)
 
-;; The store takes no host service — the context that owns a session arrives as
-;; an explicit argument to every entry point — so the rule names the class alone.
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.agent:agent-registry (host config)
-  :context host
-  :projections (eikonal.harness.native.host:host-service
-                host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :on (eikonal.harness.native.host:listener-capability host))
+;;; ---------------------------------------------------------------------------
+;;; The object graph (RH3.1)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Each function below is one node of the minimal composition: it calls the
+;;; service constructor with its dependencies already resolved as objects.  The
+;;; row that names it is the deployment manifest -- id, injection order, and the
+;;; configuration payload -- but the loader does not need a keyword rule to build
+;;; the node.
+;;;
+;;; A service consumers resolve is constructed under its public service name, so
+;;; the default publish (the service's own name) is the key a consumer reads and
+;;; the rows carry no `:provide' mapping.  A service that is not published keeps
+;;; its class keyword and the row states `:provide nil'.
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.timer:timer-service (host config)
-  :context host)
+(defun %agent-registry (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.agent:agent-registry
+                 :name eikonal.harness.native.agent:+agents-service-name+
+                 :context host
+                 :projections
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 :on (eikonal.harness.native.host:listener-capability host)))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions-service
-    (host config)
-  :context host)
+(defun %session-store (host config)
+  (declare (ignore host config))
+  (make-instance 'eikonal.harness.native.session:session-store
+                 :name eikonal.harness.native.session:+sessions-service-name+))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.session-projection:session-projection-registry (host config)
-  :on (eikonal.harness.native.host:listener-capability host))
+(defun %session-projections (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.session-projection:session-projection-registry
+                 :name
+                 eikonal.harness.native.session-projection:+session-projections-service-name+
+                 :on (eikonal.harness.native.host:listener-capability host)))
 
-(defmethod eikonal.harness.native.host:instantiate-hosted-service
-    ((name (eql :system-prompt)) host config)
+(defun %llm-retry (host config)
+  (make-instance 'eikonal.harness.native.llm-retry:llm-retry-service
+                 :context host
+                 :registry
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 :logger (eikonal.harness.native.host:context-logger host)
+                 :configuration config))
+
+(defun %sandbox-policy (host config)
+  (make-instance 'eikonal.harness.native.sandbox-policy:sandbox-policy
+                 :name
+                 eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
+                 :context host
+                 :projections
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 :system-prompt
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 :configuration config))
+
+(defun %local-subprocess-runtime (host config)
+  (declare (ignore host config))
+  (eikonal.harness.native.subprocess-local:make-local-subprocess-runtime
+   :name eikonal.harness.native.subprocess:+subprocess-service-name+))
+
+(defun %terminal-session-service (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.terminal:terminal-session-service
+                 :name eikonal.harness.native.terminal:+terminals-service-name+
+                 :agents
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.agent:+agents-service-name+)))
+
+(defun %terminal-bash-service (host config)
+  (make-instance 'eikonal.harness.native.terminal-bash:terminal-bash-service
+                 :terminals
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.terminal:+terminals-service-name+)
+                 :sandbox-policy
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+                 :sandbox (eikonal.harness.native.host:host-service
+                           host eikonal.harness.native.sandbox:+sandbox-service-name+)
+                 :subprocess
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.subprocess:+subprocess-service-name+)
+                 :configuration config))
+
+(defun %timer-service (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.timer:timer-service
+                 :name eikonal.harness.native.timer:+timer-service-name+
+                 :context host))
+
+(defun %system-prompt (host config)
   (eikonal.harness.native.system-prompt:make-system-prompt
+   :name eikonal.harness.native.system-prompt:+system-prompt-service-name+
    :context host
    :configuration config
    :emit (eikonal.harness.native.host:emitter-capability host)))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.sandbox-policy:sandbox-policy (host config)
-  :context host
-  :projections (eikonal.harness.native.host:host-service
-                host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :system-prompt (eikonal.harness.native.host:host-service
-                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :configuration config)
+(defun %tool-runtime (host config)
+  (make-instance 'eikonal.harness.native.tools:tool-runtime-service
+                 :name eikonal.harness.native.tools:+tool-runtime-service-name+
+                 :context host
+                 :system-prompt
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 :configuration config
+                 :ptc-runtime
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)
+                 :approval
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.user-approval:+approval-service-name+)
+                 :sandbox-policy
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+                 :working-directory
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.working-directory:+working-directory-service-name+)
+                 :warn
+                 (let ((logger (eikonal.harness.native.host:context-logger host)))
+                   (lambda (control &rest arguments)
+                     (apply #'eikonal.harness.native.host:logger-warn
+                            logger control arguments)))))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.agent-loop:agent-loop-service (host config)
-  :context host
-  :configuration config
-  :agents (eikonal.harness.native.host:host-service
-           host eikonal.harness.native.agent:+agents-service-name+)
-  :sessions (eikonal.harness.native.host:host-service
-             host eikonal.harness.native.session:+sessions-service-name+)
-  :tool-runtime (eikonal.harness.native.host:host-service
-                 host eikonal.harness.native.tools:+tool-runtime-service-name+)
-  :system-prompt (eikonal.harness.native.host:host-service
-                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :projections (eikonal.harness.native.host:host-service
-                host eikonal.harness.native.session-projection:+session-projections-service-name+))
+(defun %native-executor (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.tool-executor:native-executor
+                 :registry
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.tools:+tool-runtime-service-name+)))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.session:session-store (host config))
+(defun %tool-bash-persistent-service (host config)
+  (make-instance 'eikonal.harness.native.tool-bash-persistent:tool-bash-persistent-service
+                 :context host
+                 :services
+                 (list :tools
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                       :terminals
+                       (eikonal.harness.native.host:host-service
+                        host eikonal.harness.native.terminal:+terminals-service-name+))
+                 :configuration config))
 
-;; The `tools' row's native service.  The prompt registry is required; the four
-;; capability seams are optional, and this profile mounts only the sandbox-policy
-;; one, so the rule degrades the rest to NIL.  The rule lives beside the
-;; composition because the driver knows which rows provide the seams.
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.tools:tool-runtime-service (host config)
-  :context host
-  :system-prompt (eikonal.harness.native.host:host-service
-                  host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :configuration config
-  :ptc-runtime (eikonal.harness.native.host:host-service
-                host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)
-  :approval (eikonal.harness.native.host:host-service
-             host eikonal.harness.native.user-approval:+approval-service-name+)
-  :sandbox-policy (eikonal.harness.native.host:host-service
-                   host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-  :working-directory (eikonal.harness.native.host:host-service
-                      host eikonal.harness.native.working-directory:+working-directory-service-name+)
-  :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
-          (lambda (control &rest arguments)
-            (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))
+(defun %llm-runtime (host config)
+  (declare (ignore config))
+  (make-instance 'eikonal.harness.native.llm:llm-runtime
+                 :name 'eikonal.harness.native.llm:llm
+                 :context host))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.tool-executor:native-executor (host config)
-  :registry (eikonal.harness.native.host:host-service
-             host eikonal.harness.native.tools:+tool-runtime-service-name+))
+(defun %deepseek-llm-api-extensions (host config)
+  (declare (ignore config))
+  (make-instance
+   'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions-service
+   :name 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions
+   :context host))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.llm:llm-runtime (host config)
-  :context host)
+(defun %llm-deepseek (host config)
+  (make-instance 'eikonal.harness.native.llm-deepseek:llm-deepseek-service
+                 :context host
+                 :configuration config
+                 :fetch (getf config :fetch)
+                 :extensions
+                 (eikonal.harness.native.host:host-service
+                  host
+                  'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions)))
 
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.llm-deepseek:llm-deepseek-service (host config)
-  :context host
-  :configuration config
-  :fetch (getf config :fetch)
-  :extensions (eikonal.harness.native.host:host-service
-               host 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))
-
-(defmethod eikonal.harness.native.host:instantiate-hosted-service
-    ((name (eql :local-subprocess-runtime)) host config)
-  "The local subprocess backend has no configuration."
-  (declare (ignore name host config))
-  (eikonal.harness.native.subprocess-local:make-local-subprocess-runtime))
-
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.terminal:terminal-session-service (host config)
-  ;; The source registry read `ctx.agents' from the root; the native service takes
-  ;; it as a constructor argument.  The agent row precedes this one, so the lookup
-  ;; resolves.
-  :agents (eikonal.harness.native.host:host-service
-           host eikonal.harness.native.agent:+agents-service-name+))
-
-;; The shell provider's dependencies are all constructor arguments now, and this
-;; profile mounts no `sandbox' row: under `danger-full-access' no spawn consults
-;; it, so the rule degrades that argument to NIL exactly as the backend's
-;; `spawn-argv' expects.
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.terminal-bash:terminal-bash-service (host config)
-  :terminals (eikonal.harness.native.host:host-service
-              host eikonal.harness.native.terminal:+terminals-service-name+)
-  :sandbox-policy (eikonal.harness.native.host:host-service
-                   host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-  :sandbox (eikonal.harness.native.host:host-service
-            host eikonal.harness.native.sandbox:+sandbox-service-name+)
-  :subprocess (eikonal.harness.native.host:host-service
-               host eikonal.harness.native.subprocess:+subprocess-service-name+)
-  :configuration config)
-
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.tool-bash-persistent:tool-bash-persistent-service (host config)
-  :context host
-  :services
-  (list :tools (eikonal.harness.native.host:host-service
-                host eikonal.harness.native.tools:+tool-runtime-service-name+)
-        :terminals (eikonal.harness.native.host:host-service
-                    host eikonal.harness.native.terminal:+terminals-service-name+))
-  :configuration config)
-
-(eikonal.harness.native.host:define-hosted-service
-    eikonal.harness.native.llm-retry:llm-retry-service (host config)
-  :context host
-  :registry (eikonal.harness.native.host:host-service
-             host eikonal.harness.native.session-projection:+session-projections-service-name+)
-  :logger (eikonal.harness.native.host:context-logger host)
-  :configuration config)
+(defun %agent-loop-service (host config)
+  (make-instance 'eikonal.harness.native.agent-loop:agent-loop-service
+                 :name eikonal.harness.native.agent-loop:+agent-loop-service-name+
+                 :context host
+                 :configuration config
+                 :agents
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.agent:+agents-service-name+)
+                 :sessions
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.session:+sessions-service-name+)
+                 :tool-runtime
+                 (eikonal.harness.native.host:host-service
+                  host eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 :system-prompt
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 :projections
+                 (eikonal.harness.native.host:host-service
+                  host
+                  eikonal.harness.native.session-projection:+session-projections-service-name+)))
 
 (alexandria:define-constant +default-provider+ "deepseek-official"
   :test #'equalp
@@ -243,11 +277,17 @@ danger-full-access.")
 (defun %tree-rows (config)
   "The minimal tree's rows, in mount order, for CONFIG.
 
-CONFIG is a driver configuration plist carrying at least :WORKSPACE, and may
-carry :BASE-URL, :API-KEY-ENV, and :PROTOCOL.  Each row is a loader entry option
-plist the same shape a configuration file holds.
+Each row is the deployment manifest of one node: the id a diagnostic names, the
+injection names it waits for, the configuration the constructor receives, and
+the constructor it names.  RH3.1: the loader mounts the object the constructor
+answers; the row no longer names a keyword rule or maps its service onto a
+consumer key, because %AGENT-REGISTRY and friends construct under the public
+service name directly.
 
-The order is the dependency order: every service a plugin injects is mounted
+CONFIG is a driver configuration plist carrying at least :WORKSPACE, and may
+carry :BASE-URL, :API-KEY-ENV, and :PROTOCOL.
+
+The order is the dependency order: every service a node injects is mounted
 before it.  session-projection precedes sandbox-policy, which injects it;
 system-prompt precedes tool-runtime, which injects it; and the six deployments
 agent-loop injects all precede it."
@@ -257,142 +297,107 @@ agent-loop injects all precede it."
          (api-key-env (minimal-config-api-key-env view))
          (protocol (minimal-config-protocol view)))
     (list
-     ;; The registry is a native service now, and the row states it the way every
-     ;; other native row does: the bundle names the keyword its hosted rule
-     ;; constructs and maps the service's own name onto the key consumers read.
      (list :id "agent-registry" :name "native-context-plugin"
            :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+)
-           :config (list :services (vector :agent-registry)
-                         :provide (list (cons :agent-registry
-                                              eikonal.harness.native.agent:+agents-service-name+))))
-     ;; The native session store through the service-bundle row.  The row states
-     ;; the native keyword the hosted rule above constructs and maps it to the
-     ;; key consumers resolve, +SESSIONS-SERVICE-NAME+.
+           :config (list :services (vector '%agent-registry)))
      (list :id "session-store" :name "native-context-plugin"
-           :config (list :services (vector :session-store)
-                         :provide (list (cons :session-store
-                                              eikonal.harness.native.session:+sessions-service-name+))))
+           :config (list :services (vector '%session-store)))
      (list :id "session-projection" :name "native-context-plugin"
-           :config (list :services (vector :session-projection-registry)
-                         :provide (list (cons :session-projection-registry
-                                              eikonal.harness.native.session-projection:+session-projections-service-name+))))
-     ;; Upstream's `sdk-minimal' row for @deepseek-ai/dsh-llm-retry.  It is placed
-     ;; after the projection registry it injects rather than at upstream's own
-     ;; position, which is after `agent' and before a `jobs-local' row this tree
-     ;; does not carry; see the file header.
+           :config (list :services (vector '%session-projections)))
+     ;; Upstream's `sdk-minimal' row for @deepseek-ai/dsh-llm-retry.  It is
+     ;; placed after the projection registry it injects rather than at upstream's
+     ;; own position, which is after `agent' and before a `jobs-local' row this
+     ;; tree does not carry; see the file header.
      (list :id "llm-retry" :name "native-context-plugin"
-           :config (list :services (vector :llm-retry-service) :provide nil)
            :inject (list eikonal.harness.native.agent:+agents-service-name+
-                         eikonal.harness.native.session-projection:+session-projections-service-name+))
+                         eikonal.harness.native.session-projection:+session-projections-service-name+)
+           :config (list :services (vector '%llm-retry) :provide nil))
      (list :id "sandbox-policy" :name "native-context-plugin"
            :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+)
-           :config (list :services (vector :sandbox-policy)
-                         :provide (list (cons :sandbox-policy
-                                              eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
-                         :config (list :mode :danger-full-access :workspace-root workspace)))
+           :config (list :services (vector '%sandbox-policy)
+                         :config (list :mode :danger-full-access
+                                       :workspace-root workspace)))
      (list :id "subprocess-local" :name "native-context-plugin"
-           :config (list :services (vector :local-subprocess-runtime)
-                         :provide (list (cons :local-subprocess-runtime
-                                              eikonal.harness.native.subprocess:+subprocess-service-name+))))
+           :config (list :services (vector '%local-subprocess-runtime)))
      (list :id "terminal" :name "native-context-plugin"
            :inject (list eikonal.harness.native.agent:+agents-service-name+)
-           :config (list :services (vector :terminal-session-service)
-                         :provide (list (cons :terminal-session-service
-                                              eikonal.harness.native.terminal:+terminals-service-name+))))
+           :config (list :services (vector '%terminal-session-service)))
      ;; Upstream's `sdk-minimal' row states `timeoutMs: 300000' (ten times this
-     ;; provider's own 30000 default); the backend type is also left at its default
+     ;; provider's own 30000 default); the backend type is left at its default
      ;; spelling here because the port states it explicitly.  The row provides no
      ;; key of its own: the backend registers in the `terminals' service the row
-     ;; above mounts, and the injection list is the services the hosted rule reads.
+     ;; above mounts, and the injection list is the services it reads.
      (list :id "terminal-bash" :name "native-context-plugin"
-           :config (list :services (vector :terminal-bash-service)
+           :inject eikonal.harness.native.terminal-bash:+terminal-bash-inject+
+           :config (list :services (vector '%terminal-bash-service)
                          :provide nil
-                         :config (list :backend-type "shell" :timeout-ms 300000))
-           :inject eikonal.harness.native.terminal-bash:+terminal-bash-inject+)
+                         :config (list :backend-type "shell" :timeout-ms 300000)))
      ;; Upstream's `timer' row (`@deepseek-ai/cordis-plugin-timer').  Part of the
      ;; minimal bundle and this port has the plugin, so it is carried; nothing in
      ;; this tree injects the service, so the row adds a provider no other row
      ;; reads rather than a dependency.
      (list :id "timer" :name "native-context-plugin"
-           :config (list :services (vector :timer-service)
-                         :provide (list (cons :timer-service
-                                              eikonal.harness.native.timer:+timer-service-name+))))
+           :config (list :services (vector '%timer-service)))
      ;; Upstream's `sdk-minimal' row states all three: no harness identity, no
-     ;; runtime context, and the deployment persona from `DSH_SYSTEM_PROMPT' or its
-     ;; own sentence.  Without the config the row activated with every one of them
-     ;; reversed — the minimal profile handed the model the standard identity and
-     ;; the runtime block and no persona at all.
+     ;; runtime context, and the deployment persona from `DSH_SYSTEM_PROMPT' or
+     ;; its own sentence.  Without the config the row activated with every one of
+     ;; them reversed.
      (list :id "system-prompt" :name "native-context-plugin"
-           :config (list :services (vector :system-prompt)
-                         :provide (list (cons :system-prompt
-                                              eikonal.harness.native.system-prompt:+system-prompt-service-name+))
+           :config (list :services (vector '%system-prompt)
                          :config (list :include-harness-identity nil
                                        :include-runtime-context nil
                                        :persona-prefix (or (minimal-config-system-prompt view)
                                                            +default-persona-prefix+))))
-     ;; The tool registry is the native service now.  Its prompt registry and its
-     ;; optional capability seams are constructor arguments the hosted rule
-     ;; resolves; this profile mounts the prompt and sandbox-policy rows only, so
-     ;; the row injects those two and the rule degrades the rest to NIL.  The
-     ;; row's `:provide' entry maps the service's own name
-     ;; (`:TOOL-RUNTIME-SERVICE') onto +TOOL-RUNTIME-SERVICE-NAME+.
+     ;; The tool registry's prompt registry and optional capability seams are
+     ;; constructor arguments the node resolves; this profile mounts the prompt
+     ;; and sandbox-policy rows only, so the others degrade to NIL.
      (list :id "tool-runtime" :name "native-context-plugin"
-           :config (list :services (vector :tool-runtime-service)
-                         :provide (list (cons :tool-runtime-service
-                                              eikonal.harness.native.tools:+tool-runtime-service-name+)))
            :inject (list eikonal.harness.native.system-prompt:+system-prompt-service-name+
-                         eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
+                         eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+           :config (list :services (vector '%tool-runtime)))
      (list :id "tool-executor-native" :name "native-context-plugin"
-           :config (list :services (vector :native-executor) :provide nil)
-           :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+))
+           :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+           :config (list :services (vector '%native-executor) :provide nil))
      ;; Upstream's `persistent-bash' row (`@deepseek-ai/dsh-tool-bash-persistent'),
      ;; carried here because the one turn a driver runs reaches the shell through
-     ;; the `bash' tool; it is a consumer of the `tools' and `terminals' services
-     ;; mounted above, so it comes after them.
+     ;; the `bash' tool; it consumes the `tools' and `terminals' services above.
      (list :id "persistent-bash" :name "native-context-plugin"
-           :config (list :services (vector :tool-bash-persistent-service)
-                         :provide nil)
-           :inject eikonal.harness.native.tool-bash-persistent:+tool-bash-persistent-inject+)
+           :inject eikonal.harness.native.tool-bash-persistent:+tool-bash-persistent-inject+
+           :config (list :services (vector '%tool-bash-persistent-service)
+                         :provide nil))
      (list :id "llm-runtime" :name "native-context-plugin"
-           :config (list :services (vector :llm-runtime)
-                         :provide (list (cons :llm-runtime
-                                              'eikonal.harness.native.llm:llm))))
+           :config (list :services (vector '%llm-runtime)))
      ;; Upstream's `deepseek-llm-api-extensions' row.  Carried because
      ;; llm-deepseek reads the registry when it is present, as upstream's adapter
      ;; does; with no provider registered it answers the same empty field set the
      ;; adapter falls back to when the service is absent.
      (list :id "deepseek-llm-api-extensions" :name "native-context-plugin"
-           :config (list :services (vector :deepseek-llm-api-extensions-service)
-                         :provide (list (cons :deepseek-llm-api-extensions-service
-                                              'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions))))
+           :config (list :services (vector '%deepseek-llm-api-extensions)))
      (list :id "llm-deepseek" :name "native-context-plugin"
            :inject (list 'eikonal.harness.native.llm:llm)
-           :config (list :services (vector :llm-deepseek-service)
+           :config (list :services (vector '%llm-deepseek)
                          :provide nil
                          :config
-                   (append (list :api-key-env api-key-env
-                                 ;; The transport seam, carried as the symbol a
-                                 ;; host's fetch has: the tree is read from a
-                                 ;; data file, so a function cannot be printed,
-                                 ;; while a package-qualified symbol can be read
-                                 ;; back and is callable.
-                                 :fetch 'eikonal.harness.util.http:http-request)
-                           (when protocol (list :protocol protocol))
-                           (when base-url (list :base-url base-url))
-                           ;; Upstream's `defaultContextWindow: Number(env
-                           ;; .DSH_CONTEXT_WINDOW ?? 1000000)'.
-                           (list :default-context-window
-                                 (or (minimal-config-context-window view)
-                                     +default-context-window+)))))
+                         (append (list :api-key-env api-key-env
+                                       ;; The transport seam.  A package-qualified
+                                       ;; symbol is kept for the manifest/diff; the
+                                       ;; constructor receives a function designator
+                                       ;; and FUNCALL resolves it.
+                                       :fetch 'eikonal.harness.util.http:http-request)
+                                 (when protocol (list :protocol protocol))
+                                 (when base-url (list :base-url base-url))
+                                 ;; Upstream's `defaultContextWindow: Number(env
+                                 ;; .DSH_CONTEXT_WINDOW ?? 1000000)'.
+                                 (list :default-context-window
+                                       (or (minimal-config-context-window view)
+                                           +default-context-window+)))))
      (list :id "agent-loop" :name "native-context-plugin"
            :inject (list eikonal.harness.native.agent:+agents-service-name+
                          eikonal.harness.native.session:+sessions-service-name+
                          eikonal.harness.native.tools:+tool-runtime-service-name+
                          eikonal.harness.native.system-prompt:+system-prompt-service-name+
                          eikonal.harness.native.session-projection:+session-projections-service-name+)
-           :config (list :services (vector :agent-loop-service)
-                         :provide (list (cons :agent-loop-service
-                                              eikonal.harness.native.agent-loop:+agent-loop-service-name+))
+           :config (list :services (vector '%agent-loop-service)
                          :config (list :agents #()))))))
 
 (defun tree-rows (config)

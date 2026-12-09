@@ -1075,3 +1075,49 @@ contract ADAPTER-STREAM states."))
       (let ((sent (getf (stub-adapter-last-options adapter) :messages)))
         (is (not (message-p (aref sent 0))))
         (is (equal (message-id message) (getf (aref sent 0) :id)))))))
+
+(test a-provider-failure-can-be-retried-by-the-handler
+  ;; recovery-policies.md's retry-model-request row: no default policy, but the
+  ;; restart is visible to a host handler and a fresh dispatch is safe.
+  (let* ((ctx (setup))
+         (attempts 0)
+         (adapter (make-instance 'stub-adapter
+                                 :stream
+                                 (lambda (options)
+                                   (declare (ignore options))
+                                   (incf attempts)
+                                   (if (= attempts 1)
+                                       (error "provider hiccup")
+                                       +script+)))))
+    (llm-register-adapter ctx (list "test-provider") adapter)
+    (let ((result
+            (handler-bind
+                ((provider-request-failed
+                   (lambda (condition)
+                     (declare (ignore condition))
+                     (invoke-restart 'retry-model-request))))
+              (llm-stream ctx (list :provider "test-provider" :model "test-model"
+                                    :messages #())))))
+      (is (= 2 attempts))
+      (is (same +script+ result)))))
+
+(test a-provider-failure-can-use-fallback-chunks
+  ;; recovery-policies.md's use-fallback-chunks row: the handler supplies the
+  ;; chunk vector the default projection would otherwise replace.
+  (let* ((ctx (setup))
+         (fallback (vector (list :type :finish :reason (list :kind :stop))))
+         (adapter (make-instance 'stub-adapter
+                                 :stream
+                                 (lambda (options)
+                                   (declare (ignore options))
+                                   (error "provider hiccup")))))
+    (llm-register-adapter ctx (list "test-provider") adapter)
+    (let ((result
+            (handler-bind
+                ((provider-request-failed
+                   (lambda (condition)
+                     (declare (ignore condition))
+                     (invoke-restart 'use-fallback-chunks fallback))))
+              (llm-stream ctx (list :provider "test-provider" :model "test-model"
+                                    :messages #())))))
+      (is (same fallback result)))))

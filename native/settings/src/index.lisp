@@ -344,6 +344,23 @@ chain upstream amounts to once nothing can be interleaved."
 ;;; Writing
 ;;; ---------------------------------------------------------------------------
 
+(eikonal.harness.util.closed-set:define-closed-set +setting-write-modes+
+    setting-write-mode-p
+  (:merge :replace :mutate))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %setting-write-verb
+    (mode) +setting-write-modes+
+  (:merge "update")
+  (:replace "replace")
+  (:mutate "mutate"))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %setting-next-section
+    (mode current snapshot) +setting-write-modes+
+  (:merge (merge-layers current snapshot))
+  (:replace snapshot)
+  (:mutate (reduce #'apply-path-op (object-field snapshot :ops)
+                   :initial-value current)))
+
 (defun write-setting (provider ns input mode &optional expected-revision)
   "Validate a write and apply it, in MODE, to NS's user section.
 
@@ -351,7 +368,7 @@ Every mode derives from the section as it stands now, never from whatever the
 caller last saw, and the revision check belongs here for the same reason: the
 caller's snapshot is what it is being compared against."
   (let* ((parsed (parse-settings-namespace ns))
-         (verb (ecase mode (:merge "update") (:replace "replace") (:mutate "mutate")))
+         (verb (%setting-write-verb mode))
          (registration (gethash parsed (settings-registrations provider))))
     (unless registration
       (error 'namespace-unregistered-error :namespace parsed))
@@ -369,11 +386,7 @@ caller's snapshot is what it is being compared against."
                                               :verb verb :namespace parsed
                                               :label label :path path))))
            (current (or (stored-section provider parsed) +empty-object+))
-           (next-section (ecase mode
-                           (:merge (merge-layers current snapshot))
-                           (:replace snapshot)
-                           (:mutate (reduce #'apply-path-op (object-field snapshot :ops)
-                                            :initial-value current)))))
+           (next-section (%setting-next-section mode current snapshot)))
       (when (and expected-revision
                  (/= expected-revision (registration-revision registration)))
         (error 'settings-conflict-error

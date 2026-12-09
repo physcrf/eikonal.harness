@@ -6,15 +6,20 @@ seven invariants in docs/native-architecture.md, not by `getf' counts alone.
 This script prints one row per invariant with the current number, so a monthly
 comparison is a diff of its output.
 
-    python3 tools/audit-native.py
+    python3 tools/audit-native.py            # report only, always 0
+    python3 tools/audit-native.py --budget   # ratchet against audit-budget.txt
 
-It never fails: no budget, no threshold, no exit status beyond 0.  A number that
-looks wrong is a question for the roadmap, not a build break.
+The report mode has no threshold: a number that looks wrong is a question for
+the roadmap, not a build break.  Budget mode is the RH3.5 ratchet: every metric
+in tools/audit-budget.txt must not rise above its recorded value, so an
+architecture budget can only be lowered.  A missing or unknown key fails too;
+otherwise a typo in the budget file would silently disable a check.
 """
 from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,11 +28,12 @@ SKIP_TOP = {"docs", "tools", ".git", ".qlot", "vendor", "_reference",
 DEFSYSTEM = re.compile(r'\(defsystem\s+"([^"]+)"', re.I)
 
 # The native framework itself, now that P3 retired the Cordis adapter: the
-# service protocol, typed config, the wire exit registry, and the host runtime
+# service protocol, typed config, and the host runtime
 # (context/registry/loader/events/fiber) that replaced the external Cordis
-# framework and its loader.
-NATIVE_SYSTEMS = ("native/service", "native/config", "native/wire",
-                  "native/host")
+# framework and its loader.  There is no `native/wire' system: the four wire
+# exits keep their codecs in the owning systems (session, tools, llm-deepseek,
+# config), so the present count is over the three systems that do exist.
+NATIVE_SYSTEMS = ("native/service", "native/config", "native/host")
 
 
 def production_files() -> list[Path]:
@@ -45,7 +51,75 @@ def count(texts: list[str], pattern: str) -> int:
     return sum(len(rx.findall(text)) for text in texts)
 
 
+BUDGET = ROOT / "tools" / "audit-budget.txt"
+
+
+def exported_symbols(path: Path) -> int:
+    """Symbols in the first `(:export ...)' list of PATH."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    match = re.search(r"\(:export\b", text)
+    if not match:
+        return 0
+    depth, index = 1, match.end()
+    while index < len(text) and depth:
+        if text[index] == "(":
+            depth += 1
+        elif text[index] == ")":
+            depth -= 1
+        index += 1
+    body = text[match.end():index - 1]
+    # The keyword `:export' itself is not an exported symbol.
+    return len(re.findall(r"[^\s()]+", body))
+
+
+def read_budget(path: Path) -> dict[str, int]:
+    budgets: dict[str, int] = {}
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        text = line.split("#", 1)[0].strip()
+        if not text:
+            continue
+        key, separator, value = text.partition("=")
+        if not separator:
+            raise SystemExit(f"{path.name}:{lineno} expected key=value")
+        budgets[key.strip()] = int(value.strip())
+    return budgets
+
+
+def check_budget(metrics: dict[str, int], budget: Path = BUDGET) -> int:
+    if not budget.exists():
+        print(f"AUDIT-BUDGET-MISSING: {budget}")
+        return 1
+    budgets = read_budget(budget)
+    failures = []
+    for key, limit in sorted(budgets.items()):
+        if key not in metrics:
+            failures.append(f"unknown budget key: {key}")
+        elif metrics[key] > limit:
+            failures.append(f"{key}={metrics[key]} exceeds budget={limit}")
+    if failures:
+        for failure in failures:
+            print(failure)
+        print(f"AUDIT-BUDGET-FAILED: {len(failures)} finding(s)")
+        return 1
+    print(f"AUDIT-BUDGET-OK ({len(budgets)} metrics)")
+    return 0
+
+
+def self_test() -> int:
+    """Prove the ratchet fails: a budget below the measured value must fire."""
+    probe = ROOT / "tools" / "_audit-budget-selftest.txt"
+    probe.write_text("getf=1\n", encoding="utf-8")
+    try:
+        status = check_budget({"getf": 2}, probe)
+    finally:
+        probe.unlink()
+    print("AUDIT-BUDGET-SELFTEST-OK" if status == 1 else "AUDIT-BUDGET-SELFTEST-FAILED")
+    return 0 if status == 1 else 1
+
+
 def main() -> int:
+    if "--self-test" in sys.argv:
+        return self_test()
     files = production_files()
     texts = [p.read_text(encoding="utf-8", errors="ignore") for p in files]
     lines = sum(t.count("\n") for t in texts)
@@ -55,7 +129,8 @@ def main() -> int:
         if rel.parts[0] in SKIP_TOP:
             continue
         for name in DEFSYSTEM.findall(asd.read_text(encoding="utf-8", errors="replace")):
-            if name.endswith("/tests") or name in ("eikonal.harness", "eikonal.harness.host"):
+            if (name.endswith("/tests") or name.endswith(".tests")
+                    or name in ("eikonal.harness", "eikonal.harness.host")):
                 continue
             systems.append(name)
 
@@ -69,7 +144,7 @@ def main() -> int:
     if bench_native.exists():
         bench_cases += len(re.findall(
             r'\(cons "(?:event-dispatch|session-append|tool-lookup|tool-runtime-get'
-            r'|jsonl-encode|tool-call-conversion|message-conversion)',
+            r'|jsonl-encode|tool-call-conversion|message-conversion|event-decode)',
             bench_native.read_text(encoding="utf-8")))
 
     # How many rows the two drivers mount through the native host's service-bundle
@@ -91,6 +166,22 @@ def main() -> int:
     schemastery = count(texts, r"schemastery:")
     defplugin_class = count(texts, r"(?:cordis:)?defplugin-class\b")
     getf = count(texts, r"\(getf ")
+    allowlist = set()
+    allowlist_file = ROOT / "tools" / "getf-allowlist.txt"
+    if allowlist_file.exists():
+        for line in allowlist_file.read_text(encoding="utf-8").splitlines():
+            text = line.split("#", 1)[0].strip()
+            if text:
+                allowlist.add(text)
+    outside_files = [p for p in files
+                     if p.relative_to(ROOT).as_posix() not in allowlist]
+    outside_getf = count([t for p, t in zip(files, texts)
+                          if p.relative_to(ROOT).as_posix() not in allowlist],
+                         r"\(getf ")
+    handler_case = count(texts, r"\(handler-case\b")
+    ignore_errors = count(texts, r"\(ignore-errors\b")
+    swallowed = count(texts, r"\(error \(\) nil\)")
+    api_exports = exported_symbols(ROOT / "api" / "src" / "package.lisp")
 
     inventory = ROOT / "docs" / "handler-case-inventory.tsv"
     restart = resignal = codec = isolation = review = 0
@@ -114,7 +205,9 @@ def main() -> int:
         ("source", f"{len(systems)} systems / {len(files)} files / {lines:,} lines"),
         ("HEAD", head.stdout.strip() or "unknown"),
         ("", ""),
-        ("I1 wire", f"getf={getf}, wire fixtures={len(fixtures)}"),
+        ("I1 wire", f"getf={getf} (allowlist {len(allowlist)} files; "
+                    f"outside: {outside_getf} sites / {len(outside_files)} files), "
+                    f"wire fixtures={len(fixtures)}"),
         ("I2 failure", f"handler sites: restart={restart} resignal={resignal} "
                        f"codec={codec} isolation={isolation} review={review}"),
         ("I3 services", f"context-get={context_get} cordis: refs={cordis_refs} "
@@ -130,6 +223,18 @@ def main() -> int:
     for name, value in rows:
         print(f"{name.ljust(width)}  {value}")
     print()
+    if "--budget" in sys.argv:
+        metrics = {
+            "getf": getf,
+            "source_systems": len(systems),
+            "api_exports": api_exports,
+            "handler_case": handler_case,
+            "ignore_errors": ignore_errors,
+            "swallowed_errors": swallowed,
+            "context_get": context_get,
+            "review": review,
+        }
+        return check_budget(metrics)
     print("no budget, no threshold: compare with last month's output")
     return 0
 

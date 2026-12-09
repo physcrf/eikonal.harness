@@ -109,6 +109,7 @@
    #:context-mount-bundle
    #:context-reload
    #:dispose-context
+   #:cleanup-ignoring-errors
    #:service-ctx #:service-config
    #:host-fiber #:host-fiber-p #:fiber-uid
    #:fiber-state #:fiber-error #:fiber-await #:fiber-dispose

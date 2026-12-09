@@ -19,20 +19,31 @@ ported one.
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria"
+  :depends-on ("alexandria" "eikonal.harness.util.closed-set"
                "eikonal.harness.native.host"
                "cl-ppcre"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
                "eikonal.harness.core.scope"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.util.json")
+               "eikonal.harness.util.json"
+               ;; merged from native/skill-filesystem (RH3.4): the filesystem
+               ;; provider is one producer of this registry.
+               "eikonal.harness.native.fs"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.util.workspace-path"
+               "sb-posix")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
-                             (:file "index"))))
+                             (:file "index")
+                             ;; merged from native/skill-filesystem.
+                             (:file "skill-filesystem-package")
+                             (:file "skill-filesystem-errors")
+                             (:file "skill-filesystem-yaml")
+                             (:file "skill-filesystem-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.skill/tests"))))
 
 (defsystem "eikonal.harness.native.skill/tests"
@@ -54,3 +65,24 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                              (:file "rendering"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.skill/tests '#:run-tests)))
+
+(defsystem "eikonal.harness.native.skill/skill-filesystem.tests"
+  :description "FiveAM suite for the filesystem skill provider merged into skill"
+  :depends-on ("eikonal.harness.native.skill"
+               "eikonal.harness.util.test-support"
+               "eikonal.harness.test-support"
+               "eikonal.harness.native.fs"
+               "eikonal.harness.util.workspace-path"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.native.host"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "skill-filesystem-package")
+                             (:file "skill-filesystem-suite")
+                             (:file "skill-filesystem-yaml")
+                             (:file "skill-filesystem-discovery"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.skill-filesystem/tests
+                          '#:run-tests)))

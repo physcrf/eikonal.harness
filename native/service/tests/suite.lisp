@@ -280,3 +280,10 @@
     (is (eq t ran))
     (is (null (service-disposers service)))))
 
+(test a-malformed-definition-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(define-service bad-service (:mixins 42) ())))
+  (signals error
+    (macroexpand-1 '(define-service bad-service (:dependencies 42) ())))
+  (signals error
+    (macroexpand-1 '(define-service 42 () ()))))

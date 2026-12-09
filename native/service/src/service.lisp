@@ -173,6 +173,16 @@ straight through, so a dependency is injected like this:
                                  (consp (first (first slots))))
                             (first slots))
                            (t slots))))
+    (unless (symbolp name)
+      (error "DEFINE-SERVICE: NAME must be a symbol; got ~s" name))
+    (dolist (mixin mixin-names)
+      (unless (symbolp mixin)
+        (error "DEFINE-SERVICE ~s: :MIXINS members must be symbols; got ~s"
+               name mixin)))
+    (dolist (dependency names)
+      (unless (symbolp dependency)
+        (error "DEFINE-SERVICE ~s: :DEPENDENCIES members must be symbols; got ~s"
+               name dependency)))
     `(progn
        (defclass ,name ,(append mixin-names '(service))
          ,slot-specs

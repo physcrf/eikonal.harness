@@ -48,6 +48,8 @@
 
 OPTIONS is the plist keys of a scenario definition, written literally; the value
 forms are quoted, so a scenario stays data a reader can diff."
+  (unless (symbolp id)
+    (error "DEFINE-SCENARIO ~s: ID must be a symbol" id))
   `(register-scenario
     (list :id ,id
           ,@(loop for (key value) on options by #'cddr
@@ -542,10 +544,12 @@ before those tools run."
 
 (defun %remove-fs-root ()
   (when *fs-root*
-    (ignore-errors
-      (uiop:delete-directory-tree
+    (handler-case (progn (uiop:delete-directory-tree
        (uiop:ensure-directory-pathname (uiop:parse-native-namestring *fs-root*))
        :validate t :if-does-not-exist :ignore))
+      (error (condition)
+        (declare (ignore condition))
+        nil))
     (setf *fs-root* nil)))
 
 (defun run-scenario (scenario)

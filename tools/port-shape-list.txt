@@ -1,0 +1,113 @@
+# port-shape-list.txt --- RH3.0 test triage: what a rewrite may touch.
+#
+# Three largest suites triaged on 2026-12-08 (agent-loop 24, session 15,
+# tools 17 files).  One path per line, relative to the checkout root; `#`
+# starts a comment.  Rationale per file is in port-shape-notes.tsv.
+#
+# Classes
+#
+#   wire      Frozen byte/plist contract around the four wire exits.  Assertions
+#             are the record of the current wire shape; correcting one needs a
+#             session-format or provider-wire migration, not a re-record.
+#             The byte record is the 8 files under fixtures/wire/, replayed by
+#             tools/wire-fixtures.lisp; event.lisp is the codec-level oracle for
+#             the same event catalog.
+#   behavior  Externally observable harness behavior: turn terminal states,
+#             tool result / approval / recovery / budget, cancellation,
+#             projection, persistence, error codes, concurrency.  Assertions
+#             may be reorganized but not dropped.
+#   upstream  Shape inherited from the ported DSH code: internal plist key order,
+#             service-name constants, event internal shape, registry/class
+#             layout, JS/TS/Python semantic detail.  These files may be rewritten
+#             in RH3.x; no assertion may be dropped, and every behavioral claim
+#             listed in port-shape-notes.tsv must survive.
+#   glue      package.lisp / suite.lisp: system and fixture wiring, no contract
+#             of its own.
+#
+# Rules
+#
+#   - Every `.lisp' under a triaged suite appears exactly once.
+#   - `wire' and `behavior' entries are not rewrite targets; an RH3 slice that
+#     changes their subject must re-derive them, not delete them.
+#   - `upstream' entries are the rewrite candidates.  `tools/check-port-shape.py'
+#     keeps the list honest: paths exist, no duplicates, no untriaged file.
+#
+# Extend by adding the next suite's files under the three sections; do not
+# renumber or merge sections.
+#
+[wire]
+native/session/tests/event.lisp
+tools/wire-fixtures.lisp
+
+[behavior]
+native/agent-loop/tests/agent.lisp
+native/agent-loop/tests/budget.lisp
+native/agent-loop/tests/cancel.lisp
+native/agent-loop/tests/coverage-edges.lisp
+native/agent-loop/tests/durable-retention.lisp
+native/agent-loop/tests/interception.lisp
+native/agent-loop/tests/plugin.lisp
+native/agent-loop/tests/properties.lisp
+native/agent-loop/tests/recovery-turn.lisp
+native/agent-loop/tests/request-error.lisp
+native/agent-loop/tests/runtime-context.lisp
+native/agent-loop/tests/settings.lisp
+native/agent-loop/tests/system-prompt-admission.lisp
+native/agent-loop/tests/system-prompt-projection.lisp
+native/agent-loop/tests/tool-calls.lisp
+native/session/tests/envelopes.lisp
+native/session/tests/fork.lisp
+native/session/tests/projections.lisp
+native/session/tests/repair.lisp
+native/session/tests/scoped.lisp
+native/session/tests/session.lisp
+native/session/tests/store.lisp
+native/session/tests/surface.lisp
+native/tools/tests/activation.lisp
+native/tools/tests/dispatch-pool.lisp
+native/tools/tests/execution-mode.lisp
+native/tools/tests/json-schema.lisp
+native/tools/tests/outcome.lisp
+native/tools/tests/properties.lisp
+native/tools/tests/ptc.lisp
+native/tools/tests/recovery-policy.lisp
+native/tools/tests/schema.lisp
+native/tools/tests/scoped.lisp
+native/tools/tests/tools.lisp
+
+native/tools/tests/mcp-resources-suite.lisp
+native/tools/tests/ptc-runtime-reserved.lisp
+native/tools/tests/ptc-runtime-service.lisp
+native/tools/tests/timeout-policy-suite.lisp
+native/tools/tests/user-questions-suite.lisp
+native/tools/tests/user-questions-timed.lisp
+native/tools/tests/user-questions-user-questions.lisp
+[upstream]
+native/agent-loop/tests/agent-initiator.lisp
+native/agent-loop/tests/assistant-stream.lisp
+native/agent-loop/tests/inbox.lisp
+native/agent-loop/tests/request-freeze.lisp
+native/agent-loop/tests/request-reconstruction.lisp
+native/agent-loop/tests/scope-lifecycle.lisp
+native/agent-loop/tests/tool-order.lisp
+native/session/tests/request-header.lisp
+native/session/tests/seq-ranges.lisp
+native/session/tests/tool-history.lisp
+native/session/tests/types.lisp
+native/tools/tests/executor.lisp
+native/tools/tests/py-types.lisp
+native/tools/tests/ts-types.lisp
+native/tools/tests/typed-tool.lisp
+
+[glue]
+native/agent-loop/tests/package.lisp
+native/agent-loop/tests/suite.lisp
+native/session/tests/package.lisp
+native/session/tests/suite.lisp
+native/tools/tests/package.lisp
+native/tools/tests/suite.lisp
+native/tools/tests/mcp-resources-package.lisp
+native/tools/tests/ptc-runtime-package.lisp
+native/tools/tests/ptc-runtime-suite.lisp
+native/tools/tests/timeout-policy-package.lisp
+native/tools/tests/user-questions-package.lisp

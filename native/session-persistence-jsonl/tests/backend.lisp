@@ -775,3 +775,54 @@ itself.  NIL means the mount succeeded."
       (write-text root "not a directory")
       (is (signals-p (lambda () (session-persistence-list backend)))))
     (fixture-dispose f)))
+
+(test an-append-failure-offers-retry-and-abort
+  ;; recovery-policies.md's retry-append / abort-append rows lost their test when
+  ;; the fault-injection suite was deleted.  Force a real append failure by
+  ;; making the committed artifact read-only after its first materialization:
+  ;; the retry restart lands once the permission is restored, and the abort
+  ;; restart re-signals a typed jsonl-append-aborted-error.
+  (let* ((f (mount-jsonl))
+         (root (backend-fixture-root f))
+         (backend (backend-fixture-backend f)))
+    (unwind-protect
+         (flet ((path-of (id) (raw-path root "/work" id)))
+           ;; -- retry-append: restore the permission from the handler, retry --
+           (let* ((header (meta-header "append-retry" "/work"))
+                  (handle (session-persistence-create backend header))
+                  (path (path-of "append-retry")))
+             (unwind-protect
+                  (progn
+                    (session-handle-append handle (backend-log))
+                    (sb-posix:chmod path #o444)
+                    (handler-bind
+                        ((jsonl-append-failed-error
+                           (lambda (condition)
+                             (declare (ignore condition))
+                             (sb-posix:chmod path #o644)
+                             (invoke-restart 'retry-append))))
+                      (session-handle-append handle (backend-second-turn 2)))
+                    (is (probe-file path)))
+               (ignore-errors (sb-posix:chmod path #o644))
+               (session-handle-close handle)))
+           ;; -- abort-append: the restart re-signals a typed abort --
+           (let* ((header (meta-header "append-abort" "/work"))
+                  (handle (session-persistence-create backend header))
+                  (path (path-of "append-abort")))
+             (unwind-protect
+                  (progn
+                    (session-handle-append handle (backend-log))
+                    (sb-posix:chmod path #o444)
+                    (let ((condition
+                            (signalled-condition
+                             (lambda ()
+                               (handler-bind
+                                   ((jsonl-append-failed-error
+                                      (lambda (signalled)
+                                        (declare (ignore signalled))
+                                        (invoke-restart 'abort-append))))
+                                 (session-handle-append handle (backend-second-turn 2)))))))
+                      (is (typep condition 'jsonl-append-aborted-error))))
+               (ignore-errors (sb-posix:chmod path #o644))
+               (session-handle-close handle))))
+      (fixture-dispose f))))

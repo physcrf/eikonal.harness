@@ -44,11 +44,10 @@ HOST_SYSTEMS = {
     # process entry points
     # web-UI plugin and configuration surface
     # desktop integration
-    "eikonal.harness.native.open-in-app",
     # client preferences and speech input
     # web-client projections and services
-    "eikonal.harness.experimental.tool-session-query",
     "eikonal.harness.native.session-query",
+    "eikonal.harness.boot.delivery",
     "eikonal.harness.native.workspace",
 }
 

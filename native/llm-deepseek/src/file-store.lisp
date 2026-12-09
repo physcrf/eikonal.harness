@@ -211,8 +211,7 @@ it arrived."
                   (unless (upload-index-commit-accepted commit)
                     ;; The winning mapping is durable, so a failed duplicate
                     ;; cleanup affects quota only and recovery retries it.
-                    (ignore-errors
-                     (deepseek-files-client-delete client (upload-record-file-id candidate))))
+                    (handler-case (progn (deepseek-files-client-delete client (upload-record-file-id candidate))) (error (condition) (declare (ignore condition)) nil)))
                   (list :record (upload-index-commit-record commit)
                         :uploaded (upload-index-commit-accepted commit))))))))))
 

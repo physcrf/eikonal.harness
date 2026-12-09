@@ -942,7 +942,7 @@ staged is preserved and this write is refused with FS_NOT_OBSERVED."
           (%publish-staged-file temp-path absolute-path create-if-absent internals)
           ;; The target is committed; owner-only staging residue cannot turn
           ;; that write into a failure.
-          (ignore-errors (funcall remove staging-dir))
+          (handler-case (progn (funcall remove staging-dir)) (error (condition) (declare (ignore condition)) nil))
           (values))
       (error (condition)
         (let ((failure condition))

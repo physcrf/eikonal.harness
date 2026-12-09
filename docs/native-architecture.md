@@ -79,7 +79,7 @@
 
 | 不变量 | 系统 / 文件 | 观察面 |
 |---|---|---|
-| I1 wire | `native/wire`，`fixtures/wire/` | 四个出口注册为对象；冻结 fixture 回放 |
+| I1 wire | `fixtures/wire/` + 四个 owner 系统（session / tools / llm-deepseek / config） | 冻结 fixture 逐字节回放；plist 只出现在四个 codec |
 | I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；restart 表 21 条（26 个 clause / 11 个 `restart-case`）；fault-injection 套件 |
 | I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；host context 的服务表；生产 `context-get` 剩 4 处边界例外（command-goal / agent-loop / session-title / agent projections） |
 | I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图；零第二套 schema 实现 |
@@ -96,7 +96,7 @@
   boot  │ 组合根：数据树 + image 入口                   │
         ├──────────────────────────────────────────────┤
  native │ host：context / loader / events / fiber        │
-        │ service / config / wire（CLOS+MOP）            │
+        │ service / config（CLOS+MOP）                   │
         ├──────────────────────────────────────────────┤
   caps  │ fs / shell / terminal / llm wire / storage     │
         └──────────────────────────────────────────────┘
@@ -104,7 +104,8 @@
 ```
 
 - `native/host` 是唯一的运行时容器，不是又一层 DSL；
-  `native/service`、`native/config`、`native/wire` 是它挂载的协议层。
+  `native/service`、`native/config` 是它挂载的协议层；wire codec 不在单独系统里，
+  而是跟着四个出口的 owner（session / tools / llm-deepseek / config）。
 - `caps` 是能力实现，它们本来就说外部协议的语言（POSIX、HTTP、JSON），
   不需要对象化内部形状。
 - `core` 只依赖 `native` 的对象协议，不依赖具体服务。

@@ -139,21 +139,36 @@ wrong surface."
   "Whether RUN produced a value worth rendering."
   (not (null (eikonal.harness.native.workflow:workflow-run-value run))))
 
+(eikonal.harness.util.closed-set:define-closed-set +workflow-run-statuses+
+    workflow-run-status-p
+  (:completed :cancelled :error))
+
+(defun %workflow-failure-text (status error-text)
+  "The parent-facing error for a cancelled or failed RUN."
+  (error "~a" (stop-reason-error (if (eq status :cancelled) :cancelled :error)
+                                 error-text)))
+
+(eikonal.harness.util.closed-set:define-closed-dispatch %workflow-text-by-status
+    (status run config) +workflow-run-statuses+
+  (:completed
+   (let ((meta (eikonal.harness.native.workflow:workflow-run-meta run)))
+     (render-workflow-result
+      (eikonal.harness.native.workflow:workflow-meta-name meta)
+      (eikonal.harness.native.workflow:workflow-run-agents-started run)
+      (eikonal.harness.native.workflow:workflow-run-value run)
+      (getf config :max-result-chars)
+      (%run-value-p run))))
+  (:cancelled
+   (%workflow-failure-text status
+                           (eikonal.harness.native.workflow:workflow-run-error run)))
+  (:error
+   (%workflow-failure-text status
+                           (eikonal.harness.native.workflow:workflow-run-error run))))
+
 (defun %workflow-text (run config)
   "The parent-facing text for a settled RUN."
-  (let ((meta (eikonal.harness.native.workflow:workflow-run-meta run))
-        (status (eikonal.harness.native.workflow:workflow-run-status run))
-        (error-text (eikonal.harness.native.workflow:workflow-run-error run)))
-    (ecase status
-      (:completed
-       (render-workflow-result
-        (eikonal.harness.native.workflow:workflow-meta-name meta)
-        (eikonal.harness.native.workflow:workflow-run-agents-started run)
-        (eikonal.harness.native.workflow:workflow-run-value run)
-        (getf config :max-result-chars)
-        (%run-value-p run)))
-      ((:cancelled :error)
-       (error "~a" (stop-reason-error (if (eq status :cancelled) :cancelled :error) error-text))))))
+  (%workflow-text-by-status (eikonal.harness.native.workflow:workflow-run-status run)
+                            run config))
 
 (defun workflow-tool-definition (engine config)
   "The `workflow' tool definition over ENGINE, the seam's workflow engine."

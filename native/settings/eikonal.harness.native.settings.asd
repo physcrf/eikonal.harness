@@ -24,7 +24,7 @@ The components load in the order PACKAGE, ERRORS, TYPES, OBJECT, REDACT, SCHEMA,
 LEGACY, FILE-LAYER, INDEX, PROVIDER."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria"
+  :depends-on ("alexandria" "eikonal.harness.util.closed-set"
                "eikonal.harness.native.host"
                "cl-ppcre"
                "eikonal.harness.native.config"

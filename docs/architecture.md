@@ -27,12 +27,12 @@ eikonal (GUI) → eikonal.chat.harness → eikonal.harness (core)
 | 层 | 系统 | 职责 |
 |---|---|---|
 | 部署 | `boot/delivery` | image toplevel、CLI、配置文件、debug policy 选择 |
-| 组合根 | `boot/standard-driver`、`boot/minimal` | 标准 76 行 / 最小 17 行；树是 Lisp 数据，`mount-tree` 挂载 |
+| 组合根 | `boot/standard-driver`、`boot/minimal` | 标准 76 行 / 最小 17 行；行表是部署清单，直接 `mount-tree`。minimal 全量、两档全部组合行（minimal 17、host face 55、agent face 18、preset 1）均携带构造函数（RH3.1）；`define-hosted-service` 规则只保留给 extra-rows 追加行 |
 | 回合 | `boot/turn` | 两档驱动共用的 `run-turn` 与预设合并 |
 | 运行时 | `native/host` | context、服务注册表、parent/root 链、loader、事件总线、fiber/effect、logger、启动诊断 |
 | 服务协议 | `native/service` | `define-service`、四个生命周期泛函、失败类与 recovery restart |
 | 配置 | `native/config` | `defconfig`、schema 对象、CLOS 配置视图与校验 |
-| wire | `native/wire` | 四个出口的具名对象与 codec |
+| wire codec | `native/session`、`native/tools`、`native/llm-deepseek`、`native/config` | 四个出口各自的 plist ↔ 对象 codec，没有独立的 wire 系统 |
 | 业务 | `native/*` | agent、session、tools、fs、shell、terminal、llm、subagent、web、skill、schedule、goal、workflow、mcp 等 |
 | 测试支撑 | `util/test-support`、`test-support/*` | `mount-test-plugin`、fixture 与测试 kit |
 
@@ -42,7 +42,7 @@ eikonal (GUI) → eikonal.chat.harness → eikonal.harness (core)
         ┌──────────────────────────────────────────────┐
   boot  │ 组合根：数据树 + image 入口                   │
         ├──────────────────────────────────────────────┤
- native │ host / service / config / wire（CLOS+MOP）    │
+ native │ host / service / config（CLOS+MOP）           │
         ├──────────────────────────────────────────────┤
   caps  │ fs / shell / terminal / llm wire / storage     │
         └──────────────────────────────────────────────┘
@@ -106,8 +106,10 @@ agent-loop
 3. LLM wire：provider 请求/响应。
 4. 配置：settings/boot 的读入与 dump。
 
-四个出口由 `native/wire` 注册成对象（名称、encoder、可选 decoder、文档），
-`fixtures/wire/` 的冻结字节由 `tools/wire-fixtures.lisp` 回放。其余内部协议传对象。
+四个出口的 codec 在各自的 owner 系统里：`native/session`（事件）、`native/tools`
+（tool-result）、`native/llm-deepseek`（provider wire）、`native/config`（配置）。
+没有独立的 `native/wire` 系统。`fixtures/wire/` 的冻结字节由
+`tools/wire-fixtures.lisp` 回放。其余内部协议传对象。
 `agent/pre-step` 与 `tools/post-execute` 的 decision plist 是显式例外，见
 [`decision-protocols.md`](decision-protocols.md)。
 
@@ -131,8 +133,8 @@ agent-loop
   清空列表，`deactivate` 按 newest-first drain。需要额外 teardown 的方法在原来
   drain 的位置调用 `call-next-method`。
 - 组合根（driver）持有 `native/host` 的 context；context 的哈希表就是服务表。
-  loader 接受 Lisp 数据行，支持 group、`:inject`、`:provide`、patch 与
-  hosted-service 构造规则。
+  loader 接受内存里的 Lisp 数据行，支持 group、`:inject`、`:provide`、patch 与
+  hosted-service 构造规则；`write-tree-file` 只用于部署清单/diff，不在启动路径上。
 - 配置用 `native/config` 的 `defconfig`：schema 对象 → 校验 → CLOS 视图，没有
   resolver 字符串。
 - 插件 reload 显式走 `reload-service`；live session 的 `session-store` 身份由
@@ -153,12 +155,19 @@ agent-loop
 ## 8. 验证
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh           # 全量 /tests + wire fixtures + bench-native + image 构建探针
+HOME=/home/crf ./tools/nightly.sh           # 全量：/tests + scenario + audit + bench + 生成物检查
+HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + image 构建探针
 python3 tools/check-asd-coverage.py         # 每个 src 文件都在某个 system 里
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
+python3 tools/check-port-shape.py           # RH3.0 分流清单与代码一致
+python3 tools/check-doc-drift.py            # 文档链接与源码路径
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞，生产 WARNING=0
 python3 tools/audit-native.py               # 七个不变量的可数观察面（只报告）
 ```
+
+`tools/pre-commit.sh` 是秒级检查的唯一实现（doc-drift、umbrella、asd-coverage、
+port-shape）；`tools/install-hooks.sh` 把它装成 git hook，`lefthook.yml` 只是
+另一种投递方式。`tools/nightly.sh` 跑全量并把失败步骤列在最后一行。
 
 本地全量包装器只对已知的 `terminal-bash` PTY flake 重试一次，不掩盖其它失败；
 `tools/ci-install-quicklisp.sh` 与 `tools/quicklisp-dist.txt` 固定 Quicklisp 依赖。

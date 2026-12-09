@@ -2,7 +2,7 @@
   :description "The shell/terminal family, folded into one system"
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "eikonal.harness.native.service" "eikonal.harness.native.subprocess" "eikonal.harness.native.host" "eikonal.harness.native.config" "eikonal.harness.util.workspace-path" "eikonal.harness.native.agent" "eikonal.harness.native.session" "eikonal.harness.util.timeout" "eikonal.harness.native.sandbox" "eikonal.harness.native.sandbox-policy" "eikonal.harness.native.settings" "eikonal.harness.util.threads" "uiop")
+  :depends-on ("alexandria" "eikonal.harness.native.service" "eikonal.harness.native.subprocess" "eikonal.harness.native.host" "eikonal.harness.native.config" "eikonal.harness.util.workspace-path" "eikonal.harness.native.agent" "eikonal.harness.native.session" "eikonal.harness.util.timeout" "eikonal.harness.native.sandbox" "eikonal.harness.native.sandbox" "eikonal.harness.native.settings" "eikonal.harness.util.threads" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -47,7 +47,7 @@
                "eikonal.harness.native.service"
                "eikonal.harness.native.settings"
                "eikonal.harness.native.shell"
-               "eikonal.harness.native.subprocess-local"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.native.subprocess"
                "eikonal.harness.test-support"
                "eikonal.harness.test-support"
@@ -81,10 +81,10 @@
 
                "eikonal.harness.native.service"
                "eikonal.harness.native.shell"
-               "eikonal.harness.native.subprocess-local"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.test-support"
                "eikonal.harness.native.subprocess"
                "eikonal.harness.native.llm"
@@ -171,9 +171,9 @@
 
                "eikonal.harness.native.service"
                "eikonal.harness.native.subprocess"
-               "eikonal.harness.native.subprocess-local"
+               "eikonal.harness.native.subprocess"
                "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.native.sandbox"
                "eikonal.harness.native.session"
                "eikonal.harness.native.agent"
                "eikonal.harness.util.timeout"

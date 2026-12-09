@@ -42,6 +42,19 @@ so the assertion names the code without repeating the class."
   "VALUES as an octet vector."
   (make-array (length values) :element-type '(unsigned-byte 8) :initial-contents values))
 
+(defun signals-p (thunk)
+  "Call THUNK and answer whether it signalled an error at all.
+
+P8.6: the tool suites each carried a copy of this pair; it lives here now."
+  (handler-case (progn (funcall thunk) nil)
+    (error () t)))
+
+(defun signalled-with (fragment thunk)
+  "Call THUNK and answer whether it signalled an error naming FRAGMENT."
+  (handler-case (progn (funcall thunk) nil)
+    (error (condition)
+      (and (search fragment (princ-to-string condition)) t))))
+
 (defmacro define-test-runner (name suite label &key cleanup)
   "Define NAME as the epilogue every suite runs: run SUITE, explain, print, and fail loudly.
 
@@ -49,6 +62,8 @@ The failure block is what a batch runner greps for, so it is written once here i
 system with a different label.  CLEANUP, when given, runs once after the suite even when it
 signals; a non-zero answer fails the run, so a suite that leaves scratch roots behind cannot pass
 silently."
+  (unless (and (symbolp name) (symbolp suite) (stringp label))
+    (error "DEFINE-TEST-RUNNER ~s: NAME and SUITE must be symbols, LABEL a string" name))
   ;; The FiveAM names are written out, not read in this package: a bare `run' here would intern
   ;; `eikonal.harness.util.test-support::run', which is not the function the expansion needs.
   `(defun ,name ()
@@ -95,7 +110,7 @@ FIBER-ERROR, and one that means to be loud calls FIBER-AWAIT."
   (handler-case
       (progn (funcall thunk) (host:context-fiber scope))
     (error (condition)
-      (ignore-errors (host:dispose-context scope))
+      (handler-case (progn (host:dispose-context scope)) (error (condition) (declare (ignore condition)) nil))
       (let ((fiber (host:context-fiber scope)))
         (setf (host:fiber-state fiber) :failed
               (host:fiber-error fiber) condition)

@@ -10,9 +10,10 @@
 ;;;
 ;;;;   * a hosted service rule (DEFINE-HOSTED-SERVICE), which constructs the
 ;;;;     native service from the row's config and the surrounding host;
-;;;;   * `native-context-plugin', the service-bundle row: `:services' names
-;;;;     rules to construct and `:provide' maps their keys onto the surrounding
-;;;;     realm;
+;;;;   * `native-context-plugin', the service-bundle row: each `:services' item
+;;;;     is a service instance, a constructor function called with the host and
+;;;;     the row's `:config', or a hosted-rule keyword; `:provide' maps the keys
+;;;;     onto the surrounding realm and defaults to each service's own name;
 ;;;;   * a group (`:group t'), whose `:config' is a list of child rows and whose
 ;;;;     child scope is an isolation realm.
 ;;;
@@ -60,6 +61,20 @@ its own.
     (define-hosted-service timer-service (host config)
       :context host
       :configuration config)"
+  (unless (symbolp class)
+    (error "DEFINE-HOSTED-SERVICE: CLASS must be a symbol; got ~s" class))
+  (unless (and (listp (list host config))
+               (= 2 (length (list host config)))
+               (every #'symbolp (list host config)))
+    (error "DEFINE-HOSTED-SERVICE ~s: expected (HOST CONFIG); got ~s"
+           class (list host config)))
+  (unless (evenp (length initargs))
+    (error "DEFINE-HOSTED-SERVICE ~s: initargs must be keyword/value pairs; got ~s"
+           class initargs))
+  (loop for (key value) on initargs by #'cddr
+        unless (keywordp key)
+          do (error "DEFINE-HOSTED-SERVICE ~s: initarg name must be a keyword; got ~s"
+                    class key))
   `(defmethod instantiate-hosted-service ((name (eql ,(%service-rule-key class)))
                                           ,host ,config)
      (declare (ignore name) (ignorable ,host ,config))
@@ -343,22 +358,40 @@ kind of quiet failure the inactive report exists to prevent."
 (defun %instantiate-bundle (entry host config)
   "Construct the `:services' of a `native-context-plugin' row.
 
+An item is one of three things, tried in this order:
+
+  * a service instance, mounted as it is;
+  * a constructor function (or the non-keyword symbol naming one), called with
+    HOST and the row's `:config' payload.  This is the RH3.1 object-graph form:
+    the composition root decides what to build with MAKE-INSTANCE and the loader
+    only mounts it, so no keyword rule and no `:provide' indirection is needed.
+    A symbol keeps the deployment manifest printable and readable;
+  * the keyword of a DEFINE-HOSTED-SERVICE rule, the tree-data form the older
+    profiles still use.
+
 The rule for each service receives the bundle's own `:config', the payload a
-row has always carried; a tree written against this shape mounts unchanged once
-its rules move to DEFINE-HOSTED-SERVICE."
+row has always carried."
   (let ((services (getf config :services))
         (rule-config (getf config :config)))
     (unless (and (typep services 'sequence) (plusp (length services)))
       (error 'host-error
              :message (format nil "entry ~s needs a non-empty :services sequence"
                               (entry-id entry))))
-    (map 'list (lambda (item)
-                 (if (service-p item)
-                     item
-                     (let ((result (instantiate-hosted-service
-                                    (%keyword-name item) host rule-config)))
-                       (if (service-p result) result (first result)))))
-         services)))
+    (flet ((as-service (result)
+             (if (service-p result) result (first result))))
+      (map 'list (lambda (item)
+                   (cond
+                     ((service-p item) item)
+                     ((functionp item)
+                      (as-service (funcall item host rule-config)))
+                     ((and (symbolp item) (not (keywordp item)))
+                      (as-service (funcall (symbol-function item)
+                                           host rule-config)))
+                     (t
+                      (as-service
+                       (instantiate-hosted-service
+                        (%keyword-name item) host rule-config)))))
+           services))))
 
 (defun %provide-entry-services (entry realm)
   "Register ENTRY's services under the keys its row asks for.
@@ -449,7 +482,7 @@ re-signalling the failure."
                    (missing-dependency (condition)
                      ;; A dependency that has not mounted yet is a scheduling
                      ;; state, not a failure: the fixpoint retries the entry.
-                     (ignore-errors (dispose-context scope))
+                     (cleanup-ignoring-errors (dispose-context scope))
                      (setf (entry-state entry) :pending
                            (entry-error entry) nil
                            (entry-missing entry)
@@ -458,7 +491,7 @@ re-signalling the failure."
                    (error (condition)
                      ;; Withdraw everything the failed attempt registered,
                      ;; including the services' own provisions and listeners.
-                     (ignore-errors (dispose-context scope))
+                     (cleanup-ignoring-errors (dispose-context scope))
                      ;; MOUNT-SERVICES already reports an activation failure as
                      ;; SERVICE-ACTIVATION-FAILED; re-wrapping it would put two
                      ;; identical frames on one cause chain, so a typed cause is

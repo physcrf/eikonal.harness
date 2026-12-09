@@ -25,7 +25,7 @@ The components load in the order PACKAGE, ERRORS, ZSTD, FORMAT, LEASE, STORAGE,
 GENERATION, MIGRATION-VERIFIER, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria"
+  :depends-on ("eikonal.harness.util.closed-set" "alexandria"
                "cffi"
                "eikonal.harness.native.host"
                "eikonal.harness.native.config"
