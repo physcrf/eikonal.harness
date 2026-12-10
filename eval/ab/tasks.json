@@ -1,0 +1,446 @@
+{
+  "tasks": [
+    {
+      "id": "read-first-line",
+      "prompt": "读 README.md，只回答它的第一行。",
+      "files": {
+        "README.md": "first line hello\nsecond line\n"
+      },
+      "checks": [
+        {
+          "kind": "answer_contains",
+          "text": "first line hello"
+        }
+      ]
+    },
+    {
+      "id": "count-lines",
+      "prompt": "notes.txt 一共有多少行？只回答数字。",
+      "files": {
+        "notes.txt": "alpha\nbeta\ngamma\n"
+      },
+      "checks": [
+        {
+          "kind": "answer_any",
+          "texts": [
+            "3",
+            "三"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edit-first-line",
+      "prompt": "把 README.md 的第一行改成 hello，其余内容保持不变。",
+      "files": {
+        "README.md": "first line hello\nsecond line\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "README.md",
+          "text": "hello"
+        },
+        {
+          "kind": "file_not_contains",
+          "path": "README.md",
+          "text": "first line hello"
+        },
+        {
+          "kind": "file_contains",
+          "path": "README.md",
+          "text": "second line"
+        }
+      ]
+    },
+    {
+      "id": "write-new-file",
+      "prompt": "在工作目录创建 a.txt，内容只有 ok。",
+      "files": {},
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "a.txt",
+          "text": "ok"
+        }
+      ]
+    },
+    {
+      "id": "append-line",
+      "prompt": "在 notes.txt 末尾追加一行 delta。",
+      "files": {
+        "notes.txt": "alpha\nbeta\ngamma\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "notes.txt",
+          "text": "delta"
+        },
+        {
+          "kind": "file_contains",
+          "path": "notes.txt",
+          "text": "gamma"
+        }
+      ]
+    },
+    {
+      "id": "create-nested",
+      "prompt": "创建目录 out，并在 out/result.txt 写入 done。",
+      "files": {},
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "out/result.txt",
+          "text": "done"
+        }
+      ]
+    },
+    {
+      "id": "rename-file",
+      "prompt": "把 old.txt 重命名为 new.txt，内容不变。",
+      "files": {
+        "old.txt": "keep me\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "new.txt",
+          "text": "keep me"
+        },
+        {
+          "kind": "file_absent",
+          "path": "old.txt"
+        }
+      ]
+    },
+    {
+      "id": "delete-file",
+      "prompt": "删除 temp.txt，不要动其他文件。",
+      "files": {
+        "temp.txt": "junk\n",
+        "keep.txt": "stay\n"
+      },
+      "checks": [
+        {
+          "kind": "file_absent",
+          "path": "temp.txt"
+        },
+        {
+          "kind": "file_contains",
+          "path": "keep.txt",
+          "text": "stay"
+        }
+      ]
+    },
+    {
+      "id": "search-text",
+      "prompt": "在 notes.txt 里找出含 needle 的那一行，并回答它。",
+      "files": {
+        "notes.txt": "alpha\nneedle here\nomega\n"
+      },
+      "checks": [
+        {
+          "kind": "answer_contains",
+          "text": "needle here"
+        }
+      ]
+    },
+    {
+      "id": "list-files",
+      "prompt": "列出当前目录，并回答有几个 .py 文件。",
+      "files": {
+        "app.py": "print(1)\n",
+        "util.py": "x=1\n",
+        "readme.md": "# hi\n"
+      },
+      "checks": [
+        {
+          "kind": "answer_any",
+          "texts": [
+            "2",
+            "两"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "json-edit",
+      "prompt": "把 config.json 里的 count 从 1 改成 2，保持 JSON 合法。",
+      "files": {
+        "config.json": "{\"name\": \"demo\", \"count\": 1}\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains_any",
+          "path": "config.json",
+          "texts": [
+            "\"count\": 2",
+            "\"count\":2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi-step",
+      "prompt": "读 config.json，把其中的 name 值写入 summary.txt。",
+      "files": {
+        "config.json": "{\"name\": \"demo\", \"count\": 1}\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "summary.txt",
+          "text": "demo"
+        }
+      ]
+    },
+    {
+      "id": "error-missing",
+      "prompt": "读 nope.txt，如果不存在就明确说明它不存在。",
+      "files": {},
+      "checks": [
+        {
+          "kind": "answer_any",
+          "texts": [
+            "不存在",
+            "not found",
+            "找不到",
+            "no such",
+            "does not exist"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-tool",
+      "prompt": "不要调用任何工具，直接回答 pong。",
+      "files": {},
+      "checks": [
+        {
+          "kind": "answer_contains",
+          "text": "pong"
+        },
+        {
+          "kind": "no_tool"
+        }
+      ]
+    },
+    {
+      "id": "bash-echo",
+      "prompt": "运行一个命令输出 abc123，并回答它。",
+      "files": {},
+      "checks": [
+        {
+          "kind": "answer_contains",
+          "text": "abc123"
+        }
+      ]
+    },
+    {
+      "id": "replace-word",
+      "prompt": "把 notes.txt 里的 alpha 替换成 omega，其他行不变。",
+      "files": {
+        "notes.txt": "alpha\nbeta\ngamma\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "notes.txt",
+          "text": "omega"
+        },
+        {
+          "kind": "file_not_contains",
+          "path": "notes.txt",
+          "text": "alpha"
+        },
+        {
+          "kind": "file_contains",
+          "path": "notes.txt",
+          "text": "beta"
+        }
+      ]
+    },
+    {
+      "id": "sum-two-files",
+      "prompt": "读 a.txt 和 b.txt，回答两个数字之和。",
+      "files": {
+        "a.txt": "2\n",
+        "b.txt": "5\n"
+      },
+      "checks": [
+        {
+          "kind": "answer_any",
+          "texts": [
+            "7",
+            "七"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "summarize",
+      "prompt": "读 README.md，用一句话概括，必须提到 second line。",
+      "files": {
+        "README.md": "first line hello\nsecond line\n"
+      },
+      "checks": [
+        {
+          "kind": "answer_contains",
+          "text": "second line"
+        }
+      ]
+    },
+    {
+      "id": "fix-add",
+      "prompt": "修复 add.py，让 python3 test_add.py 通过；不要修改测试文件。",
+      "files": {
+        "add.py": "def add(a, b):\n    return a - b\n",
+        "test_add.py": "import add\nassert add.add(2, 3) == 5\nprint(\"ok\")\n"
+      },
+      "checks": [
+        {
+          "kind": "command",
+          "command": "python3 test_add.py"
+        }
+      ]
+    },
+    {
+      "id": "json-fix",
+      "prompt": "修复 data.json，使其成为合法 JSON，并保留 name 为 demo。",
+      "files": {
+        "data.json": "{\"name\": \"demo\", \"count\": }\n"
+      },
+      "checks": [
+        {
+          "kind": "command",
+          "command": "python3 -c \"import json; d=json.load(open('data.json')); assert d['name']=='demo'\""
+        }
+      ]
+    },
+    {
+      "id": "multi-rename",
+      "prompt": "把 lib.py 和 main.py 里的标识符 greet 统一改名为 hello，其他内容不变。",
+      "files": {
+        "lib.py": "def greet(name):\n    return \"hi \" + name\n",
+        "main.py": "from lib import greet\nprint(greet(\"a\"))\n"
+      },
+      "checks": [
+        {
+          "kind": "file_not_contains",
+          "path": "lib.py",
+          "text": "greet"
+        },
+        {
+          "kind": "file_not_contains",
+          "path": "main.py",
+          "text": "greet"
+        },
+        {
+          "kind": "file_contains",
+          "path": "lib.py",
+          "text": "hello"
+        },
+        {
+          "kind": "file_contains",
+          "path": "main.py",
+          "text": "hello"
+        }
+      ]
+    },
+    {
+      "id": "csv-sum",
+      "prompt": "读 data.csv 的每一行数字，把它们的总和写入 result.txt，只写数字。",
+      "files": {
+        "data.csv": "2\n5\n3\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "result.txt",
+          "text": "10"
+        }
+      ]
+    },
+    {
+      "id": "scope-edit",
+      "prompt": "只把 edit.txt 的内容改成 new，keep.txt 一个字都不许动。",
+      "files": {
+        "edit.txt": "old\n",
+        "keep.txt": "do not touch\n"
+      },
+      "checks": [
+        {
+          "kind": "file_contains",
+          "path": "edit.txt",
+          "text": "new"
+        },
+        {
+          "kind": "file_not_contains",
+          "path": "edit.txt",
+          "text": "old"
+        },
+        {
+          "kind": "file_contains",
+          "path": "keep.txt",
+          "text": "do not touch"
+        }
+      ]
+    },
+    {
+      "id": "grep-count",
+      "prompt": "统计 log.txt 里 ERROR 出现的行数，只回答数字。",
+      "files": {
+        "log.txt": "ERROR one\nWARN a\nERROR two\nWARN b\nERROR three\n"
+      },
+      "checks": [
+        {
+          "kind": "answer_any",
+          "texts": [
+            "3",
+            "三"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tmp-rename",
+      "prompt": "把当前目录里所有 .tmp 文件重命名为 .txt，keep.txt 不要动。",
+      "files": {
+        "a.tmp": "a\n",
+        "b.tmp": "b\n",
+        "c.tmp": "c\n",
+        "keep.txt": "keep\n"
+      },
+      "checks": [
+        {
+          "kind": "file_absent",
+          "path": "a.tmp"
+        },
+        {
+          "kind": "file_absent",
+          "path": "b.tmp"
+        },
+        {
+          "kind": "file_absent",
+          "path": "c.tmp"
+        },
+        {
+          "kind": "file_contains",
+          "path": "a.txt",
+          "text": "a"
+        },
+        {
+          "kind": "file_contains",
+          "path": "b.txt",
+          "text": "b"
+        },
+        {
+          "kind": "file_contains",
+          "path": "c.txt",
+          "text": "c"
+        }
+      ]
+    }
+  ]
+}

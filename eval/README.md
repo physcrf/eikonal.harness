@@ -47,6 +47,14 @@ DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
 一次记录在 [`real-smoke-2026-12-10.txt`](real-smoke-2026-12-10.txt)（5/5、约
 1.3–2.9 s/回合、232–1358 tokens）。
 
+## 0.4 eikonal vs DSH A/B（2026-12-10）
+
+[`ab/README.md`](ab/README.md) 与 [`ab/report-2026-12-10.md`](ab/report-2026-12-10.md)：
+25 条同任务、同模型（deepseek-flash）、同权限（danger-full-access）的对照。
+首轮两边都是 25/25；eikonal 25,420 tokens / 89.6 s，DSH 25,687 tokens / 132.6 s
+（DSH 每任务多一次进程启动）。这是当前环境下的第一份可复现对照，样本有天花板，
+结论只覆盖基础工具面与回合行为。
+
 ## 0. 目标
 
 用同一份任务清单回答两个问题：
