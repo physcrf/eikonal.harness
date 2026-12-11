@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import statistics
 from pathlib import Path
@@ -59,21 +60,21 @@ def main() -> int:
     d = summary(dsh)
 
     lines = [
-        "# eikonal.harness vs DSH headless — 2026-12-10",
+        f"# eikonal.harness vs DSH headless — {datetime.date.today().isoformat()}",
         "",
         "Same machine, same `DEEPSEEK_API_KEY`, both sides on the shipped",
-        "`deepseek-official` / `deepseek-flash` route, same 25 fixtures and checks.",
+        "`deepseek-official` / `deepseek-flash` route, same {} fixtures and checks.".format(
+            e["tasks"]
+        ),
         "Eikonal runs one standard tree and a fresh agent per task; DSH runs one",
         "`dsh headless --json` process per task.  DSH's wall time therefore includes",
         "a process boot per task, and eikonal's does not — compare tokens and per-task",
         "results, not just the wall sum.",
         "",
         "Both sides ran with `danger-full-access`: this host has no usable sandbox",
-        "backend, and eikonal under `workspace-write` refuses to run unconfined",
-        "(`SANDBOX_UNAVAILABLE`) while DSH headless's bash still ran.  That is a real",
-        "behavioral difference, not a benchmark setting; a first eikonal pass under",
-        "`workspace-write` still passed 25/25 by falling back to read/write/edit, but",
-        "logged 17 sandbox refusals, so it is not the table below.",
+        "backend, and eikonal under `workspace-write` fails closed",
+        "(`SANDBOX_UNAVAILABLE`) while DSH headless's bash still runs.  That is a real",
+        "behavioral difference, not a benchmark setting.",
         "",
         "运行版本：harness `{}`；DSH `{}`；模型 `{}`；temperature={}；seed={}。".format(
             eik_meta.get("harness-commit", "unknown"),
@@ -117,7 +118,9 @@ def main() -> int:
         "",
         "## 读法",
         "",
-        "- 成功率相同（25/25）说明这组任务在当前模型下对两边都没有难度上限；",
+        "- 成功率相同（{}/{}）说明这组任务在当前模型下对两边都没有难度上限；".format(
+            e["passed"], e["tasks"]
+        ),
         "  它**不能**区分更高的能力上限，只说明基础工具面/回合行为对齐。",
         "- DSH 的 tokens 更少，eikonal 的墙钟更短（后者主要来自一次树构建 vs 每任务",
         "  一次 Node 进程启动）；跨机器或跨版本不要直接比数字。",

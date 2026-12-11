@@ -172,7 +172,11 @@
                :started-at (get-universal-time))))
 (let* ((root (uiop:getcwd))
        (workspace (namestring (merge-pathnames ".ab/eikonal-root/" root)))
-       (home (namestring (merge-pathnames ".ab/eikonal-home/" root)))
+       ;; The attachment store writes under HOME/storages and chmods the result.
+       ;; Keep HOME inside the task workspace: with a split .ab/eikonal-home the
+       ;; sandbox mounts that path read-only for the tool process and read_image
+       ;; fails with SB-POSIX:CHMOD "Read-only file system" (2026-12-11 A/B).
+       (home (namestring (merge-pathnames ".eikonal-home/" workspace)))
        (spec (eikonal.harness.util.json:json-parse
               (uiop:read-file-string *tasks*)))
        (tasks (field spec "tasks"))
@@ -180,6 +184,10 @@
                 (list :workspace workspace :home home
                       :permission-mode "danger-full-access"
                       :provider "deepseek-official" :model "deepseek-flash"))))
+  ;; The attachment store defaults its root to $DSH_HOME/attachments/v1 and
+  ;; chmods the stored image.  Point DSH_HOME at the tree home (inside the
+  ;; task workspace), or the tool sandbox answers chmod with EROFS.
+  (setf (uiop:getenv "DSH_HOME") home)
   (ensure-directories-exist (merge-pathnames "x" workspace))
   (ensure-directories-exist (merge-pathnames "x" home))
   (multiple-value-bind (host tree)
