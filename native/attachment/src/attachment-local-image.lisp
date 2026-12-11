@@ -2,12 +2,16 @@
 ;;;;
 ;;;; Port of `image.ts`.
 ;;;;
-;;;; Two entry points read raster facts: DETECT-IMAGE fully decodes at admission
-;;;; and PROBE-IMAGE reads a header only, for a digest-verified read.  Both need
-;;;; the native image library, which this build does not carry, so both refuse
-;;;; through NATIVE-IMAGE-UNSUPPORTED-ERROR.  What does not need it is ported in
-;;;; full: the media-type vocabulary, DETECTED-IMAGE, and the alpha-compatibility
-;;;; judgement an encoder's output is checked against.
+;;;; Two entry points read raster facts: DETECT-IMAGE reads a header at admission
+;;;; and PROBE-IMAGE reads a header only, for a digest-verified read.  This build
+;;;; carries no raster decoder, so admission is header-only (see DETECT-IMAGE):
+;;;; geometry, animation, metadata, and the deployment's pixel/dimension ceilings
+;;;; are judged, and a clean source is stored byte-for-byte.  What a full decode
+;;;; would add - rejecting a header-clean payload whose pixel stream is corrupt -
+;;;; is reported by the model's own decoder instead.  Normalization's re-encode
+;;;; still refuses through NATIVE-IMAGE-UNSUPPORTED-ERROR.  What does not need it
+;;;; is ported in full: the media-type vocabulary, DETECTED-IMAGE, and the
+;;;; alpha-compatibility judgement an encoder's output is checked against.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -20,11 +24,12 @@
 ;;;;     `encodedAlphaIsCompatible' distinguishes an unspecified source alpha from
 ;;;;     a false one.  NIL here is JSON false, so the unspecified state is
 ;;;;     :UNSPECIFIED, which is what the one caller passes for a GIF source.
-;;;;   The two decode entry points refuse instead of loading a binding
-;;;;     Upstream reaches `requireSharp()' and lets the loader's failure surface
-;;;;     inside its own catch.  See ERRORS.LISP for the class and code this port
-;;;;     reports instead, and the module header for why no external binary is
-;;;;     introduced.
+;;;;   The entry points are header-only instead of loading a binding
+;;;;     Upstream reaches `requireSharp()' to decode every pixel.  This port reads
+;;;;     signatures and headers and admits the bytes verbatim; see the module
+;;;;     header.  The one refusal that remains is normalization's re-encode, which
+;;;;     reports NATIVE-IMAGE-UNSUPPORTED-ERROR (see ERRORS.LISP) rather than
+;;;;     loading an external binary.
 
 (in-package #:eikonal.harness.native.attachment-local)
 
@@ -269,9 +274,44 @@ own flag."
       (t nil))))
 
 (defun detect-image (data &optional limits)
-  "Fully decode DATA and answer its DETECTED-IMAGE facts.
+  "Read DATA's header and answer its DETECTED-IMAGE facts.
 
 LIMITS is an optional plist with `:max-pixels' and `:max-dimension', applied to
-the perceived axes after decoding.  This build cannot decode a raster."
-  (declare (ignore data limits))
-  (%native-image-unsupported "image decoding"))
+the perceived axes.
+
+This build carries no raster decoder, so admission is header-only: the four
+admitted formats are recognized by signature, their geometry is read from the
+header, and the deployment's pixel/dimension ceilings are enforced.  A source
+that passes is admitted byte-for-byte — the bytes are what the model receives,
+so a header-clean payload with a corrupt pixel stream is reported by the model's
+own decoder rather than here.  This is the documented local-backend boundary;
+see the module header.  The alternative — refusing every image — is what made
+`read_image' unusable for an agent inspecting screenshots."
+  (let* ((detected
+           (handler-case (probe-image data)
+             (attachment-error (condition)
+               (declare (ignore condition))
+               (error 'attachment-error
+                      :code :invalid-image
+                      :message "Image bytes are not a supported PNG/JPEG/WebP/GIF raster."))))
+         (pixels (and (plusp (detected-image-width detected))
+                      (plusp (detected-image-height detected))
+                      (* (detected-image-width detected)
+                         (detected-image-height detected))))
+         (long-edge (and pixels
+                         (max (detected-image-width detected)
+                              (detected-image-height detected)))))
+    (when limits
+      (let ((max-pixels (getf limits :max-pixels))
+            (max-dimension (getf limits :max-dimension)))
+        (when (and max-pixels (plusp max-pixels) pixels
+                   (> pixels max-pixels))
+          (error 'attachment-error
+                 :code :image-too-many-pixels
+                 :message "Image exceeds the configured pixel limit."))
+        (when (and max-dimension (plusp max-dimension) long-edge
+                   (> long-edge max-dimension))
+          (error 'attachment-error
+                 :code :image-dimension-too-large
+                 :message "Image exceeds the configured dimension limit."))))
+    detected))

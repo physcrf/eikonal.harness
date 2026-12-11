@@ -118,7 +118,7 @@
                             (attachment-store-validate-image-batch
                              store (vector (list :data (octets "abc") :media-type "image/png"))))))))))
 
-(test the-image-members-refuse-where-the-native-library-would-be-needed
+(test the-image-members-judge-limits-then-headers
   (let* ((directory (make-scratch-dir)))
     (multiple-value-bind (ctx store) (boot-at directory :max-image-bytes 4)
       (declare (ignore ctx))
@@ -131,18 +131,19 @@
               (error-code (lambda ()
                             (attachment-store-save-image
                              store (list :data (octets "12345") :media-type "image/png"))))))
-      ;; Everything past it is the missing binding, reported with the storage code.
-      (is (eq :attachment-write-failed
+      ;; Everything past it reads the header; bytes that are not a supported
+      ;; raster are refused as an invalid image.
+      (is (eq :invalid-image
               (error-code (lambda ()
                             (attachment-store-validate-image
                              store (list :data (octets "1234") :media-type "image/png"))))))
-      (is (eq :attachment-write-failed
+      (is (eq :invalid-image
               (error-code (lambda ()
                             (attachment-store-save-image
                              store (list :data (octets "1234") :media-type "image/png"))))))
       ;; A prompt with an image part reaches the same refusal; a text-only prompt
       ;; never touches storage.
-      (is (eq :attachment-write-failed
+      (is (eq :invalid-image
               (error-code (lambda ()
                             (attachment-store-admit-prompt-content
                              store (vector (list :type :image :media-type "image/png"
@@ -150,6 +151,21 @@
       (is (same (vector (list :type :text :text "hello"))
                 (attachment-store-admit-prompt-content
                  store (vector (list :type :text :text "hello"))))))))
+
+(test a-clean-image-round-trips-through-the-service
+  ;; The header-admitted source is stored verbatim and read back header-verified.
+  ;; This is the path `read_image' takes for a screenshot.
+  (let* ((directory (make-scratch-dir))
+         (data (png-bytes :width 8 :height 6)))
+    (multiple-value-bind (ctx store) (boot-at directory)
+      (declare (ignore ctx))
+      (let* ((ref (attachment-store-save-image
+                   store (list :data data :media-type "image/png" :name "tiny.png")))
+             (stored (attachment-store-read-image store ref)))
+        (is (equal "image/png" (image-attachment-ref-media-type ref)))
+        (is (= 8 (image-attachment-ref-width ref)))
+        (is (= 6 (image-attachment-ref-height ref)))
+        (is (equalp data (stored-image-attachment-data stored)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request images

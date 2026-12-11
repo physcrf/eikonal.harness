@@ -7,8 +7,9 @@
 ;;;; policy, and serves the seam's members from the store and file-store modules.
 ;;;; The file half is complete; the image half judges everything it can without a
 ;;;; raster decoder — the byte limit, the batch limits the seam already applies,
-;;;; the pass-through judgement, and the request-image identity — and refuses at
-;;;; the decode.
+;;;; the header geometry, the pass-through judgement, and the request-image
+;;;; identity — and admits a clean source byte-for-byte.  Only normalization's
+;;;; re-encode still refuses.
 ;;;;
 ;;;; Differences from the original:
 ;;;;

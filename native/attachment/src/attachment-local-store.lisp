@@ -27,12 +27,13 @@
 ;;;;     staging loop walks them in order; the object is still never collected,
 ;;;;     because each chunk is written and folded into the digest before the next
 ;;;;     is read.
-;;;;   The image half refuses where it needs the native library
+;;;;   The image half admits by header
 ;;;;     PREPARE-IMAGE-FILE keeps the byte-limit check — a caller-correctable
-;;;;     `:image-too-large' — and then refuses at the decode.  READING a stored
-;;;;     image verifies its digest as upstream does and then refuses at the header
-;;;;     probe, because the reference's media type and dimensions are checked
-;;;;     against that probe and this build has none.
+;;;;     `:image-too-large' — and then reads the header (DETECT-IMAGE), checks the
+;;;;     deployment ceilings, and passes a clean source through byte-for-byte.
+;;;;     READING a stored image verifies its digest and re-derives the same header
+;;;;     facts, so the reference's media type and dimensions are checked as
+;;;;     upstream does.  The re-encode half (normalization) still refuses.
 
 (in-package #:eikonal.harness.native.attachment-local)
 
@@ -374,10 +375,17 @@ absolute target path.  Answers a plist `(:sha256 … :bytes …)'."
   "Decode, normalize, and verify one submitted image without touching storage.
 
 Answers a plist `(:data … :ref …)'.  The byte limit is judged first, on the
-submitted bytes, so an oversized source is refused on its own terms; everything
-past that point needs the native library."
-  (declare (ignore policy))
-  (let ((data (save-image-attachment-data input)))
+submitted bytes, so an oversized source is refused on its own terms.
+
+Admission is header-only in this build (see DETECT-IMAGE): the format is
+recognized by signature, geometry and the deployment ceilings are checked, and
+the source is then passed through byte-for-byte when it is already clean.  A
+source that would need a re-encode (a GIF, a 16-bit raster, a file carrying
+metadata, or one over the normalized pixel budget) still refuses, because that
+half needs the raster decoder this build does not carry."
+  (let* ((data (save-image-attachment-data input))
+         (declared (save-image-attachment-media-type input))
+         (name (save-image-attachment-name input)))
     (when (> (length data) (image-attachment-limits-max-image-bytes limits))
       (error 'attachment-error
              :code :image-too-large
@@ -388,7 +396,42 @@ past that point needs the native library."
     ;; first, but these members are public and called directly too.
     (when (zerop (length data))
       (error 'attachment-error :code :invalid-image :message "Image is empty."))
-    (%native-image-unsupported "image decoding")))
+    (let* ((detected (detect-image
+                      data
+                      (list :max-pixels
+                            (image-attachment-limits-max-image-pixels limits)
+                            :max-dimension
+                            (image-attachment-limits-max-image-dimension limits))))
+           (detected-type (detected-image-media-type detected)))
+      ;; A declared type comes from the caller (the extension); the sniffed type
+      ;; is what the bytes are.  Admission is not allowed to store one as the
+      ;; other.
+      (when (and declared (stringp declared)
+                 (not (string= declared detected-type)))
+        (error 'attachment-error
+               :code :image-type-mismatch
+               :message (format nil "Declared image type ~a does not match ~a."
+                                declared detected-type)))
+      (let ((normalized (normalize-image data detected policy))
+            (width (detected-image-width detected))
+            (height (detected-image-height detected)))
+        (let* ((normalized-data (getf normalized :data))
+               (sha256 (sha256-hex normalized-data))
+               (ref (append
+                     (list :attachment-id (format nil "sha256:~a" sha256)
+                           :media-type (getf normalized :media-type)
+                           :bytes (length normalized-data)
+                           :width (getf normalized :width)
+                           :height (getf normalized :height))
+                     (when name (list :name name))
+                     ;; Pass-through keeps the source dimensions; a normalized
+                     ;; image records the orientation-applied source size the
+                     ;; model maps coordinates back onto.
+                     (unless (and (eql (getf normalized :width) width)
+                                  (eql (getf normalized :height) height))
+                       (list :original-dimensions
+                             (list :width width :height height))))))
+          (list :data normalized-data :ref ref))))))
 
 (defun validate-image-file (input limits policy)
   "Run the full admission policy for one image without touching storage."
@@ -420,7 +463,7 @@ bytes other than the ones it describes."
 
 Answers a `StoredImageAttachment' plist `(:ref … :data …)'.  The bytes are read
 and digest-verified; the reference's media type and dimensions are then checked
-against a header probe, which this build cannot perform."
+against a header probe (PROBE-IMAGE), which needs no raster decoder."
   (throw-if-aborted signal)
   (let ((sha256 (ensure-image-reference ref))
         (path (normalized-image-path root ref)))

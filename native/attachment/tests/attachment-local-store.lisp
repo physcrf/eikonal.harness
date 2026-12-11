@@ -309,14 +309,25 @@ a pixel stream, and the read path only compares those header facts."
   (is (encoded-alpha-is-compatible t (detected :media-type "image/webp" :has-alpha nil)))
   (is (not (encoded-alpha-is-compatible nil (detected :has-alpha t)))))
 
-(test the-two-decode-entry-points-refuse-with-the-storage-code
-  ;; Full decoding is still unported; the header probe now reads the four admitted
-  ;; formats and refuses anything else as corruption rather than as a missing
-  ;; capability.
-  (is (eq :attachment-write-failed (error-code (lambda () (detect-image (octets "x"))))))
+(test detect-image-reads-headers-and-refuses-unrecognized-bytes
+  ;; Admission is header-only in this build: the four admitted formats are read
+  ;; from their headers, and anything else is caller-correctable `:invalid-image'
+  ;; (the stored-read probe keeps its `:attachment-corrupt' vocabulary).
+  (is (eq :invalid-image (error-code (lambda () (detect-image (octets "x"))))))
   (is (eq :attachment-corrupt (error-code (lambda () (probe-image (octets "x"))))))
-  (is (search "native image library"
-              (error-text (lambda () (detect-image (octets "x")))))))
+  (let ((facts (detect-image (png-bytes :width 8 :height 6))))
+    (is (equal "image/png" (detected-image-media-type facts)))
+    (is (= 8 (detected-image-width facts)))
+    (is (= 6 (detected-image-height facts))))
+  ;; The deployment ceilings are judged from the header, before any storage.
+  (is (eq :image-too-many-pixels
+          (error-code (lambda ()
+                        (detect-image (png-bytes :width 100 :height 100)
+                                      (list :max-pixels 100))))))
+  (is (eq :image-dimension-too-large
+          (error-code (lambda ()
+                        (detect-image (png-bytes :width 100 :height 1)
+                                      (list :max-dimension 50)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Preparing one image
@@ -342,8 +353,40 @@ a pixel stream, and the read path only compares those header facts."
                            (list :data (make-array 0 :element-type '(unsigned-byte 8))
                                  :media-type "image/png")
                            limits policy)))))
-    ;; Inside the limit the decode is reached, which this build refuses.
-    (is (eq :attachment-write-failed
+    ;; Inside the limit the header is read; bytes that are not a supported raster
+    ;; are refused as an invalid image.
+    (is (eq :invalid-image
             (error-code (lambda ()
                           (prepare-image-file (list :data (octets "1234") :media-type "image/png")
                                                limits policy)))))))
+
+(test a-clean-header-source-is-prepared-and-passes-through
+  ;; The bytes are admitted verbatim (the model receives exactly the file), and
+  ;; the reference carries the header facts plus the digest.
+  (let* ((data (png-bytes :width 8 :height 6))
+         (limits (list :max-image-bytes (* 20 1024 1024)
+                       :max-images-per-message 1
+                       :max-message-image-bytes (* 20 1024 1024)
+                       :max-image-pixels 64000000
+                       :max-image-dimension 8192
+                       :media-types #("image/png")))
+         (policy (make-normalization-policy (* 2048 2048) 8192 (* 4 1024 1024)))
+         (prepared (prepare-image-file (list :data data :media-type "image/png"
+                                              :name "tiny.png")
+                                        limits policy))
+         (ref (getf prepared :ref)))
+    (is (equalp data (getf prepared :data)))
+    (is (equal "image/png" (image-attachment-ref-media-type ref)))
+    (is (= 8 (image-attachment-ref-width ref)))
+    (is (= 6 (image-attachment-ref-height ref)))
+    (is (= (length data) (image-attachment-ref-bytes ref)))
+    (is (string= (sha256-hex data)
+                 (subseq (image-attachment-ref-attachment-id ref) 7)))
+    (is (equal "tiny.png" (image-attachment-ref-name ref)))
+    ;; Pass-through keeps the source dimensions, so no originalDimensions.
+    (is (null (image-attachment-ref-original-dimensions ref)))
+    ;; A declared type that disagrees with the bytes is a mismatch.
+    (is (eq :image-type-mismatch
+            (error-code (lambda ()
+                          (prepare-image-file (list :data data :media-type "image/jpeg")
+                                              limits policy)))))))
