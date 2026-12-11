@@ -82,7 +82,12 @@ An inherited context means a child's session is seeded with the parent's
 completed-turn prefix, which is what `INHERITS-PARENT-CONTEXT' states."
   (make-subagent-provider
    :name name
-   :capabilities '(:agent-options :output-schema :depth-limit :tool-filter :persona)
+   ;; A capability plist, not a bare list of names: the predicates read it with
+   ;; GETF, so the old five-key list (an odd-length plist) signalled "malformed
+   ;; property list" on the first real spawn (VR1 S3).
+   :capabilities (eikonal.harness.native.subagent:make-subagent-capabilities
+                  :agent-options t :output-schema t :depth-limit t
+                  :tool-filter t :persona t)
    :inherits-parent-context t
    :start (lambda (request)
             (let ((seed (completed-turn-prefix (getf request :parent))))

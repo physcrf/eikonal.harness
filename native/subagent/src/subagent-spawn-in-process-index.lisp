@@ -73,7 +73,12 @@ Fresh children mean the child never sees the parent conversation, which is what
    ;; recursion cap), `outputSchema' (the scoped structured runtime), `agentOptions'
    ;; (merged over the parent route), and `toolFilter'/`persona' (scoped restriction
    ;; and a scoped shadowing persona section).
-   :capabilities '(:agent-options :output-schema :depth-limit :tool-filter :persona)
+   ;; A capability plist, not a bare list of names: the predicates read it with
+   ;; GETF, so the old five-key list (an odd-length plist) signalled "malformed
+   ;; property list" on the first real spawn (VR1 S3).
+   :capabilities (eikonal.harness.native.subagent:make-subagent-capabilities
+                  :agent-options t :output-schema t :depth-limit t
+                  :tool-filter t :persona t)
    :inherits-parent-context nil
    :start (lambda (request)
             ;; A fresh child carries no seed; the shared driver mints the id,

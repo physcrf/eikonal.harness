@@ -25,9 +25,11 @@
 (test the-provider-declares-every-capability-and-inheritance
   (let ((provider (fork-provider "fork")))
     (is (string= "fork" (subagent-provider-name provider)))
-    (is (null (set-difference '(:agent-options :output-schema :depth-limit
-                                                :tool-filter :persona)
-                              (subagent-provider-capabilities provider))))
+    (let ((capabilities (subagent-provider-capabilities provider)))
+      (is (loop for key in '(:agent-options :output-schema :depth-limit
+                             :tool-filter :persona)
+                always (getf capabilities key)))
+      (is (not (getf capabilities :agent-preset))))
     ;; A forked child IS seeded with the parent's completed-turn prefix.
     (is (subagent-provider-inherits-parent-context-p provider))
     (is (functionp (subagent-provider-prepare-continuable provider)))))

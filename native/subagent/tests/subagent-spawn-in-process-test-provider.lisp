@@ -25,14 +25,14 @@
 (test the-provider-declares-every-capability-and-a-fresh-context
   (let ((provider (spawn-provider "spawn")))
     (is (string= "spawn" (subagent-provider-name provider)))
-    ;; The declared set is what the seam's capability assertion reads; the order
-    ;; within it is not part of the contract.
-    (is (null (set-difference '(:agent-options :output-schema :depth-limit
-                                                :tool-filter :persona)
-                              (subagent-provider-capabilities provider))))
-    (is (null (set-difference (subagent-provider-capabilities provider)
-                              '(:agent-options :output-schema :depth-limit
-                                               :tool-filter :persona))))
+    ;; The capability record is a plist of flags: the seam's assertion predicates
+    ;; read it with GETF, so it must have a value for each key, including
+    ;; :AGENT-PRESET (false here).
+    (let ((capabilities (subagent-provider-capabilities provider)))
+      (is (loop for key in '(:agent-options :output-schema :depth-limit
+                             :tool-filter :persona)
+                always (getf capabilities key)))
+      (is (not (getf capabilities :agent-preset))))
     ;; A spawned child never sees the parent conversation.
     (is (not (subagent-provider-inherits-parent-context-p provider)))
     ;; And it serves continuable creation.
