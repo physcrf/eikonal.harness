@@ -232,11 +232,13 @@ coordinates measured on the attached image back onto the original file."
        (image-refusal
         "cannot read \"~a\": the image cannot be stored within the deployment's byte limits; downscale the image and read the smaller copy"
         display-path))
-      ((and (eq code :attachment-write-failed)
-            (search "16-bit PNG" (attachment-error-message condition)))
+      ((eq code :attachment-write-failed)
+       ;; The attachment layer now names the obstacle (16-bit PNG, GIF,
+       ;; metadata, ...); project that sentence instead of special-casing one
+       ;; substring and rethrowing every other re-encode failure.
        (image-refusal
-        "cannot read \"~a\": the 16-bit PNG could not be converted to the normalized 8-bit sRGB form; convert it to an 8-bit PNG/JPEG/WebP and retry"
-        display-path))
+        "cannot read \"~a\": ~a"
+        display-path (attachment-error-message condition)))
       ((and (eq code :invalid-image) (null declared))
        (image-refusal
         "cannot read \"~a\": the bytes do not decode as a supported PNG/JPEG/WebP/GIF image; the file may be truncated or corrupt"

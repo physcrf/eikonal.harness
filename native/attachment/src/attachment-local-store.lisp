@@ -371,6 +371,29 @@ absolute target path.  Answers a plist `(:sha256 … :bytes …)'."
 ;;; The image half
 ;;; ---------------------------------------------------------------------------
 
+(defun %image-normalization-refusal (detected)
+  "A model-readable reason this source cannot be normalized by this build.
+
+The refusal names the actual obstacle (16-bit PNG, GIF, metadata, ...) instead
+of the generic "no native image library" sentence, because the model can act on
+the former: convert to 8-bit, save a still image, strip metadata."
+  (let ((type (detected-image-media-type detected))
+        (depth (detected-image-depth detected)))
+    (cond
+      ((and (string= type "image/png") (eq depth :ushort))
+       "the 16-bit PNG cannot be converted to the normalized 8-bit sRGB form in this build; convert it to an 8-bit PNG/JPEG/WebP and retry")
+      ((and (string= type "image/png") (eq depth :unsupported))
+       "this PNG uses a bit depth other than 8 (1/2/4/16); convert it to an 8-bit sRGB PNG/JPEG/WebP and retry")
+      ((string= type "image/gif")
+       "GIF (including animated GIF) cannot be normalized by this build; convert it to a still PNG/JPEG/WebP and retry")
+      ((detected-image-animated detected)
+       "an animated image cannot be normalized by this build; use a single-frame PNG/JPEG/WebP")
+      ((detected-image-carries-metadata detected)
+       "the image carries metadata/an ICC profile that this build cannot strip; re-save it without metadata and retry")
+      (t
+       (format nil "the image (~a, depth ~a) needs a re-encode that this build cannot perform"
+               type depth)))))
+
 (defun prepare-image-file (input limits policy)
   "Decode, normalize, and verify one submitted image without touching storage.
 
@@ -412,7 +435,12 @@ half needs the raster decoder this build does not carry."
                :code :image-type-mismatch
                :message (format nil "Declared image type ~a does not match ~a."
                                 declared detected-type)))
-      (let ((normalized (normalize-image data detected policy))
+      (let ((normalized (handler-case
+                            (normalize-image data detected policy)
+                          (native-image-unsupported-error ()
+                            (error 'attachment-error
+                                   :code :attachment-write-failed
+                                   :message (%image-normalization-refusal detected)))))
             (width (detected-image-width detected))
             (height (detected-image-height detected)))
         (let* ((normalized-data (getf normalized :data))

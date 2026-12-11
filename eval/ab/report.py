@@ -19,6 +19,13 @@ def load(path: Path, prefix: str) -> list[dict]:
     return rows
 
 
+def load_meta(path: Path) -> dict:
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("AB-META "):
+            return json.loads(line[len("AB-META "):])
+    return {}
+
+
 def summary(rows: list[dict]) -> dict:
     return {
         "tasks": len(rows),
@@ -39,8 +46,12 @@ def main() -> int:
     parser.add_argument("--out", required=True)
     options = parser.parse_args()
 
-    eikonal = load(Path(options.eikonal), PREFIXES["eikonal"])
-    dsh = load(Path(options.dsh), PREFIXES["dsh"])
+    eikonal_path = Path(options.eikonal)
+    dsh_path = Path(options.dsh)
+    eikonal = load(eikonal_path, PREFIXES["eikonal"])
+    dsh = load(dsh_path, PREFIXES["dsh"])
+    eik_meta = load_meta(eikonal_path)
+    dsh_meta = load_meta(dsh_path)
     by_id = {row["id"]: row for row in eikonal}
     other = {row["id"]: row for row in dsh}
     ids = [row["id"] for row in eikonal]
@@ -63,6 +74,15 @@ def main() -> int:
         "behavioral difference, not a benchmark setting; a first eikonal pass under",
         "`workspace-write` still passed 25/25 by falling back to read/write/edit, but",
         "logged 17 sandbox refusals, so it is not the table below.",
+        "",
+        "运行版本：harness `{}`；DSH `{}`；模型 `{}`；temperature={}；seed={}。".format(
+            eik_meta.get("harness-commit", "unknown"),
+            dsh_meta.get("dsh-version", eik_meta.get("dsh-version", "unknown")),
+            eik_meta.get("model", "deepseek-flash"),
+            eik_meta.get("temperature", "?"),
+            eik_meta.get("seed", "?"),
+        ),
+        "本次是单次运行；图片任务（`image-color` / `image-compare`）与文本任务同表。",
         "",
         "| 指标 | eikonal.harness | DSH headless |",
         "| :--- | ---: | ---: |",

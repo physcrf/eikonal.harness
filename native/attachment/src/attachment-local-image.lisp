@@ -154,6 +154,11 @@ guess, which is what the read path needs to refuse a mismatched object."
              (%bytes= data 12 "IHDR"))
     (let* ((width (%u32be data 16))
            (height (%u32be data 20))
+           ;; IHDR: bit depth at byte 24, colour type at 25.  This port only
+           ;; passes through 8-bit sRGB; 16-bit and sub-8-bit depths need the
+           ;; raster decoder it does not carry, so they must be visible in the
+           ;; detected facts and refused, not silently labelled :UCHAR.
+           (bit-depth (%u8 data 24))
            (color-type (%u8 data 25))
            (pos 8)
            (animated nil)
@@ -172,9 +177,14 @@ guess, which is what the read path needs to refuse a mismatched object."
                       (setf metadata t)))
                    (setf pos (+ pos 12 length-word)))))
       (when (and width height (plusp width) (plusp height))
-        (make-detected-image :media-type "image/png" :width width :height height
-                             :animated animated :carries-metadata metadata
-                             :depth :uchar :space :srgb :has-alpha alpha)))))
+        (make-detected-image
+         :media-type "image/png" :width width :height height
+         :animated animated :carries-metadata metadata
+         :depth (case bit-depth
+                  (8 :uchar)
+                  (16 :ushort)
+                  (t :unsupported))
+         :space :srgb :has-alpha alpha)))))
 
 (defun %gif-facts (data)
   "GIF facts from DATA's logical screen descriptor, or NIL when not a GIF.

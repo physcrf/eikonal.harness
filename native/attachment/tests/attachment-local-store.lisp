@@ -175,7 +175,7 @@ whitespace, so a no-break space must not reach a stored leaf name."
                                                               :bytes (length data)
                                                               :width 8 :height 8))))))))))
 
-(defun png-bytes (&key (width 8) (height 8) (color-type 6))
+(defun png-bytes (&key (width 8) (height 8) (color-type 6) (bit-depth 8))
   "A PNG header whose IHDR states WIDTH x HEIGHT and COLOR-TYPE.
 
 Only the signature and the IHDR chunk are present: the probe reads a header, not
@@ -186,15 +186,31 @@ a pixel stream, and the read path only compares those header facts."
           do (setf (aref data (1+ index)) (char-code (char "PNG" index))))
     (setf (aref data 4) 13) (setf (aref data 5) 10)
     (setf (aref data 6) 26) (setf (aref data 7) 10)
+    ;; IHDR's length word (bytes 8-11) must be 13 so the chunk walk reaches
+    ;; the chunk after it; the signature already occupies 4-7.
+    (setf (aref data 8) 0) (setf (aref data 9) 0)
+    (setf (aref data 10) 0) (setf (aref data 11) 13)
     (loop for index from 0 below 4
           do (setf (aref data (+ 12 index)) (char-code (char "IHDR" index))))
     (setf (aref data 16) 0) (setf (aref data 17) 0)
     (setf (aref data 18) (ash width -8)) (setf (aref data 19) (logand width #xFF))
     (setf (aref data 20) 0) (setf (aref data 21) 0)
     (setf (aref data 22) (ash height -8)) (setf (aref data 23) (logand height #xFF))
-    (setf (aref data 24) 8)
+    (setf (aref data 24) bit-depth)
     (setf (aref data 25) color-type)
     data))
+
+(defun png-text-bytes (&key (bit-depth 8) (color-type 6))
+  "PNG header plus a tEXt chunk, for the metadata refusal."
+  (concatenate '(vector (unsigned-byte 8))
+               (png-bytes :bit-depth bit-depth :color-type color-type)
+               ;; IHDR's CRC placeholder: the next chunk starts at byte 33,
+               ;; where the probe expects its length word.
+               (vector 0 0 0 0)
+               (vector 0 0 0 4)
+               (map 'vector #'char-code "tEXt")
+               (vector 65 0 66 0)
+               (vector 0 0 0 0)))
 
 (test the-header-probe-reads-the-four-admitted-formats
   ;; PNG: geometry and alpha from IHDR; a tRNS chunk or an alpha colour type.
@@ -219,6 +235,48 @@ a pixel stream, and the read path only compares those header facts."
   ;; An unrecognized byte string is refused rather than guessed.
   (is (eq :attachment-corrupt
           (error-code (lambda () (probe-image (octets "not-a-raster")))))))
+
+(test the-png-probe-reads-the-ihdr-bit-depth
+  ;; 8-bit passes through; 16-bit and sub-8-bit need the decoder this build
+  ;; does not carry, so the facts must say so before normalization.
+  (is (eq :uchar (detected-image-depth (probe-image (png-bytes :bit-depth 8)))))
+  (is (eq :ushort (detected-image-depth
+                   (probe-image (png-bytes :bit-depth 16 :color-type 2)))))
+  (is (eq :unsupported (detected-image-depth
+                        (probe-image (png-bytes :bit-depth 1 :color-type 0))))))
+
+(defun local-signalled-condition (thunk)
+  "The condition THUNK signalled, or NIL; the local suite has no shared helper."
+  (handler-case (progn (funcall thunk) nil)
+    (error (condition) condition)))
+
+(test unsupported-normalizations-refuse-with-a-readable-reason
+  (let* ((limits (list :max-image-bytes (* 20 1024 1024)
+                       :max-images-per-message 1
+                       :max-message-image-bytes (* 20 1024 1024)
+                       :max-image-pixels 64000000
+                       :max-image-dimension 8192
+                       :media-types #("image/png" "image/gif")))
+         (policy (make-normalization-policy (* 2048 2048) 8192 (* 4 1024 1024)))
+         (cases (list (list "16-bit PNG" "image/png"
+                            (png-bytes :bit-depth 16 :color-type 2))
+                      (list "metadata" "image/png" (png-text-bytes))
+                      (list "GIF" "image/gif"
+                            (concatenate '(vector (unsigned-byte 8))
+                                         (octets "GIF89a")
+                                         (vector 8 0 6 0 0 0 0))))))
+    (dolist (case cases)
+      (let ((condition
+              (local-signalled-condition
+               (lambda ()
+                 (prepare-image-file
+                  (list :data (third case) :media-type (second case))
+                  limits policy)))))
+        (is (eikonal.harness.native.attachment:is-attachment-error condition))
+        (is (eq :attachment-write-failed
+                (eikonal.harness.native.attachment:attachment-error-code condition)))
+        (is (search (first case)
+                    (eikonal.harness.native.attachment:attachment-error-message condition)))))))
 
 (test reading-a-missing-or-corrupt-image-fails-closed
   (let* ((directory (make-scratch-dir))

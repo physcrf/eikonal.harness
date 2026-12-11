@@ -18,7 +18,8 @@
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.harness.boot.standard-driver")
   (asdf:load-system "eikonal.harness.boot.turn")
-  (asdf:load-system "eikonal.harness.util.json"))
+  (asdf:load-system "eikonal.harness.util.json")
+  (asdf:load-system "eikonal.harness.util.crypto"))
 
 (defun field (object name)
   (multiple-value-bind (value present)
@@ -39,6 +40,15 @@
     (with-open-file (stream path :direction :output :if-exists :supersede
                                  :if-does-not-exist :create)
       (write-string text stream))))
+
+(defun write-base64-fixture (dir relative encoded)
+  "Write a binary fixture (an image) decoded from ENCODED."
+  (let ((path (merge-pathnames relative dir))
+        (bytes (eikonal.harness.util.crypto:base64-to-bytes encoded)))
+    (ensure-directories-exist path)
+    (with-open-file (stream path :direction :output :if-exists :supersede
+                                 :element-type '(unsigned-byte 8))
+      (write-sequence bytes stream))))
 
 (defun file-text (dir relative)
   (let ((path (merge-pathnames relative dir)))
@@ -77,12 +87,20 @@
                            (null (probe-file (merge-pathnames (field spec "path") dir))))
                           ((equal kind "command")
                            (handler-case
-                               (progn
-                                 (uiop:run-program
-                                  (list "bash" "-c" (field spec "command"))
-                                  :directory dir :ignore-error-status t)
-                                 t)
+                               (multiple-value-bind (stdout stderr status)
+                                   (uiop:run-program
+                                    (list "bash" "-c" (field spec "command"))
+                                    :directory dir
+                                    :output :string
+                                    :error-output :string
+                                    :ignore-error-status t)
+                                 (declare (ignore stdout stderr))
+                                 (eql 0 status))
                              (error () nil)))
+                          ((equal kind "tool_used")
+                           (some (lambda (name)
+                                   (search (field spec "name") name))
+                                 (coerce tools 'list)))
                           ((equal kind "no_tool")
                            (zerop (length tools)))
                           (t nil)))))
@@ -119,12 +137,39 @@
                                (or (getf (getf data :usage) :output-tokens) 0))))
     tokens))
 
+(defun ab-git-commit ()
+  (let* ((root (merge-pathnames "../../"
+                                (uiop:pathname-directory-pathname *load-truename*)))
+         (out (ignore-errors
+                (uiop:run-program
+                 (list "git" "-C" (namestring root) "rev-parse" "--short" "HEAD")
+                 :output '(:string :stripped t)
+                 :ignore-error-status t))))
+    (or (and out (plusp (length out)) out) "unknown")))
+
+(defun ab-dsh-version ()
+  (let ((out (ignore-errors
+               (uiop:run-program (list "dsh" "--version")
+                                 :output '(:string :stripped t)
+                                 :ignore-error-status t))))
+    (or (and out (plusp (length out)) out) "unknown")))
+
 (defun one-line (text limit)
   (let* ((clean (substitute #\Space #\Newline
                             (substitute #\Space #\Tab (or text ""))))
          (clean (string-trim '(#\Space) clean)))
     (subseq clean 0 (min limit (length clean)))))
 
+(format t "~&AB-META ~a~%"
+        (eikonal.harness.util.json:json-stringify
+         (list :runner "eikonal"
+               :model "deepseek-flash"
+               :provider "deepseek-official"
+               :harness-commit (ab-git-commit)
+               :dsh-version (ab-dsh-version)
+               :temperature "default"
+               :seed "none"
+               :started-at (get-universal-time))))
 (let* ((root (uiop:getcwd))
        (workspace (namestring (merge-pathnames ".ab/eikonal-root/" root)))
        (home (namestring (merge-pathnames ".ab/eikonal-home/" root)))
@@ -159,6 +204,10 @@
                       (when (consp files)
                         (loop for (name value) on files by #'cddr
                               do (write-fixture dir name value))))
+                    (let ((binary (field task "files_base64")))
+                      (when (consp binary)
+                        (loop for (name value) on binary by #'cddr
+                              do (write-base64-fixture dir name value))))
                     (multiple-value-bind (agent session-id dispose)
                         (eikonal.harness.boot.turn:create-agent host config dir)
                       (declare (ignore session-id))

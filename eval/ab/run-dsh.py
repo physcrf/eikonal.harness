@@ -15,6 +15,7 @@ route the eikonal runner states.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -35,6 +36,13 @@ def write_fixtures(path: Path, files: dict[str, str]) -> None:
         target = path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
+
+
+def write_base64_fixtures(path: Path, files: dict[str, str]) -> None:
+    for name, encoded in files.items():
+        target = path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(base64.b64decode(encoded))
 
 
 def file_text(path: Path, name: str) -> str | None:
@@ -75,6 +83,8 @@ def check(task: dict, workspace: Path, answer: str, tools: list[str]) -> bool:
                 timeout=60,
             )
             ok = completed.returncode == 0
+        elif kind == "tool_used":
+            ok = any(spec["name"] in tool for tool in tools)
         elif kind == "no_tool":
             ok = not tools
         else:
@@ -144,6 +154,26 @@ def main() -> int:
     raw = root.parent / "dsh-raw"
     reset_dir(root)
     reset_dir(home)
+    try:
+        dsh_version = subprocess.run(
+            [options.dsh, "--version"], capture_output=True, text=True, timeout=30
+        ).stdout.strip() or "unknown"
+    except Exception:  # noqa: BLE001 - a missing binary is a report fact
+        dsh_version = "unknown"
+    print(
+        "AB-META "
+        + json.dumps(
+            {
+                "runner": "dsh",
+                "model": "deepseek-flash",
+                "dsh-version": dsh_version,
+                "temperature": "default",
+                "seed": "none",
+            },
+            ensure_ascii=False,
+        ),
+        flush=True,
+    )
     raw.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ)
@@ -154,6 +184,7 @@ def main() -> int:
             workspace = root / task["id"]
             reset_dir(workspace)
             write_fixtures(workspace, task.get("files", {}))
+            write_base64_fixtures(workspace, task.get("files_base64", {}))
             started = time.monotonic()
             result = {
                 "id": task["id"],

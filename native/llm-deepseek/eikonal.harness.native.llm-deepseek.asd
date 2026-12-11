@@ -122,6 +122,7 @@ MESSAGES-TRANSLATE, MESSAGES-IMAGES, MESSAGES-ADAPTER, ADAPTER, INDEX."
                              (:file "images")
                              (:file "files")
                              (:file "wire")
+                             (:file "messages-images")
                              (:file "adapter")
                              (:file "index")
 )))

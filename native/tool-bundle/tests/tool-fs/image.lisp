@@ -70,6 +70,8 @@ service's configuration does."))
   nil)
 
 (defmethod attachment-store-save-image ((store fake-image-store) input)
+  (when (getf (%options store) :fail-with)
+    (error (getf (%options store) :fail-with)))
   (when (%fail-with store)
     (error (%fail-with store)))
   (when (%store-option store :mismatch nil)
@@ -387,6 +389,22 @@ The route comes from the agent's own options, which is the original's
       (is (getf result :is-error))
       (is (search "image/png images are not accepted by this deployment"
                   (text result))))))
+
+(test read-image-projects-an-attachment-normalization-refusal
+  ;; The attachment layer names the obstacle; read_image must project that
+  ;; sentence instead of rethrowing the internal condition.
+  (let* ((condition (make-condition 'attachment-error
+                                    :code :attachment-write-failed
+                                    :message "the 16-bit PNG cannot be converted to the normalized 8-bit sRGB form in this build; convert it to an 8-bit PNG/JPEG/WebP and retry"))
+         (bench (boot-image :store-config (list :fail-with condition)))
+         (ctx (getf bench :ctx))
+         (root (getf bench :root))
+         (path (display root "wide.png")))
+    (write-text-file path "PNG-ish bytes")
+    (let ((result (call ctx "read_image" (list "file_path" path)
+                        :agent (image-owner root))))
+      (is (getf result :is-error))
+      (is (search "16-bit PNG" (text result))))))
 
 (test read-image-explains-a-declared-actual-media-type-mismatch
   (let* ((bench (boot-image :store-config (list :mismatch t)))
