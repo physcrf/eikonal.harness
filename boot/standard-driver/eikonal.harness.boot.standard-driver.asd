@@ -143,6 +143,7 @@ stops."
                              (:file "plan-section")
                              (:file "tree")
                              (:file "tree-host")
+                             (:file "attachment-bridge")
                              (:file "tree-agent")
                              (:file "deployment")
                              (:file "index"))))

@@ -105,3 +105,14 @@ SBCL run both report the failure through their exit status."
   (let ((eikonal.harness.util.debug-policy:*debug-policy* :production))
     (is (typep (eikonal.harness.boot.standard-driver:default-recovery-policy)
                'eikonal.harness.native.tools:fail-fast-policy))))
+
+(test the-local-attachment-store-answers-the-provider-image-seam
+  ;; The provider and the store declare separate generics; the driver is the
+  ;; bridge.  Without this method the provider's default signals for a working
+  ;; local store (the 2026-12-11 image-in-history turn failure).
+  (is (find-method #'eikonal.harness.native.llm-deepseek:attachment-store-read-image-request
+                   nil
+                   (list (find-class 'eikonal.harness.native.attachment-local:local-attachment-store)
+                         (find-class 't)
+                         (find-class 't))
+                   nil)))

@@ -103,13 +103,57 @@ branded ImageVariantId upstream returns."
 ;;; Producing the bytes
 ;;; ---------------------------------------------------------------------------
 
+(defconstant +request-image-pass-through-max-dimension+ 4096
+  "The provider per-side limit a pass-through request image must respect.")
+
+(defun %pass-through-request-image-p (attachment target)
+  "Whether the stored bytes can be a request image unchanged.
+
+Without a native decoder the only safe request image is one that needs no
+transform: a normal sRGB still image within the provider's hard per-side and
+byte limits.  The derived TARGET may be smaller than the source (the pricing
+grid); a larger source still reaches the provider unchanged, which is what keeps
+screenshot tool results sendable in this build."
+  (let* ((ref (getf attachment :ref))
+         (data (getf attachment :data))
+         (facts (probe-image data)))
+    (and (member (detected-image-media-type facts)
+                 '("image/png" "image/jpeg" "image/webp")
+                 :test #'string=)
+         (not (detected-image-animated facts))
+         (not (detected-image-carries-metadata facts))
+         (eq (detected-image-depth facts) :uchar)
+         (eq (detected-image-space facts) :srgb)
+         (<= (detected-image-width facts) +request-image-pass-through-max-dimension+)
+         (<= (detected-image-height facts) +request-image-pass-through-max-dimension+)
+         (<= (length data) (image-request-target-max-bytes target))
+         (string= (detected-image-media-type facts)
+                  (image-attachment-ref-media-type ref)))))
+
+(defun %pass-through-request-image (attachment target)
+  (let* ((ref (getf attachment :ref))
+         (data (getf attachment :data))
+         (facts (probe-image data)))
+    (list :variant-id (request-image-variant-id ref target)
+          :attachment ref
+          :data data
+          :media-type (detected-image-media-type facts)
+          :bytes (length data)
+          :width (detected-image-width facts)
+          :height (detected-image-height facts)
+          :depth (detected-image-depth facts)
+          :space (detected-image-space facts)
+          :has-alpha (detected-image-has-alpha facts))))
+
 (defun read-request-image-file (root attachment target &optional signal)
   "Generate or reuse one request image for ATTACHMENT at TARGET below ROOT.
 
-The target is validated first, so an impossible target is refused on its own
-terms; producing the bytes then needs the native library, which this build does
-not carry."
-  (declare (ignore root attachment))
+The target is validated first.  A normal still image within the provider's hard
+limits is passed through unchanged; anything that would need a resize/encode
+still needs the native library, which this build does not carry."
+  (declare (ignore root))
   (throw-if-aborted signal)
   (validate-image-request-target target)
-  (%native-image-unsupported "model-request image derivation"))
+  (if (%pass-through-request-image-p attachment target)
+      (%pass-through-request-image attachment target)
+      (%native-image-unsupported "model-request image derivation")))

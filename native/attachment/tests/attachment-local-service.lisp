@@ -224,11 +224,27 @@ integer test alone would accept it here."
     (is (eq :invalid-attachment-ref
             (error-code (lambda () (validate-image-request-target target)))))))
 
-(test deriving-a-request-image-refuses-at-the-native-transform
+(test deriving-a-request-image-passes-through-a-normal-still-image
   (let* ((directory (make-scratch-dir))
-         (root (attachment-root directory)))
+         (root (attachment-root directory))
+         (data (png-bytes :width 8 :height 8))
+         (ref (digest-ref data))
+         (request (read-request-image-file
+                   root (list :ref ref :data data)
+                   (list :width 8 :height 8 :max-bytes 4096))))
+    (is (equal "image/png" (getf request :media-type)))
+    (is (equalp data (getf request :data)))
+    (is (stringp (getf request :variant-id)))
+    (is (= 8 (getf request :width)))
+    (is (= 8 (getf request :height)))))
+
+(test deriving-a-request-image-refuses-when-a-transform-is-needed
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (png-bytes :width 8 :height 8))
+         (ref (digest-ref data)))
     (is (eq :attachment-write-failed
             (error-code (lambda ()
                           (read-request-image-file
-                           root (list :ref (digest-ref (octets "stored")) :data (octets "stored"))
-                           (list :width 4 :height 4 :max-bytes 10))))))))
+                           root (list :ref ref :data data)
+                           (list :width 4096 :height 4096 :max-bytes 10))))))))
