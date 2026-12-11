@@ -331,7 +331,7 @@ coordinates measured on the attached image back onto the original file."
    'string
    "Read a PNG/JPEG/WebP/GIF file and return the image itself. "
    "A path without a file extension is accepted; the format is detected from the file content, so normalized attachment paths can be passed directly without copying or renaming. "
-   "Harness validates and downscales large supported images before the next model request, so use this tool directly instead of installing image libraries or creating thumbnails merely to inspect an image. "
+   "Harness validates supported images before the next model request and admits a clean source byte-for-byte; this build refuses an image it would have to re-encode (a GIF, a 16-bit raster, one carrying metadata, or one over the normalized pixel budget). Use this tool directly instead of installing image libraries or creating thumbnails merely to inspect an image. "
    "Independent files may be read concurrently in small batches. Requires the current model to accept image input.")
   "The `read_image' tool description, verbatim.")
 
