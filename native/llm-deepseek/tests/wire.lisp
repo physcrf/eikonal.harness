@@ -449,6 +449,15 @@
       (is (string= "user" (field (aref messages 0) "role")))
       (is (string= "text" (field (aref (field (aref messages 0) "content") 0) "type"))))))
 
+(test messages-image-roles-allow-user-and-tool
+  ;; The API allows images in user content and tool results.  A native V4 tool
+  ;; message is the tool-result shape and serializes into a user turn, so it must
+  ;; pass the pre-serialization role check; assistant/system images stay refused.
+  (is (eikonal.harness.native.llm-deepseek::%image-role-supported-p :user))
+  (is (eikonal.harness.native.llm-deepseek::%image-role-supported-p :tool))
+  (is (not (eikonal.harness.native.llm-deepseek::%image-role-supported-p :assistant)))
+  (is (not (eikonal.harness.native.llm-deepseek::%image-role-supported-p :system))))
+
 (test messages-native-tool-messages-are-user-turns
   ;; A native V4 tool message carries tool_result blocks, which this protocol
   ;; sends inside a user turn.

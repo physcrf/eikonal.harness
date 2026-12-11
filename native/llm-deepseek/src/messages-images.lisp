@@ -72,6 +72,14 @@ the inline limit, and the two have their own byte quanta."
               eikonal.harness.native.llm:+image-offload-required-code+
               :offload-images offload-images)))))
 
+(defun %image-role-supported-p (role)
+  "Whether a message with ROLE may carry images in the Messages protocol.
+
+The API allows images in user content and in tool results.  A native V4 :TOOL
+message is the tool-result shape and is serialized into a user turn, so it is
+allowed too; system and assistant content may not carry images."
+  (or (eq role :user) (eq role :tool)))
+
 (defun messages-prepare-images (history connection model-id attachments access)
   "Normalize retained image references before converting Messages content.
 
@@ -97,7 +105,8 @@ empty, which is what keeps a text request free of the attachment service."
                 "DeepSeek Messages image input requires a vision model and attachment service"
                 "UNSUPPORTED_CONTENT"))))
     (when (some (lambda (message)
-                  (and (not (eq (eikonal.harness.native.llm:message-role message) :user))
+                  (and (not (%image-role-supported-p
+                             (eikonal.harness.native.llm:message-role message)))
                        (eikonal.harness.native.llm:content-has-image (eikonal.harness.native.llm:message-content message))))
                 messages)
       (error (eikonal.harness.native.llm:make-llm-error
