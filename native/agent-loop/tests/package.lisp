@@ -58,6 +58,7 @@
   (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
                 #:session-persistence-open
+                #:session-handle-append
                 #:session-handle-read
                 #:session-handle-close)
   (:import-from #:eikonal.harness.native.tools

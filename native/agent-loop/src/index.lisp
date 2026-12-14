@@ -1187,7 +1187,14 @@ in this process a live agent's handle holds the claim."
                     (when (abort-signal-aborted-p fused)
                       (error (%creation-abort-reason fused id)))
                     (when (plusp (length closers))
-                      (session-handle-append handle closers))
+                      ;; INTERRUPTED-TURN-CLOSERS answers a list, while an append
+                      ;; batch is one JSON array: a list of event plists is read by
+                      ;; the JSON snapshot as a malformed plist, not as a batch of
+                      ;; objects.  (A crash tail with an open step therefore made
+                      ;; every resume fail as "not losslessly JSON-serializable".)
+                      ;; Coerce at the boundary: the closer builder stays a plain
+                      ;; list for its callers and tests.
+                      (session-handle-append handle (coerce closers 'vector)))
                     (setf preparation
                           (make-session-preparation
                            (session-store-prepare

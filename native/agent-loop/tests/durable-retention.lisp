@@ -83,3 +83,59 @@
              (dispose-handle resumed)))
       (ignore-errors (host:fiber-dispose (host:context-fiber ctx)))
       (remove-retention-root root))))
+
+(test a-resume-with-an-open-turn-closes-it-through-the-append-seam
+  ;; The crash tail has an open step; resume synthesizes step/end + turn/end.
+  ;; INTERRUPTED-TURN-CLOSERS answers a list, while an append batch is one JSON
+  ;; array; handing that list straight to SESSION-HANDLE-APPEND made the JSON
+  ;; snapshot read the batch as a malformed plist and every resume fail with
+  ;; "not losslessly JSON-serializable".  This case pins the boundary.
+  (let* ((root (retention-root))
+         (ctx (make-context))
+         (id "resume-open-turn")
+         (persistence nil))
+    (unwind-protect
+         (progn
+           (mount-deployments ctx)
+           (mount-native-jsonl-persistence ctx root)
+           (mount-native-agent-loop ctx :configuration (list :agents #()))
+           (setf persistence (context-get ctx +session-persistence-service-name+))
+           (llm-register-adapter ctx (list "mock") (make-instance 'mock-adapter))
+           ;; Create a durable session, then release it so it can be reopened
+           ;; exactly as a crashed process would leave it.
+           (let* ((created (agent-factory-create-agent
+                            (loop-service ctx) ctx
+                            (list :session-id id :agent-options +mock-route+)))
+                  (agent (getf created :agent)))
+             ;; Materialize the log before releasing it, the way a turn that
+             ;; ended in a crash would have.
+             (session-append (agent-session agent)
+                             :user/message
+                             (create-user-message
+                              (vector (list :type :text :text "before the crash"))
+                              (list :kind :user))
+                             :surface-op :append)
+             (dispose-handle created))
+           (let ((handle (session-persistence-open persistence id :write)))
+             (unwind-protect
+                  (let* ((events (getf (session-handle-read handle) :events))
+                         (seq (length events)))
+                    (session-handle-append
+                     handle
+                     (vector (list :type :turn/start :seq seq :time seq
+                                   :data (list :turn 1))
+                             (list :type :step/start :seq (1+ seq) :time (1+ seq)
+                                   :data (list :turn 1 :step 1)))))
+               (session-handle-close handle)))
+           (let* ((resumed (agent-factory-resume
+                            (loop-service ctx) ctx
+                            (list :resume-session-id id
+                                  :agent-options +mock-route+)))
+                  (agent (getf resumed :agent)))
+             (is (not (null agent)))
+             (let ((types (event-types (agent-session agent))))
+               (is (member :step/end types))
+               (is (member :turn/end types)))
+             (dispose-handle resumed)))
+      (ignore-errors (host:fiber-dispose (host:context-fiber ctx)))
+      (remove-retention-root root))))
