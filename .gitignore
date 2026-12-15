@@ -23,3 +23,6 @@ __pycache__/
 
 # 可执行 image（tools/build-image.sh 的产物）
 /build/
+
+# A/B and eval scratch output
+/.ab/
