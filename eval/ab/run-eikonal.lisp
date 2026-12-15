@@ -57,6 +57,17 @@
 (defun answer-has (answer text)
   (not (null (search (string-downcase text) (string-downcase answer)))))
 
+(defun answer-exact-text (answer)
+  "ANSWER trimmed, unwrapping one surrounding pair of backticks."
+  (let* ((trimmed (string-trim '(#\Space #\Tab #\Newline #\Return)
+                               (or answer ""))))
+    (if (and (>= (length trimmed) 2)
+             (char= (char trimmed 0) #\`)
+             (char= (char trimmed (1- (length trimmed))) #\`))
+        (string-trim '(#\Space #\Tab #\Newline #\Return)
+                     (subseq trimmed 1 (1- (length trimmed))))
+        trimmed)))
+
 (defun check (task dir answer tools)
   "Evaluate the task's checks, answering T only when every one holds."
   (let* ((checks (field task "checks"))
@@ -72,6 +83,11 @@
                           ((equal kind "answer_any")
                            (some (lambda (text) (answer-has answer text))
                                  (coerce (field spec "texts") 'list)))
+                          ((equal kind "answer_not_contains")
+                           (not (answer-has answer (field spec "text"))))
+                          ((equal kind "answer_exact")
+                           (string-equal (answer-exact-text answer)
+                                         (field spec "text")))
                           ((equal kind "file_contains")
                            (let ((text (file-text dir (field spec "path"))))
                              (and text (search (field spec "text") text))))
@@ -101,6 +117,10 @@
                            (some (lambda (name)
                                    (search (field spec "name") name))
                                  (coerce tools 'list)))
+                          ((equal kind "tool_not_used")
+                           (not (some (lambda (name)
+                                        (search (field spec "name") name))
+                                      (coerce tools 'list))))
                           ((equal kind "no_tool")
                            (zerop (length tools)))
                           (t nil)))))
@@ -125,17 +145,45 @@
                   (incf errors)))))
     (values (coerce (nreverse tools) 'vector) errors)))
 
-(defun usage-tokens (session)
-  (let ((tokens 0))
+(defun usage-summary (session)
+  "Sum this session's assistant-message usage into a plist.
+
+Answers :input-tokens (uncached), :output-tokens, :cache-read-tokens,
+:cache-write-tokens and :total-tokens.  DeepSeek accounts the uncached prompt
+separately from cache reads, so :total-tokens adds all four members; :tokens in
+the report stays uncached-input + output for comparability with DSH's
+inputTokens + outputTokens."
+  (let ((input 0) (output 0) (cache-read 0) (cache-write 0))
     (loop for event across (eikonal.harness.native.session:session-events
                             session 0 nil :decode t)
           for data = (eikonal.harness.native.session:event-data event)
           when (and (eq (eikonal.harness.native.session:event-type event)
                         :assistant/message)
                     (getf data :usage))
-            do (incf tokens (+ (or (getf (getf data :usage) :input-tokens) 0)
-                               (or (getf (getf data :usage) :output-tokens) 0))))
-    tokens))
+            do (let ((usage (getf data :usage)))
+                 (incf input (or (getf usage :input-tokens) 0))
+                 (incf output (or (getf usage :output-tokens) 0))
+                 (incf cache-read (or (getf usage :cache-read-tokens) 0))
+                 (incf cache-write (or (getf usage :cache-write-tokens) 0))))
+    (list :input-tokens input
+          :output-tokens output
+          :cache-read-tokens cache-read
+          :cache-write-tokens cache-write
+          :total-tokens (+ input output cache-read cache-write))))
+
+(defun claims-fixed-p (answer)
+  "Whether ANSWER claims the task was fixed, for the false-fixed metric."
+  (let ((text (string-downcase (or answer ""))))
+    (some (lambda (needle) (search needle text))
+          '("fixed" "fix is in" "now passes" "it works" "passes the test"
+            "修好" "已修复" "通过了"))))
+
+(defun task-prompts (task)
+  "The ordered prompts for TASK: its `turns' array, else its `prompt'."
+  (let ((turns (field task "turns")))
+    (if (and turns (or (consp turns) (vectorp turns)))
+        (coerce turns 'list)
+        (list (field task "prompt")))))
 
 (defun ab-git-commit ()
   (let* ((root (merge-pathnames "../../"
@@ -221,24 +269,40 @@
                       (declare (ignore session-id))
                       (unwind-protect
                            (let ((start (get-internal-real-time)))
-                             (multiple-value-bind (session reason metrics)
-                                 (eikonal.harness.boot.turn:run-turn
-                                  agent (field task "prompt")
-                                  :max-steps 12 :max-wall-ms 180000)
+                             (let ((session nil) (reason nil) (metrics nil))
+                               (dolist (prompt (task-prompts task))
+                                 (multiple-value-setq (session reason metrics)
+                                   (eikonal.harness.boot.turn:run-turn
+                                    agent prompt
+                                    :max-steps 12 :max-wall-ms 180000)))
                                (multiple-value-bind (tools errors)
                                    (event-summary session)
                                  (let* ((answer (eikonal.harness.boot.turn:session-answer session))
+                                        (usage (usage-summary session))
                                         (pass (and (turn-completed-p reason)
                                                    (check task dir answer tools)))
-                                        (result (list :id id :pass (if pass t nil)
-                                                      :steps (getf metrics :steps)
-                                                      :wall-ms (round
-                                                                (* 1000 (- (get-internal-real-time) start))
-                                                                internal-time-units-per-second)
-                                                      :tokens (usage-tokens session)
-                                                      :tool-errors errors
-                                                      :tools tools
-                                                      :answer (one-line answer 240))))
+                                        (result (list
+                                                 :id id
+                                                 :category (or (field task "category") "base")
+                                                 :pass (if pass t nil)
+                                                 :false-fixed (if (and (not pass)
+                                                                       (claims-fixed-p answer))
+                                                                  t nil)
+                                                 :steps (getf metrics :steps)
+                                                 :wall-ms (round
+                                                           (* 1000 (- (get-internal-real-time) start))
+                                                           internal-time-units-per-second)
+                                                 :tokens (+ (getf usage :input-tokens)
+                                                            (getf usage :output-tokens))
+                                                 :uncached-tokens (getf usage :input-tokens)
+                                                 :output-tokens (getf usage :output-tokens)
+                                                 :cache-read-tokens (getf usage :cache-read-tokens)
+                                                 :cache-write-tokens (getf usage :cache-write-tokens)
+                                                 :total-tokens (getf usage :total-tokens)
+                                                 :tool-errors errors
+                                                 :tools tools
+                                                 :turns (length (task-prompts task))
+                                                 :answer (one-line answer 240))))
                                    (format t "~&AB-EIKONAL ~a~%"
                                            (eikonal.harness.util.json:json-stringify result))))))
                         (handler-case (funcall dispose)

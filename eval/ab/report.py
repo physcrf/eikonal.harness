@@ -28,15 +28,29 @@ def load_meta(path: Path) -> dict:
 
 
 def summary(rows: list[dict]) -> dict:
+    passed = sum(1 for row in rows if row.get("pass"))
+    failed = len(rows) - passed
+    false_fixed = sum(1 for row in rows if row.get("false-fixed"))
     return {
         "tasks": len(rows),
-        "passed": sum(1 for row in rows if row["pass"]),
-        "tokens": sum(row["tokens"] for row in rows),
-        "wall": sum(row["wall-ms"] for row in rows),
-        "median-wall": statistics.median(row["wall-ms"] for row in rows) if rows else 0,
-        "median-tokens": statistics.median(row["tokens"] for row in rows) if rows else 0,
-        "steps": sum(row["steps"] for row in rows),
-        "tool-errors": sum(row["tool-errors"] for row in rows),
+        "passed": passed,
+        "failed": failed,
+        "pass-rate": passed / len(rows) if rows else 0,
+        "false-fixed": false_fixed,
+        "false-fixed-rate": false_fixed / failed if failed else 0,
+        "tokens": sum(row.get("tokens", 0) for row in rows),
+        "uncached": sum(row.get("uncached-tokens", 0) for row in rows),
+        "output": sum(row.get("output-tokens", 0) for row in rows),
+        "cache-read": sum(row.get("cache-read-tokens", 0) for row in rows),
+        "cache-write": sum(row.get("cache-write-tokens", 0) for row in rows),
+        "total-tokens": sum(
+            row.get("total-tokens", row.get("tokens", 0)) for row in rows
+        ),
+        "wall": sum(row.get("wall-ms", 0) for row in rows),
+        "median-wall": statistics.median(row.get("wall-ms", 0) for row in rows) if rows else 0,
+        "median-tokens": statistics.median(row.get("tokens", 0) for row in rows) if rows else 0,
+        "steps": sum(row.get("steps", 0) for row in rows),
+        "tool-errors": sum(row.get("tool-errors", 0) for row in rows),
     }
 
 
@@ -88,7 +102,14 @@ def main() -> int:
         "| 指标 | eikonal.harness | DSH headless |",
         "| :--- | ---: | ---: |",
         f"| 通过 | **{e['passed']}/{e['tasks']}** | **{d['passed']}/{d['tasks']}** |",
-        f"| 总 tokens（in+out） | {e['tokens']:,} | {d['tokens']:,} |",
+        f"| pass@1 | {e['pass-rate']:.1%} | {d['pass-rate']:.1%} |",
+        f"| 误报已修（false-fixed / 失败任务） | {e['false-fixed']} / {e['failed']} ({e['false-fixed-rate']:.1%}) | {d['false-fixed']} / {d['failed']} ({d['false-fixed-rate']:.1%}) |",
+        f"| uncached input tokens | {e['uncached']:,} | {d['uncached']:,} |",
+        f"| output tokens | {e['output']:,} | {d['output']:,} |",
+        f"| cache read tokens | {e['cache-read']:,} | {d['cache-read']:,} |",
+        f"| cache write tokens | {e['cache-write']:,} | {d['cache-write']:,} |",
+        f"| 总 tokens（uncached+output+cache read+write） | {e['total-tokens']:,} | {d['total-tokens']:,} |",
+        f"| 计费口径 tokens（in+out） | {e['tokens']:,} | {d['tokens']:,} |",
         f"| 中位 tokens/任务 | {e['median-tokens']:g} | {d['median-tokens']:g} |",
         f"| 总墙钟 | {e['wall'] / 1000:.1f}s | {d['wall'] / 1000:.1f}s |",
         f"| 中位墙钟/任务 | {e['median-wall'] / 1000:.2f}s | {d['median-wall'] / 1000:.2f}s |",
@@ -114,16 +135,69 @@ def main() -> int:
                 rw=right.get("wall-ms", "-"),
             )
         )
+    categories = sorted({row.get("category", "base") for row in eikonal})
     lines += [
         "",
-        "## 读法",
+        "## 按类别",
         "",
-        "- 成功率相同（{}/{}）说明这组任务在当前模型下对两边都没有难度上限；".format(
-            e["passed"], e["tasks"]
-        ),
-        "  它**不能**区分更高的能力上限，只说明基础工具面/回合行为对齐。",
-        "- DSH 的 tokens 更少，eikonal 的墙钟更短（后者主要来自一次树构建 vs 每任务",
-        "  一次 Node 进程启动）；跨机器或跨版本不要直接比数字。",
+        "| 类别 | eikonal | DSH | eikonal uncached/output/cache-read | DSH uncached/output/cache-read |",
+        "| :--- | ---: | ---: | ---: | ---: |",
+    ]
+    for category in categories:
+        left_rows = [row for row in eikonal if row.get("category", "base") == category]
+        right_rows = [row for row in dsh if row.get("category", "base") == category]
+        left = summary(left_rows)
+        right = summary(right_rows)
+        lines.append(
+            "| {category} | {lp}/{ln} | {rp}/{rn} | {lu}/{lo}/{lc} | {ru}/{ro}/{rc} |".format(
+                category=category,
+                lp=left["passed"], ln=left["tasks"],
+                rp=right["passed"], rn=right["tasks"],
+                lu=left["uncached"], lo=left["output"], lc=left["cache-read"],
+                ru=right["uncached"], ro=right["output"], rc=right["cache-read"],
+            )
+        )
+    left_failed = [row for row in eikonal if not row.get("pass")]
+    right_failed_rows = [row for row in dsh if not row.get("pass")]
+    lines += ["", "## 读法", ""]
+    if e["passed"] == d["passed"] == e["tasks"]:
+        lines += [
+            "- 两边都全过（{}/{}）：这组任务在当前模型下仍有天花板，只能说明基础工具面"
+            "与回合行为对齐，不能区分更高的能力上限。".format(e["passed"], e["tasks"]),
+        ]
+    elif e["passed"] == d["passed"]:
+        lines += [
+            "- 两边通过数相同（{}/{}），但都未全过：难任务已触到当前模型的边界；"
+            "逐条失败见上表。".format(e["passed"], e["tasks"]),
+        ]
+    else:
+        lines += [
+            "- 通过数不同：eikonal {}/{}，DSH {}/{}。".format(
+                e["passed"], e["tasks"], d["passed"], d["tasks"]
+            ),
+        ]
+        if left_failed:
+            lines += [
+                "- eikonal 未过：" + "、".join(
+                    "`{}` (steps={}, tools={})".format(
+                        row["id"], row.get("steps"), ",".join(row.get("tools", []))
+                    )
+                    for row in left_failed
+                ),
+                "  这是 harness/预算侧的结果，不能只读成模型能力差别。",
+            ]
+        if right_failed_rows:
+            lines += [
+                "- DSH 未过：" + "、".join(
+                    "`{}` (steps={}, tools={})".format(
+                        row["id"], row.get("steps"), ",".join(row.get("tools", []))
+                    )
+                    for row in right_failed_rows
+                ),
+            ]
+    lines += [
+        "- eikonal 的墙钟更短（一次树构建 vs DSH 每任务一次 Node 进程启动），"
+        "tokens 口径见上表；跨机器或跨版本不要直接比数字。",
         "- 原始结果：`.ab/eikonal-results.txt`、`.ab/dsh-results.txt`（未提交）。",
         "",
     ]

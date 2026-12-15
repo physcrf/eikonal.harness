@@ -18,11 +18,17 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+FALSE_FIXED = re.compile(
+    r"(fixed|fix is in|now passes|it works|passes the test|修好|已修复|通过了)",
+    re.IGNORECASE,
+)
 
 
 def reset_dir(path: Path) -> None:
@@ -56,6 +62,13 @@ def answer_has(answer: str, text: str) -> bool:
     return text.casefold() in answer.casefold()
 
 
+def answer_exact_text(answer: str) -> str:
+    text = (answer or "").strip()
+    if len(text) >= 2 and text[0] == "`" and text[-1] == "`":
+        text = text[1:-1].strip()
+    return text
+
+
 def check(task: dict, workspace: Path, answer: str, tools: list[str]) -> bool:
     for spec in task.get("checks", []):
         kind = spec.get("kind")
@@ -63,6 +76,10 @@ def check(task: dict, workspace: Path, answer: str, tools: list[str]) -> bool:
             ok = answer_has(answer, spec["text"])
         elif kind == "answer_any":
             ok = any(answer_has(answer, text) for text in spec["texts"])
+        elif kind == "answer_not_contains":
+            ok = not answer_has(answer, spec["text"])
+        elif kind == "answer_exact":
+            ok = answer_exact_text(answer).casefold() == str(spec["text"]).casefold()
         elif kind == "file_contains":
             text = file_text(workspace, spec["path"])
             ok = text is not None and spec["text"] in text
@@ -85,6 +102,8 @@ def check(task: dict, workspace: Path, answer: str, tools: list[str]) -> bool:
             ok = completed.returncode == 0
         elif kind == "tool_used":
             ok = any(spec["name"] in tool for tool in tools)
+        elif kind == "tool_not_used":
+            ok = not any(spec["name"] in tool for tool in tools)
         elif kind == "no_tool":
             ok = not tools
         else:
@@ -102,7 +121,8 @@ def parse_events(stdout: str):
     final = ""
     reason = None
     steps = 0
-    tokens = 0
+    usage_counts = {"inputTokens": 0, "outputTokens": 0, "cacheReadTokens": 0, "cacheWriteTokens": 0}
+    session_id = None
     tools: list[str] = []
     tool_errors = 0
     for line in stdout.splitlines():
@@ -114,16 +134,20 @@ def parse_events(stdout: str):
         except json.JSONDecodeError:
             continue
         kind = event.get("type")
-        if kind == "final":
+        if kind == "session":
+            session_id = event.get("sessionId") or session_id
+        elif kind == "final":
             final = event.get("text", "") or ""
             reason = (event.get("reason") or {}).get("kind")
+            session_id = event.get("sessionId") or session_id
         elif kind == "status":
             phase = event.get("phase")
             if phase == "step_start":
                 steps += 1
             elif phase == "step_end":
                 usage = event.get("usage") or {}
-                tokens += int(usage.get("inputTokens") or 0) + int(usage.get("outputTokens") or 0)
+                for key in ("inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens"):
+                    usage_counts[key] = usage_counts.get(key, 0) + int(usage.get(key) or 0)
             elif phase == "turn_end":
                 reason = (event.get("reason") or {}).get("kind", reason)
         elif kind == "tool_call":
@@ -131,7 +155,7 @@ def parse_events(stdout: str):
         elif kind == "tool_result":
             if event.get("status") != "completed":
                 tool_errors += 1
-    return final, reason, steps, tokens, tools, tool_errors
+    return final, reason, steps, usage_counts, tools, tool_errors, session_id
 
 
 def main() -> int:
@@ -188,17 +212,35 @@ def main() -> int:
             started = time.monotonic()
             result = {
                 "id": task["id"],
+                "category": task.get("category", "base"),
                 "pass": False,
+                "false-fixed": False,
                 "steps": 0,
                 "wall-ms": 0,
                 "tokens": 0,
+                "uncached-tokens": 0,
+                "output-tokens": 0,
+                "cache-read-tokens": 0,
+                "cache-write-tokens": 0,
+                "total-tokens": 0,
                 "tool-errors": 0,
                 "tools": [],
+                "turns": 0,
                 "answer": "",
             }
             try:
-                completed = subprocess.run(
-                    [
+                prompts = task.get("turns") or [task["prompt"]]
+                session_id = None
+                answer = ""
+                reason = None
+                steps = 0
+                tools: list[str] = []
+                tool_errors = 0
+                counts = {"inputTokens": 0, "outputTokens": 0,
+                          "cacheReadTokens": 0, "cacheWriteTokens": 0}
+                completed_ok = True
+                for index, prompt in enumerate(prompts):
+                    argv = [
                         options.dsh,
                         "headless",
                         "--json",
@@ -206,30 +248,59 @@ def main() -> int:
                         "danger-full-access",
                         "--approval-policy",
                         "never",
-                        task["prompt"],
-                    ],
-                    cwd=workspace,
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=options.timeout,
-                )
-                (raw / f"{task['id']}.json").write_text(completed.stdout, encoding="utf-8")
-                (raw / f"{task['id']}.err").write_text(completed.stderr, encoding="utf-8")
-                answer, reason, steps, tokens, tools, tool_errors = parse_events(completed.stdout)
+                    ]
+                    if session_id:
+                        argv += ["--session-id", session_id]
+                    argv.append(prompt)
+                    completed = subprocess.run(
+                        argv,
+                        cwd=workspace,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=options.timeout,
+                    )
+                    suffix = f".turn{index + 1}" if index else ""
+                    (raw / f"{task['id']}{suffix}.json").write_text(
+                        completed.stdout, encoding="utf-8"
+                    )
+                    (raw / f"{task['id']}{suffix}.err").write_text(
+                        completed.stderr, encoding="utf-8"
+                    )
+                    turn_answer, reason, turn_steps, turn_counts, turn_tools, turn_errors, sid = parse_events(
+                        completed.stdout
+                    )
+                    answer = turn_answer
+                    steps += turn_steps
+                    tools += turn_tools
+                    tool_errors += turn_errors
+                    for key in counts:
+                        counts[key] += turn_counts.get(key, 0)
+                    session_id = sid or session_id
+                    if completed.returncode != 0 or reason != "completed":
+                        completed_ok = False
                 result.update(
                     {
                         "steps": steps,
-                        "tokens": tokens,
+                        "tokens": counts["inputTokens"] + counts["outputTokens"],
+                        "uncached-tokens": counts["inputTokens"],
+                        "output-tokens": counts["outputTokens"],
+                        "cache-read-tokens": counts["cacheReadTokens"],
+                        "cache-write-tokens": counts["cacheWriteTokens"],
+                        "total-tokens": sum(counts.values()),
                         "tool-errors": tool_errors,
                         "tools": tools,
+                        "turns": len(prompts),
                         "answer": one_line(answer),
                         "pass": bool(
-                            completed.returncode == 0
+                            completed_ok
                             and reason == "completed"
                             and check(task, workspace, answer, tools)
                         ),
                     }
+                )
+                result["false-fixed"] = bool(
+                    not result["pass"] and FALSE_FIXED.search(answer or "")
                 )
             except subprocess.TimeoutExpired:
                 result["answer"] = f"timeout after {options.timeout}s"
