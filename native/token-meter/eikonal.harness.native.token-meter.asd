@@ -59,6 +59,7 @@ TURN-USAGE, INDEX."
                "eikonal.harness.native.session"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.llm"
+               "eikonal.harness.native.llm-deepseek"
                "eikonal.harness.native.compaction-basic"
                "eikonal.harness.util.json"
                "fiveam")
@@ -66,6 +67,7 @@ TURN-USAGE, INDEX."
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
-                             (:file "suite"))))
+                             (:file "suite")
+                             (:file "calibration"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.token-meter/tests '#:run-tests)))

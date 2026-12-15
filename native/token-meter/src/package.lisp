@@ -37,6 +37,9 @@
                 #:deep-freeze
                 #:snapshot-json-value)
   (:import-from #:eikonal.harness.util.json
+                #:+empty-object+
+                #:json-object-p
+                #:json-parse
                 #:json-stringify)
   (:import-from #:eikonal.harness.native.session
                 #:canonical-header
@@ -85,8 +88,25 @@
   (:export
    ;; the estimator
    #:+chars-per-token+
+   #:+cjk-token-hundredths+
+   #:+word-token-hundredths+
+   #:+dense-character-hundredths+
+   #:+punctuation-token-hundredths+
+   #:+script-switch-token-hundredths+
    #:+block-overhead+
    #:+role-overhead+
+   #:+system-role-overhead+
+   #:+tool-call-overhead+
+   #:+tool-call-argument-key-tokens+
+   #:+tool-call-scalar-base-tokens+
+   #:+tool-call-array-base-tokens+
+   #:+tool-call-nested-key-tokens+
+   #:+tool-call-nested-object-base-tokens+
+   #:+tool-call-array-value-base-tokens+
+   #:+tool-call-literal-tokens+
+   #:+tool-schema-overhead+
+   #:+tool-schema-density-hundredths+
+   #:estimate-text-tokens
    #:estimate-structural-block
    #:estimate-content
    #:estimate-system-message

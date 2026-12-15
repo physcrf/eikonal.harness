@@ -10,13 +10,30 @@
   (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.native.token-meter
                 #:+block-overhead+
+                #:+cjk-token-hundredths+
                 #:+chars-per-token+
+                #:+dense-character-hundredths+
+                #:+punctuation-token-hundredths+
                 #:+role-overhead+
+                #:+script-switch-token-hundredths+
+                #:+system-role-overhead+
                 #:+token-meter-service-name+
+                #:+tool-call-argument-key-tokens+
+                #:+tool-call-array-base-tokens+
+                #:+tool-call-array-value-base-tokens+
+                #:+tool-call-literal-tokens+
+                #:+tool-call-nested-key-tokens+
+                #:+tool-call-nested-object-base-tokens+
+                #:+tool-call-overhead+
+                #:+tool-call-scalar-base-tokens+
+                #:+tool-schema-density-hundredths+
+                #:+tool-schema-overhead+
+                #:+word-token-hundredths+
                 #:estimate-content
                 #:estimate-message
                 #:estimate-structural-block
                 #:estimate-system-message
+                #:estimate-text-tokens
                 #:estimate-tools-tokens
                 #:make-meter-surface-node
                 #:make-token-meter-service
@@ -57,9 +74,12 @@
                 #:adapter-image-request-pricing
                 #:create-assistant-message
                 #:create-system-message
+                #:create-tool-result-message
                 #:create-user-message
                 #:llm-adapter
                 #:llm-register-adapter)
+  (:import-from #:eikonal.harness.native.llm-deepseek
+                #:deepseek-image-tokens)
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:projection-definition-apply

@@ -104,29 +104,36 @@ at the service boundary."))
 ;;; ---------------------------------------------------------------------------
 
 (test the-estimator-prices-text-and-structure
-  "Density, per-block overhead, and role framing are the fixed heuristic."
-  (is (= 5 (estimate-content (vector (text-block "abcd")))))
-  (is (= 6 (estimate-content (vector (text-block "abcde")))))
-  (is (= 6 (estimate-content (vector (list :type :tool-call :name "tool" :arguments "{}")))))
-  (is (= (+ 5 +block-overhead+)
+  "Text density, per-block overhead, and role framing are the calibrated units."
+  (is (= (+ (estimate-text-tokens "abcd") +block-overhead+)
+         (estimate-content (vector (text-block "abcd")))))
+  (is (= (+ (estimate-text-tokens "abcde") +block-overhead+)
+         (estimate-content (vector (text-block "abcde")))))
+  (is (= (+ +tool-call-overhead+ (estimate-text-tokens "tool"))
+         (estimate-content (vector (list :type :tool-call :name "tool" :arguments "{}")))))
+  (is (= (+ (+ (estimate-text-tokens "abcd") +block-overhead+) +block-overhead+)
          (estimate-content (vector (list :type :tool-result
                                          :content (vector (text-block "abcd")))))))
   (let ((image (list :type :image :attachment (list :attachment-id "sha256:x"))))
-    (is (= (+ +block-overhead+ (ceiling (length (json-stringify image)) +chars-per-token+))
+    (is (= (+ +block-overhead+ (estimate-text-tokens (json-stringify image)))
            (estimate-structural-block image))))
-  (is (= 9 (estimate-message (create-user-message (vector (text-block "abcd"))
-                                                  (list :kind :user))))))
+  (is (= (+ (estimate-text-tokens "abcd") +block-overhead+ +role-overhead+)
+         (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                (list :kind :user))))))
 
 (test the-estimator-prices-tools-and-system-prompts
-  "A system message prices by density plus role framing; tools by their JSON."
+  "A system message prices by text density plus its own framing; tools by schema."
   (is (= 0 (estimate-system-message (create-system-message "" "test"))))
-  (is (= (+ (ceiling 4 +chars-per-token+) +role-overhead+)
+  (is (= (+ (estimate-text-tokens "abcd") +system-role-overhead+)
          (estimate-system-message (create-system-message "abcd" "test"))))
   (is (= 0 (estimate-tools-tokens nil)))
   (is (= 0 (estimate-tools-tokens (list :tools #()))))
-  (is (= (+ (ceiling (length (json-stringify (vector (list :name "t")))) +chars-per-token+)
-            +block-overhead+)
-         (estimate-tools-tokens (list :tools (vector (list :name "t")))))))
+  (let* ((tools (vector (list :name "t")))
+         (expected (+ +tool-schema-overhead+
+                      (ceiling (* +tool-schema-density-hundredths+
+                                  (estimate-text-tokens (json-stringify tools)))
+                               100))))
+    (is (= expected (estimate-tools-tokens (list :tools tools))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Plan and commit
@@ -138,19 +145,26 @@ at the service boundary."))
          (plan (plan-surface-tokens empty (user-event 0 "abcd")))
          (nodes (commit-surface-tokens empty plan)))
     (is (eq :append (getf plan :target)))
-    (is (= 9 (getf plan :delta-tokens)))
+    (is (= (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                  (list :kind :user)))
+           (getf plan :delta-tokens)))
     (is (= 1 (length nodes)))
-    (is (= 9 (meter-surface-node-heuristic-tokens (aref nodes 0))))
+    (is (= (getf plan :delta-tokens)
+           (meter-surface-node-heuristic-tokens (aref nodes 0))))
     (let* ((replacement (surface-event :user/message 1 (create-user-message
-                                                         (vector (text-block "abcdefgh"))
+                                                         (vector (text-block "one two three four five"))
                                                          (list :kind :user))
                                        (list :start-seq 0 :end-seq 0)))
            (replace-plan (plan-surface-tokens nodes replacement))
            (replaced (commit-surface-tokens nodes replace-plan)))
       (is (= 1 (length replaced)))
-      (is (= 10 (meter-surface-node-heuristic-tokens (aref replaced 0))))
+      (is (= (estimate-message (create-user-message
+                                (vector (text-block "one two three four five"))
+                                (list :kind :user)))
+             (meter-surface-node-heuristic-tokens (aref replaced 0))))
       ;; The delta replaces the shadowed node's price.
-      (is (= (- 10 9) (getf replace-plan :delta-tokens))))))
+      (is (= (- (getf replace-plan :tokens) (getf plan :tokens))
+             (getf replace-plan :delta-tokens))))))
 
 (test a-replacement-with-an-absent-range-is-refused
   (let ((nodes (vector (make-meter-surface-node :seq 0 :heuristic-tokens 5))))
@@ -194,9 +208,9 @@ at the service boundary."))
          (priced (price-surface (vector node) pricing
                                 (lambda (ref) (declare (ignore ref)) "file-handle")))
          (expected (+ 40 (- image-structural) 100 +block-overhead+
-                      (ceiling (length "handle") +chars-per-token+)
+                      (estimate-text-tokens "handle")
                       (- file-structural) +block-overhead+
-                      (ceiling (length "file-handle") +chars-per-token+))))
+                      (estimate-text-tokens "file-handle"))))
     (is (= expected (getf priced :surface-tokens)))
     (is (= expected (getf (aref (getf priced :nodes) 0) :tokens)))
     ;; The heuristic price is still reported beside the route price.
@@ -227,14 +241,19 @@ at the service boundary."))
     (is (= 2 (getf claim :end)))
     (is (= 30 (getf claim :tokens)))
     (let ((append (fold-surface-projection claim (user-event 3 "abcd"))))
-      (is (= 9 (getf append :delta-tokens)))
+      (is (= (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                    (list :kind :user)))
+             (getf append :delta-tokens)))
       (is (null (getf append :claim))))
     (let* ((replacement (surface-event :user/message 3
                                        (create-user-message (vector (text-block "abcd"))
                                                             (list :kind :user))
                                        (list :start-seq 1 :end-seq 2)))
            (consumed (fold-surface-projection claim replacement)))
-      (is (= (- 9 30) (getf consumed :delta-tokens)))
+      (is (= (- (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                       (list :kind :user)))
+                30)
+             (getf consumed :delta-tokens)))
       (is (null (getf consumed :claim))))))
 
 (test the-pressure-fold-folds-neutrally-without-a-claim-and-refuses-a-mismatch
@@ -298,7 +317,10 @@ at the service boundary."))
                           grown)))
       (is (= 250 (getf view :pressure-tokens)))
       (is (= 1000 (getf view :context-window)))
-      (is (= 259 (getf view :projected-tokens))))))
+      (is (= (+ 250 (estimate-message
+                     (create-user-message (vector (text-block "abcd"))
+                                          (list :kind :user))))
+             (getf view :projected-tokens))))))
 
 (test the-breakdown-unit-classifies-system-and-messages
   (let* ((state (init-definition +context-breakdown-projection-definition+))
@@ -307,8 +329,11 @@ at the service boundary."))
          (message (apply-definition +context-breakdown-projection-definition+
                                     system (user-event 1 "abcd")))
          (breakdown (getf message :breakdown)))
-    (is (= 5 (getf breakdown :system-tokens)))
-    (is (= 9 (getf breakdown :message-tokens)))
+    (is (= (estimate-system-message (create-system-message "abcd" "test"))
+           (getf breakdown :system-tokens)))
+    (is (= (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                  (list :kind :user)))
+           (getf breakdown :message-tokens)))
     (is (= 0 (getf breakdown :tools-tokens)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -362,13 +387,18 @@ at the service boundary."))
                       :surface-op :append)
       (let ((measurement (token-meter-runtime-measure meter session)))
         (is (= 1 (length (token-measurement-nodes measurement))))
-        (is (= 9 (token-measurement-total-tokens measurement)))
-        (is (eq :estimated (getf (getf measurement :baseline) :kind))))
-      (is (= 9 (token-meter-runtime-estimate-message
+        (is (= (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                      (list :kind :user)))
+               (token-measurement-total-tokens measurement)))
+        (is (eq :estimated (getf (getf measurement :baseline) :kind)))
+        (is (= (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                      (list :kind :user)))
+               (token-meter-runtime-estimate-message
                 meter (create-user-message (vector (text-block "abcd")) (list :kind :user)))))
-      ;; The measurement is stable across a second call with the same tail.
-      (is (= 9 (token-measurement-total-tokens
-                (token-meter-runtime-measure meter session)))))))
+        ;; The measurement is stable across a second call with the same tail.
+        (is (= (token-measurement-total-tokens measurement)
+               (token-measurement-total-tokens
+                (token-meter-runtime-measure meter session))))))))
 
 (test an-injected-llm-runtime-is-what-route-pricing-reads
   "The meter prices through the llm runtime instance the composition handed it.
@@ -394,8 +424,9 @@ read is per measurement and goes to the injected instance rather than a lookup."
                          (list :config (list :provider "mock" :model "m")))))
             ;; 100 visual + the replacement text's block price, plus role framing:
             ;; the image's structural heuristic is subtracted and replaced.
-            (is (= 110 (token-measurement-total-tokens
-                        (token-meter-runtime-measure meter session header))))
+            (is (= (+ 100 +block-overhead+ (estimate-text-tokens "handle") +role-overhead+)
+                   (token-measurement-total-tokens
+                    (token-meter-runtime-measure meter session header))))
             (funcall dispose)
             (is (= (+ (estimate-structural-block image) +role-overhead+)
                    (token-measurement-total-tokens
@@ -444,7 +475,7 @@ chunk and request-header branches, which is where an anchored usage comes from."
 (test a-meter-without-an-llm-runtime-prices-the-heuristic
   "The llm runtime is an optional constructor argument, not a context lookup.
 
-A composition that mounts no adapter still measures: the fixed heuristic answers,
+A composition that mounts no adapter still measures: the calibrated estimator answers,
 and the service's own slot is what says no runtime travels with it."
   (let ((ctx (make-context)))
     (eikonal.harness.test-support.session-testkit:mount-native-session ctx)
@@ -456,11 +487,13 @@ and the service's own slot is what says no runtime travels with it."
                       (create-user-message (vector (text-block "abcd")) (list :kind :user))
                       :surface-op :append)
       ;; An unregistered route degrades to the heuristic rather than signalling.
-      (is (= 9 (token-measurement-total-tokens
-                (token-meter-runtime-measure
-                 meter session
-                 (canonical-header
-                  (list :config (list :provider "mock" :model "m")))))))
+      (is (= (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                    (list :kind :user)))
+             (token-measurement-total-tokens
+              (token-meter-runtime-measure
+               meter session
+               (canonical-header
+                (list :config (list :provider "mock" :model "m")))))))
       (is (null (token-meter-service-llm meter))))))
 
 (test re-marking-an-offloaded-image-replaces-its-member
