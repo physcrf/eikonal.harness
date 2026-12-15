@@ -18,7 +18,8 @@
 (defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
                                 max-cost prices checkpoint recovery-policy
                                 budget-continue-limit budget-continue-prompt)
-  "Drive one synchronous turn with explicit keywords (no &REST pass-through).
+  "Drive one synchronous turn (or a budget-continuation chain) with explicit
+keywords (no &REST pass-through).
 
 The explicit lambda list is what makes the FTYPE above checkable: a misspelled
 keyword is a compile-time warning at the caller, not a silently ignored argument

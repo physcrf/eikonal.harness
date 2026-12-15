@@ -80,6 +80,8 @@
                              (:file "tool-workflow-package")
                              (:file "tool-workflow-result")
                              (:file "tool-workflow-index")
+                             (:file "tool-workflow-sequential-package")
+                             (:file "tool-workflow-sequential-index")
                              (:file "tool-working-directory-package")
                              (:file "tool-working-directory-index")))))
 

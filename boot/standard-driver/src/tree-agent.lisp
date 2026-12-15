@@ -628,6 +628,16 @@ provider."
   :configuration config)
 
 (eikonal.harness.native.host:define-hosted-service
+    eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-service
+    (host config)
+  :context host
+  :tools (eikonal.harness.native.host:host-service
+          host eikonal.harness.native.tools:+tool-runtime-service-name+)
+  :subagents (eikonal.harness.native.host:host-service
+              host eikonal.harness.native.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.storage-json:storage-json-service (host config)
   :hub (eikonal.harness.native.host:host-service
         host eikonal.harness.native.storage-protocol:+storage-service-name+)

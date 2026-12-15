@@ -254,12 +254,9 @@ only: no turn means no reason."
                   (eql turn (%turn-number-of event)))
           return (eikonal.harness.native.session:event-data event)))
 
-(defun %run-turn-once (agent prompt &key max-steps max-wall-ms max-tokens
-                                     max-cost prices checkpoint recovery-policy)
+(defun %run-one-turn (agent prompt &key max-steps max-wall-ms max-tokens
+                                         max-cost prices checkpoint recovery-policy)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
-
-This is the one-turn worker behind RUN-TURN; use RUN-TURN, which also handles the
-`:budget` continuation limit.
 
 MAX-STEPS / MAX-WALL-MS / MAX-TOKENS / MAX-COST, when non-NIL, bound the turn's
 steps / wall clock / recorded prompt+completion tokens / priced usage;
@@ -281,7 +278,7 @@ Budgets must be positive when stated: a zero MAX-STEPS is refused instead of
 starting a turn that can never open a step (RF1.7 ② — that turn used to leave the
 user message unclaimed in the inbox).
 
-The second value is **this turn's** `turn/end' reason, or NIL when the turn never
+The second value is **this turn's** `turn/end' data, or NIL when the turn never
 closed one (a queued/rejected turn no longer answers the previous turn's reason).  A synchronous driver contains failures at its boundary, so the session
 alone cannot tell a caller whether the turn completed, errored, or was aborted;
 a host that wants to distinguish them reads this value instead of guessing from
@@ -332,78 +329,68 @@ the transcript."
                 (%turn-end-for events expected-turn)
                 (turn-metrics session events :turn expected-turn))))))
 
-(defun budget-continue-p (rounds limit reason)
-  "Whether another turn should be run: ROUNDS < LIMIT and REASON is a `:budget` stop.
+;;; ---------------------------------------------------------------------------
+;;; Budget-exhausted turns can continue
+;;; ---------------------------------------------------------------------------
 
-0 or NIL LIMIT means no continuation; ROUNDS counts the continuation turns already
-run (so LIMIT 2 allows at most two of them after the first turn)."
-  (and (integerp limit)
+(defparameter +budget-continue-prompt+
+  "Continue from where the previous turn stopped; do not repeat progress already made."
+  "The default user text used for an automatic budget-continuation turn.")
+
+(defun %check-budget-continue-limit (value)
+  "Signal unless VALUE is NIL or a non-negative integer."
+  (unless (or (null value)
+              (and (integerp value) (not (minusp value))))
+    (error "BUDGET-CONTINUE-LIMIT must be a non-negative integer or NIL; got ~s"
+           value)))
+
+(defun budget-continue-p (rounds limit reason)
+  "Whether another turn should follow a turn whose reason plist is REASON.
+
+ROUNDS is the number of continuation turns already started, LIMIT the configured
+maximum, and REASON the `:reason` member of this turn's `turn/end` data.  Only a
+`:budget' finish can continue, and only while the limit has not been reached."
+  (and limit
        (< rounds limit)
        (eq (getf reason :kind) :budget)
        t))
 
-(defun %check-budget-continue-limit (limit)
-  "Signal unless LIMIT is NIL or a non-negative integer."
-  (unless (or (null limit)
-              (and (integerp limit)
-                   (>= limit 0)))
-    (error "BUDGET-CONTINUE-LIMIT must be a non-negative integer or NIL, got ~s"
-           limit))
-  limit)
-
 (defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
                                     max-cost prices checkpoint recovery-policy
                                     budget-continue-limit budget-continue-prompt)
-  "Send PROMPT to AGENT, drive the turn, and answer its session, reason, metrics.
+  "Send PROMPT to AGENT as one user message and drive its turn(s).
 
-MAX-STEPS / MAX-WALL-MS / MAX-TOKENS / MAX-COST, when non-NIL, bound each turn's
-steps / wall clock / recorded prompt+completion tokens / priced usage; reaching
-one appends `turn/end' with `:kind :budget' and the exhausted budget instead of
-opening another step.  NIL keeps the previous unbounded behavior.
+The budget keywords have the same meaning as before, and answer this call's
+final `turn/end` reason together with its metrics.
 
-BUDGET-CONTINUE-LIMIT (a non-negative integer; NIL or 0 = no continuation) lets a
-turn that ends with `:budget` run up to that many more turns.  Every continuation
-sends BUDGET-CONTINUE-PROMPT (default \"Continue.\") as its user message and reuses
-the same budgets.  The values returned describe the last turn; the session keeps
-all of them, so a streaming host still sees every intermediate event.
+BUDGET-CONTINUE-LIMIT, when a non-negative integer, permits up to that many
+additional turns after a turn whose reason is `:budget'.  Each continuation is a
+normal new turn with a user message built from BUDGET-CONTINUE-PROMPT (or
+`+BUDGET-CONTINUE-PROMPT+' when that is NIL), so the model sees it and the
+durable session records it.  A caller that wants automatic continuation owns the
+decision to ask for it; the default (NIL or 0) preserves single-turn behaviour.
 
-A driver's wake-up is synchronous in this port, so the turns have run to their
-end by the time this returns.
-
-RECOVERY-POLICY, when stated, is an
-`eikonal.harness.native.tools:recovery-policy'; the turns run inside
-`WITH-TURN-RECOVERY', so a failed tool call can be retried, continued or aborted
-by the policy instead of only producing the canonical error result.  NIL keeps the
-old behaviour (no handler installed).
-
-Budgets must be positive when stated: a zero MAX-STEPS is refused instead of
-starting a turn that can never open a step (RF1.7 ② — that turn used to leave the
-user message unclaimed in the inbox).
-
-The second value is the last turn's `turn/end' reason, or NIL when that turn never
-closed one (a queued/rejected turn no longer answers the previous turn's reason).
-A synchronous driver contains failures at its boundary, so the session alone
-cannot tell a caller whether the turn completed, errored, or was aborted; a host
-that wants to distinguish them reads this value instead of guessing from the
-transcript."
+The second value is the final turn's `turn/end` data (the reason a host inspects
+for completion), and the third value is that final turn's metrics."
   (%check-budget-continue-limit budget-continue-limit)
-  (let ((limit (or budget-continue-limit 0))
-        (rounds 0)
+  (let ((rounds 0)
         (current prompt))
     (loop
       (multiple-value-bind (session reason metrics)
-          (%run-turn-once agent current
-                          :max-steps max-steps
-                          :max-wall-ms max-wall-ms
-                          :max-tokens max-tokens
-                          :max-cost max-cost
-                          :prices prices
-                          :checkpoint checkpoint
-                          :recovery-policy recovery-policy)
-        (if (budget-continue-p rounds limit reason)
+          (%run-one-turn agent current
+                         :max-steps max-steps
+                         :max-wall-ms max-wall-ms
+                         :max-tokens max-tokens
+                         :max-cost max-cost
+                         :prices prices
+                         :checkpoint checkpoint
+                         :recovery-policy recovery-policy)
+        (if (budget-continue-p rounds budget-continue-limit
+                               (getf reason :reason))
             (progn
               (incf rounds)
-              (setf current (or budget-continue-prompt "Continue.")))
+              (setf current (or budget-continue-prompt
+                                +budget-continue-prompt+)))
             (return (values session reason metrics)))))))
 
 ;;; ---------------------------------------------------------------------------

@@ -28,6 +28,21 @@
            (:closed-turn)
            (:answer-contains "done")))
 
+(define-scenario :budget-continuation-runs-another-turn
+  :description "a budget-exhausted turn continues when the host permits it"
+  :tags (:deterministic :budget)
+  :tools ((:name "greet" :reply "hello"))
+  :script ((:tool-call "c1" "greet" ())
+           (:text "done"))
+  :max-steps 1
+  :budget-continue-limit 1
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:event-count :turn/start 2)
+           (:event-count :turn/end 2)
+           (:closed-turn)
+           (:answer-contains "done")))
+
 (define-scenario :tool-failure-is-visible-to-the-model
   :description "a failing tool produces the canonical error result, not a retry"
   :tags (:deterministic :tools)
@@ -285,5 +300,22 @@
   :expect ((:turn-status :completed)
            (:tool-calls 1)
            (:tool-result-error "c1" nil)
+           (:tool-result-contains "c1" "child says hi")
+           (:closed-turn)))
+
+(define-scenario :sequential-workflow-delegation
+  :description "the sequential workflow tool passes one subagent result to the next"
+  :tags (:deterministic :subagent :workflow)
+  :subagent t
+  :tools ()
+  :script ((:tool-call "c1" "workflow"
+                       (steps #(("prompt" "say hi" "label" "probe"))
+                              name "chain"))
+           (:text "child says hi")
+           (:text "done"))
+  :expect ((:turn-status :completed)
+           (:tool-calls 1)
+           (:tool-result-error "c1" nil)
+           (:tool-result-contains "c1" "Step 1 (probe):")
            (:tool-result-contains "c1" "child says hi")
            (:closed-turn)))

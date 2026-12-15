@@ -248,6 +248,7 @@ skipped scenario is reported as SKIP, never FAIL (RH2.2 acceptance).")
    :max-steps (getf scenario :max-steps)
    :max-tokens (getf scenario :max-tokens)
    :max-cost (getf scenario :max-cost)
+   :budget-continue-limit (getf scenario :budget-continue-limit)
    :recovery-policy (%recovery-policy scenario)))
 
 (defun %session-events (session)
@@ -396,7 +397,20 @@ registers no tool, which is a silent no-op this helper avoids."
       (eikonal.harness.test-support.subagent-testkit:mount-native-tool-subagent
        ctx :configuration (list :provider "spawn" :enable-run-in-background nil))
     (declare (ignore service))
-    (eikonal.harness.native.host:fiber-await fiber)))
+    (eikonal.harness.native.host:fiber-await fiber))
+  ;; The sequential workflow tool is the delegation family's linear sibling;
+  ;; mount it beside the delegation tool so a scenario can exercise it end to end.
+  (let ((tools (eikonal.harness.native.host:context-get
+                ctx eikonal.harness.native.tools:+tool-runtime-service-name+))
+        (subagents (eikonal.harness.native.host:host-service
+                    ctx eikonal.harness.native.subagent:+subagents-service-name+)))
+    (eikonal.harness.native.host:fiber-await
+     (eikonal.harness.native.host:context-mount-bundle
+      ctx
+      (list (make-instance
+             'eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-service
+             :context ctx :tools tools :subagents subagents :configuration nil))
+      :provide nil))))
 
 (defun %mount-goal (ctx)
   "Mount the goal service and its three model-facing tools for SCENARIO.
