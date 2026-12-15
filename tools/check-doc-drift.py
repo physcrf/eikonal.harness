@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""check-doc-drift.py --- refuse docs that point at paths which no longer exist.
+"""check-doc-drift.py --- refuse docs whose paths, counts, or module list drifted.
 
-Two checks, both limited to what the checkout can answer:
+Four checks, all limited to what the checkout can answer:
 
   * relative Markdown links resolve to a file or directory;
   * inline-code paths that name a source file (``.lisp``, ``.asd``, ``.py``,
     ``.sh``, ``.md``, ``.sexp``, ``.tsv``) exist, either in this checkout or in
     the sibling ``eikonal/`` checkout the docs cite.
+  * ``docs/facts.sexp`` is the generated source for counts and the native module
+    list: its ``:native-modules`` must equal ``native/*/`` on disk, its
+    system counts must equal the literal ``defsystem`` names in the ``.asd``
+    files, and the quoted counts in the live docs (README, docs/README,
+    architecture, docs/package-api) must equal the facts;
+  * the ``:native-modules`` list quoted by README and docs/architecture must be
+    the complete generated list, so a removed or missing module fails.
 
 History and archives keep their old paths by design and are skipped.  A dated
 snapshot outside those directories may opt out the same way by starting with an
 HTML comment ``<!-- doc-drift: frozen-snapshot -->`` in its first five lines; the
 marker is a declaration that the paths are the record, not a live pointer.  The
-gate does not check prose facts or line numbers.
+gate does not check arbitrary prose facts or line numbers; it checks the claims
+that name a live count or the native module list.
 """
 
 import re
@@ -22,6 +30,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SIBLINGS = ROOT.parent
+FACTS = ROOT / "docs" / "facts.sexp"
+LIVE_DOCS = {
+    ROOT / "README.md",
+    ROOT / "docs" / "README.md",
+    ROOT / "docs" / "architecture.md",
+    ROOT / "docs" / "package-api.md",
+}
+MODULE_DOCS = {
+    ROOT / "README.md",
+    ROOT / "docs" / "architecture.md",
+}
 
 SKIP_PARTS = {"history", "archive", "_harness-fasl", "_warn-probe"}
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -32,12 +51,214 @@ SOURCE_SUFFIXES = (
     ".yml", ".yaml",
 )
 LINE_SUFFIX = re.compile(r":\d+(?:-\d+)?$")
+DEFSYSTEM = re.compile(r'\(defsystem\s+"([^"]+)"', re.I)
+ASD_SKIP = {"history", "archive", "_harness-fasl", "_eikonal-fasl", "dist",
+            "vendor", "_reference"}
 
 failures = []
 
 
+COUNT_PATTERNS = (
+    (re.compile(r"(\d+)\s*个\s*/tests\s*套件"), "test-systems"),
+    (re.compile(r"源系统\s*(\d+)"), "source-systems"),
+    (re.compile(r"(\d+)\s*个\s*源系统"), "source-systems"),
+    (re.compile(r"测试系统\s*(\d+)"), "test-systems"),
+    (re.compile(r"(\d+)\s*个\s*测试系统"), "test-systems"),
+    (re.compile(r"源文件\s*(\d[\d,]*)"), "source-files"),
+    (re.compile(r"(\d[\d,]*)\s*个\s*源文件"), "source-files"),
+    (re.compile(r"测试文件\s*(\d[\d,]*)"), "test-files"),
+    (re.compile(r"(\d[\d,]*)\s*个\s*测试文件"), "test-files"),
+    (re.compile(r"生产包\s*(\d[\d,]*)"), "packages"),
+    (re.compile(r"(\d[\d,]*)\s*个(?:生产)?包"), "packages"),
+    (re.compile(r"生产包[^|\n]*\|\s*(\d[\d,]*)\s*\|"), "packages"),
+    (re.compile(r"导出符号\s*(\d[\d,]*)"), "exported-symbols"),
+    (re.compile(r"(\d[\d,]*)\s*个\s*导出(?:符号)?"), "exported-symbols"),
+    (re.compile(r"导出符号[^|\n]*\|\s*(\d[\d,]*)\s*\|"), "exported-symbols"),
+    (re.compile(r"native\s*目录\s*(\d+)"), "native-directories"),
+)
+
+
 def fail(path, lineno, message):
     failures.append(f"{path.relative_to(ROOT)}:{lineno} {message}")
+
+
+def parse_sexp(text):
+    """Read the subset of S-expressions used by facts.sexp (lists/atoms)."""
+    tokens = []
+    index = 0
+    while index < len(text):
+        character = text[index]
+        if character.isspace():
+            index += 1
+        elif character == ";":
+            while index < len(text) and text[index] != "\n":
+                index += 1
+        elif character in "()":
+            tokens.append(character)
+            index += 1
+        elif character == '"':
+            pieces = []
+            index += 1
+            while index < len(text):
+                character = text[index]
+                if character == "\\" and index + 1 < len(text):
+                    pieces.append(text[index + 1])
+                    index += 2
+                elif character == '"':
+                    index += 1
+                    break
+                else:
+                    pieces.append(character)
+                    index += 1
+            tokens.append(("string", "".join(pieces)))
+        else:
+            end = index
+            while (end < len(text) and not text[end].isspace()
+                   and text[end] not in '()";'):
+                end += 1
+            tokens.append(("atom", text[index:end]))
+            index = end
+
+    def parse_one(position):
+        token = tokens[position]
+        if token == "(":
+            children = []
+            position += 1
+            while tokens[position] != ")":
+                value, position = parse_one(position)
+                children.append(value)
+            return children, position + 1
+        if token == ")":
+            raise ValueError("unexpected ')'")
+        kind, value = token
+        if kind == "string":
+            return value, position + 1
+        if value.startswith(":"):
+            return value, position + 1
+        try:
+            return int(value), position + 1
+        except ValueError:
+            return value, position + 1
+
+    value, position = parse_one(0)
+    if position != len(tokens):
+        raise ValueError("trailing tokens after facts")
+    return value
+
+
+def facts_as_dict(path=FACTS):
+    try:
+        value = parse_sexp(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, IndexError) as error:
+        fail(path, 1, f"cannot read facts: {error}")
+        return {}
+    if not isinstance(value, list) or len(value) % 2:
+        fail(path, 1, "facts.sexp is not a plist")
+        return {}
+    facts = {}
+    for key, entry in zip(value[0::2], value[1::2]):
+        if not isinstance(key, str) or not key.startswith(":"):
+            fail(path, 1, f"facts.sexp has a non-keyword key: {key!r}")
+            return {}
+        facts[key[1:].lower()] = entry
+    return facts
+
+
+def native_module_dirs():
+    native = ROOT / "native"
+    if not native.is_dir():
+        return []
+    return sorted(path.name for path in native.iterdir() if path.is_dir())
+
+
+def asd_system_counts():
+    """Count literal source/test defsystems the same way report.lisp classifies."""
+    names = set()
+    for asd in sorted(ROOT.rglob("*.asd")):
+        parts = asd.relative_to(ROOT).parts
+        if any(part in ASD_SKIP or part.startswith(".") for part in parts):
+            continue
+        text = asd.read_text(encoding="utf-8", errors="replace")
+        names.update(DEFSYSTEM.findall(text))
+    tests = {name for name in names
+             if name.endswith("/tests") or name.endswith(".tests")}
+    return len(names - tests), len(tests)
+
+
+def check_facts_systems(facts):
+    source, tests = asd_system_counts()
+    for key, actual in (("source-systems", source), ("test-systems", tests)):
+        claimed = facts.get(key)
+        if claimed != actual:
+            fail(FACTS, 1,
+                 f"{key}={claimed} but .asd scan has {actual}; "
+                 "run tools/report.lisp")
+
+
+def check_facts_modules(facts):
+    """The generated native module list must be the directories on disk."""
+    modules = native_module_dirs()
+    claimed = facts.get("native-modules")
+    if not isinstance(claimed, list) or not all(
+            isinstance(name, str) for name in claimed):
+        fail(FACTS, 1,
+             "facts.sexp has no :native-modules list; run tools/report.lisp")
+        return
+    if sorted(claimed) != modules:
+        missing = sorted(set(modules) - set(claimed))
+        extra = sorted(set(claimed) - set(modules))
+        fail(FACTS, 1,
+             f"native-modules stale (missing={missing}, extra={extra}); "
+             "run tools/report.lisp")
+    count = facts.get("native-directories")
+    if count != len(modules):
+        fail(FACTS, 1,
+             f"native-directories={count} but native/ has {len(modules)} directories")
+
+
+def check_count_claims(path, text, facts):
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for pattern, key in COUNT_PATTERNS:
+            for match in pattern.finditer(line):
+                claimed = int(match.group(1).replace(",", ""))
+                expected = facts.get(key)
+                if not isinstance(expected, int):
+                    fail(path, lineno,
+                         f"facts.sexp has no {key} for count claim: {match.group(0)}")
+                elif claimed != expected:
+                    fail(path, lineno,
+                         f"{key} claim {claimed} != facts.sexp {expected}: "
+                         f"{match.group(0)}")
+
+
+def check_module_lists(path, text, facts):
+    """README/architecture must quote the complete :native-modules list."""
+    modules = facts.get("native-modules")
+    if not isinstance(modules, list) or not all(
+            isinstance(name, str) for name in modules):
+        fail(path, 1, "facts.sexp has no :native-modules list")
+        return
+    expected = set(modules)
+    found = 0
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if ":native-modules" not in line:
+            continue
+        found += 1
+        if "：" not in line:
+            fail(path, lineno, ":native-modules claim has no module list")
+            continue
+        tail = line.split("：", 1)[1]
+        claimed = {match.group(1) for match in SPAN.finditer(tail)}
+        missing = sorted(expected - claimed)
+        extra = sorted(claimed - expected)
+        if missing:
+            fail(path, lineno,
+                 f"native module list is missing: {', '.join(missing)}")
+        if extra:
+            fail(path, lineno,
+                 f"native module list names nonexistent modules: {', '.join(extra)}")
+    if not found:
+        fail(path, 1, "no :native-modules module list found")
 
 
 def resolves(target, doc):
@@ -116,20 +337,61 @@ def self_test():
     """Prove the gate can fail: write a broken link and expect a finding."""
     probe = ROOT / "docs" / "_doc-drift-selftest.md"
     marker = "does-not-exist-selftest.md"
-    probe.write_text(f"[selftest]({marker})\n", encoding="utf-8")
+    results = {}
+    modules = []
     try:
+        probe.write_text(f"[selftest]({marker})\n", encoding="utf-8")
         check_links(probe, probe.read_text(encoding="utf-8"))
-        caught = any(marker in failure for failure in failures)
-    finally:
-        probe.unlink()
+        results["link"] = any(marker in failure for failure in failures)
         failures.clear()
+
+        facts = {"test-systems": 118}
+        probe.write_text("测试系统 999\n", encoding="utf-8")
+        check_count_claims(probe, probe.read_text(encoding="utf-8"), facts)
+        results["count"] = any("test-systems" in failure and "999" in failure
+                               for failure in failures)
+        failures.clear()
+
+        probe.write_text(
+            "| 模块清单 | 清单见 `:native-modules`：`agent`、`bogus` |\n",
+            encoding="utf-8")
+        check_module_lists(
+            probe, probe.read_text(encoding="utf-8"),
+            {"native-modules": ["agent", "session"]})
+        results["module-list"] = any("bogus" in failure for failure in failures)
+        failures.clear()
+
+        modules = native_module_dirs()
+        fake = {"native-modules": modules[:-1],
+                "native-directories": len(modules) - 1}
+        check_facts_modules(fake)
+        results["facts-modules"] = any("native-modules" in failure
+                                       for failure in failures)
+        failures.clear()
+
+        source, tests = asd_system_counts()
+        check_facts_systems({"source-systems": source, "test-systems": tests + 1})
+        results["facts-systems"] = any("test-systems" in failure
+                                       for failure in failures)
+        failures.clear()
+    finally:
+        if probe.exists():
+            probe.unlink()
+        failures.clear()
+    caught = all(results.values()) and bool(modules)
     print("DOC-DRIFT-SELFTEST-OK" if caught else "DOC-DRIFT-SELFTEST-FAILED")
+    if not caught:
+        print("selftest results: " + repr(results))
     return 0 if caught else 1
 
 
 def main():
     if "--self-test" in sys.argv:
         return self_test()
+    facts = facts_as_dict()
+    if facts:
+        check_facts_modules(facts)
+        check_facts_systems(facts)
     for path in sorted(ROOT.rglob("*.md")):
         parts = path.relative_to(ROOT).parts
         if any(part in SKIP_PARTS for part in parts):
@@ -139,6 +401,10 @@ def main():
             continue
         check_links(path, text)
         check_spans(path, text)
+        if path.resolve() in LIVE_DOCS:
+            check_count_claims(path, text, facts)
+        if path.resolve() in MODULE_DOCS:
+            check_module_lists(path, text, facts)
     if failures:
         for line in failures:
             print(line)

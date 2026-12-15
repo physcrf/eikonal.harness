@@ -161,7 +161,13 @@
   (let ((source-systems '())
         (test-systems '())
         (source-paths '())
-        (test-files 0))
+        (test-files 0)
+        (native-modules
+          (sort (mapcar (lambda (directory)
+                          (car (last (pathname-directory directory))))
+                        (uiop:subdirectories
+                         (merge-pathnames "native/" *checkout*)))
+                #'string<)))
     (dolist (name (asdf:registered-systems))
       (let* ((system (asdf:find-system name nil))
              (source (and system (asdf:system-source-file system)))
@@ -186,9 +192,8 @@
             :test-files test-files
             :packages (getf packages :packages)
             :exported-symbols (getf packages :exported-symbols)
-            :native-directories
-            (length (uiop:subdirectories
-                     (merge-pathnames "native/" *checkout*)))))))
+            :native-directories (length native-modules)
+            :native-modules native-modules))))
 
 (defun facts-file ()
   (merge-pathnames "docs/facts.sexp" *checkout*))
