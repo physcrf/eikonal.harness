@@ -179,20 +179,110 @@ and `WEB_BLOCKED_URL' when it carries credentials."
         (and (= a 203) (= b 0) (= c 113))               ; 203.0.113/24
         (>= a 224))))                   ; multicast and reserved
 
-(defun %non-public-ipv6-p (text)
-  "Whether TEXT, an unbracketed IPv6 literal, is loopback/ULA/link-local/multicast."
-  (let ((host (string-downcase text)))
+(defun %ipv6-groups (part)
+  "PART's IPv6 groups as integers, `:invalid' when malformed, or NIL when empty."
+  (if (string= part "")
+      '()
+      (let ((pieces (uiop:split-string part :separator ":"))
+            (groups '()))
+        (loop for piece in pieces
+              for position from 0
+              for last = (= position (1- (length pieces)))
+              do (cond
+                   ((zerop (length piece)) (return-from %ipv6-groups :invalid))
+                   ((find #\. piece)
+                    ;; A dotted IPv4 tail is legal only as the final piece.
+                    (let ((ipv4 (and last (%parse-ipv4 piece))))
+                      (unless ipv4 (return-from %ipv6-groups :invalid))
+                      (push (+ (* (first ipv4) 256) (second ipv4)) groups)
+                      (push (+ (* (third ipv4) 256) (fourth ipv4)) groups)))
+                   ((or (> (length piece) 4)
+                        (not (every (lambda (character) (digit-char-p character 16))
+                                    piece)))
+                    (return-from %ipv6-groups :invalid))
+                   (t (push (parse-integer piece :radix 16) groups))))
+        (nreverse groups))))
+
+(defun %ipv6-octets (groups)
+  "GROUPS (eight 16-bit values) as a 16-octet vector."
+  (let ((out (make-array 16 :element-type '(unsigned-byte 8)))
+        (index 0))
+    (dolist (group groups out)
+      (setf (aref out index) (ldb (byte 8 8) group)
+            (aref out (1+ index)) (ldb (byte 8 0) group))
+      (incf index 2))))
+
+(defun %parse-ipv6 (text)
+  "TEXT as a 16-octet vector, or NIL when it is not an IPv6 literal."
+  (let* ((lower (string-downcase text))
+         (zone (position #\% lower))
+         (host (if zone (subseq lower 0 zone) lower))
+         (double (search "::" host)))
     (cond
-      ((or (string= host "::") (string= host "::1")) t)
-      ;; An IPv4-mapped address is classified by its IPv4 half.
-      ((search "::ffff:" host)
-       (let ((ipv4 (%parse-ipv4 (subseq host (+ (search "::ffff:" host) 7)))))
-         (and ipv4 (%non-public-ipv4-p ipv4))))
-      ((or (search "fe8" host) (search "fe9" host)
-           (search "fea" host) (search "feb" host)) t) ; fe80::/10
-      ((or (char= (char host 0) #\f) (char= (char host 0) #\F)) t) ; fc00::/7, ff00::/8
-      ((search "2001:db8" host) t)
-      (t nil))))
+      ((null double)
+       (let ((groups (%ipv6-groups host)))
+         (when (and (listp groups) (= (length groups) 8))
+           (%ipv6-octets groups))))
+      (t
+       (when (search "::" host :start2 (1+ double))
+         (return-from %parse-ipv6 nil))
+       (let ((left (%ipv6-groups (subseq host 0 double)))
+             (right (%ipv6-groups (subseq host (+ double 2)))))
+         (when (and (listp left) (listp right))
+           (let ((missing (- 8 (length left) (length right))))
+             (when (>= missing 1)
+               (%ipv6-octets (append left
+                                     (make-list missing :initial-element 0)
+                                     right))))))))))
+
+(defun %non-public-ipv6-octets-p (octets)
+  "Whether the 16 OCTETS name a non-public IPv6 destination."
+  (flet ((zero-range-p (start end)
+           (loop for index from start below end
+                 always (zerop (aref octets index)))))
+    (let ((first (aref octets 0))
+          (second (aref octets 1)))
+      (cond
+        ;; ::ffff:a.b.c.d and the deprecated ::a.b.c.d both carry an IPv4 half.
+        ((and (zero-range-p 0 10)
+              (= (aref octets 10) 255)
+              (= (aref octets 11) 255))
+         (%non-public-ipv4-p (list (aref octets 12) (aref octets 13)
+                                   (aref octets 14) (aref octets 15))))
+        ((zero-range-p 0 12)
+         (%non-public-ipv4-p (list (aref octets 12) (aref octets 13)
+                                   (aref octets 14) (aref octets 15))))
+        ;; fc00::/7 unique local and ff00::/8 multicast are both first-nibble f;
+        ;; fe80::/10 link-local is covered by the first byte's top bits.
+        ((= (logand first #xfe) #xfc) t)
+        ((and (= first #xfe) (= (logand second #xc0) #x80)) t)
+        ((= first #xff) t)
+        ;; 2001:db8::/32 documentation.
+        ((and (= first #x20) (= second #x01)
+              (= (aref octets 2) #x0d) (= (aref octets 3) #xb8)) t)
+        (t nil)))))
+
+(defun %non-public-ipv6-p (text)
+  "Whether TEXT, an unbracketed IPv6 literal, is loopback/ULA/link-local/multicast.
+
+The parsed octets decide when TEXT is a well-formed IPv6 spelling.  The older
+textual heuristic remains as the fallback for a malformed colon spelling, so a
+value this parser does not understand is not silently treated as public."
+  (let* ((host (string-downcase text))
+         (octets (%parse-ipv6 host)))
+    (if octets
+        (%non-public-ipv6-octets-p octets)
+        (cond
+          ((or (string= host "::") (string= host "::1")) t)
+          ;; An IPv4-mapped address is classified by its IPv4 half.
+          ((search "::ffff:" host)
+           (let ((ipv4 (%parse-ipv4 (subseq host (+ (search "::ffff:" host) 7)))))
+             (and ipv4 (%non-public-ipv4-p ipv4))))
+          ((or (search "fe8" host) (search "fe9" host)
+               (search "fea" host) (search "feb" host)) t) ; fe80::/10
+          ((or (char= (char host 0) #\f) (char= (char host 0) #\F)) t) ; fc00::/7, ff00::/8
+          ((search "2001:db8" host) t)
+          (t nil)))))
 
 (defun non-public-destination-p (hostname)
   "Whether HOSTNAME names a non-public destination as a literal.
@@ -210,6 +300,28 @@ working, and the reason the approval policy, not this predicate, is the boundary
         (let ((ipv4 (%parse-ipv4 host)))
           (and ipv4 (%non-public-ipv4-p ipv4)))
         (and (find #\: host) (%non-public-ipv6-p host)))))
+
+(defun address-literal-p (hostname)
+  "Whether HOSTNAME names an IPv4 or IPv6 literal rather than a DNS name."
+  (let ((host (string-downcase (or hostname ""))))
+    (and (plusp (length host))
+         (or (not (null (%parse-ipv4 host)))
+             (not (null (%parse-ipv6 host)))))))
+
+(defun non-public-address-p (address)
+  "Whether ADDRESS, a textual IPv4 or IPv6 literal, is non-public.
+
+An address that is not a well-formed IP literal answers NIL here; callers that
+obtained it from a resolver must refuse it separately rather than treat the NIL
+as public.  The provider's resolver check does that."
+  (let ((text (string-downcase (or address ""))))
+    (cond
+      ((find #\: text)
+       (let ((octets (%parse-ipv6 text)))
+         (and octets (%non-public-ipv6-octets-p octets))))
+      (t
+       (let ((ipv4 (%parse-ipv4 text)))
+         (and ipv4 (%non-public-ipv4-p ipv4)))))))
 
 (defun validate-fetch-url (input)
   "Validate INPUT against the complete pre-network policy: bounded length plus

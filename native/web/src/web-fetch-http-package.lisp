@@ -90,9 +90,15 @@
    #:fetch-url-password
    #:fetch-url-path
    #:non-public-destination-p
+   #:address-literal-p
+   #:non-public-address-p
    #:fetch-url-href
    #:parse-fetch-url
    #:validate-fetch-url
    #:classify-content-type
    #:parse-charset
-   #:charset-encoding))
+   #:charset-encoding
+   ;; the default bounded resolver
+   #:resolve-host-addresses
+   #:+default-resolver-timeout-seconds+
+   #:+max-resolved-addresses+))

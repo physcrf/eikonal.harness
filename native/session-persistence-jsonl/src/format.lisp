@@ -261,8 +261,16 @@ header and omitted only for an unseeded header.  The answer is the
       (let ((full (copy-list header)))
         (unless (%member-present-p full :delegation-depth)
           (setf (getf full :delegation-depth) 0))
-        (session-format-catalog-encode-current-header
-         +session-format-catalog+ full cut)))))
+        ;; Redact at the encoding seam, not on the logical header or the
+        ;; in-memory event: a persisted line loses a credential while the
+        ;; caller's event stays exactly as it was appended.  The identity
+        ;; fields are skipped so redacting a header cannot change the session
+        ;; it names; a credential belongs in an event's content, not its id.
+        (redact-json-value
+         (session-format-catalog-encode-current-header
+          +session-format-catalog+ full cut)
+         :skip-keys '(:type :version :id :created-at :is-seeded
+                      :delegation-depth :parent-session))))))
 
 (defun %from-header-line (line)
   "Translate one current physical header into logical metadata and its cut."
@@ -425,9 +433,16 @@ CWD is the session's project directory; NIL selects `_no-cwd'."
  (ftype (function (vector) string) event-lines))
 
 (defun event-line (event)
-  "Serialize one current event as one JSONL record without its trailing newline."
+  "Serialize one current event as one JSONL record without its trailing newline.
+
+Credential-shaped strings and secret environment values are redacted after the
+event is encoded and before it is serialized, so the persisted record never
+carries them while EVENT, which is encoded into a fresh value, is not mutated.
+The pass happens at this one writer seam so no other module needs its own copy
+of the credential rules."
   (json-stringify
-   (session-format-catalog-encode-current-event +session-format-catalog+ event)))
+   (redact-json-value
+    (session-format-catalog-encode-current-event +session-format-catalog+ event))))
 
 (defun event-lines (events)
   "Serialize a current event batch as JSONL lines, with no trailing newline.

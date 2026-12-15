@@ -29,3 +29,15 @@
 MESSAGE names the offending field and the shape it must have.")
   (:report (lambda (condition stream)
              (write-string (web-fetch-config-error-message condition) stream))))
+
+(define-condition web-fetch-resolver-error (error)
+  ((hostname :initarg :hostname :reader web-fetch-resolver-error-hostname)
+   (message :initarg :message :reader web-fetch-resolver-error-message))
+  (:documentation
+   "The default address resolver could not produce addresses for HOSTNAME.
+
+This is the resolver's own failure; the provider catches every resolver error,
+including this one, and refuses the fetch with WEB-ERROR `WEB_BLOCKED_ADDRESS'
+instead of treating an unverified destination as safe.")
+  (:report (lambda (condition stream)
+             (write-string (web-fetch-resolver-error-message condition) stream))))

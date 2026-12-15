@@ -4,10 +4,15 @@
 ;;;; `ctx.web': validate the URL, fetch, classify the content type, and cap the
 ;;;; decoded body.  A non-2xx response is a result, not an error.
 ;;;;
-;;;; 0.2.1-rc.3 removed the address pre-check: the provider no longer resolves a
-;;;; hostname to refuse loopback, private, link-local, or reserved destinations.
-;;;; A deployment that must keep the model away from them restricts the process's
-;;;; network access or adds a `tools/pre-execute' policy.
+;;;; The upstream 0.2.1-rc.3 release removed the address pre-check because a
+;;;; fake-IP proxy answers a public name with an address that is not public.  This
+;;;; port keeps the literal check and adds a DNS-resolution check behind the
+;;;; `:resolve-addresses' seam (SD1.6): a hostname whose every resolved address is
+;;;; not public is refused.  A deployment whose resolver deliberately maps public
+;;;; names to a private proxy address keeps the old escape hatch,
+;;;; `:block-private-addresses nil'; the primary boundary remains the `:network'
+;;;; approval and the sandbox, and the resolver check is the half that sees past
+;;;; the URL spelling.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -63,6 +68,127 @@
   :documentation "HTTP redirect status codes; the transport answers them and this layer refuses.")
 
 ;;; ---------------------------------------------------------------------------
+;;; The default bounded resolver
+;;; ---------------------------------------------------------------------------
+;;; The provider accepts a resolver through `:resolve-addresses'.  This default
+;;; prefers SBCL's `sb-bsd-sockets' facility when the package is present and
+;;; falls back to `getent ahosts' (the system facility the task names) when it is
+;;; not.  Resolution is wrapped in a wall-clock timeout and every returned address
+;;; is checked; a resolver that answers more addresses than the cap is refused
+;;; rather than partially trusted, and a resolver that answers none is refused by
+;;; the caller.
+
+(alexandria:define-constant +default-resolver-timeout-seconds+ 5
+  :test #'=
+  :documentation "Wall-clock bound on the default resolver's lookup, in seconds.")
+
+(alexandria:define-constant +max-resolved-addresses+ 16
+  :test #'=
+  :documentation
+  "The most addresses the default resolver accepts.  A larger answer is refused
+rather than truncated, so an unchecked address cannot hide past the cap.")
+
+(defun %ipv4-text (octets)
+  "OCTETS (four values) as a dotted-quad string."
+  (format nil "~d.~d.~d.~d"
+          (aref octets 0) (aref octets 1) (aref octets 2) (aref octets 3)))
+
+(defun %ipv6-text (octets)
+  "OCTETS (sixteen values) as eight colon-separated groups of four hex digits.
+
+The full spelling is deliberate: every IPv6 form the policy parser accepts is
+also a full spelling, and a full spelling cannot be mistaken for a name."
+  (format nil "~(~{~4,'0x~^:~}~)"
+          (loop for index from 0 below 16 by 2
+                collect (+ (* (aref octets index) 256)
+                           (aref octets (1+ index))))))
+
+(defun %resolved-address-text (address hostname)
+  "ADDRESS from a resolver as a textual IP literal, or a resolver error.
+
+ADDRESS is a string (passed through) or an octet vector of four or sixteen
+bytes, the shape `sb-bsd-sockets:host-ent-addresses' answers."
+  (cond
+    ((stringp address) address)
+    ((and (vectorp address) (= (length address) 4))
+     (%ipv4-text address))
+    ((and (vectorp address) (= (length address) 16))
+     (%ipv6-text address))
+    (t
+     (error 'web-fetch-resolver-error
+            :hostname hostname
+            :message (format nil "resolver returned an unrecognized address for ~a" hostname)))))
+
+(defun %bounded-address-list (hostname addresses)
+  "ADDRESSES as the bounded list of textual addresses for HOSTNAME.
+
+Duplicates collapse.  An answer longer than the cap is refused, not truncated:
+the resolver check must see every address the resolver named."
+  (let ((list (coerce addresses 'list)))
+    (when (> (length list) +max-resolved-addresses+)
+      (error 'web-fetch-resolver-error
+             :hostname hostname
+             :message (format nil "resolver returned more than ~d addresses for ~a"
+                              +max-resolved-addresses+ hostname)))
+    (let ((out '()))
+      (dolist (address list (nreverse out))
+        (let ((text (%resolved-address-text address hostname)))
+          (unless (member text out :test #'string=)
+            (push text out)))))))
+
+(defun %resolve-via-sb-bsd-sockets (hostname)
+  "Resolve HOSTNAME through `sb-bsd-sockets' when that facility is loaded."
+  (let* ((package (find-package "SB-BSD-SOCKETS"))
+         (get-host (and package (find-symbol "GET-HOST-BY-NAME" package)))
+         (host-addresses (and package (find-symbol "HOST-ENT-ADDRESSES" package))))
+    (when (and get-host (fboundp get-host)
+               host-addresses (fboundp host-addresses))
+      (let ((addresses (funcall host-addresses (funcall get-host hostname))))
+        (and addresses
+             (%bounded-address-list hostname addresses))))))
+
+(defun %resolve-via-getent (hostname)
+  "Resolve HOSTNAME through `getent ahosts' when `sb-bsd-sockets' is unavailable."
+  (let* ((program (handler-case
+                      (uiop:run-program (list "getent" "ahosts" hostname)
+                                        :output :string
+                                        :error-output :string
+                                        :ignore-error-status t)
+                    (error (condition)
+                      (error 'web-fetch-resolver-error
+                             :hostname hostname
+                             :message (format nil "could not run getent for ~a: ~a"
+                                              hostname condition)))))
+         (addresses '()))
+    (dolist (line (uiop:split-string program :separator '(#\Newline)))
+      (let ((first (first (uiop:split-string line :separator '(#\Space #\Tab)))))
+        (when (and first (address-literal-p first))
+          (push first addresses))))
+    (and addresses
+         (%bounded-address-list hostname addresses))))
+
+(defun resolve-host-addresses (hostname)
+  "The default resolver: HOSTNAME as a bounded list of textual IP addresses.
+
+Signals WEB-FETCH-RESOLVER-ERROR when the lookup fails, times out, or returns an
+unrecognized or oversized answer.  The provider catches any resolver error and
+fails closed with WEB-BLOCKED-ADDRESS, so an unresolved name is never fetched."
+  (flet ((lookup ()
+           (or (%resolve-via-sb-bsd-sockets hostname)
+               (%resolve-via-getent hostname))))
+    #+sbcl
+    (handler-case
+        (sb-ext:with-timeout +default-resolver-timeout-seconds+ (lookup))
+      (sb-ext:timeout (condition)
+        (declare (ignore condition))
+        (error 'web-fetch-resolver-error
+               :hostname hostname
+               :message (format nil "resolving ~a timed out after ~d seconds"
+                                hostname +default-resolver-timeout-seconds+))))
+    #-sbcl
+    (lookup)))
+
+;;; ---------------------------------------------------------------------------
 ;;; The provider
 ;;; ---------------------------------------------------------------------------
 
@@ -79,10 +205,11 @@ not follow one."))
   "Construct the provider over OPTIONS.
 
 OPTIONS is `(:max-response-bytes :max-body-chars :timeout-ms :max-redirects
-:user-agent :fetch)'.  `:fetch' has no upstream counterpart: it is the transport
-seam the port needs where the original calls `undici'.  There is no
-`:resolve-addresses' any more: the original removed the address pre-check in
-0.2.1-rc.3, see WEB-FETCH-PROVIDER-FETCH."
+:user-agent :fetch :resolve-addresses)'.  `:fetch' has no upstream counterpart:
+it is the transport seam the port needs where the original calls `undici'.
+`:resolve-addresses' is the resolver seam, a function of one hostname answering
+a list of textual IP addresses; its default is RESOLVE-HOST-ADDRESSES, a bounded
+system resolver.  Both seams are injectable so tests never reach real DNS."
   (make-instance 'http-fetch-provider
                  :id +local-fetch-provider-id+
                  :options options))
@@ -152,23 +279,62 @@ seam the port needs where the original calls `undici'.  There is no
                    (make-web-fetch-text text))
          :truncated (or byte-truncated char-truncated))))))
 
+(defun %check-resolved-destination (options hostname)
+  "Refuse HOSTNAME unless every address its resolver returns is public.
+
+The resolver is `:resolve-addresses' or RESOLVE-HOST-ADDRESSES when absent.  A
+resolver failure, an empty answer, a non-address answer, or any non-public
+address is refused with WEB-ERROR `WEB_BLOCKED_ADDRESS' before the transport is
+called; a resolver error is chained as the condition's cause."
+  (let* ((resolver (or (getf options :resolve-addresses) #'resolve-host-addresses))
+         (addresses (handler-case (funcall resolver hostname)
+                      (error (condition)
+                        (error 'web-error
+                               :message (format nil
+                                                "refusing destination ~a: could not resolve its addresses (~a)"
+                                                hostname condition)
+                               :code "WEB_BLOCKED_ADDRESS"
+                               :cause condition)))))
+    (when (or (null addresses)
+              (not (or (listp addresses) (vectorp addresses))))
+      (error 'web-error
+             :message (format nil "refusing destination ~a: resolver returned no addresses"
+                              hostname)
+             :code "WEB_BLOCKED_ADDRESS"))
+    (dolist (address (coerce addresses 'list))
+      (unless (and (stringp address) (address-literal-p address))
+        (error 'web-error
+               :message (format nil
+                                "refusing destination ~a: resolver returned an unusable address ~s"
+                                hostname address)
+               :code "WEB_BLOCKED_ADDRESS"))
+      (when (non-public-address-p address)
+        (error 'web-error
+               :message (format nil
+                                "refusing a non-public resolved destination: ~a resolves to ~a"
+                                hostname address)
+               :code "WEB_BLOCKED_ADDRESS")))
+    (values)))
+
 (defmethod web-fetch-provider-fetch ((provider http-fetch-provider) request &optional signal)
   "Retrieve REQUEST through the provider's transport."
   (%check-fetch-aborted signal)
   (let* ((options (%options provider))
          (url (validate-fetch-url (web-fetch-request-url request))))
     (%check-fetch-aborted signal)
-    ;; A literal-only address check: no DNS (a fake-IP proxy resolves to
-    ;; non-public addresses by design), but the SSRF spellings a model can
-    ;; type directly -- loopback, RFC1918, link-local, metadata -- are
-    ;; refused before the transport sees the URL.  The approval gate is the
-    ;; primary boundary; this is the half that needs no resolver.
+    ;; The address check has two halves.  A literal spelling -- loopback,
+    ;; RFC1918, link-local, metadata, IPv6 equivalents -- is refused without a
+    ;; resolver; a name is resolved and every returned address must be public.
+    ;; Both halves fail closed; the approval gate remains the primary boundary.
     (when (and (getf options :block-private-addresses t)
                (non-public-destination-p (fetch-url-hostname url)))
       (error 'web-error
              :message (format nil "refusing a non-public destination: ~a"
                               (fetch-url-hostname url))
              :code "WEB_BLOCKED_ADDRESS"))
+    (when (and (getf options :block-private-addresses t)
+               (not (address-literal-p (fetch-url-hostname url))))
+      (%check-resolved-destination options (fetch-url-hostname url)))
     (%check-fetch-aborted signal)
     (let ((response
             (handler-case

@@ -89,9 +89,13 @@
          :user-agent
          (schema-default (schema-string)
                          +default-user-agent+)
-         ;; A literal-only address check; see NON-PUBLIC-DESTINATION-P.
+         ;; The literal and DNS-resolution address checks; see
+         ;; NON-PUBLIC-DESTINATION-P and RESOLVE-HOST-ADDRESSES.
          :block-private-addresses
          (schema-default (schema-boolean) t)
+         ;; The DNS-resolution seam; see RESOLVE-HOST-ADDRESSES and
+         ;; %CHECK-RESOLVED-DESTINATION.
+         :resolve-addresses (schema-any)
          ;; The transport seam, which upstream takes from the platform.  Loose,
          ;; so a host that states one in the composition entry keeps it; without
          ;; one the seam's own HTTP-REQUEST stands.
@@ -167,6 +171,7 @@ that skips the schema still gets a complete option plist."
             :max-redirects max-redirects
             :user-agent user-agent
             :block-private-addresses block-private-addresses
+            :resolve-addresses (getf validated :resolve-addresses)
             :fetch (getf validated :fetch)))))
 
 ;;; ---------------------------------------------------------------------------

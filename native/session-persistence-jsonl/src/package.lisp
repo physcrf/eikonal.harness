@@ -43,6 +43,8 @@
   (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p
                 #:normalize-path)
+  (:import-from #:eikonal.harness.util.redaction
+                #:redact-json-value)
   (:import-from #:eikonal.harness.native.llm
                 #:make-block-assembler
                 #:assembler-push

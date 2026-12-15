@@ -20,6 +20,9 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
+  (:import-from #:eikonal.harness.util.redaction
+                #:+redacted-text+
+                #:*redaction-secret-values*)
   (:import-from #:eikonal.harness.native.session-persistence
                 #:+session-persistence-service-name+
                 #:session-handle-read

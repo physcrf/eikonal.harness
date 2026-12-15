@@ -35,6 +35,7 @@ GENERATION, MIGRATION-VERIFIER, INDEX."
                "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.workspace-path"
                "eikonal.harness.util.workspace-path"
+               "eikonal.harness.util.redaction"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.session"
                "eikonal.harness.session.session-format-v3-to-v4"
@@ -65,6 +66,8 @@ GENERATION, MIGRATION-VERIFIER, INDEX."
                "eikonal.harness.session.session-format-v3-to-v4"
                "eikonal.harness.util.json"
                "eikonal.harness.util.json"
+               "eikonal.harness.util.redaction"
+               "eikonal.harness.native.llm"
                "eikonal.harness.native.host"
                "fiveam")
   :serial t
@@ -76,6 +79,7 @@ GENERATION, MIGRATION-VERIFIER, INDEX."
                              (:file "lease")
                              (:file "storage")
                              (:file "backend")
+                             (:file "redaction")
                              (:file "zstd")
                              (:file "generation")
                              (:file "migration")

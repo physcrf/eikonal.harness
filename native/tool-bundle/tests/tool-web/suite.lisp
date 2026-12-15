@@ -1358,6 +1358,9 @@ loopback socket."
          :timeout-ms 5000
          :max-redirects 5
          :user-agent "integration-test"
+         :resolve-addresses (lambda (hostname)
+                              (declare (ignore hostname))
+                              (list "93.184.216.34"))
          :fetch (lambda (request) (declare (ignore request)) response))))
 
 (defun html-response (body)

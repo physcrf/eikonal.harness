@@ -113,13 +113,22 @@
       (setf headers (append headers (list "content-length" (princ-to-string content-length)))))
     (list :status status :headers headers :body body)))
 
+(defun public-address-resolver (hostname)
+  "A deterministic resolver answering one public address for any HOSTNAME."
+  (declare (ignore hostname))
+  (list "93.184.216.34"))
+
 (defparameter *options*
-  '(:max-response-bytes 5000000
-    :max-body-chars 100000
-    :timeout-ms 5000
-    :max-redirects 5
-    :user-agent "test-agent/1.0")
-  "The limit options every provider fixture is built over.")
+  (list :max-response-bytes 5000000
+        :max-body-chars 100000
+        :timeout-ms 5000
+        :max-redirects 5
+        :user-agent "test-agent/1.0"
+        :resolve-addresses #'public-address-resolver)
+  "The limit options every provider fixture is built over.
+
+The resolver is injected so no fixture reaches real DNS.  A case that tests the
+resolver replaces it with its own function.")
 
 (defun options (&rest overrides)
   "The fixture options with OVERRIDES applied."
@@ -131,8 +140,8 @@
 (defun provider (&rest overrides)
   "A provider over the fixture options, with OVERRIDES applied.
 
-There is no address resolver any more, so a fixture never reaches the network:
-the transport is always injected."
+Both the transport and the resolver are injected, so a fixture never reaches the
+network."
   (make-http-fetch-provider (apply #'options overrides)))
 
 (defun run-fetch (provider url &optional signal)
@@ -337,6 +346,105 @@ the transport is always injected."
                (web-fetch-body-content
                 (web-fetch-result-body (run-fetch p "http://127.0.0.1/")))))
     (is (= 1 (length *requests*)))))
+
+(test refuses-a-public-name-that-resolves-to-a-private-address
+  (reset-requests)
+  (let ((p (provider :resolve-addresses
+                     (lambda (hostname)
+                       (declare (ignore hostname))
+                       (list "10.0.0.7"))
+                     :fetch (recording-transport (response :body "should not arrive")))))
+    (is (signals-code "WEB_BLOCKED_ADDRESS"
+                      (lambda () (run-fetch p "http://public.example/"))))
+    (is (null *requests*))))
+
+(test refuses-a-name-with-one-public-and-one-private-address
+  (reset-requests)
+  (let ((p (provider :resolve-addresses
+                     (lambda (hostname)
+                       (declare (ignore hostname))
+                       (list "93.184.216.34" "192.168.1.20"))
+                     :fetch (recording-transport (response :body "should not arrive")))))
+    (is (signals-code "WEB_BLOCKED_ADDRESS"
+                      (lambda () (run-fetch p "http://mixed.example/"))))
+    (is (null *requests*))))
+
+(test refuses-a-private-literal-without-resolving
+  (reset-requests)
+  (let ((resolver-calls 0))
+    (let ((p (provider :resolve-addresses
+                       (lambda (hostname)
+                         (declare (ignore hostname))
+                         (incf resolver-calls)
+                         (list "93.184.216.34"))
+                       :fetch (recording-transport (response :body "x")))))
+      (is (signals-code "WEB_BLOCKED_ADDRESS"
+                        (lambda () (run-fetch p "http://127.0.0.1/"))))
+      (is (zerop resolver-calls))
+      (is (null *requests*)))))
+
+(test fails-closed-when-the-resolver-signals
+  (reset-requests)
+  (let ((p (provider :resolve-addresses
+                     (lambda (hostname)
+                       (declare (ignore hostname))
+                       (error "resolver unavailable"))
+                     :fetch (recording-transport (response :body "should not arrive")))))
+    (is (signals-code "WEB_BLOCKED_ADDRESS"
+                      (lambda () (run-fetch p "http://public.example/"))))
+    (is (null *requests*))))
+
+(test fails-closed-when-the-resolver-returns-no-addresses
+  (reset-requests)
+  (let ((p (provider :resolve-addresses (lambda (hostname)
+                                          (declare (ignore hostname))
+                                          nil)
+                     :fetch (recording-transport (response :body "should not arrive")))))
+    (is (signals-code "WEB_BLOCKED_ADDRESS"
+                      (lambda () (run-fetch p "http://empty.example/"))))
+    (is (null *requests*))))
+
+(test fails-closed-when-the-resolver-returns-a-non-address
+  (reset-requests)
+  (let ((p (provider :resolve-addresses (lambda (hostname)
+                                          (declare (ignore hostname))
+                                          (list "not-an-address"))
+                     :fetch (recording-transport (response :body "should not arrive")))))
+    (is (signals-code "WEB_BLOCKED_ADDRESS"
+                      (lambda () (run-fetch p "http://garbage.example/"))))
+    (is (null *requests*))))
+
+(test resolves-a-public-name-and-leaves-the-request-and-result-shapes-unchanged
+  (reset-requests)
+  (let ((seen '()))
+    (let ((p (provider :resolve-addresses
+                       (lambda (hostname)
+                         (push hostname seen)
+                         (list "93.184.216.34"))
+                       :fetch (recording-transport (response :body "public body")))))
+      (let ((result (run-fetch p "http://public.example/path")))
+        ;; The resolver saw the hostname and only the hostname; the request and
+        ;; result values carry no extra resolver field.
+        (is (equal '("public.example") seen))
+        (is (equal "http://public.example/path" (getf (last-request) :url)))
+        (is (equal "http://public.example/path" (web-fetch-result-url result)))
+        (is (equal 200 (web-fetch-result-status-code result)))
+        (is (equal "public body"
+                   (web-fetch-body-content (web-fetch-result-body result))))
+        (is (not (web-fetch-result-truncated result)))))))
+
+(test classifies-resolved-and-literal-addresses
+  ;; The resolver check reuses the policy's address classifier, including
+  ;; IPv4-mapped IPv6 spellings, so both halves agree on what is non-public.
+  (dolist (address '("10.0.0.1" "127.0.0.1" "169.254.169.254"
+                     "::1" "::ffff:127.0.0.1" "::ffff:10.0.0.1"
+                     "fc00::1" "fe80::1" "ff02::1"))
+    (is (non-public-address-p address) "~a should be non-public" address))
+  (dolist (address '("93.184.216.34" "8.8.8.8" "2606:4700:4700::1111"))
+    (is (not (non-public-address-p address)) "~a should be public" address))
+  (is (address-literal-p "127.0.0.1"))
+  (is (address-literal-p "::1"))
+  (is (not (address-literal-p "public.example"))))
 
 (test honors-a-pre-aborted-signal
   (reset-requests)
