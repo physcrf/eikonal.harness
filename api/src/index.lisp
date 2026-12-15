@@ -1,4 +1,4 @@
-;;;; index.lisp --- the seven-entry embedding API (RH1.2 first slice)
+;;;; index.lisp --- the ten-entry embedding API (RH1.2 first slice)
 
 (in-package #:eikonal.harness.api)
 
@@ -54,19 +54,6 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
 (defun flush-session-store (store session)
   "Flush SESSION through STORE; answers whether a persistence listener took part."
   (eikonal.harness.native.session:session-store-flush store session))
-
-;;; Approved-but-misnamed entries kept for the editor's existing calls.  The
-;;; names say something they do not do (APPROVE does not decide a pending
-;;; request; CHECKPOINT does not mark a checkpoint), so new code uses the two
-;;; functions above and these will be removed once the editor migrates.
-
-(defun approve (session policy)
-  "Deprecated alias for SET-APPROVAL-POLICY; APPROVE does not answer a request."
-  (set-approval-policy session policy))
-
-(defun checkpoint (store session)
-  "Deprecated alias for FLUSH-SESSION-STORE; CHECKPOINT does not mark a point."
-  (flush-session-store store session))
 
 (defmacro define-context-provider (name &rest arguments)
   "Register an editor context provider (see EIKONAL.HARNESS.NATIVE.CONTEXT-PROVIDER)."

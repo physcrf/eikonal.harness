@@ -3,7 +3,7 @@
   :long-description
   "RH2.4 split the embedding surface into entries (eikonal.harness.api: open-session,
 run-turn, register-tool, on-event, set-approval-policy, flush-session-store,
-approve, checkpoint, define-context-provider, define-tool) and the value accessors
+define-context-provider, context-sections, context-prompt, define-tool) and the value accessors
 a host uses to read what those entries answered.  This system is the second half:
 plain wrappers over native readers, service-name constants, and the error
 condition classes, with no entry point of its own."

@@ -1,7 +1,7 @@
 (in-package #:eikonal.harness.api/tests)
 
 (def-suite api-suite
-  :description "The seven-entry embedding API (RH1.2).")
+  :description "The ten-entry embedding API (RH1.2; narrowed through SD1.10).")
 
 (in-suite api-suite)
 
@@ -13,7 +13,7 @@
 
 (defparameter +expected-exports+
   '("OPEN-SESSION" "RUN-TURN" "REGISTER-TOOL" "ON-EVENT"
-    "SET-APPROVAL-POLICY" "FLUSH-SESSION-STORE" "APPROVE" "CHECKPOINT"
+    "SET-APPROVAL-POLICY" "FLUSH-SESSION-STORE"
     "DEFINE-CONTEXT-PROVIDER" "CONTEXT-SECTIONS" "CONTEXT-PROMPT"
     "DEFINE-TOOL")
   "The ten entries.  Everything else a host reads lives in the values system.")
@@ -41,7 +41,7 @@
         (is (not (null value-symbol)))
         (is (eq value-status :external))))))
 
-(test all-seven-entries-are-exported
+(test all-ten-entries-are-exported
   (dolist (name +expected-exports+)
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api)
@@ -70,6 +70,11 @@
 (test renamed-approval-and-flush-entries-exist
   (is (fboundp 'set-approval-policy))
   (is (fboundp 'flush-session-store))
-  (is (search "Deprecated" (documentation 'approve 'function)))
-  (is (search "Deprecated" (documentation 'checkpoint 'function))))
+  ;; SD1.10: eikonal migrated to the accurately named entries, so the two
+  ;; misleading aliases are gone rather than kept as deprecated fallbacks.
+  (dolist (name '("APPROVE" "CHECKPOINT"))
+    (multiple-value-bind (symbol status)
+        (find-symbol name '#:eikonal.harness.api)
+      (declare (ignore symbol))
+      (is (not (eq status :external))))))
 

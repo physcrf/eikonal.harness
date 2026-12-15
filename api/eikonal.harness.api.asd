@@ -1,12 +1,14 @@
 (defsystem "eikonal.harness.api"
-  :description "The single embedding API for hosts (RH1.2): seven entry points"
+  :description "The single embedding API for hosts (RH1.2): ten entry points"
   :long-description
   "The narrow surface an in-image host (the editor's chat panel, a notebook cell)
-uses instead of reaching into native.* systems. This first slice delegates the
-entries that already have a clear owner: open-session/run-turn (boot.turn),
-on-event (native.host), checkpoint (native.session), register-tool (native.tools),
-approve (native.user-approval) and define-context-provider
-(native.context-provider). GUI migration and system merges land separately."
+uses instead of reaching into native.* systems. It exports ten entries:
+open-session, run-turn, register-tool, on-event, set-approval-policy,
+flush-session-store, define-context-provider, context-sections, context-prompt
+and define-tool. The package imports only the define-tool macro for callers to
+expand; the implementations call their native owners by fully qualified name.
+Value accessors and service-name constants live in eikonal.harness.api.values.
+The old approve/checkpoint aliases were removed after eikonal migrated."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("eikonal.harness.boot.turn"
@@ -14,27 +16,7 @@ approve (native.user-approval) and define-context-provider
                "eikonal.harness.native.host"
                "eikonal.harness.native.session"
                "eikonal.harness.native.tools"
-               "eikonal.harness.native.user-approval"
-               "eikonal.harness.native.system-prompt"
-               "eikonal.harness.native.goal"
-               "eikonal.harness.native.user-approval"
-               "eikonal.harness.native.commands"
-               "eikonal.harness.native.tools"
-               "eikonal.harness.native.agent"
-               "eikonal.harness.native.agent-preset-registry"
-               "eikonal.harness.native.llm"
-               "eikonal.harness.native.llm-deepseek"
-               "eikonal.harness.native.sandbox"
-               "eikonal.harness.native.session-projection"
-               "eikonal.harness.native.subagent"
-               "eikonal.harness.native.token-meter"
-               "eikonal.harness.native.tool-bundle"
-               "eikonal.harness.native.workflow"
-               "eikonal.harness.native.subagent"
-               "eikonal.harness.native.subagent"
-               "eikonal.harness.native.tool-bundle"
-               "eikonal.harness.native.workflow"
-               "eikonal.harness.native.tool-bundle")
+               "eikonal.harness.native.user-approval")
   :serial t
   :components ((:module "src"
                 :serial t
