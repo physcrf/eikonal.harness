@@ -1,21 +1,20 @@
 ;;;; errors.lisp --- the refusals this backend authors itself
 ;;;;
 ;;;; Port of the two failure sites the original does not route through
-;;;; `AttachmentError': a missing native image library, which upstream reaches
-;;;; through `requireSharp()' and reports as whatever the module loader throws,
-;;;; and a rejected configuration, which the constructor throws as a plain
-;;;; `Error'.
+;;;; `AttachmentError': a missing raster encoder, which upstream reaches through
+;;;; `requireSharp()' and reports as whatever the module loader throws, and a
+;;;; rejected configuration, which the constructor throws as a plain `Error'.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The native-library refusal is a class, and keeps a routable code
+;;;;   The missing-encoder refusal is a class, and keeps a routable code
 ;;;;     Upstream never names the missing binding: `requireSharp()' rejects with
 ;;;;     the loader's own error, and each caller maps that to whatever code its
 ;;;;     own catch produces (`INVALID_IMAGE' while decoding, `ATTACHMENT_WRITE_
 ;;;;     FAILED' while normalizing).  One class here names the fact the port
-;;;;     introduces — this build carries no native image library — and carries the
-;;;;     `:attachment-write-failed' code, because a deployment missing a binding
-;;;;     is a server-side fault rather than a caller-correctable one.  It
+;;;;     introduces — no external raster encoder is installed — and carries the
+;;;;     `:attachment-write-failed' code, because a deployment missing an encoder
+;;;;     binary is a server-side fault rather than a caller-correctable one.  It
 ;;;;     subclasses the seam's ATTACHMENT-ERROR, so a consumer that routes on the
 ;;;;     class or checks IS-ATTACHMENT-ERROR still recognizes it.
 ;;;;
@@ -33,14 +32,14 @@
 (in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
-;;; The native image library
+;;; The external raster encoder
 ;;; ---------------------------------------------------------------------------
 
 (define-condition native-image-unsupported-error (attachment-error)
   ()
   (:default-initargs :code :attachment-write-failed)
   (:documentation
-   "A raster operation was asked for in a build without the native image library.
+   "A raster operation was asked for on a machine with no external image encoder.
 
 The code is `:attachment-write-failed' — the original's catch-all for a raster
 operation that could not complete — and the message names the operation, so a
@@ -49,7 +48,7 @@ surface can say which capability is missing without quoting bytes or paths."))
 (defun %native-image-unsupported (operation)
   "Signal NATIVE-IMAGE-UNSUPPORTED-ERROR naming OPERATION."
   (error 'native-image-unsupported-error
-         :message (format nil "This build has no native image library, so ~a is unavailable."
+         :message (format nil "No external image encoder (ImageMagick) is installed, so ~a is unavailable."
                           operation)))
 
 ;;; ---------------------------------------------------------------------------

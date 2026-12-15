@@ -27,13 +27,14 @@
 ;;;;     staging loop walks them in order; the object is still never collected,
 ;;;;     because each chunk is written and folded into the digest before the next
 ;;;;     is read.
-;;;;   The image half admits by header
+;;;;   The image half admits by header and normalizes externally
 ;;;;     PREPARE-IMAGE-FILE keeps the byte-limit check — a caller-correctable
 ;;;;     `:image-too-large' — and then reads the header (DETECT-IMAGE), checks the
-;;;;     deployment ceilings, and passes a clean source through byte-for-byte.
-;;;;     READING a stored image verifies its digest and re-derives the same header
-;;;;     facts, so the reference's media type and dimensions are checked as
-;;;;     upstream does.  The re-encode half (normalization) still refuses.
+;;;;     deployment ceilings, and passes a clean source through byte-for-byte; a
+;;;;     source that needs re-encoding goes through NORMALIZE-IMAGE's bounded
+;;;;     external encoder.  READING a stored image verifies its digest and
+;;;;     re-derives the same header facts, so the reference's media type and
+;;;;     dimensions are checked as upstream does.
 
 (in-package #:eikonal.harness.native.attachment-local)
 
@@ -372,11 +373,11 @@ absolute target path.  Answers a plist `(:sha256 … :bytes …)'."
 ;;; ---------------------------------------------------------------------------
 
 (defun %image-normalization-refusal (detected)
-  "A model-readable reason this source cannot be normalized by this build.
+  "A model-readable reason this source cannot be normalized without an encoder.
 
 The refusal names the actual obstacle (16-bit PNG, GIF, metadata, ...) instead
-of the generic "no native image library" sentence, because the model can act on
-the former: convert to 8-bit, save a still image, strip metadata."
+of the generic missing-encoder sentence, because the model can act on the
+former: convert to 8-bit, save a still image, strip metadata."
   (let ((type (detected-image-media-type detected))
         (depth (detected-image-depth detected)))
     (cond
@@ -400,12 +401,12 @@ the former: convert to 8-bit, save a still image, strip metadata."
 Answers a plist `(:data … :ref …)'.  The byte limit is judged first, on the
 submitted bytes, so an oversized source is refused on its own terms.
 
-Admission is header-only in this build (see DETECT-IMAGE): the format is
-recognized by signature, geometry and the deployment ceilings are checked, and
-the source is then passed through byte-for-byte when it is already clean.  A
-source that would need a re-encode (a GIF, a 16-bit raster, a file carrying
-metadata, or one over the normalized pixel budget) still refuses, because that
-half needs the raster decoder this build does not carry."
+Admission reads the header (see DETECT-IMAGE): the format is recognized by
+signature, geometry and the deployment ceilings are checked, and the source is
+then passed through byte-for-byte when it is already clean.  A source that needs
+a re-encode (a GIF, a 16-bit raster, a file carrying metadata, or one over the
+normalized pixel budget) is decoded and re-encoded through the bounded external
+encoder; without an encoder installed the old readable refusal remains."
   (let* ((data (save-image-attachment-data input))
          (declared (save-image-attachment-media-type input))
          (name (save-image-attachment-name input)))

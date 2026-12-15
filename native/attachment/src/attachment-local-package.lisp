@@ -149,6 +149,12 @@
    #:make-compression-limiter
    #:compression-limiter-run
    #:compression-limiter-concurrency
+   ;; the bounded external raster encoder
+   #:image-encoder-available-p
+   #:image-encoder-executable
+   #:*image-encoder-executable*
+   #:image-encoding-ladder
+   #:encode-image-with-ladder
    ;; raster facts
    #:+image-media-types+
    #:detected-image

@@ -7,17 +7,18 @@
 ;;;; always name the same cache entry and upload index.  Building the identity is
 ;;;; pure string work and is ported in full — the digest is taken over the same
 ;;;; descriptor text upstream spells, so a variant id computed here equals the one
-;;;; a JavaScript build computes.  Producing the bytes needs the native library and
-;;;; refuses.
+;;;; a JavaScript build computes.  Producing the bytes resizes and re-encodes
+;;;; through the bounded external encoder in ENCODER.LISP, and the result is
+;;;; verified with the existing header detector before it is answered.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The cache read and write are not ported
 ;;;;     Upstream keeps verified variants under `<cache>/request-images/…' and
-;;;;     revalidates a cached file by probing its header.  Every path into that
-;;;;     cache either probes a raster or transforms one, so no cache entry can be
-;;;;     created, validated, or trusted in this build; keeping the I/O without the
-;;;;     probe would publish bytes nothing verified.
+;;;;     revalidates a cached file by probing its header.  This slice derives and
+;;;;     verifies a variant on every call instead; the deterministic variant
+;;;;     identity is still computed exactly as upstream does, so an added cache
+;;;;     can key on the same id later.
 ;;;;   The descriptor is a plist in the original's order
 ;;;;     `JSON.stringify' emits the fields in insertion order.  The port's
 ;;;;     JSON writer emits a plist's entries in order, so the descriptor is built
@@ -103,20 +104,18 @@ branded ImageVariantId upstream returns."
 ;;; Producing the bytes
 ;;; ---------------------------------------------------------------------------
 
-(defconstant +request-image-pass-through-max-dimension+ 4096
-  "The provider per-side limit a pass-through request image must respect.")
-
-(defun %pass-through-request-image-p (attachment target)
+(defun %pass-through-request-image-p (attachment target facts)
   "Whether the stored bytes can be a request image unchanged.
 
-Without a native decoder the only safe request image is one that needs no
-transform: a normal sRGB still image within the provider's hard per-side and
-byte limits.  The derived TARGET may be smaller than the source (the pricing
-grid); a larger source still reaches the provider unchanged, which is what keeps
-screenshot tool results sendable in this build."
+This is upstream's condition plus the clean-facts check this port already
+enforced.  A request image passes through only when the order asks for at least the
+source's dimensions, the bytes already fit the route's byte target, and the
+source is a clean still PNG/JPEG/WebP whose probe matches the reference's media
+type.  A source larger than the target is never passed through; it is resized."
   (let* ((ref (getf attachment :ref))
          (data (getf attachment :data))
-         (facts (probe-image data)))
+         (target-width (image-request-target-width target))
+         (target-height (image-request-target-height target)))
     (and (member (detected-image-media-type facts)
                  '("image/png" "image/jpeg" "image/webp")
                  :test #'string=)
@@ -124,16 +123,15 @@ screenshot tool results sendable in this build."
          (not (detected-image-carries-metadata facts))
          (eq (detected-image-depth facts) :uchar)
          (eq (detected-image-space facts) :srgb)
-         (<= (detected-image-width facts) +request-image-pass-through-max-dimension+)
-         (<= (detected-image-height facts) +request-image-pass-through-max-dimension+)
+         (<= (detected-image-width facts) target-width)
+         (<= (detected-image-height facts) target-height)
          (<= (length data) (image-request-target-max-bytes target))
          (string= (detected-image-media-type facts)
                   (image-attachment-ref-media-type ref)))))
 
-(defun %pass-through-request-image (attachment target)
+(defun %pass-through-request-image (attachment target facts)
   (let* ((ref (getf attachment :ref))
-         (data (getf attachment :data))
-         (facts (probe-image data)))
+         (data (getf attachment :data)))
     (list :variant-id (request-image-variant-id ref target)
           :attachment ref
           :data data
@@ -145,15 +143,91 @@ screenshot tool results sendable in this build."
           :space (detected-image-space facts)
           :has-alpha (detected-image-has-alpha facts))))
 
+(defun %request-image-geometry (facts target)
+  "Resize by the source long edge only, as upstream's request pipeline does.
+
+A landscape or square source constrains the target width; a portrait source
+constrains the target height.  Both are shrink-only, so the short edge follows
+the aspect ratio and a target above the source never enlarges it."
+  (if (>= (detected-image-width facts) (detected-image-height facts))
+      (format nil "~d>" (image-request-target-width target))
+      (format nil "x~d>" (image-request-target-height target))))
+
+(defun %verify-request-image (image expected-alpha)
+  "Verify IMAGE is a canonical request variant; answer it with decoded alpha.
+
+IMAGE is the encoder's candidate plist.  The existing header detector must see
+the same media type and geometry, 8-bit sRGB, and an alpha plane compatible with
+the source; the answer carries the detector's HAS-ALPHA fact."
+  (let ((detected
+          (handler-case (probe-image (getf image :data))
+            (attachment-error ()
+              (error 'attachment-error
+                     :code :attachment-write-failed
+                     :message
+                     "Encoded model-request image does not match its verified 8-bit sRGB metadata.")))))
+    (unless (and (eq (detected-image-depth detected) :uchar)
+                 (eq (detected-image-space detected) :srgb)
+                 (= (detected-image-width detected) (getf image :width))
+                 (= (detected-image-height detected) (getf image :height))
+                 (string= (detected-image-media-type detected)
+                          (getf image :media-type))
+                 (encoded-alpha-is-compatible expected-alpha detected))
+      (error 'attachment-error
+             :code :attachment-write-failed
+             :message
+             "Encoded model-request image does not match its verified 8-bit sRGB metadata."))
+    (list :data (getf image :data)
+          :media-type (detected-image-media-type detected)
+          :width (detected-image-width detected)
+          :height (detected-image-height detected)
+          :has-alpha (detected-image-has-alpha detected))))
+
+(defun %encode-request-image (attachment target source)
+  "Resize and re-encode ATTACHMENT into one request image at TARGET."
+  (let* ((ref (getf attachment :ref))
+         (data (getf attachment :data))
+         (source-has-alpha (detected-image-has-alpha source)))
+    ;; A machine with no encoder keeps the store's model-readable refusal path.
+    (%require-image-encoder "model-request image derivation")
+    (handler-case
+        (let* ((chosen (encode-image-with-ladder
+                        data
+                        (%request-image-geometry source target)
+                        source-has-alpha
+                        (image-request-target-max-bytes target)))
+               (verified (%verify-request-image chosen source-has-alpha)))
+          (list :variant-id (request-image-variant-id ref target)
+                :attachment ref
+                :data (getf verified :data)
+                :media-type (getf verified :media-type)
+                :bytes (length (getf verified :data))
+                :width (getf verified :width)
+                :height (getf verified :height)
+                :depth :uchar
+                :space :srgb
+                :has-alpha (getf verified :has-alpha)))
+      (native-image-unsupported-error (condition)
+        (error condition))
+      (attachment-error (condition)
+        (error condition))
+      (error ()
+        (error 'attachment-error
+               :code :attachment-write-failed
+               :message "The image could not be converted into a model request image.")))))
+
 (defun read-request-image-file (root attachment target &optional signal)
   "Generate or reuse one request image for ATTACHMENT at TARGET below ROOT.
 
-The target is validated first.  A normal still image within the provider's hard
-limits is passed through unchanged; anything that would need a resize/encode
-still needs the native library, which this build does not carry."
+The target is validated first.  A clean still image that already fits the target
+dimensions and byte budget is passed through unchanged; anything larger or
+dirtier is resized by the source long edge and re-encoded through the external
+encoder."
   (declare (ignore root))
   (throw-if-aborted signal)
   (validate-image-request-target target)
-  (if (%pass-through-request-image-p attachment target)
-      (%pass-through-request-image attachment target)
-      (%native-image-unsupported "model-request image derivation")))
+  (let* ((data (getf attachment :data))
+         (facts (probe-image data)))
+    (if (%pass-through-request-image-p attachment target facts)
+        (%pass-through-request-image attachment target facts)
+        (%encode-request-image attachment target facts))))

@@ -5,22 +5,23 @@
 ;;;; The provider resolves a versioned storage root and a cache root below the
 ;;;; harness home, publishes the deployment's image limits and normalization
 ;;;; policy, and serves the seam's members from the store and file-store modules.
-;;;; The file half is complete; the image half judges everything it can without a
-;;;; raster decoder — the byte limit, the batch limits the seam already applies,
-;;;; the header geometry, the pass-through judgement, and the request-image
-;;;; identity — and admits a clean source byte-for-byte.  Only normalization's
-;;;; re-encode still refuses.
+;;;; The file half is complete; the image half judges the byte limit, the batch
+;;;; limits the seam already applies, the header geometry, the pass-through
+;;;; judgement, and the request-image identity, admits a clean source
+;;;; byte-for-byte, and decodes/re-encodes anything else through the bounded
+;;;; external encoder.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   There is no native image library
+;;;;   The decoder is an external binary rather than a binding
 ;;;;     Upstream loads `sharp' lazily and works whenever the binding is present.
-;;;;     This port introduces no external binary, so decoding, normalization, and
-;;;;     request-image derivation refuse through NATIVE-IMAGE-UNSUPPORTED-ERROR;
-;;;;     see ERRORS.LISP and §4.3 of the ledger.  The provider still mounts, still
-;;;;     stores and serves verbatim files, and still validates everything that
-;;;;     does not need a decoder, which is what keeps the `attachments' service
-;;;;     present for the tools whose registration depends on it.
+;;;;     This port uses ImageMagick through the bounded seam in ENCODER.LISP
+;;;;     whenever `magick' or `convert' is on PATH; decoding, normalization, and
+;;;;     request-image derivation report NATIVE-IMAGE-UNSUPPORTED-ERROR when no
+;;;;     encoder is installed.  The provider still mounts, still stores and
+;;;;     serves verbatim files, and still validates everything that does not need
+;;;;     a decoder, which is what keeps the `attachments' service present for the
+;;;;     tools whose registration depends on it.
 ;;;;   There is no shared-request registry
 ;;;;     Upstream coalesces concurrent derivations of one variant id and cancels
 ;;;;     the shared work when the last waiter leaves.  A synchronous port cannot

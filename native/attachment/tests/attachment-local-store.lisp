@@ -237,8 +237,8 @@ a pixel stream, and the read path only compares those header facts."
           (error-code (lambda () (probe-image (octets "not-a-raster")))))))
 
 (test the-png-probe-reads-the-ihdr-bit-depth
-  ;; 8-bit passes through; 16-bit and sub-8-bit need the decoder this build
-  ;; does not carry, so the facts must say so before normalization.
+  ;; 8-bit passes through; 16-bit and sub-8-bit must be visible in the facts so
+  ;; normalization sends them through the external encoder.
   (is (eq :uchar (detected-image-depth (probe-image (png-bytes :bit-depth 8)))))
   (is (eq :ushort (detected-image-depth
                    (probe-image (png-bytes :bit-depth 16 :color-type 2)))))
@@ -251,6 +251,8 @@ a pixel stream, and the read path only compares those header facts."
     (error (condition) condition)))
 
 (test unsupported-normalizations-refuse-with-a-readable-reason
+  ;; With no encoder installed the old readable refusal is preserved: the
+  ;; condition names the obstacle rather than claiming the bytes are malformed.
   (let* ((limits (list :max-image-bytes (* 20 1024 1024)
                        :max-images-per-message 1
                        :max-message-image-bytes (* 20 1024 1024)
@@ -265,18 +267,19 @@ a pixel stream, and the read path only compares those header facts."
                             (concatenate '(vector (unsigned-byte 8))
                                          (octets "GIF89a")
                                          (vector 8 0 6 0 0 0 0))))))
-    (dolist (case cases)
-      (let ((condition
-              (local-signalled-condition
-               (lambda ()
-                 (prepare-image-file
-                  (list :data (third case) :media-type (second case))
-                  limits policy)))))
-        (is (eikonal.harness.native.attachment:is-attachment-error condition))
-        (is (eq :attachment-write-failed
-                (eikonal.harness.native.attachment:attachment-error-code condition)))
-        (is (search (first case)
-                    (eikonal.harness.native.attachment:attachment-error-message condition)))))))
+    (let ((*image-encoder-executable* nil))
+      (dolist (case cases)
+        (let ((condition
+                (local-signalled-condition
+                 (lambda ()
+                   (prepare-image-file
+                    (list :data (third case) :media-type (second case))
+                    limits policy)))))
+          (is (eikonal.harness.native.attachment:is-attachment-error condition))
+          (is (eq :attachment-write-failed
+                  (eikonal.harness.native.attachment:attachment-error-code condition)))
+          (is (search (first case)
+                      (eikonal.harness.native.attachment:attachment-error-message condition))))))))
 
 (test reading-a-missing-or-corrupt-image-fails-closed
   (let* ((directory (make-scratch-dir))
