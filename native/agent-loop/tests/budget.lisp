@@ -85,3 +85,31 @@
           "text-only turns complete")
       (is (zerop (length (inbox-next-step (agent-inbox agent))))
           "the inbox is empty after the fuzz"))))
+
+(test a-queued-turn-runs-its-own-turn-wrapper
+  ;; RF1.7 remainder: the recovery policy travels with the queued message as an
+  ;; opaque turn wrapper.  The first turn's adapter queues a second message with
+  ;; its own wrapper; the driver must call that wrapper around the queued turn,
+  ;; not rely on the caller's dynamic scope (which is gone by then).
+  (let* ((wrapper-calls 0)
+         (agent nil)
+         (adapter (make-instance
+                   'mock-adapter
+                   :script
+                   (list (lambda (options)
+                           (declare (ignore options))
+                           (let ((queued (user-text "queued")))
+                             (agent-register-turn-options
+                              agent queued
+                              (list :turn-wrapper
+                                    (lambda (thunk)
+                                      (incf wrapper-calls)
+                                      (funcall thunk))))
+                             (agent-followup agent queued))
+                           (text-response "first"))
+                         (text-response "second"))))
+         (ctx (plugin-ctx)))
+    (setf agent (plugin-agent ctx "queued-wrapper" adapter))
+    (agent-followup agent (user-text "first"))
+    (is (= 1 wrapper-calls))
+    (is (= 2 (length (turn-end-reasons (agent-session agent)))))))

@@ -314,12 +314,22 @@ the transcript."
              :max-wall-ms max-wall-ms
              :max-tokens max-tokens
              :max-cost max-cost
-             :prices prices))
+             :prices prices
+             ;; RF1.7 remainder: recovery-policy travels with the message as a
+             ;; closure, not as the caller's dynamic binding.  A turn queued
+             ;; behind a running one is driven by %KICK after this call's
+             ;; implicit scope is gone; the closure still holds the policy
+             ;; object and the driver invokes it around that turn.  Agent-loop
+             ;; only calls the opaque wrapper, so it does not need to know the
+             ;; tools package (which would close a dependency cycle).
+             :turn-wrapper
+             (and recovery-policy
+                  (lambda (thunk)
+                    (eikonal.harness.native.tools:with-turn-recovery
+                        (recovery-policy)
+                      (funcall thunk))))))
       (unwind-protect
-           (if recovery-policy
-               (eikonal.harness.native.tools:with-turn-recovery (recovery-policy)
-                 (agent-followup agent message))
-               (agent-followup agent message))
+           (agent-followup agent message)
         ;; The driver clears the entry when it consumes the message; this covers
         ;; the paths that never started a turn (cancel, error before the wake).
         (eikonal.harness.native.agent-loop:agent-clear-turn-options agent message))

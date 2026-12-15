@@ -258,7 +258,7 @@ structural type."
    ;; RF1.7 ①: the budget of a queued turn belongs to its message, not to the
    ;; caller's dynamic extent.  RUN-TURN registers options keyed by the message it
    ;; queued; the driver binds them around the turn that claims that message.
-   (turn-options :initform (make-hash-table :test #'eq)
+   (turn-options :initform (make-hash-table :test #'equal)
                  :reader %agent-turn-options))
   (:documentation
    "The default Agent: one session driven through turn and step boundaries.
@@ -375,26 +375,35 @@ splice observer cannot reclassify it."
     (when wakeup (%wake-driver agent waking-after-abort)))
   nil)
 
+(defun %turn-option-key (message)
+  "The key a message's turn options live under: its identity id when it has one.
+
+The inbox durably encodes a message through JSON before it becomes the head of a
+turn, so the object registered by RUN-TURN and the head read by the driver are
+not EQ.  The message id survives that round-trip, so options key by id (falling
+back to the object for a message without one)."
+  (or (ignore-errors (message-id message)) message))
+
 (defun agent-register-turn-options (agent message options)
   "Attach OPTIONS to the turn MESSAGE will open, and answer OPTIONS.
 
 A queued turn starts after the caller's dynamic bindings are gone (RF1.7 ①), so
-the budget has to travel with the message.  The driver reads and clears the entry
-when that message becomes the turn's waking message.  A NIL OPTIONS or MESSAGE is a
-no-op, so callers that do not budget pay nothing."
+the budget and the recovery wrapper have to travel with the message.  The driver
+reads and clears the entry when that message becomes the turn's waking message.
+A NIL OPTIONS or MESSAGE is a no-op, so callers that do not budget pay nothing."
   (when (and agent message options)
-    (setf (gethash message (%agent-turn-options agent)) options))
+    (setf (gethash (%turn-option-key message) (%agent-turn-options agent)) options))
   options)
 
 (defun agent-turn-options (agent message)
   "The options registered for MESSAGE, or NIL."
   (and agent message (%agent-turn-options agent)
-       (gethash message (%agent-turn-options agent))))
+       (gethash (%turn-option-key message) (%agent-turn-options agent))))
 
 (defun agent-clear-turn-options (agent message)
   "Drop MESSAGE's registered options; safe when there are none."
   (when (and agent message)
-    (remhash message (%agent-turn-options agent)))
+    (remhash (%turn-option-key message) (%agent-turn-options agent)))
   nil)
 
 (defun %next-turn-head (agent)
@@ -540,8 +549,11 @@ contained without an error record, as before."
                        (*turn-max-cost*
                          (or (getf options :max-cost) *turn-max-cost*))
                        (*turn-prices*
-                         (or (getf options :prices) *turn-prices*)))
-                   (let ((more (%turn agent)))
+                         (or (getf options :prices) *turn-prices*))
+                       (wrapper (getf options :turn-wrapper)))
+                   (let ((more (if wrapper
+                                   (funcall wrapper (lambda () (%turn agent)))
+                                   (%turn agent))))
                      (when head (agent-clear-turn-options agent head))
                      (unless more (return))))))
            (error (condition)
