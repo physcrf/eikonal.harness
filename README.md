@@ -32,6 +32,7 @@ loader 与事件都跑在本仓的 `native/host` 上；文档入口是
 | 配置 | `native/config/` | `defconfig`、schema 对象、CLOS 配置视图与校验 |
 | wire codec | `native/session/`、`native/tools/`、`native/llm-deepseek/`、`native/config/` | 四个出口（event/JSONL、tool-result、LLM、config）各自的具名对象与 codec；没有独立的 wire 系统 |
 | 业务 | `native/*/` | agent、session、tools、tool-bundle、commands、fs、shell、llm、subagent、web、skill、goal、workflow 等；数量见 [`docs/facts.sexp`](docs/facts.sexp) |
+| 模块清单 | `native/*/` | 全部模块目录（数量与清单见 [`docs/facts.sexp`](docs/facts.sexp) 的 `:native-modules`，由 `tools/report.lisp` 从 ASDF 生成）：`agent`、`agent-loop`、`agent-preset-registry`、`attachment`、`commands`、`compaction-basic`、`config`、`credentials`、`fs`、`goal`、`host`、`jobs`、`llm`、`llm-deepseek`、`sandbox`、`service`、`session`、`session-persistence`、`session-persistence-jsonl`、`session-projection`、`session-query`、`session-title`、`settings`、`shell`、`skill`、`spill`、`storage`、`subagent`、`subprocess`、`system-prompt`、`token-meter`、`tool-bundle`、`tools`、`user-approval`、`web`、`workflow`、`workspace` |
 | 测试支撑 | `util/test-support/`、`test-support/*/` | `mount-test-plugin`、fixture 与测试 kit |
 
 读顺序：本表 → [`docs/architecture.md`](docs/architecture.md)（一页纸）→
@@ -47,7 +48,7 @@ loader 与事件都跑在本仓的 `native/host` 上；文档入口是
 ```
 
 ```sh
-HOME=/home/crf ./run-tests.sh              # 118 个 /tests 套件
+HOME=/home/crf ./run-tests.sh              # 119 个 /tests 套件
 HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + image 探针
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞；生产 WARNING 目标为 0
 python3 tools/check-doc-drift.py            # 文档链接与源码路径必须能落地

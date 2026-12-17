@@ -2,12 +2,12 @@
 
 > 状态：current（2026-11-07 建立，2026-12-03 复核）。
 > `check-package-internals.py` 及其 allow/budget 已随静态门禁撤销；R1–R4 保留为
-> 评审准则。规模以 [`facts.sexp`](facts.sexp) 为准（60 个源系统 / 118 个测试系统、
-> 161 个生产包、6,627 个导出）；这些数字由 `tools/report.lisp` 生成，本文不手写。
+> 评审准则。规模以 [`facts.sexp`](facts.sexp) 为准（61 个源系统 / 119 个测试系统、
+> 163 个生产包、6,670 个导出）；这些数字由 `tools/report.lisp` 生成，本文不手写。
 
 ## 0. 结论
 
-**生产代码的包边界是干净的**：161 个生产包里，跨包直接引用内部符号（`pkg::sym`）
+**生产代码的包边界是干净的**：163 个生产包里，跨包直接引用内部符号（`pkg::sym`）
 只有 **1 处**，且是有意的符号传递：`native/tools/src/dispatch-pool.lisp` 把
 `native.agent::*initiator-scope*` 作为动态变量名字放进 carrier 列表，不是读取它的值。
 
@@ -35,7 +35,7 @@ grep -rn 'eikonal\.harness\.[a-z.-]*::' --include='*.lisp' native boot util sess
 
 ## 3. 为什么不做 `-internal` 包拆分
 
-生产侧只有 1 处且是符号传递，拆分不会让真实调用点变安全；把 161 个包、6,627 个导出
+生产侧只有 1 处且是符号传递，拆分不会让真实调用点变安全；把 163 个包、6,670 个导出
 与全部 `:import-from` 重排成本远大于收益；真要限制测试，评审比包拆分更便宜。将来若
 出现**下游**（不是测试）依赖内部符号，再按 R1 导出对应符号。
 
@@ -43,7 +43,7 @@ grep -rn 'eikonal\.harness\.[a-z.-]*::' --include='*.lisp' native boot util sess
 
 | 项 | 数量 |
 | --- | --- |
-| 生产包（`defpackage`） | 161 |
-| 导出符号（按 `defpackage` 的 `:export` 统计） | 6,627 |
+| 生产包（`defpackage`） | 163 |
+| 导出符号（按 `defpackage` 的 `:export` 统计） | 6,670 |
 | 生产跨包内部引用 | **1**（已登记：动态变量 carrier 符号） |
 | 测试跨包内部引用 | 白盒，允许；不再设预算 |

@@ -26,6 +26,7 @@
 | 配置 | `native/config` | `defconfig`、schema 对象、CLOS 配置视图与校验 |
 | wire codec | `native/session`、`native/tools`、`native/llm-deepseek`、`native/config` | 四出口各自的 plist ↔ 对象 codec，没有独立 wire 系统 |
 | 业务 | `native/*` | agent、session、tools、tool-bundle、commands、fs、shell、llm、subagent、web、skill、goal、workflow 等 |
+| 模块清单 | `native/*` | 全部模块目录（数量与清单见 [`facts.sexp`](facts.sexp) 的 `:native-modules`，由 `tools/report.lisp` 生成）：`agent`、`agent-loop`、`agent-preset-registry`、`attachment`、`commands`、`compaction-basic`、`config`、`credentials`、`fs`、`goal`、`host`、`jobs`、`llm`、`llm-deepseek`、`sandbox`、`service`、`session`、`session-persistence`、`session-persistence-jsonl`、`session-projection`、`session-query`、`session-title`、`settings`、`shell`、`skill`、`spill`、`storage`、`subagent`、`subprocess`、`system-prompt`、`token-meter`、`tool-bundle`、`tools`、`user-approval`、`web`、`workflow`、`workspace` |
 | 测试支撑 | `util/test-support`、`test-support/*` | `mount-test-plugin`、fixture 与测试 kit |
 
 GUI 通过 `eikonal.chat.harness` 使用 core，host 伞服务 browser/desktop/CLI。依赖方向
