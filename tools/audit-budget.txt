@@ -1,4 +1,4 @@
-# audit-budget.txt --- the RH3.5 ratchet (docs/lispification-priority.md §3 rule 4).
+# audit-budget.txt --- the RH3.5 ratchet (docs/history/2026-12-harness-history.tar.gz (lispification-priority.md) §3 rule 4).
 #
 #   python3 tools/audit-native.py --budget
 #

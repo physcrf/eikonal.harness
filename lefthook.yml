@@ -6,7 +6,7 @@
 #
 # pre-commit is the "seconds, not minutes" half: documentation and generated
 # files must be consistent before a commit.  The full suite and the behavioral
-# probes are tools/nightly.sh.  See docs/lispification-priority.md §3 rule 4 and
+# probes are tools/nightly.sh.  See docs/history/2026-12-harness-history.tar.gz (lispification-priority.md) §3 rule 4 and
 # §4 RH3.5 for what is a budget (non-zero exit) and what is a report.
 pre-commit:
   jobs:

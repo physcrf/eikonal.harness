@@ -1,6 +1,6 @@
 # getf-allowlist.txt --- where a plist is the wire, not an internal shape.
 #
-# docs/lispification-priority.md RH3.2: the four wire exits are the only places
+# docs/history/2026-12-harness-history.tar.gz (lispification-priority.md) RH3.2: the four wire exits are the only places
 # where `getf' is structural, because the wire itself is a plist.  Everything
 # else is a candidate to carry an object instead.  This file is the allowlist
 # the audit reports against; it is not a gate yet (see RH3.2's remaining work).

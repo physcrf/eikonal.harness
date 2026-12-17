@@ -16,7 +16,7 @@
 #
 # Nothing here is a new judgement: each step is the same command a maintainer
 # runs by hand, with the docs that define the expected output:
-#   tests      run-tests.sh                 docs/verification-2026-12-07.md
+#   tests      run-tests.sh                 docs/history/2026-12-harness-history.tar.gz (verification-2026-12-07.md)
 #   warnings   check-warnings.sh            tools/check-warnings.lisp
 #   scenario   eval/scenario.lisp           eval/README.md
 #   audit      tools/audit-native.py --budget  tools/audit-budget.txt
@@ -25,7 +25,7 @@
 #   usage      tools/usage-report.py --check docs/usage.tsv
 #   umbrellas  tools/generate-umbrellas.py  docs/README.md
 #   doc-drift  tools/check-doc-drift.py     docs/README.md
-#   port-shape tools/check-port-shape.py    docs/lispification-priority.md
+#   port-shape tools/check-port-shape.py    docs/history/2026-12-harness-history.tar.gz (lispification-priority.md)
 #   asd-coverage tools/check-asd-coverage.py
 set -uo pipefail
 

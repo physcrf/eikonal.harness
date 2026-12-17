@@ -1,9 +1,10 @@
 # 迁移历史归档
 
-> 2026-12-04 压缩：30 份历史 `.md` 已打包进
-> [`2026-12-harness-history.tar.gz`](2026-12-harness-history.tar.gz)；本页保留
-> 索引与文件名，条目链接指向包。P0–P7 已完成、P8 仍是现行计划，所以
-> `../native-roadmap.md` 不归档。引用具体 § 时先解包（包内文件名与索引一致）。
+> 2026-12-04 首次压缩；2026-12-17 精简正文并重打包：**34 份**历史 `.md` 都在
+> [`2026-12-harness-history.tar.gz`](2026-12-harness-history.tar.gz) 中（原 30 份 +
+> 4 份 RH1/RH3 计划/审计）。本页只保留索引与文件名，条目链接指向包。
+> P0–P7 已完成、P8 仍是现行计划，所以 `../native-roadmap.md` 不归档。
+> 引用具体 § 时先解包（包内文件名与索引一致）。
 > 代码/文档里出现的 `log.md`、`docs/<slice-plan>.md`、`hotspots.md` 等旧路径，
 > 指的都是包内同名文件。
 
@@ -16,8 +17,9 @@
 都已不存在），保留原文只为可追溯。写新代码或新文档时，从
 [`../README.md`](../README.md) 进入，不要按这里的结论执行。
 
-相对链接仍按**原 `docs/` 位置**书写：指向当前文档的链接通常要加 `../` 前缀
-（例如原文的 `architecture.md` 现在是 [`../architecture.md`](../architecture.md)）。
+包内原文的相对链接仍按**原 `docs/` 位置**书写：指向当前文档的链接通常要加
+`../` 前缀（例如原文的 `architecture.md` 现在是
+[`../architecture.md`](../architecture.md)）。
 
 ## 路线图与状态
 
@@ -79,3 +81,10 @@
 `docs/handler-case-inventory.md`、`docs/handler-case-inventory.tsv`、
 `docs/capabilities.sexp` 与 `docs/command-scan-0.2.0.tsv` 是可重新生成的数据快照，
 留在 `docs/` 顶层；它们的生成方式见 [`../README.md`](../README.md)。
+
+## RH1 / RH3 计划与审计
+
+- [`lispification-priority.md`](2026-12-harness-history.tar.gz)：RH3 优先级决定（Lisp 化优先、port 降为脚手架；五条规则、四个战场与验收）。
+- [`replan-2026-12.md`](2026-12-harness-history.tar.gz)：RH1 重规划（冻结基线、回合事务、收窄 API、活上下文、信任边界）。
+- [`verification-2026-12-07.md`](2026-12-harness-history.tar.gz)：RH1 各切片的实际命令与数字（当时快照）。
+- [`system-merge-audit-2026-12.md`](2026-12-harness-history.tar.gz)：旧系统合并/删除审计（冻结记录，0 个活依赖）。
