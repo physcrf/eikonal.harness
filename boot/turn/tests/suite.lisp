@@ -75,6 +75,16 @@
       (is (not (search "MAX-STEPS must be"
                        (princ-to-string condition)))))))
 
+(test budget-continuation-needs-remaining-limit-and-a-budget-stop
+  ;; 只有「还有额度」且回合以 :budget 收尾才续下一回合；0/NIL 上限等于不续。
+  (is (eikonal.harness.boot.turn::budget-continue-p 0 2 '(:kind :budget)))
+  (is (not (eikonal.harness.boot.turn::budget-continue-p 2 2 '(:kind :budget))))
+  (is (not (eikonal.harness.boot.turn::budget-continue-p 0 2 '(:kind :completed))))
+  (is (not (eikonal.harness.boot.turn::budget-continue-p 0 0 '(:kind :budget))))
+  ;; 负的上限在碰 agent 之前拒绝（NIL agent 证明检查先发生）。
+  (signals error
+    (eikonal.harness.boot.turn:run-turn nil "x" :budget-continue-limit -1)))
+
 (test the-turn-step-budget-is-exported
   (multiple-value-bind (symbol status)
       (find-symbol "*TURN-MAX-STEPS*" '#:eikonal.harness.native.agent-loop)

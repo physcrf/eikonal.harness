@@ -9,12 +9,15 @@
 (declaim (ftype (function (t t
                            &key (:max-steps t) (:max-wall-ms t)
                                 (:max-tokens t) (:max-cost t) (:prices t)
-                                (:checkpoint t) (:recovery-policy t))
+                                (:checkpoint t) (:recovery-policy t)
+                                (:budget-continue-limit t)
+                                (:budget-continue-prompt t))
                           (values t t t))
                 run-turn))
 
 (defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
-                                max-cost prices checkpoint recovery-policy)
+                                max-cost prices checkpoint recovery-policy
+                                budget-continue-limit budget-continue-prompt)
   "Drive one synchronous turn with explicit keywords (no &REST pass-through).
 
 The explicit lambda list is what makes the FTYPE above checkable: a misspelled
@@ -28,7 +31,9 @@ the old APPLY shape would have passed through."
    :max-cost max-cost
    :prices prices
    :checkpoint checkpoint
-   :recovery-policy recovery-policy))
+   :recovery-policy recovery-policy
+   :budget-continue-limit budget-continue-limit
+   :budget-continue-prompt budget-continue-prompt))
 
 (defun register-tool (runtime ctx tool)
   "Register TOOL in RUNTIME for CTX."
