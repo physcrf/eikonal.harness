@@ -51,7 +51,7 @@ loader 与事件都跑在本仓的 `native/host` 上；文档入口是
 HOME=/home/crf ./run-tests.sh              # 119 个 /tests 套件
 HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + image 探针
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞；生产 WARNING 目标为 0
-python3 tools/check-doc-drift.py            # 文档链接与源码路径必须能落地
+python3 tools/check-doc-drift.py            # 文档链接、源码路径与生成计数必须一致
 python3 tools/audit-native.py               # 七不变量的可数观察面（只报告）
 ```
 

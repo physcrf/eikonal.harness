@@ -1,6 +1,7 @@
 # PORT-DIFF：与上游不同的地方，以及为什么
 
-> 状态：2026-12-09，RH3.4 收口。上游 TypeScript `deepseek-harness` 已冻结；
+> 状态：2026-12-09，RH3.4 收口；2026-12-21 复核系统数与驱动行数。上游 TypeScript
+> `deepseek-harness` 已冻结；
 > 本文件是**唯一**维护 divergence 叙述的地方，每模块 ≤10 行，只写“为什么不同”。
 > 文件头只保留契约与这一行的指针；`Port of` 头是语义出处，不是对齐目标。
 > 细节证据见 [`native-architecture.md`](native-architecture.md) 与
@@ -17,10 +18,10 @@
   `:read-only` / `:workspace-write` / `:danger-full-access`，typo 在配置期失败。
 - **服务 key 是消费者 API**：`+…-service-name+` 常量是公开注册键；RH3.1 后组合根用
   构造函数构造服务并以该键发布，`:provide` 映射只保留给 extra-rows 等一个 row 两个
-  服务的场景。源系统已从 82 收到 60（RH3.4），包名保留为 API。
+  服务的场景。源系统已从 82 收到 61（RH3.4；`docs/facts.sexp`），包名保留为 API。
 - **wire 契约**：`fixtures/wire/` 的 8 条冻结字节是唯一字节契约，由
   `tools/wire-fixtures.lisp` 回放；其余内部协议传对象。失败边界遵循五类合法
-  `handler-case`，`ignore-errors` 已归零。
+  `handler-case`；`ignore-errors` 尚未归零（2026-12-21 的 `audit-native.py` 报 7 处）。
 - **非目标**：事件循环/异步回合句柄、跨 Lisp 实现、跨 OS、上游 wire 兼容、GUI。逐字
   增量已存在（adapter `:on-chunk` → `:agent/assistant-stream`），缺的是宿主侧非阻塞驱动。
 
@@ -42,8 +43,8 @@ host face 的 row id 与注入顺序是上游 bundle 的；插件名换成本 po
 realm。两个 cut（delegation、workflow）整组不挂，host/agent 行一起省略并登记在
 `+OMITTED-HOST-ROWS+` / `+OMITTED-AGENT-ROWS+`。agent face 是 preset 的
 `config.plugins`；`persona` 行在 preset 作用域里 shadow 部署默认，因为本 port 的
-persona 文本属于 preset。组合根用构造函数（RH3.1）；host face 55 行、agent face 18 行、
-preset 1 行。
+persona 文本属于 preset。组合根用构造函数（RH3.1）；host face 55 行、agent face 19 行
+（含 group 子行）、preset 1 行与 preset 内 persona 1 行；标准树共 76 行。
 
 ## 3. boot.turn
 

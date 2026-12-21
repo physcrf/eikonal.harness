@@ -12,9 +12,12 @@ condition + restart).  This script produces that record.
 The classification is heuristic.  It reads masked source (comments, strings and
 character literals blanked) so paren matching is sound, then buckets each site:
 
-    protocol   the handler invokes a restart, or the form is a handler-bind
-    boundary   the handler projects a value (outcome / plist / wire / build)
-    assertion  the handler only re-signals, or handles type/program errors
+    restart    the handler invokes a restart, or the form is a handler-bind
+    resignal   the handler re-signals, or handles type/program errors
+    codec      the handler projects a value (outcome / plist / wire / build)
+    isolation  the handler logs and continues
+    cleanup    the handler cleans up/rolls back, then continues or rethrows
+    test       a test double
     review     everything else; a human has to look
 
 A reviewed site can be annotated in `tools/handler-case-annotations.tsv`; the
@@ -23,7 +26,7 @@ bucket a human assigned (`isolation', `cleanup', `codec', `resignal', `test').
 The file is the P4 triage record, not a way to silence a new site: its rules are
 file + owner (+ a body regex) and every rule states why.
 
-Only `protocol' is actionable without review; the other three are input to the
+Only `restart' is directly schedulable without review; the others are input to the
 P4 pass, not a verdict.  The script never fails the build.
 """
 from __future__ import annotations
@@ -392,7 +395,7 @@ def annotated_bucket(site: Site, rules: list[Annotation]) -> Annotation | None:
 
     Annotations only move `review' sites.  A site the heuristic already placed
     in a bucket keeps that bucket, so the file cannot hide a false negative in
-    the protocol/codec/isolation passes.
+    the restart/codec/isolation passes.
     """
     for rule in rules:
         if fnmatch(site.path, rule.file) and fnmatch(site.owner, rule.owner):
@@ -527,8 +530,10 @@ def render(sites: list[Site]) -> tuple[str, str]:
         "## P4 转换记录（2026-12-03）",
         "",
         "以下边界已从裸 `handler-case` 迁到 typed condition/restart；有行为用例的"
-        "都记在 `test-support/fault-injection/`。协议与判据见 "
-        "`docs/condition-protocol.md` §6；这里记录的是**分类结果**，不是计划。",
+        "记在当时的 `test-support/fault-injection/`（后合并进各模块 tests）。表中的"
+        "文件路径是 2026-12-03 当时的位置，模块合并后部分路径已移动或删除；当前模块"
+        "以 ASDF 为准。协议与判据见 `docs/condition-protocol.md` §6；这里记录的是"
+        "**分类结果**，不是计划。",
         "",
         "| 边界 | 文件 | 条件 | restart | 无 handler 时 |",
         "|---|---|---|---|---|",

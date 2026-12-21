@@ -1,6 +1,7 @@
 # 三套 decision：哪一套是对象，哪两套保留为协议
 
-> 状态：决定（2026-12-01，P2 收口；2026-12-04 复核 producer 路径）。
+> 状态：决定（2026-12-01，P2 收口；2026-12-04 复核 producer 路径；2026-12-21 重跑
+> `tools/stats.py`）。
 > 边界规则见 [`history/plist-boundary.md`](history/2026-12-harness-history.tar.gz)，
 > 错误投影见 [`condition-outcome.md`](condition-outcome.md)。
 
@@ -39,6 +40,6 @@ breaking listener 签名。
 
 ## 4. 与 D1 判据的关系
 
-D1 的出口是“`exec getf` 为 0；审批 decision 为对象”，两项已达成。`decision getf 44`
+D1 的出口是“`exec getf` 为 0；审批 decision 为对象”，两项已达成。`decision getf 41`
 统计另外两套协议；本文件把“保留”升级为决定：不是暂缓，而是有意保留，直到 §3 的
 条件出现。

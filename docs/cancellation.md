@@ -1,6 +1,6 @@
 # 取消协议（C2）
 
-> 状态：current（2026-12-04）。实现已在 native 移植中落地。
+> 状态：current（2026-12-04；2026-12-21 重跑可数审计）。实现已在 native 移植中落地。
 
 ## 0. 一句话
 
@@ -43,8 +43,8 @@ NIL**：分类优先看 `aborted-p`。**abort 后不可复用**：需要新 toke
 
 ## 4. 可数审计与相关
 
-`tools/audit-cancellation.py` 只报告。2026-12-04 快照：**166 处 `aborted-p`、212 处
-`abort`、21 处 `listen`、18 处 `fuse`，分布在 49 个顶层层**（测试不计）。数字不是
+`tools/audit-cancellation.py` 只报告。2026-12-21 快照：**157 处 `aborted-p`、201 处
+`abort`、19 处 `listen`、16 处 `fuse`，分布在 25 个顶层层**（测试不计）。数字不是
 覆盖率证明，只用来发现完全没接 token 的层。
 
 强杀/Stop 见 [`eikonal/documentation/permissions.md`](../../eikonal/documentation/permissions.md)；

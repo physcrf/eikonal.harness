@@ -10,7 +10,7 @@
 |---|---|
 | 用 Lisp 实现 bash **语法**解释器 | ✗ 不合理：成本集中在解析与展开语义，换不来可移植性 |
 | 用 Lisp 实现**命令/编排能力层**，以结构化描述为输入 | ✓ 合理：注入面消失，可白名单、可审计 |
-| 在 Linux / macOS / \*BSD 上运行 | ✓ 现状 / 基本可行：Seatbelt 已有设计，BSD 需替换 `/proc` 等 |
+| 在 Linux / macOS / \*BSD 上运行 | ✓ 现状（仅 Linux）/ 基本可行：macOS Seatbelt 是上游设计、BSD 需替换 `/proc` 等 |
 | Windows 非交互命令执行（A 档） | ✓ 可达，中等工作量；难点在进程树回收 |
 | Windows 完整交互终端（B 档） | △ 可行但不建议自研：ConPTY + FFI 是单点最大风险 |
 | Windows 沙箱（C 档） | ✗ 无等价物：AppContainer/受限令牌/Job 与 bwrap 不是同一抽象 |
@@ -27,10 +27,10 @@
 `native/shell/src/shell-vocabulary.lisp`）；`tool-bash` 把 `command` 原样交给 `bash -c`，
 持久变体用 `eval --` 维持会话（`native/tool-bundle/src/tool-bash-persistent-index.lisp`）；
 `bash-sandbox` 不做解析，只在 `bash -c COMMAND` 外罩 argv
-（`native/shell/src/bash-sandbox-index.lisp`）；`sandbox-local` 已有 Linux bwrap/Landlock
-与 macOS Seatbelt 后端（`native/sandbox/src/index.lisp`）；`subprocess-local` 依赖
-`/proc`、user scope、进程组、`sb-ext:run-program`；`ssh` 子系统已存在，但命令仍以
-字符串过线。
+（`native/shell/src/bash-sandbox-index.lisp`）；`sandbox-local` 当前只有 Linux bwrap
+一档（`native/sandbox/src/sandbox-policy-local-index.lisp` 的 `+platform-chains+`；
+Landlock / Seatbelt 是上游设计、本移植未实现）；`subprocess-local` 依赖 `/proc`、
+user scope、进程组、`sb-ext:run-program`；上游的 `ssh` 子系统在本移植中尚未存在。
 
 因此“多系统”的第一道裂缝是：**`:command` 是字符串，任何非 bash 提供者都必须先实现
 bash 语义**。这是 §5 要改的第一件事。四种读法（Linux/macOS/Windows；加 \*BSD；远端
@@ -146,7 +146,7 @@ bash 语义**。这是 §5 要改的第一件事。四种读法（Linux/macOS/Wi
    （如 `run`/`exec`）+ 明确语法说明与示例。
 3. **`subprocess-local` 抽出 `process-provider`**：SBCL/Linux 实现保留为默认，新增
    `uiop` 实现；`/proc` 能力归入 `inspector-provider`。
-4. **`bash-sandbox` 泛化为 `sandbox-provider`**：现有 bwrap/Landlock/Seatbelt 后端不变，
+4. **`bash-sandbox` 泛化为 `sandbox-provider`**：现有 bwrap 后端不变，Landlock / Seatbelt 按上游设计补，
    新增 `policy-only`（`:partial`）与 `none`（`:none`）后端。
 5. **结果结构补充**：`CollectedOutput` 增加字节视图或明确解码策略；`ShellRunResult`
    增加 `:raw-exit-code`。

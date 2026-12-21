@@ -7,8 +7,8 @@
 ;;;; The upstream 0.2.1-rc.3 release removed the address pre-check because a
 ;;;; fake-IP proxy answers a public name with an address that is not public.  This
 ;;;; port keeps the literal check and adds a DNS-resolution check behind the
-;;;; `:resolve-addresses' seam (SD1.6): a hostname whose every resolved address is
-;;;; not public is refused.  A deployment whose resolver deliberately maps public
+;;;; `:resolve-addresses' seam (SD1.6): a hostname with any resolved address that
+;;;; is not public is refused.  A deployment whose resolver deliberately maps public
 ;;;; names to a private proxy address keeps the old escape hatch,
 ;;;; `:block-private-addresses nil'; the primary boundary remains the `:network'
 ;;;; approval and the sandbox, and the resolver check is the half that sees past

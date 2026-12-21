@@ -11,26 +11,26 @@
 
 | 桶 | 站点 | 含义 |
 |---|---:|---|
-| restart | 18 | 调用 restart 或 `handler-bind`：可恢复失败，P4 优先看 |
-| resignal | 248 | 处理体里重抛/包装 condition：断言与重抛的候选 |
+| restart | 22 | 调用 restart 或 `handler-bind`：可恢复失败，P4 优先看 |
+| resignal | 251 | 处理体里重抛/包装 condition：断言与重抛的候选 |
 | codec | 76 | 处理体构造/解析值：边界投影，保留 `handler-case` |
-| isolation | 169 | 只记日志后继续：有意的隔离，保留 |
+| isolation | 171 | 只记日志后继续：有意的隔离，保留 |
 | cleanup | 90 | 只做清理/回滚后继续或重抛：合法形态 L2 |
 | test | 2 | 测试替身：不进生产代码 |
-| review | 0 | 启发式判不出，需人工看 |
-| **合计** | **603** | |
+| review | 17 | 启发式判不出，需人工看 |
+| **合计** | **629** | |
 
-其中 `handler-bind` 6 处（全部归 restart 桶），`handler-case` 597 处；人工复核标注 372 处（`tools/handler-case-annotations.tsv`）。
+其中 `handler-bind` 10 处（全部归 restart 桶），`handler-case` 619 处；人工复核标注 372 处（`tools/handler-case-annotations.tsv`）。
 
 ## 按目录
 
 | 目录 | 站点 |
 |---|---:|
-| `native` | 537 |
-| `util` | 24 |
-| `boot` | 17 |
+| `native` | 551 |
+| `util` | 26 |
+| `boot` | 18 |
+| `eval` | 16 |
 | `session` | 14 |
-| `eval` | 7 |
 | `core` | 2 |
 | `test-support` | 2 |
 
@@ -42,7 +42,11 @@
 | `native/commands/src/checkpoint-policy-index.lisp` | 2 |
 | `native/compaction-basic/src/index.lisp` | 2 |
 | `native/skill/src/skill-filesystem-index.lisp` | 2 |
+| `boot/turn/src/turn.lisp` | 1 |
+| `eval/ab/run-eikonal.lisp` | 1 |
+| `eval/real-smoke.lisp` | 1 |
 | `eval/scenario.lisp` | 1 |
+| `eval/turn-bench.lisp` | 1 |
 | `native/commands/src/command-compact-index.lisp` | 1 |
 | `native/host/src/loader.lisp` | 1 |
 | `native/jobs/src/jobs-events.lisp` | 1 |
@@ -56,7 +60,7 @@
 
 | 文件 | 站点 |
 |---|---:|
-| `native/session-persistence-jsonl/src/index.lisp` | 23 |
+| `native/session-persistence-jsonl/src/index.lisp` | 24 |
 | `native/session-persistence-jsonl/src/generation.lisp` | 21 |
 | `native/agent-loop/src/index.lisp` | 16 |
 | `native/shell/src/terminal-bash-session.lisp` | 15 |
@@ -64,9 +68,9 @@
 | `native/skill/src/skill-filesystem-index.lisp` | 13 |
 | `native/subprocess/src/subprocess-local-terminal.lisp` | 13 |
 | `native/subagent/src/continuation-activation.lisp` | 12 |
+| `native/attachment/src/attachment-local-store.lisp` | 11 |
 | `util/http/src/http.lisp` | 11 |
 | `native/agent-loop/src/agent.lisp` | 10 |
-| `native/attachment/src/attachment-local-store.lisp` | 10 |
 | `native/session-persistence-jsonl/src/lease.lisp` | 10 |
 | `native/subprocess/src/subprocess-local-spawn.lisp` | 10 |
 | `native/tools/src/execution-pipeline.lisp` | 10 |
@@ -74,7 +78,7 @@
 
 ## P4 转换记录（2026-12-03）
 
-以下边界已从裸 `handler-case` 迁到 typed condition/restart；有行为用例的都记在 `test-support/fault-injection/`。协议与判据见 `docs/condition-protocol.md` §6；这里记录的是**分类结果**，不是计划。
+以下边界已从裸 `handler-case` 迁到 typed condition/restart；有行为用例的记在当时的 `test-support/fault-injection/`（后合并进各模块 tests）。表中的文件路径是 2026-12-03 当时的位置，模块合并后部分路径已移动或删除；当前模块以 ASDF 为准。协议与判据见 `docs/condition-protocol.md` §6；这里记录的是**分类结果**，不是计划。
 
 | 边界 | 文件 | 条件 | restart | 无 handler 时 |
 |---|---|---|---|---|

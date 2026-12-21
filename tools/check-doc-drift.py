@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check-doc-drift.py --- refuse docs whose paths, counts, or module list drifted.
 
-Four checks, all limited to what the checkout can answer:
+Six checks, all limited to what the checkout can answer:
 
   * relative Markdown links resolve to a file or directory;
   * inline-code paths that name a source file (``.lisp``, ``.asd``, ``.py``,
@@ -14,6 +14,10 @@ Four checks, all limited to what the checkout can answer:
     architecture, docs/package-api) must equal the facts;
   * the ``:native-modules`` list quoted by README and docs/architecture must be
     the complete generated list, so a removed or missing module fails.
+  * the scenario and A/B task counts quoted by ``eval/README.md`` and
+    ``eval/ab/README.md`` must equal the scenario definitions and ``tasks.json``;
+  * the history-archive Markdown count quoted by ``docs/README.md`` and
+    ``docs/history/README.md`` must equal the archive's members.
 
 History and archives keep their old paths by design and are skipped.  A dated
 snapshot outside those directories may opt out the same way by starting with an
@@ -23,8 +27,10 @@ gate does not check arbitrary prose facts or line numbers; it checks the claims
 that name a live count or the native module list.
 """
 
+import json
 import re
 import sys
+import tarfile
 import urllib.parse
 from pathlib import Path
 
@@ -41,6 +47,15 @@ MODULE_DOCS = {
     ROOT / "README.md",
     ROOT / "docs" / "architecture.md",
 }
+EVAL_DOCS = {
+    ROOT / "eval" / "README.md",
+    ROOT / "eval" / "ab" / "README.md",
+}
+HISTORY_DOCS = {
+    ROOT / "docs" / "README.md",
+    ROOT / "docs" / "history" / "README.md",
+}
+HISTORY_ARCHIVE = ROOT / "docs" / "history" / "2026-12-harness-history.tar.gz"
 
 SKIP_PARTS = {"history", "archive", "_harness-fasl", "_warn-probe"}
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -75,6 +90,19 @@ COUNT_PATTERNS = (
     (re.compile(r"(\d[\d,]*)\s*个\s*导出(?:符号)?"), "exported-symbols"),
     (re.compile(r"导出符号[^|\n]*\|\s*(\d[\d,]*)\s*\|"), "exported-symbols"),
     (re.compile(r"native\s*目录\s*(\d+)"), "native-directories"),
+)
+
+SCENARIO_DEFINE = re.compile(r"^\s*\(define-scenario\b", re.M)
+SCENARIO_SEXP = re.compile(r"^\s*\(:id\b", re.M)
+EVAL_COUNT_PATTERNS = (
+    (re.compile(r"当前\s*\*\*(\d+)\s*条\*\*"), "scenarios"),
+    (re.compile(r"当前场景集（(\d+)\s*条）"), "scenarios"),
+    (re.compile(r"同一组\s*(\d+)\s*条任务"), "ab-tasks"),
+    (re.compile(r"`tasks\.json`[：:]\s*(\d+)\s*条任务"), "ab-tasks"),
+)
+HISTORY_COUNT_PATTERNS = (
+    (re.compile(r"\*\*(\d+)\s*份\*\*\s*历史"), "history-archive"),
+    (re.compile(r"(\d+)\s*份原文"), "history-archive"),
 )
 
 
@@ -231,6 +259,60 @@ def check_count_claims(path, text, facts):
                          f"{match.group(0)}")
 
 
+def check_declared_counts(path, text, patterns, expected):
+    """Compare quoted counts against counts derived from the checkout."""
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for pattern, key in patterns:
+            for match in pattern.finditer(line):
+                claimed = int(match.group(1).replace(",", ""))
+                actual = expected.get(key)
+                if not isinstance(actual, int):
+                    fail(path, lineno,
+                         f"no generated count for {key}: {match.group(0)}")
+                elif claimed != actual:
+                    fail(path, lineno,
+                         f"{key} claim {claimed} != generated {actual}: "
+                         f"{match.group(0)}")
+
+
+def scenario_count():
+    """The scenarios the current runner loads, counted from their source forms."""
+    directory = ROOT / "eval" / "scenarios"
+    count = 0
+    for path in sorted(directory.glob("*.lisp")):
+        count += len(SCENARIO_DEFINE.findall(
+            path.read_text(encoding="utf-8", errors="replace")))
+    for path in sorted(directory.glob("*.sexp")):
+        count += len(SCENARIO_SEXP.findall(
+            path.read_text(encoding="utf-8", errors="replace")))
+    return count
+
+
+def ab_task_count():
+    path = ROOT / "eval" / "ab" / "tasks.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        fail(path, 1, f"cannot read A/B tasks: {error}")
+        return None
+    tasks = value.get("tasks") if isinstance(value, dict) else None
+    if not isinstance(tasks, list):
+        fail(path, 1, "tasks.json has no tasks array")
+        return None
+    return len(tasks)
+
+
+def history_markdown_count():
+    try:
+        with tarfile.open(HISTORY_ARCHIVE, "r:gz") as archive:
+            return sum(
+                1 for member in archive.getmembers()
+                if member.isfile() and member.name.endswith(".md"))
+    except (OSError, tarfile.TarError) as error:
+        fail(HISTORY_ARCHIVE, 1, f"cannot read history archive: {error}")
+        return None
+
+
 def check_module_lists(path, text, facts):
     """README/architecture must quote the complete :native-modules list."""
     modules = facts.get("native-modules")
@@ -374,6 +456,21 @@ def self_test():
         results["facts-systems"] = any("test-systems" in failure
                                        for failure in failures)
         failures.clear()
+
+        probe.write_text("当前 **999 条**，\n", encoding="utf-8")
+        check_declared_counts(
+            probe, probe.read_text(encoding="utf-8"),
+            EVAL_COUNT_PATTERNS, {"scenarios": scenario_count()})
+        results["eval-count"] = any("scenarios" in failure for failure in failures)
+        failures.clear()
+
+        probe.write_text("**999 份**历史\n", encoding="utf-8")
+        check_declared_counts(
+            probe, probe.read_text(encoding="utf-8"),
+            HISTORY_COUNT_PATTERNS, {"history-archive": history_markdown_count()})
+        results["history-count"] = any("history-archive" in failure
+                                       for failure in failures)
+        failures.clear()
     finally:
         if probe.exists():
             probe.unlink()
@@ -392,6 +489,8 @@ def main():
     if facts:
         check_facts_modules(facts)
         check_facts_systems(facts)
+    eval_expected = {"scenarios": scenario_count(), "ab-tasks": ab_task_count()}
+    history_expected = {"history-archive": history_markdown_count()}
     for path in sorted(ROOT.rglob("*.md")):
         parts = path.relative_to(ROOT).parts
         if any(part in SKIP_PARTS for part in parts):
@@ -405,6 +504,15 @@ def main():
             check_count_claims(path, text, facts)
         if path.resolve() in MODULE_DOCS:
             check_module_lists(path, text, facts)
+        if path.resolve() in EVAL_DOCS:
+            check_declared_counts(
+                path, text, EVAL_COUNT_PATTERNS, eval_expected)
+    for path in sorted(HISTORY_DOCS):
+        if not path.exists():
+            continue
+        check_declared_counts(
+            path, path.read_text(encoding="utf-8"), HISTORY_COUNT_PATTERNS,
+            history_expected)
     if failures:
         for line in failures:
             print(line)

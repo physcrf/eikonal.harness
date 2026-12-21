@@ -1,6 +1,6 @@
 # 架构一页纸
 
-> 状态：2026-12-03 按 P7 形态重写；2026-12-17 清理历史指向。目标读者是新维护者：
+> 状态：2026-12-03 按 P7 形态重写；2026-12-17 清理历史指向；2026-12-20 对齐文档检查说明。目标读者是新维护者：
 > 先读这一页，再按需进入 [`native-architecture.md`](native-architecture.md)（七不变量）、
 > [`image-deployment.md`](image-deployment.md) 与各系统文件头。数字以
 > [`../tools/stats.py`](../tools/stats.py) 与 [`../tools/audit-native.py`](../tools/audit-native.py) 为准。
@@ -106,7 +106,7 @@ debug + hold。配置优先级：命令行 > `--config` 单个 plist > 环境变
 ```sh
 HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + image 探针
 HOME=/home/crf ./tools/nightly.sh           # 全量：/tests + scenario + audit + bench + 生成物检查
-python3 tools/check-doc-drift.py            # 文档链接与源码路径
+python3 tools/check-doc-drift.py            # 文档链接、源码路径与生成计数
 HOME=/home/crf ./check-warnings.sh          # 生产 WARNING=0
 python3 tools/audit-native.py               # 七不变量的可数观察面（只报告）
 ```

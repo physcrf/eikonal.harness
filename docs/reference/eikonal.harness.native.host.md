@@ -20,6 +20,7 @@
 | generic | `aggregate-error-errors` | (CONDITION) |  |
 | function | `apply-entry-patches` | (DATA PATCHES &OPTIONAL WARN) | Return a detached copy of DATA with every applicable PATCH applied. |
 | function | `audit-startup-entries` | (THING BIN-NAME &KEY REQUIRED (WARN NIL)) | Apply startup policy to THING, a mounted tree or its host context. |
+| macro | `cleanup-ignoring-errors` | (&BODY BODY) | Run BODY as a teardown step; its failure must not mask the condition being |
 | function | `context-bail` | (CONTEXT NAME &REST ARGUMENTS) | Run listeners for NAME until one returns a non-NIL value. |
 | generic | `context-children` | (OBJECT) |  |
 | function | `context-effect` | (CONTEXT EXECUTE &OPTIONAL (LABEL anonymous)) | Run EXECUTE now and own the disposers it returns. |

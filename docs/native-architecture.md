@@ -1,6 +1,7 @@
 # 原生架构：Lisp 化的终态
 
-> 状态：P7 刷新（2026-12-03）；2026-12-10 复核 I3 的 `context-get` 计数。本文定义
+> 状态：P7 刷新（2026-12-03）；2026-12-10 复核 I3 的 `context-get` 计数；2026-12-21
+> 复核 I5 泛型名。本文定义
 > 「Lisp 化完成」的判据，不描述迁移步骤。当前形态见 [`architecture.md`](architecture.md)
 > §1，配方见 [`migration-playbook.md`](migration-playbook.md)，阶段结论见
 > [`native-roadmap.md`](native-roadmap.md) §1。
@@ -48,7 +49,7 @@
 
 ### I5 插件是类 + 泛函生命周期
 
-- `activate` / `deactivate` / `reload` 是泛型函数；scope 是对象。
+- `activate` / `deactivate` / `reload-service` 是泛型函数；scope 是对象。
 - 状态迁移显式声明（`migrate-state`），reload 有测试；依赖在类定义里声明，装载器据此
   排序，顺序错误在加载期报错。
 

@@ -13,7 +13,7 @@
 
 按依赖顺序分七段：**契约 → 原生运行时 → 代表性纵切 → 框架替换 → 条件收口 →
 类型与性能 → image 与热更新**。每段产出是下一段输入，有独立出口，不通过就停在那段。
-条件**协议**在 P1 就定（`with-recovery` + 各域根类），P4 只做批量迁移。
+条件**协议**在 P1 就定（`handler-bind` + restart + 各域根类），P4 只做批量迁移。
 
 ## 1. P0–P7 阶段结论
 
@@ -31,16 +31,23 @@
   `:config` 负载等原语。
 - **P4 条件系统收口**：故障注入覆盖 PTY 断连、JSONL 损坏、provider 500、磁盘满、预算
   耗尽；当前 restart 表 **21 条唯一 restart / 26 个 clause / 11 个 `restart-case`
-  形式**；`review` 桶为 0。
+  形式**。2026-12-03 那次复核把 `review` 桶清零（历史结论）；2026-12-21 按当前
+  生成物复核 `review` 为 **17**（待人工复核的新站点，见
+  [`handler-case-inventory.md`](handler-case-inventory.md)）。
 - **P5 类型与性能**：[`type-conventions.md`](type-conventions.md) 成为规范；
-  `bench-native` 9 条热路径/转换预算 + `bench.lisp` 3 条行为基线，三 run median、超预算
-  非零退出，接入 `ci-test.sh`；host dispatch-100 −23.3%、session append+seq −32.9%。
+  `bench-native` 9 条热路径/转换预算（后加 `event-decode`，现 10 条）+ `bench.lisp`
+  3 条行为基线，三 run median、超预算非零退出，接入 `ci-test.sh`；host
+  dispatch-100 −23.3%、session append+seq −32.9%。
 - **P6 image 与热更新**：prod image 用 `save-lisp-and-die`，启动不读 ASDF、不编译；
   源码 warm-fasl 6.73 s → image 232 ms（≈29×），image 80.6 MiB；dev image 有 Slynk 时
   装入并默认 debug+hold；`CONTEXT-RELOAD` reload `:sessions` 保留 store/session/agent
   身份与事件。
 - **P7 收尾**：`Port of` 头改写、文档刷新、死代码清理、七不变量逐条打勾；
-  `context-get` 生产计数清零；`bench-native` 探针接入 `ci-test.sh`。
+  `context-get` 的 `native/*/src` 计数收窄到 2 处边界例外（command-goal /
+  session-title；`audit-native.py` I3 的全生产计数为 9，含 boot/turn、boot/standard-driver
+  与 api 转发，见
+  [`native-architecture.md`](native-architecture.md) §1.1）；`bench-native` 探针接入
+  `ci-test.sh`。
 - **P7.5 语义收口**：`host-service` 的 optional 契约（absence 与 lookup failure 分开）；
   `disposable-service-mixin` 统一 reset/newest-first drain；
   `unimplemented-operation-condition` 统一 `object-class`/`operation` 与 report。
@@ -67,8 +74,8 @@
 [`recovery-policies.md`](recovery-policies.md) 是人工真源。每个 restart 必须回答
 “谁在生产里调用它”；没有生产用户的标成宿主可选，不新增 shelf-ware。新增 restart
 同时更新恢复策略表、`condition-outcome.md` 的投影表并加 fault-injection 用例。
-**出口**：表内每行都有代码/测试证据；`review` 保持 0；协议层不再出现新的
-`(error () nil)`。
+**出口**：表内每行都有代码/测试证据；`review` 保持 0（这是出口目标，不是当前快照：
+2026-12-21 生成物为 17）；协议层不再出现新的 `(error () nil)`。
 
 ### P8.2 封闭集穷尽性
 

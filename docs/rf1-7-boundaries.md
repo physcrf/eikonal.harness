@@ -1,8 +1,12 @@
 # RF1.7 · 移交给 RH2.1 / RH2.4 的输入
 
+<!-- doc-drift: frozen-snapshot -->
+
 > 2026-12-08，来自 eikonal 侧 RF1（`2026-12-RF1-regression-fixes.md` 已归档到
 > eikonal git 历史）§RF1.7。这是**输入清单**，不是设计：三条边界归 RH2.1，API
 > 收窄归 RH2.4。三条边界当时都未修，没有先红套件；进 `run-tests.sh` 只会常年红着。
+> 当前 API 面以 `api/src/package.lisp` 为准（2026-12-21 复核：现为 10 个入口，
+> `approve`/`checkpoint` 别名已删除）；本文件的导出数、符号名是 2026-12-08 的记录。
 
 ## 1. 三条回合边界
 
@@ -14,11 +18,12 @@
   `let`，预算全是 NIL（不设限）。单线程同步驱动只在“回合进行中再 run-turn”时
   走到排队路径；编辑器/子 agent 并发下会出现。
 - 修复：`RUN-TURN` 把预算注册到它排队的消息上（`AGENT-REGISTER-TURN-OPTIONS`，
-  按消息对象 EQ 存），驱动入口 `%KICK` 在 `%TURN` 前按该消息的选项动态绑定预算
-  specials；消息被消费后清除。
-- 仍未做：恢复策略（`:recovery-policy`）还是调用者动态范围，未随消息走；排队回合
-  用部署默认策略在下一回合不生效，记录为已知限制（要修需 agent-loop 认识 tools
-  的 policy，会引入依赖环）。
+  按消息 id 存；inbox 往返后对象不再 EQ），驱动入口 `%KICK` 在 `%TURN` 前按该消息
+  的选项动态绑定预算 specials；消息被消费后清除。
+- 后续补齐（2026-12-15，`4bdca53`）：恢复策略（`:recovery-policy`）也随消息注册为
+  不透明 `:turn-wrapper`，由驱动在排队回合前调用；turn options 改按消息 id 索引
+  （inbox 往返会丢对象 EQ），排队回合因此不再只能用部署默认策略。测试在
+  `native/agent-loop/tests/budget.lisp`。
 
 ### 1.2 `max-steps 0` 后 prompt 留在 inbox（RH2.1 第二片，收敛为契约）
 

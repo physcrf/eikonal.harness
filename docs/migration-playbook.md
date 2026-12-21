@@ -65,7 +65,7 @@
 
 包名 `eikonal.harness.<域>`；内部函数 `%` 前缀；导出面只放协议。泛型函数用名词
 （`encode-event`），不用 `do-`。宏只出现在定义面（`defconfig` / `define-tool` /
-`with-recovery`），并配 `macroexpand` 测试。`deftype` 域类型放拥有该域的模块，
+`define-harness-error`），并配 `macroexpand` 测试。`deftype` 域类型放拥有该域的模块，
 规则见 [`type-conventions.md`](type-conventions.md)；`ftype` 只给导出函数。
 
 ## 4. 提交与分支

@@ -3,7 +3,7 @@
 ;;;;   HOME=$PWD/.scratch-home sbcl --non-interactive --load tools/bench-native.lisp
 ;;;;
 ;;;; The P5 exit needs numbers for the paths the type declarations touch, and a
-;;;; gate that refuses a regression.  Nine deterministic, in-process cases:
+;;;; gate that refuses a regression.  Ten deterministic, in-process cases:
 ;;;;
 ;;;;   event-dispatch-1/10/100  host context-emit with 1, 10, 100 listeners
 ;;;;   session-append+seq       session-append on a detached session; the seq

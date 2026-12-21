@@ -211,7 +211,7 @@ def main() -> int:
     bench = ROOT / "tools" / "bench.lisp"
     if bench.exists():
         bench_cases = len(re.findall(r'\(%bench "', bench.read_text(encoding="utf-8")))
-    # P5 adds a second, gated suite: nine native hot-path/conversion cases.
+    # P5 adds a second, gated suite: ten native hot-path/conversion cases.
     bench_native = ROOT / "tools" / "bench-native.lisp"
     if bench_native.exists():
         bench_cases += len(re.findall(

@@ -1,6 +1,7 @@
 # Benchmark 基线
 
-> 由 `tools/bench.lisp` 生成，不要手改数字。重跑：
+> §3 的三条数字由 `tools/bench.lisp` 的输出誊入，不要手改；§6–§7 来自
+> `bench-native` 与 image 探针。重跑：
 > `HOME=$PWD/.scratch-home sbcl --non-interactive --load tools/bench.lisp`
 > （冷启动前先装 Quicklisp；产物位置见 `tools/ci-setup.lisp`。）
 >
@@ -49,9 +50,10 @@ session store）；P5 的 `bench-native` 后来覆盖 JSONL encode、session app
 
 ## 6. P5 类型/性能切片（2026-12-03）
 
-`tools/bench-native.lisp` 的 9 条热路径进入可失败预算探针，是 `tools/ci-test.sh`
-在 wire fixtures 之后的步骤，失败即 `CI-TESTS-FAILED benchmarks`。方法、类型约定
-与清单见 [`type-conventions.md`](type-conventions.md)。每用例预热一次 → 倍增探针到
+`tools/bench-native.lisp` 的热路径（P5 时 9 条；2026-12-09 加入 `event-decode` 后
+共 10 条）进入可失败预算探针，是 `tools/ci-test.sh` 在 wire fixtures 之后的步骤，
+失败即 `CI-TESTS-FAILED benchmarks`。方法、类型约定与清单见
+[`type-conventions.md`](type-conventions.md)。每用例预热一次 → 倍增探针到
 ≥10 ms → 全 GC → 按 0.5 s 定迭代数计时，**三个独立 run 取 median**；`RESULT` 行
 同时给 median/min/max 与预算。
 

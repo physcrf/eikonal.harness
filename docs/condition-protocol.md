@@ -1,6 +1,7 @@
 # 条件协议：`handler-case` 的合法边界与 restart 约定
 
-> 状态：P4 起手（2026-12-03）。本文是 [`condition-outcome.md`](condition-outcome.md)
+> 状态：P4 起手（2026-12-03）；2026-12-21 按当前生成物复核 `review` 桶。本文是
+> [`condition-outcome.md`](condition-outcome.md)
 > 的**写法规则**：那一篇定义 condition / tool-result / outcome 三层与投影表；
 > 本篇定义**生产代码里什么时候允许 `handler-case`、什么时候必须换成 typed condition
 > + `restart-case`/`with-simple-restart`**，以及命名、`:code`、cause 链和 restart
@@ -120,10 +121,15 @@ agent-loop、subagent、job 监听器、spill、skill 与 upload index；各边�
 ## 7. review 桶：当前状态
 
 2026-12-03 第三轮人工复核把原来的 390 个 `review` 站点全部归类：合法隔离/清理 194、
-codec/边界投影/重抛 184、测试替身 6、**吞掉恢复 6**（已在 §6 转换）。当前 `review`
-桶为 0。逐条记录在 `tools/handler-case-annotations.tsv`，
-`tools/classify-handler-case.py` 按标注移桶；`boot/` 与 `test-support/` 只做标注。
-新增站点仍会落入 `review`；标注必须写 `reason`。
+codec/边界投影/重抛 184、测试替身 6、**吞掉恢复 6**（已在 §6 转换）；那次复核后
+`review` 桶为 0，这是历史结论。
+
+2026-12-21 按当前生成物复核，`review` 桶为 **17**（待人工复核的新站点；总数 629、
+restart 22、handler-case 619）。逐条见
+[`handler-case-inventory.md`](handler-case-inventory.md) 与
+[`handler-case-inventory.tsv`](handler-case-inventory.tsv)；已复核记录仍在
+`tools/handler-case-annotations.tsv`。`tools/classify-handler-case.py` 按标注移桶；
+`boot/` 与 `test-support/` 只做标注。新增站点仍会落入 `review`；标注必须写 `reason`。
 
 ## 8. 怎么验证
 

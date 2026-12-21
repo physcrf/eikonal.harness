@@ -1,6 +1,6 @@
 # 文档索引
 
-> 状态：2026-12-17，按迁移完成后的 native host 形态整理。读法：**架构 → 契约 → 操作**；
+> 状态：2026-12-21，按迁移完成后的 native host 形态整理。读法：**架构 → 契约 → 操作**；
 > 迁移期路线图、切片计划与状态报告在 [`history/`](history/README.md)，那里是当时
 > 快照，不是当前事实。
 
@@ -50,11 +50,10 @@
 
 生成物（可重新生成的数据快照，不是叙述文档）：`handler-case-inventory.md` / `.tsv`、
 `capabilities.sexp`、`command-scan-0.2.0.tsv`、`profile.txt`、`coverage.txt`、
-`reference/`、`usage.tsv`、`facts.sexp`。引用前先确认日期。
+`reference/`、`usage.tsv`、`facts.sexp`、`driver-tree.sexp`、`debt.sexp`。引用前先确认日期。
 
 ## 历史
 
-[`history/README.md`](history/README.md) 是 2026-11 → 2026-12 迁移记录的入口；30 份
-原文在 [`history/2026-12-harness-history.tar.gz`](history/2026-12-harness-history.tar.gz)，
-解包后文件名与索引一致。2026-12-17 另将 4 份冻结文档移入 [`history/`](history/README.md)
-（未进 tarball）。
+[`history/README.md`](history/README.md) 是 2026-11 → 2026-12 迁移记录的入口；34 份原文
+都在 [`history/2026-12-harness-history.tar.gz`](history/2026-12-harness-history.tar.gz)，
+解包后文件名与索引一致；本目录不另存散文件。

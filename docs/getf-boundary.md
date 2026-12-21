@@ -1,7 +1,7 @@
-# getf 边界：剩余 4,510 处在哪里（RH3.2 现状）
+# getf 边界：剩余 4,556 处在哪里（RH3.2 现状）
 
-> 2026-12-09。白名单（[`tools/getf-allowlist.txt`](../tools/getf-allowlist.txt)）已收
-> wire codec 与历史落盘格式；`audit-native.py` 的 I1 报 **4,510 处 / ~720 文件**
+> 2026-12-09；2026-12-20 复核。白名单（[`tools/getf-allowlist.txt`](../tools/getf-allowlist.txt)）已收
+> wire codec 与历史落盘格式；`audit-native.py` 的 I1 报 **4,556 处 / 691 文件**
 > 在 allowlist 之外。本文按模块说明这些 getf 的性质，避免把“设计选择”误当成“待修 bug”。
 
 ## 1. 已归入 wire 的
@@ -27,7 +27,7 @@ filter AST 与 `compaction` 的 region/offload 形状是内部 DSL，文件头�
 | 模块 | 约数 | 说明 |
 |---|---|---|
 | `native/agent-preset-registry` | 337 | instruction change/file 描述符；对象化需同步改契约 |
-| `native/agent-loop` | 170 | 请求/结果 plist 在循环内传递；边界是 call-config |
+| `native/agent-loop` | 175 | 请求/结果 plist 在循环内传递；边界是 call-config |
 | `native/commands` | 157 | 命令参数与 plan 行；多数来自 wire |
 | `native/skill` | 87 | frontmatter 解析后的定义是 plist |
 | `native/fs` | 67 | JSON 配置与观察事件 |

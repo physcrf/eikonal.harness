@@ -68,6 +68,7 @@
 | function | `execution-parent` | (EXECUTION) |  |
 | function | `execution-retryable` | (EXECUTION) |  |
 | function | `execution-root-call-id` | (EXECUTION) |  |
+| function | `execution-safety` | (EXECUTION) |  |
 | function | `execution-schema` | (EXECUTION) |  |
 | function | `execution-signal` | (EXECUTION) |  |
 | function | `execution-to-plist` | (EXECUTION) | Answer EXECUTION as the wire plist the observer waterfalls receive. |
@@ -239,6 +240,7 @@
 | function | `tool-runtime-set-executor` | (REGISTRY EXECUTOR) | Select EXECUTOR for REGISTRY, answering the disposer that restores native. |
 | function | `tool-runtime-set-max-parallel-sub-calls` | (REGISTRY VALUE) | Set REGISTRY's overlap cap to VALUE, refusing a non-positive integer. |
 | function | `tool-runtime-transport-schema` | (REGISTRY) | The `run_code' transport's model-facing schema, built on first need. |
+| generic | `tool-safety` | (OBJECT) |  |
 | class | `tool-scheduler` |  | The staged tool scheduler's four stages, as objects rather than a plist. |
 | function | `tool-scheduler-dispatch` | (INSTANCE) |  |
 | function | `tool-scheduler-finalize` | (INSTANCE) |  |

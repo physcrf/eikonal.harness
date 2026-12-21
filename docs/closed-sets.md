@@ -1,6 +1,6 @@
 # 封闭集：盘点与转换（P8.2）
 
-> 2026-12-09。策略来自已归档的 RH3 优先级文档：先盘点 `ecase` / 关键字 `case` /
+> 2026-12-09；2026-12-21 修正路径。策略来自已归档的 RH3 优先级文档：先盘点 `ecase` / 关键字 `case` /
 > `member` 的稳定词汇表，标成**封闭**或**开放**；真正封闭的转成 `define-closed-set` +
 > `define-closed-dispatch`（新增成员不补 clause 即编译失败，越界值在边界报错），开放的
 > 写一句 opt-out 理由。不追求“全部转换”。
@@ -17,7 +17,7 @@
 | workflow run status | `native/tool-bundle/src/tool-workflow-index.lisp` | `:completed :cancelled :error` |
 | scheduled result forms | `native/tools/src/scheduler.lisp` | `:plist :typed` |
 | YAML chomp hints | `native/skill/src/skill-filesystem-yaml.lisp` | `:strip :clip :keep` |
-| skill resource base kinds | `native/skill/src/index.lisp`、`tool-skill-index.lisp` | `:directory :url :opaque` |
+| skill resource base kinds | `native/skill/src/index.lisp`、`native/tool-bundle/src/tool-skill-index.lisp` | `:directory :url :opaque` |
 | settings write modes | `native/settings/src/index.lisp` | `:merge :replace :mutate` |
 | driver required keys | `boot/standard-driver/src/deployment.lisp`、`boot/minimal/src/config.lisp` | `:provider :model :api-key-env` |
 | debug policy actions | `util/output-retention/src/debug-index.lisp` | `:invoke-debugger :delegate` |

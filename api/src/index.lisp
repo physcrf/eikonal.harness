@@ -48,7 +48,7 @@ PREPEND/GLOBAL have the same meaning as the host's CONTEXT-ON."
                                           :prepend prepend :global global))
 
 (defun set-approval-policy (session policy)
-  "Set SESSION's approval policy (:always/:never/:on-write/…, see the approval vocabulary)."
+  "Set SESSION's approval policy (:ask or :never, see the approval vocabulary)."
   (eikonal.harness.native.user-approval:set-approval-policy session policy))
 
 (defun flush-session-store (store session)

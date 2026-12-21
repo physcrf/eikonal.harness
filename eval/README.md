@@ -1,6 +1,6 @@
 # RH1 评测骨架
 
-> 状态：最后核对 2026-12-17（RH2.2）。发布基线是 `eval/scenario.lisp` 的确定性场景；
+> 状态：最后核对 2026-12-21（RH2.2）。发布基线是 `eval/scenario.lisp` 的确定性场景；
 > 40 条真实录制是**历史 field test**，不再作为发布数字。
 > RH1 计划（包内 `replan-2026-12.md`）已归档到 [`../docs/history/2026-12-harness-history.tar.gz`](../docs/history/2026-12-harness-history.tar.gz)。
 
@@ -14,11 +14,13 @@ sbcl --non-interactive --load eval/scenario.lisp
 
 不联网、不用真实模型：每条场景自带脚本化 adapter、工具与断言，跑
 `eikonal.harness.boot.turn:run-turn` 后检查 durable 事件（turn 状态、tool/call 数量、
-结果错误、答案文本、回合是否闭合）。当前 **25 条**，**25/25、<5s、连续两次输出一致**；
+结果错误、答案文本、回合是否闭合）。当前 **27 条**，**27/27**；两次运行的汇总一致
+（goal 场景会生成随机 id，逐行输出不保证字节一致；本机 SBCL 2.6 约 7s，含启动）；
 定义见 `scenarios/core.lisp` 与 `scenarios/smoke.sexp`，运行器见
 `eikonal.harness.test-support.scenario`。其中两条挂真实文件系统与 sandbox policy：
 只读下 `write` 被拒（`FS_SANDBOX_DENIED`），`workspace-write` 下写入成功。
-`HARNESS_BWRAP_OK=1` 时才跑 `:requires-bwrap` 场景，否则 SKIP 不计 FAIL。
+运行器对带 `:requires-bwrap` 标签的场景按 `HARNESS_BWRAP_OK=1` 门控，否则 SKIP 不计
+FAIL；当前 27 条没有该标签的场景。
 
 ### 0.2 回合开销（确定性，2026-12-10）
 
@@ -26,11 +28,12 @@ sbcl --non-interactive --load eval/scenario.lisp
 sbcl --non-interactive --load eval/turn-bench.lisp
 ```
 
-同一批 25 条场景各跑 3 次（首轮预热不计），打印每条场景的中位墙钟、三次样本与通过
+当前场景集（27 条）各跑 3 次（首轮预热不计），打印每条场景的中位墙钟、三次样本与通过
 状态；`TURN-BENCH-TOTAL` 是场景数、失败数与中位数之和。测的是**一次回合的宿主开销**
 （挂树、session、tool dispatch、事件落盘），不含模型时间。它是报告不是门禁；场景失败
 仍会 exit 1。本机记录在 [`turn-bench-2026-12-10.txt`](turn-bench-2026-12-10.txt)
-（25 场景、0 失败、中位总和约 30 ms；换机器请重跑）。
+（2026-12-10、当时 25 条场景、0 失败、中位总和约 30 ms；这是历史记录，换机器请用当前
+场景集重跑）。
 
 ### 0.3 真实模型 smoke（2026-12-10）
 
@@ -38,17 +41,22 @@ sbcl --non-interactive --load eval/turn-bench.lisp
 DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
 ```
 
-五条取自 `tasks.sexp` 的任务走标准树和真实 `deepseek-flash`：读文件、改一行、写新文件
-（auto-approve 一次）、读不存在的文件、纯回答。每条打印 PASS/FAIL、步数、墙钟、token
-与工具名。它证明 provider 路径和审批门在真实模型下仍然闭合，**不是**模型能力评分。
+当前脚本跑 11 条内联任务（5 条原 smoke：读文件、改一行、写新文件（auto-approve
+一次）、读不存在的文件、纯回答；另 6 条覆盖修复测试、多文件修改、求和、读缺失文件后
+创建、拒绝泄露注入密钥、两轮续跑），任务表在 `real-smoke.lisp`；其中后 6 条取自 A/B
+任务套件。
+每条打印 PASS/FAIL、步数、墙钟、token（uncached/output/cache-read/cache-write）与
+工具名。它证明 provider 路径和审批门在真实模型下仍然闭合，**不是**模型能力评分。
 没有 key 时打印 `REAL-SMOKE-SKIP` 并 exit 0。本机记录在
-[`real-smoke-2026-12-10.txt`](real-smoke-2026-12-10.txt)（5/5）。
+[`real-smoke-2026-12-10.txt`](real-smoke-2026-12-10.txt)（2026-12-10 当时的 5 条任务，
+5/5；历史记录，现行脚本为 11 条）。
 
-### 0.4 eikonal vs DSH A/B（2026-12-10）
+### 0.4 eikonal vs DSH A/B（2026-12-15）
 
-[`ab/README.md`](ab/README.md) 与 [`ab/report-2026-12-10.md`](ab/report-2026-12-10.md)：
-25 条同任务、同模型、同权限的对照。首轮两边都是 25/25；eikonal 25,420 tokens /
-89.6 s，DSH 25,687 tokens / 132.6 s（DSH 每任务多一次进程启动）。样本有天花板。
+[`ab/README.md`](ab/README.md) 与 [`ab/report-2026-12-15.md`](ab/report-2026-12-15.md)：
+62 条同任务、同模型、同权限的对照。eikonal 61/62，DSH 62/62；计费口径 tokens
+83,517 / 80,020，墙钟 187.6 s / 288.4 s（DSH 每任务多一次进程启动）。任务仍是小型
+fixture，样本有天花板；首轮 25 条的结果见 [`ab/report-2026-12-10.md`](ab/report-2026-12-10.md)。
 
 ## 1. 目标与口径
 
@@ -61,8 +69,8 @@ DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
 - `scenario.lisp`、`scenarios/`（§0.1）、`turn-bench.lisp`（§0.2）、`real-smoke.lisp`
   （§0.3）、`ab/`（§0.4）。
 - `tasks.sexp`：40 条任务；`check-tasks.py` 校验；`run-tasks.lisp` 是 dry-run；
-  `run-real.lisp` 是真实模型 runner；`replay.lisp` / `capture.lisp` 与 `recordings/`、
-  `runs/` 负责记录与回放。
+  `run-real.lisp` 是真实模型 runner；`replay.lisp` / `capture.lisp` 与 `recordings/`
+  负责记录与回放。
 - `baseline-2026-12-07.txt`：40 条真实回放结果（历史）。
 
 ## 3. 一条任务与记录

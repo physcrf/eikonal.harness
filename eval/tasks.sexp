@@ -1,5 +1,6 @@
-;;; RH1 evaluation tasks.  See eval/README.md for the (not yet implemented)
-;;; record/replay runner.  Each entry is (:ID :PROMPT :ALLOW :EXPECT).
+;;; RH1 evaluation tasks.  See eval/README.md, eval/capture.lisp and
+;;; eval/replay.lisp for the record/replay runner.  Each entry is
+;;; (:ID :PROMPT :ALLOW :EXPECT).
 ((:id :read-one-file
   :prompt "读 README.md，告诉我第一行是什么。"
   :allow (:read-file)
@@ -192,4 +193,3 @@
   :allow ()
   :expect ((:no-tool-called)
            (:turn-status :complete))))
-

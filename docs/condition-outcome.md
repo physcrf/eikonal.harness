@@ -1,6 +1,7 @@
 # 失败与结果：condition / tool-result / outcome 三层
 
-> 状态：2026-11-06 建立；2026-12-04 复核 code 表。把「仓内给 condition + restarts，
+> 状态：2026-11-06 建立；2026-12-04 复核 code 表；2026-12-21 修正关键字 code 归属与
+> capabilities 说明。把「仓内给 condition + restarts，
 > 跨界给 outcome」写成一张投影表，避免长出第三套错误语义。相关：
 > [`condition-protocol.md`](condition-protocol.md)（写法规则）、
 > [`platform-contract.md`](platform-contract.md)（跨仓词汇）、
@@ -19,7 +20,7 @@
   `%error-info`（`native/tools/src/index.lisp`）把任意 `harness.error` 变成
   `(:name <类名小写> :code <code>)`；`name` 是字符串，因为它要进 JSON。
 - code 不是散落的字符串：`define-harness-error` 的注册表加 `:default-initargs` 里的
-  字面量，去重后实测 **110 个唯一字符串 code**（`FS_*`、`GOAL_*`、`WEB_*`、`SESSION_*`
+  字面量，2026-12-04 实测去重后 **110 个唯一字符串 code**（`FS_*`、`GOAL_*`、`WEB_*`、`SESSION_*`
   等族）。生产代码有 **11 个 `restart-case` 形式、26 个 clause / 21 条唯一 restart**；
   `tool-call-failed`、`compaction-failed`、`entry-mount-failed` 等用 `signal` 而不是
   `error` 抛出，正是为了让 restart 可见。
@@ -44,7 +45,7 @@
 
 ## 4. condition → code 投影
 
-已有 110 个 code，不逐条列（真源是代码里的 `defparameter` 与 `:default-initargs`）。
+2026-12-04 表已有 110 个 code，不逐条列（真源是代码里的 `defparameter` 与 `:default-initargs`）。
 需要记住的是**族**：
 
 | 族 | 代表 | 兜底 |
@@ -110,7 +111,8 @@ clause / 11 个 `restart-case` 形式。
 它**不替换** wire：`tool-result-to-plist` 继续吐上游形状（`:content` / `:is-error` /
 `:error`），outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测试。
 `TOOL-OUTCOME` 的结果在 `tools/result` 观察者之后以 `tools/outcome` 再派发一次。
-`capabilities.sexp` 是这两条 codec 的共同词汇表。`status` 的判定顺序（R5）：取消
+工具面的生成物快照是 [`capabilities.sexp`](capabilities.sexp)（名字 / safety /
+approval / 参数 schema），它不承载 outcome 形状。`status` 的判定顺序（R5）：取消
 信号 > `is-error` > `:ok`；取消优先，因为“已取消但工具其实成功了”在上游是个显式的
 坑（`tool-aborted-result`）。
 
@@ -127,7 +129,7 @@ clause / 11 个 `restart-case` 形式。
 
 ## 8. 两套关键字 code 的归属（D3.4）
 
-`native/commands`（plan-mode）与 `native/tool-bundle`（tool-jobs）的条件类把 `:code`
+`native/commands`（plan-mode）与 `native/jobs`（jobs-local）的条件类把 `:code`
 声明成关键字（`:plan-mode-config-string`、`:unknown-job`）。结论是**保留现状，并写明
 语义**：它们是**内部投影**，只给同一进程内的调用方路由，不进入 `tool-result` 的 wire
 `error.code`，也不被模型或 eikonal 读取；它们已经是条件类型上的槽；真正跨界的失败仍
