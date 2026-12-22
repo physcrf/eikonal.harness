@@ -25,7 +25,7 @@ repository, so the invariant companion and its spec have no counterpart; the one
 check whose absence would silently drop a section is made where the text is used.
 
 The components load in the order PACKAGE, ERRORS, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cl-ppcre"

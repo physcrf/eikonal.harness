@@ -24,7 +24,7 @@ to the host.
 
 Components load in the order PACKAGE, FILTERS, EXTRACTION, CONFIG, DOCUMENTS,
 CORPUS."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "cl-ppcre" "uiop" "eikonal.harness.native.session")
   :serial t

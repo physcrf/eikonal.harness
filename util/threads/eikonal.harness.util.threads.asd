@@ -14,7 +14,7 @@ not, and live here so the SBCL-specific part is one file instead of twenty-two:
 
 The layer is deliberately not a general threading library: it exists so a port
 can replace one file's implementation, not so every subsystem invents its own."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("bordeaux-threads")
   :serial t

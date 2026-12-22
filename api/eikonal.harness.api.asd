@@ -9,7 +9,7 @@ and define-tool. The package imports only the define-tool macro for callers to
 expand; the implementations call their native owners by fully qualified name.
 Value accessors and service-name constants live in eikonal.harness.api.values.
 The old approve/checkpoint aliases were removed after eikonal migrated."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.boot.turn"
                "eikonal.harness.api.values"

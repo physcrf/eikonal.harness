@@ -14,7 +14,7 @@ The retainers own only the mechanical question of what was kept and what was
 omitted; tool semantics (grouping, line numbers, spill files, recovery words)
 stay with the caller.  The original's `Uint8Array` is a (unsigned-byte 8) vector
 here, and its `undefined` is NIL."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("uiop" "eikonal.harness.util.closed-set")
   :serial t

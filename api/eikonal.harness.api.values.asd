@@ -7,7 +7,7 @@ define-context-provider, context-sections, context-prompt, define-tool) and the 
 a host uses to read what those entries answered.  This system is the second half:
 plain wrappers over native readers, service-name constants, and the error
 condition classes, with no entry point of its own."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.agent"
                "eikonal.harness.native.session"

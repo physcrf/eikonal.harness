@@ -28,7 +28,7 @@ this system.  A deployment that wants the browser-client services loads
 this umbrella instead.
 
 Like the main umbrella this file carries names only, and no `/tests' system."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on (
                ;; boot, profiles, and drivers

@@ -21,7 +21,7 @@ maps the service's own name onto it.  Every other name the module publishes — 
 refusal family, the settings namespace, and the launcher's identity property — is
 re-homed in the native package too."
 
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.host"

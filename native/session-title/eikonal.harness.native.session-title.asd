@@ -14,7 +14,7 @@ conditions, the configuration schema, and every operation live here, so no
 consumer imports the legacy package and no compatibility methods remain.
 
 The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on (
                "alexandria"

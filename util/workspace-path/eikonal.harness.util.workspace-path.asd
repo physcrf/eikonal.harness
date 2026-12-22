@@ -17,7 +17,7 @@ The original's `undefined` is NIL here and its absent optional arguments are
 omitted ones.  Its percent codec leans on `encodeURIComponent`, which CL lacks;
 the hand-written one keeps the same unreserved set, keeps `:` literal for drive
 letters, and refuses a malformed escape the way `decodeURIComponent` does."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "uiop")
   :serial t

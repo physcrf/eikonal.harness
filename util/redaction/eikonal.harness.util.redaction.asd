@@ -16,7 +16,7 @@ name looks like a secret (SECRET, TOKEN, PASSWORD, API_KEY, ...) contributes its
 value only when that value is at least eight characters long.  A caller may bind
 *REDACTION-SECRET-VALUES* to an explicit list, or to NIL to disable environment
 scanning, for deterministic tests or a deployment with its own secret store."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("cl-ppcre" "alexandria")
   :serial t

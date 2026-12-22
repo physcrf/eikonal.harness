@@ -15,7 +15,7 @@ the dispatch receiver.  Identity tables are SBCL weak hash tables with
 `:weakness :key', and a carrier is a context derived from the dispatching
 context rather than an opaque object standing in for `this', because a Common
 Lisp listener has no receiver to filter against — see SCOPE-TARGET."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host")
   :serial t

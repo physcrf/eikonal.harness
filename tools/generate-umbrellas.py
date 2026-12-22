@@ -169,7 +169,7 @@ def render(name, description, long_lines, systems, path_for):
     # A real newline inside a CL string literal is preserved; a backslash-n
     # would read as the single character N.
     lines.append('  "' + "\n".join(long_lines) + '"')
-    lines.append('  :version "0.1.0"')
+    lines.append('  :version "1.0.0"')
     lines.append('  :license "MIT"')
     lines.append("  :depends-on (")
     current_area = None

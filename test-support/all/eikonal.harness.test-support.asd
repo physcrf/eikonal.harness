@@ -1,6 +1,6 @@
 (defsystem "eikonal.harness.test-support"
   :description "The harness test toolkits, folded into one test-only system"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host" "eikonal.harness.native.service" "eikonal.harness.native.llm" "eikonal.harness.native.session-projection" "eikonal.harness.native.session" "eikonal.harness.native.system-prompt" "eikonal.harness.native.agent" "eikonal.harness.native.tools" "eikonal.harness.native.agent-loop" "eikonal.harness.native.settings" "eikonal.harness.native.session-persistence" "eikonal.harness.native.tool-bundle" "eikonal.harness.native.attachment" "eikonal.harness.native.commands" "eikonal.harness.native.compaction-basic" "eikonal.harness.native.fs" "eikonal.harness.native.goal" "eikonal.harness.native.jobs" "eikonal.harness.native.tools" "eikonal.harness.native.sandbox" "eikonal.harness.native.shell" "eikonal.harness.native.skill" "eikonal.harness.native.subagent" "eikonal.harness.native.tool-bundle" "eikonal.harness.native.tool-bundle" "eikonal.harness.native.subprocess" "eikonal.harness.native.subprocess" "eikonal.harness.native.web")
   :serial t

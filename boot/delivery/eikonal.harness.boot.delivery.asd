@@ -21,7 +21,7 @@ BUILD-DEV-IMAGE save the image; tools/build-image.sh is the wrapper.
 The debug policy itself belongs to P4: this system only calls
 *DEBUG-POLICY-INSTALLER* when a P4 system registers one and supplies a small
 fail-closed fallback otherwise (see docs/image-deployment.md)."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.boot.standard-driver" "uiop"
                ;; merged from native/open-in-app (RH3.4): the desktop launcher's

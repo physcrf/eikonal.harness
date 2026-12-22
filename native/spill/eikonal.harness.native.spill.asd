@@ -1,6 +1,6 @@
 (defsystem "eikonal.harness.native.spill"
   :description "The spill family, folded into one system"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service" "alexandria" "eikonal.harness.native.host" "eikonal.harness.native.config" "eikonal.harness.util.crypto" "eikonal.harness.native.fs" "eikonal.harness.util.output-retention" "eikonal.harness.native.llm" "eikonal.harness.native.token-meter" "eikonal.harness.native.session" "eikonal.harness.native.agent" "eikonal.harness.native.tools")
   :serial t

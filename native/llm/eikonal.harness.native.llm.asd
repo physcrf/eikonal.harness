@@ -29,7 +29,7 @@ ported, its mechanism being a diagnostics service this port does not have.
 The original's interfaces have no runtime presence, so each is a plist here and
 the accessors are what a reader uses in place of a property read; see the source
 file headers for the shapes and for every deliberate difference."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.service"

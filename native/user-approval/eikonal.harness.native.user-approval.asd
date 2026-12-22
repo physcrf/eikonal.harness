@@ -21,7 +21,7 @@ remains as an anchor; the native class answers the framework accessors the
 protocol reads and keeps its own retained state handle.
 
 The components load in the order PACKAGE, ERRORS, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.host"

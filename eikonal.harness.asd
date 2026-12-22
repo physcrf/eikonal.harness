@@ -30,7 +30,7 @@ the rule and the list).
 
 This system has no components of its own.  Each member keeps its own .asd
 beside its sources with its dependencies, version, license, and suite."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on (
                ;; host HTTP controllers

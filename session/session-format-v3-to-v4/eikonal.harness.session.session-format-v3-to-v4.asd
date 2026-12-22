@@ -30,7 +30,7 @@ The assembly — the adjacent migration, the released V3 reader, the V4 codec, a
 catalog completion with child facts — lands in this same system in a later batch,
 which is why the export list grows with it rather than promising a surface that
 does not exist yet."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.util.json"
                "eikonal.harness.util.json"

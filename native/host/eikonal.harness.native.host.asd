@@ -16,7 +16,7 @@ composition as data.  INACTIVE-ENTRIES and AUDIT-STARTUP-ENTRIES report which
 rows did not activate and why.
 
 No dependency on an external container or schema framework."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service" "uiop"
                ;; merged from native/timer (RH3.4): the host owns the timer

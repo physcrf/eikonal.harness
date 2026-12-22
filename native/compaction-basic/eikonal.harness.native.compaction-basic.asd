@@ -25,7 +25,7 @@ REGION, INDEX.  ERRORS is every refusal the package authors itself; CONFIG owns
 validation and policy resolution; SUMMARIZER is the default LLM call and framing;
 REGION prices and commits a span; INDEX is the service last and specializes the
 seam's generics."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on (
                "alexandria"

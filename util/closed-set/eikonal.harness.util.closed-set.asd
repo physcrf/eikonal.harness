@@ -6,7 +6,7 @@ clause and signals on a value outside the set — the two things a type checker 
 union, for the call sites that want them.
 
 Components load in the order PACKAGE, CLOSED-SET."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("uiop")
   :serial t

@@ -18,7 +18,7 @@ under the shared `token-meter' key.
 The components load in the order PACKAGE, ERRORS, ESTIMATE, SURFACE-FOLD,
 ROUTE-PRICING, SURFACE-PROJECTION, USAGE-PROJECTION, BREAKDOWN-PROJECTION,
 TURN-USAGE, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.host"

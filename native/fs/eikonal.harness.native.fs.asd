@@ -18,7 +18,7 @@ consumer resolves.  Every backend imports these names rather than re-authoring
 them.
 
 The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.llm"

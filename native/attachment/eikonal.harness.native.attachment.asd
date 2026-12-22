@@ -28,7 +28,7 @@ generic functions and so loads last.  The two members that delegate to
 ADMISSION — ATTACHMENT-STORE-ADMIT-PROMPT-CONTENT and
 ATTACHMENT-STORE-ADMIT-ENCODED-FILE — are defined with it, in the file whose
 functions they call."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cosmokit"

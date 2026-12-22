@@ -13,7 +13,7 @@ The original notifies through the platform's AbortSignal and leaves the hard kil
 to each capability.  There is no such global here, so src/signal.lisp supplies one;
 see its header for what the port keeps and what it drops.  Durations are seconds,
 as they are throughout this port."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "cl-ppcre")
   :serial t

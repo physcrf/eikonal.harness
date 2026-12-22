@@ -8,8 +8,8 @@
 ;;;; per-user identifiers belong here, and nothing per-request may influence the
 ;;;; values.
 ;;;;
-;;;;   identity  (:product "deepseek-harness" :version "0.1.0" :url "https://…")
-;;;;   headers   (:user-agent "deepseek-harness/0.1.0 (+https://…)")
+;;;;   identity  (:product "deepseek-harness" :version "1.0.0" :url "https://…")
+;;;;   headers   (:user-agent "deepseek-harness/1.0.0 (+https://…)")
 ;;;;
 ;;;; Two differences from the original:
 ;;;;

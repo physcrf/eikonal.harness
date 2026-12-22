@@ -14,7 +14,7 @@
 
 (in-package #:eikonal.harness.boot.delivery)
 
-(defparameter +version+ "0.1.0"
+(defparameter +version+ "1.0.0"
   "The delivery surface's version, printed by --version.")
 
 (defvar *image-kind* :prod

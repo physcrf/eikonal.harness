@@ -23,7 +23,7 @@ and `win32.ts' is not ported.  Every operation remains synchronous.
 
 The components load in the order PACKAGE, ERRORS, ZSTD, FORMAT, LEASE, STORAGE,
 GENERATION, MIGRATION-VERIFIER, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.util.closed-set" "alexandria"
                "cffi"

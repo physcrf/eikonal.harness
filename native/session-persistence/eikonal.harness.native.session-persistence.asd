@@ -19,7 +19,7 @@ directly; it does not subclass the seam.
 There is no asynchrony: every operation that answered a promise answers its
 value, which is the same reading EIKONAL.HARNESS.CREDENTIALS.CREDENTIALS and
 EIKONAL.HARNESS.CORE.SESSION's store already take."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
                "eikonal.harness.util.json"

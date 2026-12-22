@@ -1,6 +1,6 @@
 (defsystem "eikonal.harness.native.shell"
   :description "The shell/terminal family, folded into one system"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.native.service" "eikonal.harness.native.subprocess" "eikonal.harness.native.host" "eikonal.harness.native.config" "eikonal.harness.util.workspace-path" "eikonal.harness.native.agent" "eikonal.harness.native.session" "eikonal.harness.util.timeout" "eikonal.harness.native.sandbox" "eikonal.harness.native.sandbox" "eikonal.harness.native.settings" "eikonal.harness.util.threads" "uiop")
   :serial t

@@ -19,7 +19,7 @@ log.md §4.7 for the row mapping and src/tree.lisp for the rule.
 Unlike the minimal driver, this one owns no transport.  Its deliverable is the
 composition: MAIN mounts the tree, reports every row that did not activate, and
 stops."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.util.closed-set"
                ;; The native host is the container this tree mounts into: the

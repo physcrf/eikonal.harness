@@ -15,7 +15,7 @@ available everywhere.  There is no such gap here: /dev/urandom is always
 readable, so the module reduces to these helpers.  Its chunked encoding is
 also not needed, that loop existing to keep a spread call under the argument
 limit."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ()
   :serial t

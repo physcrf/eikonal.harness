@@ -7,7 +7,7 @@ registers one; RUN-SCENARIOS builds a fresh in-process tree per scenario, drives
 RUN-TURN, and checks the assertions against the durable session events.  Nothing
 here calls a provider or the network, and the same scenario runs twice with the
 same answer."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.test-support"
                "eikonal.harness.boot.turn"

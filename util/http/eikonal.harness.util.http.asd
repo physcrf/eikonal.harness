@@ -17,7 +17,7 @@ rather than a failure, a streamed body is asked whether it is ready rather than
 whether it can be listened on, and the body is decoded as UTF-8 with errors
 suppressed; the source file headers say why each one is the shape the seam asks
 for."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("dexador" "chunga" "babel"
                "eikonal.harness.util.threads"

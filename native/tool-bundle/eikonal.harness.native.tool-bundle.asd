@@ -1,6 +1,6 @@
 (defsystem "eikonal.harness.native.tool-bundle"
   :description "The native tool providers, folded into one bundle"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.util.closed-set" "eikonal.harness.native.service" "eikonal.harness.native.tools" "eikonal.harness.native.tools" "eikonal.harness.util.json" "eikonal.harness.native.host" "eikonal.harness.native.config" "eikonal.harness.native.agent" "eikonal.harness.native.session" "eikonal.harness.native.system-prompt" "eikonal.harness.native.shell" "eikonal.harness.native.shell" "eikonal.harness.native.sandbox" "eikonal.harness.native.sandbox" "eikonal.harness.native.user-approval" "eikonal.harness.native.jobs" "eikonal.harness.util.timeout" "eikonal.harness.util.workspace-path" "eikonal.harness.util.threads" "eikonal.harness.native.shell" "eikonal.harness.util.crypto" "eikonal.harness.native.llm" "eikonal.harness.native.workspace" "eikonal.harness.native.fs" "eikonal.harness.native.fs" "eikonal.harness.native.attachment" "eikonal.harness.util.output-retention" "eikonal.harness.native.subprocess" "eikonal.harness.native.spill" "eikonal.harness.native.goal" "eikonal.harness.native.session-projection" "cl-ppcre" "sb-md5" "eikonal.harness.native.skill" "eikonal.harness.native.settings" "eikonal.harness.native.subagent" "eikonal.harness.native.agent-preset-registry" "plump" "eikonal.harness.native.web" "eikonal.harness.native.workflow")
   :serial t

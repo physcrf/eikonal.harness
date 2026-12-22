@@ -20,7 +20,7 @@ and schema.  The macro builds its generated schema through SCHEMA-OBJECT, so the
 view and the schema cannot drift apart.  It keeps a distinct name because
 DEFCONFIG above is the typed composition macro; both are definition-surface
 macros."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("closer-mop"
                "eikonal.harness.util.json")

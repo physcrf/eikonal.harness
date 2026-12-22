@@ -23,7 +23,7 @@ mode name at the call site rather than through INDEX's helper.
 `dsh-session' is a dependency upstream for its `SessionId' type alone; a session id
 is a string here, so nothing is imported from EIKONAL.HARNESS.CORE.SESSION.  See
 src/index.lisp for the deviations."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.native.host" "eikonal.harness.native.service" "eikonal.harness.native.llm" "eikonal.harness.util.json" "uiop"
                ;; merged from native/sandbox-policy (RH3.4): the policy is the

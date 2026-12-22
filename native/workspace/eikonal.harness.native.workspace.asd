@@ -1,6 +1,6 @@
 (defsystem "eikonal.harness.native.workspace"
   :description "The workspace family, folded into one system"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "uiop" "eikonal.harness.util.json" "eikonal.harness.native.host" "eikonal.harness.native.config" "eikonal.harness.native.service" "eikonal.harness.native.session" "eikonal.harness.native.agent" "eikonal.harness.native.llm" "eikonal.harness.native.fs" "eikonal.harness.util.workspace-path" "eikonal.harness.util.timeout" "eikonal.harness.native.session-projection" "eikonal.harness.native.system-prompt")
   :serial t

@@ -23,7 +23,7 @@ belongs to `dsh-invariants') are recorded as not ported, so neither has a
 counterpart.  The Typert Remote face of `index.ts' is not ported either: the
 `@Remote' members become ordinary local functions and `RemoteError' becomes the
 control surface's condition classes.  See src/index.lisp for the deviations."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"
                "alexandria"

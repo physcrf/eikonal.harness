@@ -22,7 +22,7 @@ This system opens no socket, reads no terminal, and does not load the SBCL POSIX
 layer.  A process entry is a separate system (BOOT/DELIVERY is the standard
 profile's); an editor in the same image depends on this system and on BOOT/TURN
 only."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.util.closed-set"
                "eikonal.harness.native.host"

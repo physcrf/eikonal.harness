@@ -24,7 +24,7 @@ registration remains an effect on the caller's own context.
 The components load in the order PACKAGE, ERRORS, TYPES, EVENT,
 KNOWN-EVENT-TYPES, SEQ-RANGES, REQUEST-HEADER, TOOL-HISTORY, SURFACE, ENVELOPE,
 REPAIR, INDEX, PREPARATION, STORE."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.host"

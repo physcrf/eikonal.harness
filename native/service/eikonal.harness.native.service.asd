@@ -10,7 +10,7 @@ RELOAD-SERVICE.  A failed start rolls back the services that already started; a
 reload keeps object identity so a dependent never re-resolves a name.  There is no
 registry lookup by string, no runtime config resolution, and no plugin-specific
 hook in this system — those arrive in later P1 slices."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ()
   :serial t

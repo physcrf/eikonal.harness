@@ -23,7 +23,7 @@ jzon's own, and the writing, whose escape set a caller depends on.  See the
 source file header for the places jzon's reading and the original's runtime
 differ, and for why the reader drives jzon's streaming parser rather than
 `parse'."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("com.inuoe.jzon" "cosmokit")
   :serial t

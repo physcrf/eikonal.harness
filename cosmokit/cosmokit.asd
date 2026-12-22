@@ -9,7 +9,7 @@ The array and string modules are deferred until a caller needs them.  Cosmokit
 has no dependencies upstream, and this system keeps that property: the Time
 members the exporter reads need no regular expressions, because `parseTime` --
 the only member that would -- has no caller anywhere upstream."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :serial t
   :components ((:module "src"

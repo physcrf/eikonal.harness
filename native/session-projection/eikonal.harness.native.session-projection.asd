@@ -15,7 +15,7 @@ EIKONAL.HARNESS.SESSION.SESSION-PROJECTION:+SESSION-PROJECTIONS-SERVICE-NAME+ th
 adapter's `:provide' alist.
 
 The components load in the order PACKAGE, ERRORS, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.host"
                "eikonal.harness.native.service"

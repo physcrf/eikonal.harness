@@ -14,7 +14,7 @@ LOOKUP-KEY is the identity on POSIX; the original folds names to upper case on
 Windows, which this port does not target.  The original also augments the
 Context interface with an optional `launchEnvironment` slot; Common Lisp has no
 such declaration, so the name is carried by +DSH-LAUNCH-ENVIRONMENT-KEY+."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.native.host")
   :serial t

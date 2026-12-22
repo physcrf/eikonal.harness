@@ -20,7 +20,7 @@ its spec have no counterpart.  `client.ts' declares only wire shapes and is
 likewise not ported.
 
 The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cl-ppcre"

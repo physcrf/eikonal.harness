@@ -4,7 +4,7 @@
   "P3's first service row.  The hub keeps its two pieces of state and its four
 generic methods; it is a plain CLOS class outside the framework, registered under
 the consumer-visible `storage' symbol by the adapter's provide mapping."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.native.service"
                "alexandria"

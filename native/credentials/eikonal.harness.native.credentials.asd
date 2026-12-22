@@ -18,7 +18,7 @@ there is one spelling of the key a consumer resolves and the operations every
 provider implements.
 
 The components load in the order PACKAGE, ERRORS, TYPES, INDEX."
-  :version "0.1.0"
+  :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria"
                "eikonal.harness.native.host"
