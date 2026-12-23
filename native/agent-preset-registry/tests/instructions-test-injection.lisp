@@ -68,6 +68,24 @@
       (is (some (lambda (message) (search "root rules" (message-text message)))
                 (coerce (getf decision :messages) 'list))))))
 
+(test enters-a-pending-context-when-a-continuation-pre-step-claims-nothing
+  ;; Mid-turn AGENTS.md changes are injected before the next step even when
+  ;; there is no new claimed prompt: the upstream toSpliced index is -1 + 1 = 0.
+  (let* ((root (scratch-dir))
+         (home (scratch-dir))
+         (ctx (mount (list :max-bytes 65536 :dsh-home home)))
+         (agent (make-agent root)))
+    (mkdirs (concatenate 'string root "/.git"))
+    (write-file (concatenate 'string root "/AGENTS.md") "root rules")
+    ;; The first pre-step queues the baseline because nothing is claimed yet.
+    (pre-step ctx agent '() 1)
+    (is (= 1 (length (inbox-instructions agent))))
+    (let ((decision (pre-step ctx agent '() 2)))
+      (is (eq :enter (getf decision :kind)))
+      (is (some (lambda (message) (search "root rules" (message-text message)))
+                (coerce (getf decision :messages) 'list)))
+      (is (null (inbox-instructions agent))))))
+
 (test cleans-up-its-pre-step-listener-when-the-plugin-fiber-is-disposed
   (let* ((root (scratch-dir))
          (home (scratch-dir))

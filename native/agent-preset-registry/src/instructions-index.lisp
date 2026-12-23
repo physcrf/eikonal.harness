@@ -408,9 +408,15 @@ changes no behaviour, because the failed projection already left the inbox alone
                   (let* ((decision-messages
                            (coerce (getf decision :messages) 'list))
                          (last-claimed-index
-                           (position-if (lambda (message)
-                                          (find message messages :test #'eq))
-                                        decision-messages :from-end t))
+                           ;; 与上游的 findLastIndex 对齐：找不到时是 -1，随后
+                           ;; (1+ -1) 就是 0（插到最前）。CL 的 POSITION-IF 在
+                           ;; 找不到时给 NIL，直接 1+ 会报 NIL is not of type
+                           ;; NUMBER —— 回合中途 AGENTS.md 变更、下一步没有新
+                           ;; claimed 消息时就会走到这里。
+                           (or (position-if (lambda (message)
+                                              (find message messages :test #'eq))
+                                            decision-messages :from-end t)
+                               -1))
                          (entered (append
                                    (subseq decision-messages 0 (1+ last-claimed-index))
                                    (list desired)
