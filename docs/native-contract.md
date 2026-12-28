@@ -62,10 +62,14 @@ plist 只允许出现在四个 wire 出口：工具结果、会话日志、LLM p
 ## 5. 公开 API
 
 `eikonal.harness.api` 是 eikonal 唯一依赖的接入面；HTTP host、CLI、桌面入口都是
-适配层。当前它是加厚前的入口集（session 打开、run-turn、工具事件、审批、持久化
-flush、context provider）；HN1.1 补 agent/session/tool/event/approval/recovery 的
-对象级入口。API 不暴露临时 plist，也不要求调用方知道 boot/native 系统名。内部系统
-可以重构，公开 API 的调用方不需要跟着改依赖。
+适配层。入口集是原有的 session 打开/run-turn/工具事件/审批/持久化 flush/context
+provider 十个，加上 HN1.1 的 driver 与回合入口（`resolve-config`、`boot-tree`、
+`dispose-tree`、`resume-agent`、`turn-transcript`、`default-recovery-policy`）。
+宿主持有的值、服务名、条件类、请求事件符号，以及 goal/plan/compaction/subagent
+等对象上的操作在 `eikonal.harness.api.values`；两个系统合起来是公开 API 层。
+eikonal 聊天后端只依赖这两个系统（不依赖 boot/native）。API 不暴露临时 plist，也不
+要求调用方知道 boot/native 系统名。内部系统可以重构，公开 API 的调用方不需要跟着改
+依赖。
 
 ## 6. 保留互操作的格式
 

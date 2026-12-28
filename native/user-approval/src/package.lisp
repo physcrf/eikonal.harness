@@ -59,6 +59,8 @@
   (:export
    ;; the service name, the shared key the row provides under
    #:+approval-service-name+
+   ;; the host-visible request event
+   #:approval/request
 
    ;; the closed vocabularies
    #:+approval-outcomes+

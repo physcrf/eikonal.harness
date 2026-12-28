@@ -1,8 +1,9 @@
 (defpackage #:eikonal.harness.api
   (:use #:cl)
-  ;; The API's public surface is the ten entries below.  The macro is imported
-  ;; because callers expand it; no native service name, condition or other
-  ;; internal symbol is leaked through this package.
+  ;; The API's public surface is the entries below: the original ten plus the
+  ;; HN1.1 driver/turn/session entries.  The macro is imported because callers
+  ;; expand it; value accessors, service names and conditions live in
+  ;; EIKONAL.HARNESS.API.VALUES.
   (:import-from #:eikonal.harness.native.tools #:define-tool)
   (:export
    #:open-session
@@ -14,4 +15,12 @@
    #:define-context-provider
    #:context-sections
    #:context-prompt
-   #:define-tool))
+   #:define-tool
+   ;; HN1.1: eikonal no longer reaches boot.minimal / boot.standard-driver /
+   ;; boot.turn directly for these.
+   #:resolve-config
+   #:boot-tree
+   #:dispose-tree
+   #:resume-agent
+   #:turn-transcript
+   #:default-recovery-policy))

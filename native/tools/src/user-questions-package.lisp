@@ -32,6 +32,8 @@
   (:export
    ;; the service name
    #:+user-questions-service-name+
+   ;; the host-visible request event
+   #:user-questions/request
 
    ;; the service and its constructor arguments
    #:user-question-service

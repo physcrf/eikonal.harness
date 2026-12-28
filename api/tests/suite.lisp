@@ -1,7 +1,7 @@
 (in-package #:eikonal.harness.api/tests)
 
 (def-suite api-suite
-  :description "The ten-entry embedding API (RH1.2; narrowed through SD1.10).")
+  :description "The embedding API (RH1.2; narrowed through SD1.10; HN1.1 driver/session entries).")
 
 (in-suite api-suite)
 
@@ -15,8 +15,10 @@
   '("OPEN-SESSION" "RUN-TURN" "REGISTER-TOOL" "ON-EVENT"
     "SET-APPROVAL-POLICY" "FLUSH-SESSION-STORE"
     "DEFINE-CONTEXT-PROVIDER" "CONTEXT-SECTIONS" "CONTEXT-PROMPT"
-    "DEFINE-TOOL")
-  "The ten entries.  Everything else a host reads lives in the values system.")
+    "DEFINE-TOOL"
+    "RESOLVE-CONFIG" "BOOT-TREE" "DISPOSE-TREE"
+    "RESUME-AGENT" "TURN-TRANSCRIPT" "DEFAULT-RECOVERY-POLICY")
+  "The entry surface.  Values, service names and conditions live in the values system.")
 
 (test api-export-surface-is-pinned
   (let ((actual '()))
@@ -41,12 +43,52 @@
         (is (not (null value-symbol)))
         (is (eq value-status :external))))))
 
-(test all-ten-entries-are-exported
+(test all-expected-entries-are-exported
   (dolist (name +expected-exports+)
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api)
       (is (not (null symbol)))
       (is (eq status :external)))))
+
+(test hn1-driver-and-session-entries-are-functions
+  (dolist (name '("RESOLVE-CONFIG" "BOOT-TREE" "DISPOSE-TREE"
+                  "RESUME-AGENT" "TURN-TRANSCRIPT"
+                  "DEFAULT-RECOVERY-POLICY"))
+    (multiple-value-bind (symbol status)
+        (find-symbol name '#:eikonal.harness.api)
+      (is (eq status :external))
+      (is (and symbol (fboundp symbol))))))
+
+(test hn1-risk-free-minimal-tree-entries-work
+  (let* ((base (string-right-trim "/" (namestring (uiop:temporary-directory))))
+         (root (format nil "~a/dsh-api-tests-~6,'0x" base (random 1000000)))
+         (directory (uiop:ensure-directory-pathname root)))
+    (ensure-directories-exist (merge-pathnames "skills/" directory))
+    (unwind-protect
+         (let ((config (resolve-config :minimal
+                                       (list :workspace root :home root))))
+           (is (listp config))
+           (multiple-value-bind (ctx path)
+               (boot-tree :minimal config)
+             (is (not (null ctx)))
+             (is (eq t (dispose-tree :minimal ctx path)))
+             (is (eq t (dispose-tree :minimal ctx path))
+                 "dispose-tree is idempotent")))
+      (uiop:delete-directory-tree directory
+                                  :validate t :if-does-not-exist :ignore))))
+
+(test hn1-default-recovery-policy-is-an-object
+  (is (not (null (default-recovery-policy)))))
+
+(test hn1-values-and-events-are-exported-by-the-values-system
+  (dolist (name '("+AGENT-LOOP-SERVICE-NAME+" "+SESSIONS-SERVICE-NAME+"
+                  "USER-QUESTIONS/REQUEST" "APPROVAL/REQUEST"
+                  "SESSION-ALREADY-OWNED-ERROR"
+                  "COMPACTION-ENGINE-COMPACT-NOW"))
+    (multiple-value-bind (symbol status)
+        (find-symbol name '#:eikonal.harness.api.values)
+      (is (eq status :external))
+      (is (not (null symbol))))))
 
 (test unknown-run-turn-keywords-are-caught-at-compile-time
   (let ((conditions '()))
@@ -77,4 +119,3 @@
         (find-symbol name '#:eikonal.harness.api)
       (declare (ignore symbol))
       (is (not (eq status :external))))))
-

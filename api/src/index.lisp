@@ -1,4 +1,4 @@
-;;;; index.lisp --- the ten-entry embedding API (RH1.2 first slice)
+;;;; index.lisp --- the embedding API (RH1.2 first slice; HN1.1 driver/turn entries)
 
 (in-package #:eikonal.harness.api)
 
@@ -35,6 +35,47 @@ the old APPLY shape would have passed through."
    :recovery-policy recovery-policy
    :budget-continue-limit budget-continue-limit
    :budget-continue-prompt budget-continue-prompt))
+
+(defun resolve-config (profile options)
+  "Resolve OPTIONS for PROFILE (:MINIMAL or :STANDARD).
+
+HN1.1: hosts embed a driver without naming its boot system.  The two-profile
+shape is still the current deployment fact; HN1.4 will replace the tree rows
+with native composition."
+  (ecase profile
+    (:minimal (eikonal.harness.boot.minimal:resolve-config options))
+    (:standard (eikonal.harness.boot.standard-driver:resolve-config options))))
+
+(defun boot-tree (profile config)
+  "Mount CONFIG's tree for PROFILE and answer (VALUES CTX PATH)."
+  (let ((rows (getf config :extra-rows))
+        (patches (getf config :patches)))
+    (ecase profile
+      (:minimal (eikonal.harness.boot.minimal:boot-tree
+                 config :extra-rows rows :patches patches))
+      (:standard (eikonal.harness.boot.standard-driver:boot-tree
+                  config :extra-rows rows :patches patches)))))
+
+(defun dispose-tree (profile ctx path)
+  "Dispose PROFILE's tree CTX and its temporary PATH; idempotent."
+  (ecase profile
+    (:minimal (eikonal.harness.boot.minimal:dispose-tree ctx path))
+    (:standard (eikonal.harness.boot.standard-driver:dispose-tree ctx path))))
+
+(defun resume-agent (ctx config id &key preset)
+  "Resume the persisted agent ID under CTX for CONFIG.
+
+Answers (VALUES AGENT ID DISPOSE), the same shape as OPEN-SESSION.  Failures
+such as an already-owned session are signalled as their domain conditions."
+  (eikonal.harness.boot.turn:resume-agent ctx config id :preset preset))
+
+(defun turn-transcript (session since &key since-seq)
+  "The settled rows SESSION's history gained from SINCE (see BOOT.TURN)."
+  (eikonal.harness.boot.turn:turn-transcript session since :since-seq since-seq))
+
+(defun default-recovery-policy ()
+  "The standard deployment's default turn recovery policy instance."
+  (eikonal.harness.boot.standard-driver:default-recovery-policy))
 
 (defun register-tool (runtime ctx tool)
   "Register TOOL in RUNTIME for CTX."

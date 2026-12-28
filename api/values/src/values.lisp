@@ -2,7 +2,7 @@
 ;;;;
 ;;;; These are not entry points: they read or pass values the host already holds
 ;;;; (an agent's session, a context lookup, a service name).  Keeping them in
-;;;; their own system lets eikonal.harness.api stay the ten entries while a host
+;;;; their own system lets eikonal.harness.api stay the entry surface while a host
 ;;;; still has a supported way to inspect what an entry answered.
 
 (in-package #:eikonal.harness.api.values)
@@ -195,6 +195,18 @@
 
 (defun settle-foreground-run (&rest arguments)
   (apply #'eikonal.harness.native.tool-subagent:settle-foreground-run arguments))
+
+(defun compaction-engine-compact-now (&rest arguments)
+  (apply #'eikonal.harness.native.compaction:compaction-engine-compact-now
+         arguments))
+
+(defun compaction-result-shadowed-seqs (&rest arguments)
+  (apply #'eikonal.harness.native.compaction:compaction-result-shadowed-seqs
+         arguments))
+
+(defun compaction-result-shadowed-token-count (&rest arguments)
+  (apply #'eikonal.harness.native.compaction:compaction-result-shadowed-token-count
+         arguments))
 
 
 (defun tool-set-definitions (set)
