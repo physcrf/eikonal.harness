@@ -24,6 +24,7 @@
 
 | 文档 | 一句话 |
 |---|---|
+| [`native-contract.md`](native-contract.md) | HN1 原生契约：域对象、失败归属、执行模型、信任边界、公开 API 与保留的互操作格式 |
 | [`condition-outcome.md`](condition-outcome.md) | condition / tool-result / outcome 三层与投影表 |
 | [`condition-protocol.md`](condition-protocol.md) | `handler-case` 的合法边界与 restart 约定 |
 | [`recovery-policies.md`](recovery-policies.md) | 每条 restart 的生产用户、策略与证据 |

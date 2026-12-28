@@ -85,10 +85,24 @@ def main() -> int:
         "a process boot per task, and eikonal's does not — compare tokens and per-task",
         "results, not just the wall sum.",
         "",
-        "Both sides ran with `danger-full-access`: this host has no usable sandbox",
-        "backend, and eikonal under `workspace-write` fails closed",
-        "(`SANDBOX_UNAVAILABLE`) while DSH headless's bash still runs.  That is a real",
-        "behavioral difference, not a benchmark setting.",
+        "权限：双方以 `danger-full-access` 运行。sandbox 可用性另列：本机没有可用",
+        "sandbox backend，eikonal 在 `workspace-write` 下 fail-closed",
+        "(`SANDBOX_UNAVAILABLE`) 而 DSH headless 的 bash 仍运行；本轮没有在可用",
+        "sandbox 下重跑。",
+        "",
+        (
+            "预算：eikonal max-steps={} / max-tokens={} / max-wall-ms={}；"
+            "DSH max-steps={} / max-tokens={} / max-wall-ms={}。"
+            "step/token 都不设 runner 上限（产品默认适用）；墙钟是每 prompt 的"
+            "安全上限，双方按同一毫秒数对齐。"
+        ).format(
+            eik_meta.get("max-steps", "unknown"),
+            eik_meta.get("max-tokens", "unknown"),
+            eik_meta.get("max-wall-ms", "unknown"),
+            dsh_meta.get("max-steps", "unknown"),
+            dsh_meta.get("max-tokens", "unknown"),
+            dsh_meta.get("max-wall-ms", "unknown"),
+        ),
         "",
         "运行版本：harness `{}`；DSH `{}`；模型 `{}`；temperature={}；seed={}。".format(
             eik_meta.get("harness-commit", "unknown"),
@@ -184,7 +198,8 @@ def main() -> int:
                     )
                     for row in left_failed
                 ),
-                "  这是 harness/预算侧的结果，不能只读成模型能力差别。",
+                "  双方预算见上；逐条看工具、步骤与回合原因，不再把失败默认归为"
+                "预算/harness。",
             ]
         if right_failed_rows:
             lines += [

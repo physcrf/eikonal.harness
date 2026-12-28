@@ -1,0 +1,99 @@
+# 原生契约（HN1.0）
+
+> 状态：2026-12-29 作者确认；HN1 的起点契约。相关任务页见 eikonal 的
+> [`documentation/tasks/HN1-harness-native-lisp.md`](../../eikonal/documentation/tasks/HN1-harness-native-lisp.md)。
+> 本文记录“哪些形状是原生决定、由谁做决定、哪些格式仍需互操作”，不是新的实现
+> 规格。现有架构见 [`architecture.md`](architecture.md)，硬不变量见
+> [`native-architecture.md`](native-architecture.md)。
+
+## 0. 一句话
+
+可信组合在 Lisp 里编译，内部只流动对象，失败用 condition/restart 决定，宿主只经
+公开 API 接入；dsh 退为语义参考和旧会话 importer，不再作为逐项 wire 兼容的目标。
+
+## 1. 域对象
+
+内部模块之间传递对象，不传 plist。对象身份与生命周期由所属 owner 系统定义。
+
+| 域对象 | 归属 | 边界 |
+|---|---|---|
+| agent / turn-job | `native/agent`、`native/agent-loop`、`boot/turn` | 一个 agent 由调用方串行化；turn-job 是可等待、可取消的回合句柄 |
+| session | `native/session` | 会话事件是 typed event 对象；JSONL 只是 codec 出口 |
+| event | `native/session` | reader 的 cons 回退只可在 decode 边界保留，不再进入内部表示 |
+| execution | `native/tools` | scheduler、pipeline、tool body 共用的唯一调用形状 |
+| tool / service / config | `native/tools`、`native/service`、`native/config` | 定义面由宏展开；运行时读对象，不读临时 plist |
+| approval / recovery 决策 | `native/user-approval`、各 owner + host handler | 决策记录是会话事件/typed 记录，不是隐式状态位 |
+
+plist 只允许出现在四个 wire 出口：工具结果、会话日志、LLM provider 请求/响应、
+配置。codec 由出口 owner 拥有，不设独立 `native/wire` 系统。
+
+## 2. 失败与决定由谁做
+
+- 失败点所属模块定义并导出 typed condition（带 `:code`、cause 链）；跨系统只 import，
+  不复制类。
+- 处理或外部投影确实不同的失败才建条件类；没有不同处理的失败不因“一个上游 code”
+  增加类。上游 code 留给投影层。
+- 可恢复通知用 `condition`，失败用 `error` 子类；`restart-case` 建在产生失败的动态
+  范围内，handler 由拥有该生命周期的宿主安装。
+- 默认行为不变：没有 handler 时走文档写明的 fallback；自动重试是 policy 的决定，
+  不是加了 restart 就自动发生。模型请求失败、上下文超限、turn 预算耗尽、工具失败
+  都要能在决策点被宿主选择，且决定能被读到（session 事件或 typed 记录）。
+- eikonal 侧通过公开 API 展示/选择 restart；不直接拿 internal plist 或上游 code 做
+  控制流。
+
+## 3. 执行模型（已决定）
+
+**目标模型：agent 线程 + 命令邮箱。** eikonal 的聊天支持回合中打断、流式重绘和
+多个会话，需要回合在后台推进且能接收取消/steering 命令。因此 HN1.5 按 agent 线程 +
+命令邮箱收敛；当前同步 `run-turn` 与 `start-turn` 线程包装保留为过渡，不再以“等待
+移植补偿”作为生命周期设计前提。一个 agent 仍由调用方串行化，取消是协作式边界
+（见 [`cancellation.md`](cancellation.md)）。本轮 HN1.0 不改执行代码。
+
+## 4. 信任边界
+
+- 可信：源码里的组合宏、预置定义、服务元数据、image 内的 Lisp 代码。
+- 不可信：用户配置、会话文件、模型输出、工具参数/结果。配置读取保持
+  `*read-eval* nil` 和“只 read，不 load”；不把不可信输入变成可执行 Lisp。
+- 工具参数由工具定义导出 JSON Schema；权限/审批在工具执行边界检查，沙箱在进程/
+  fs 边界检查；任何边界失败都要显式投影，不得吞成 NIL 后继续。
+- live image 重定义只在可信运行时由操作者触发；重启后由定义面重建，不依赖未保存的
+  运行时改动。
+
+## 5. 公开 API
+
+`eikonal.harness.api` 是 eikonal 唯一依赖的接入面；HTTP host、CLI、桌面入口都是
+适配层。当前它是加厚前的入口集（session 打开、run-turn、工具事件、审批、持久化
+flush、context provider）；HN1.1 补 agent/session/tool/event/approval/recovery 的
+对象级入口。API 不暴露临时 plist，也不要求调用方知道 boot/native 系统名。内部系统
+可以重构，公开 API 的调用方不需要跟着改依赖。
+
+## 6. 保留互操作的格式
+
+| 格式 | 定位 |
+|---|---|
+| dsh JSONL | importer/exporter，不是原生会话真相；旧 v3→v4 codec 只服务导入 |
+| 原生会话格式 | HN1.6 定义版本化格式；记录 typed event、restart/审批决策，供 resume 与 roundtrip |
+| LLM provider wire | 保留 JSON 请求/响应 codec；模型/provider 策略按 HA1 决定 |
+| 工具参数 JSON Schema | 为 LLM 工具层保留；harness 自身配置改用 CLOS/`defconfig` 校验 |
+| 配置 | HN1.4 定配置协议；不使用 JavaScript schema 组合器，不执行不可信配置 |
+
+以上格式在边界做 codec，内部不保留双表示。dsh 兼容不再是日常约束；新增“上游
+一致性”需求先证明有外部消费者，并作为显式格式工作记录。
+
+## 7. 组合方式（已决定）
+
+standard/minimal driver 的上游组合行改为源码级 `defpreset`/`defharness` 等原生组合，
+依赖顺序从服务元数据推导；行树只保留动态加载和 reload 所需的部分。配置由 CLOS
+对象 + `defconfig` 生成校验；参数 JSON Schema 只服务 LLM 工具声明。不为了“更 Lisp”
+新增宏/CLOS/方法组合；每个定义面都要有 `macroexpand-1` 负例或等价审计。
+
+## 8. HN1.0 基线（2026-12-29 复跑）
+
+- harness HEAD `247344a`；`python3 tools/audit-native.py`：
+  57 systems / 724 files / 166,980 lines；I1 outside-allowlist `getf` 4,556
+  sites / 691 files；I2 handler sites restart=22, resignal=251, codec=76,
+  isolation=171, review=17；I3 context-get=9；I4 schemastery refs=0；
+  I5 native systems 3/3；I6 save-lisp-and-die=1；I7 bench cases=13。
+- `python3 tools/stats.py`：59 source / 119 tests，768 prod files，169,032 prod
+  lines，getf 6,221，plist 2,439，handler-bind 11，restart-case 11。
+- 定义面快照见 HN1 任务页 §1.2；数字用于对照，不作永久阈值。

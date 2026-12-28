@@ -29,6 +29,9 @@
 (defparameter *tasks*
   (merge-pathnames "tasks.json" (uiop:pathname-directory-pathname *load-truename*)))
 
+(defparameter *ab-max-wall-ms* 300000
+  "Per-prompt wall safety cap shared with RUN-DSH.PY's --timeout default.")
+
 (defun reset-dir (dir)
   (let ((path (uiop:ensure-directory-pathname dir)))
     (uiop:delete-directory-tree path :validate t :if-does-not-exist :ignore)
@@ -215,6 +218,12 @@ inputTokens + outputTokens."
                :provider "deepseek-official"
                :harness-commit (ab-git-commit)
                :dsh-version (ab-dsh-version)
+               :permission-mode "danger-full-access"
+               ;; No per-turn step/token budget: use product defaults, exactly
+               ;; like the DSH headless side.  Wall is a shared safety cap.
+               :max-steps "unset"
+               :max-tokens "unset"
+               :max-wall-ms *ab-max-wall-ms*
                :temperature "default"
                :seed "none"
                :started-at (get-universal-time))))
@@ -274,7 +283,7 @@ inputTokens + outputTokens."
                                  (multiple-value-setq (session reason metrics)
                                    (eikonal.harness.boot.turn:run-turn
                                     agent prompt
-                                    :max-steps 12 :max-wall-ms 180000)))
+                                    :max-wall-ms *ab-max-wall-ms*)))
                                (multiple-value-bind (tools errors)
                                    (event-summary session)
                                  (let* ((answer (eikonal.harness.boot.turn:session-answer session))

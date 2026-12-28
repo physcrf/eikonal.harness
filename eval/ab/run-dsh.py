@@ -184,26 +184,31 @@ def main() -> int:
         ).stdout.strip() or "unknown"
     except Exception:  # noqa: BLE001 - a missing binary is a report fact
         dsh_version = "unknown"
-    print(
-        "AB-META "
-        + json.dumps(
-            {
-                "runner": "dsh",
-                "model": "deepseek-flash",
-                "dsh-version": dsh_version,
-                "temperature": "default",
-                "seed": "none",
-            },
-            ensure_ascii=False,
-        ),
-        flush=True,
+    meta_line = "AB-META " + json.dumps(
+        {
+            "runner": "dsh",
+            "model": "deepseek-flash",
+            "dsh-version": dsh_version,
+            "permission-mode": "danger-full-access",
+            # No step/token caps are passed to headless: product defaults
+            # apply, matching the eikonal runner.  The subprocess timeout
+            # is the shared per-prompt wall safety cap.
+            "max-steps": "unset",
+            "max-tokens": "unset",
+            "max-wall-ms": options.timeout * 1000,
+            "temperature": "default",
+            "seed": "none",
+        },
+        ensure_ascii=False,
     )
+    print(meta_line, flush=True)
     raw.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ)
     env["DSH_HOME"] = str(home)
 
     with open(options.out, "w", encoding="utf-8") as sink:
+        sink.write(meta_line + "\n")
         for task in tasks:
             workspace = root / task["id"]
             reset_dir(workspace)
