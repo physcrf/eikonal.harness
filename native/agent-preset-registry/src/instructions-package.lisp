@@ -127,6 +127,13 @@
    #:reconcile-instruction-context
    #:agent-instructions-message
    #:instruction-version-cache
+   #:instruction-change
+   #:make-instruction-change
+   #:instruction-change-action
+   #:instruction-change-scope
+   #:instruction-change-path
+   #:instruction-change-digest
+   #:instruction-change-plist
    #:instruction-version-state
    #:make-instruction-version-state
    #:instruction-version-state-path

@@ -10,13 +10,10 @@
 ;;;;   The version cache is a weak hash table
 ;;;;     `WeakMap<Session, Map<string, InstructionVersionState>>' becomes one
 ;;;;     `:weakness :key' table whose values are EQUAL tables keyed by scope.
-;;;;   A change and a rendered item are still plists
-;;;;     `AgentInstructionChange' is `(:ACTION … :SCOPE … :PATH … [:DIGEST …])'
-;;;;     and a render item is `(:CHANGE … :FILE …)'.
-;;;;   Version state, version update, and baseline state are objects
-;;;;     `InstructionVersionState' carries PATH/VERSION/DIGEST/TRIMMED-DIGEST,
-;;;;     `InstructionVersionUpdate' carries CHANGE/STATE, and
-;;;;     `InstructionBaselineState' carries the two maps and their orders.
+;;;;   Records are objects; wire shapes are plists
+;;;;     `InstructionChange' and the version/baseline records are classes (see
+;;;;     records.lisp); a message source carries `(:ACTION … :SCOPE … :PATH
+;;;;     [:DIGEST …])' plists and a render item is `(:CHANGE … :FILE …)'.
 ;;;;   A scope set is a hash table with a separate order
 ;;;;     The original iterates a `Set' in insertion order; a Common Lisp hash
 ;;;;     table has none, so the insertion order is kept beside it.
@@ -26,57 +23,6 @@
 (alexandria:define-constant +plugin-name+ "agent-instructions"
   :test #'equalp
   :documentation "The plugin name attributed to a baseline message's source.")
-
-;;; ---------------------------------------------------------------------------
-;;; State records
-;;; ---------------------------------------------------------------------------
-
-(defclass instruction-version-state ()
-  ((path :initarg :path :initform nil :reader instruction-version-state-path)
-   (version :initarg :version :initform nil :reader instruction-version-state-version)
-   (digest :initarg :digest :initform nil :reader instruction-version-state-digest)
-   (trimmed-digest :initarg :trimmed-digest :initform nil
-                   :reader instruction-version-state-trimmed-digest))
-  (:documentation
-   "The metadata cache entry for one instruction scope."))
-
-(defun make-instruction-version-state (&key path version digest trimmed-digest)
-  "Build one instruction version-state entry."
-  (make-instance 'instruction-version-state
-                 :path path :version version :digest digest
-                 :trimmed-digest trimmed-digest))
-
-(defclass instruction-version-update ()
-  ((change :initarg :change :initform nil :reader instruction-version-update-change)
-   (state :initarg :state :initform nil :reader instruction-version-update-state))
-  (:documentation
-   "One metadata-cache transition: CHANGE's scope takes STATE, or loses it when
-STATE is NIL."))
-
-(defun make-instruction-version-update (&key change state)
-  "Build one instruction version-cache transition."
-  (make-instance 'instruction-version-update :change change :state state))
-
-(defclass instruction-baseline-state ()
-  ((changes :initarg :changes :initform nil
-            :reader instruction-baseline-state-changes)
-   (changes-order :initarg :changes-order :initform nil
-                  :reader instruction-baseline-state-changes-order)
-   (versions :initarg :versions :initform nil
-             :reader instruction-baseline-state-versions)
-   (versions-order :initarg :versions-order :initform nil
-                   :reader instruction-baseline-state-versions-order))
-  (:documentation
-   "The change map, version map, and insertion orders retained per baseline."))
-
-(defun make-instruction-baseline-state (&key changes changes-order
-                                             versions versions-order)
-  "Build one baseline instruction state."
-  (make-instance 'instruction-baseline-state
-                 :changes changes
-                 :changes-order changes-order
-                 :versions versions
-                 :versions-order versions-order))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Messages
@@ -101,19 +47,6 @@ STATE is NIL."))
   "Whether VALUE is a JSON object, the original's `isRecord'."
   (eikonal.harness.util.json:json-object-p value))
 
-(defun %action-keyword (value)
-  "VALUE as one of :SET, :REPLACE, or :REMOVE, or NIL when it is none."
-  (cond ((eq value :set) :set)
-        ((eq value :replace) :replace)
-        ((eq value :remove) :remove)
-        ((and (stringp value)
-              (string-equal value "set")) :set)
-        ((and (stringp value)
-              (string-equal value "replace")) :replace)
-        ((and (stringp value)
-              (string-equal value "remove")) :remove)
-        (t nil)))
-
 (defun %workspace-instruction-changes (source)
   "The well-formed changes SOURCE carries, the original's `workspaceInstructionChanges'."
   (let ((changes '()))
@@ -128,8 +61,9 @@ STATE is NIL."))
                      (stringp path)
                      (or (null (nth-value 1 (json-object-field value :digest)))
                          (stringp digest)))
-            (push (list* :action action :scope scope :path path
-                         (when (stringp digest) (list :digest digest)))
+            (push (make-instruction-change
+                   :action action :scope scope :path path
+                   :digest (and (stringp digest) digest))
                   changes)))))
     (nreverse changes)))
 
@@ -141,10 +75,10 @@ STATE is NIL."))
 
 (defun %same-instruction-change (a b)
   "Whether two changes are identical in action, scope, path, and digest."
-  (and (eq (getf a :action) (getf b :action))
-       (equal (getf a :scope) (getf b :scope))
-       (equal (getf a :path) (getf b :path))
-       (equal (getf a :digest) (getf b :digest))))
+  (and (eq (instruction-change-action a) (instruction-change-action b))
+       (equal (instruction-change-scope a) (instruction-change-scope b))
+       (equal (instruction-change-path a) (instruction-change-path b))
+       (equal (instruction-change-digest a) (instruction-change-digest b))))
 
 (defun %visible-instruction-changes (agent authority-messages)
   "The changes the session's surface and AUTHORITY-MESSAGES make visible.
@@ -156,7 +90,7 @@ scopes in first-seen order."
     (labels ((record (source)
                (when (%agent-instructions-source-p source)
                  (dolist (change (%workspace-instruction-changes source))
-                   (let ((scope (getf change :scope)))
+                   (let ((scope (instruction-change-scope change)))
                      (unless (gethash scope visible)
                        (setf order (append order (list scope))))
                      (setf (gethash scope visible) change))))))
@@ -184,8 +118,9 @@ with their insertion orders."
     (dolist (file files)
       (let* ((digest (instruction-content-sha1 (getf file :content)))
              (scope (instruction-scope-key (getf file :display-path)))
-             (change (list :action :set :scope scope
-                           :path (getf file :display-path) :digest digest)))
+             (change (make-instruction-change
+                      :action :set :scope scope
+                      :path (getf file :display-path) :digest digest)))
         (setf (gethash scope changes) change)
         (setf change-order (append change-order (list scope)))
         (when (getf file :version)
@@ -228,7 +163,7 @@ with their insertion orders."
     (let ((states (%version-states-for session cache)))
       (dolist (update updates)
         (let* ((change (instruction-version-update-change update))
-               (scope (getf change :scope))
+               (scope (instruction-change-scope change))
                (state (instruction-version-update-state update)))
           (if state
               (setf (gethash scope states) state)
@@ -300,8 +235,10 @@ unchanged or unavailable."
             (when (%agent-instructions-source-p source)
               (dolist (change (%workspace-instruction-changes source))
                 (unless (and (not include-baseline-scopes)
-                             (gethash (getf change :scope) baseline-scopes))
-                  (setf scope-order (%scope-set-add scopes scope-order (getf change :scope))))))))
+                             (gethash (instruction-change-scope change) baseline-scopes))
+                  (setf scope-order (%scope-set-add
+                                     scopes scope-order
+                                     (instruction-change-scope change))))))))
         (dolist (scope effective-order)
               (unless (and (not include-baseline-scopes)
                               (gethash scope baseline-scopes))
@@ -330,7 +267,8 @@ unchanged or unavailable."
                          t
                          (progn (setf (gethash digest digests) t) nil))))
                  (push-removal (scope path)
-                   (let ((change (list :action :remove :scope scope :path path)))
+                   (let ((change (make-instruction-change
+                                  :action :remove :scope scope :path path)))
                    (setf items (append items
                                          (list (list :change change
                                                      :file (list :absolute-path (format nil "removed:~a" scope)
@@ -357,9 +295,10 @@ unchanged or unavailable."
                            (gethash scope baseline-scopes)
                            (gethash scope excluded-baseline-scopes))
                       (let ((previous (gethash scope effective)))
-                        (if (or (null previous) (eq (getf previous :action) :remove))
+                        (if (or (null previous)
+                                (eq (instruction-change-action previous) :remove))
                             (remhash scope versions)
-                            (push-removal scope (getf previous :path))))
+                            (push-removal scope (instruction-change-path previous))))
                       (push scope probed-scopes)))
                 (setf probed-scopes (nreverse probed-scopes))
                 (let ((item-start (length items))
@@ -374,7 +313,8 @@ unchanged or unavailable."
                             (probe (probe-scope-instruction scope project-root resolved
                                                             file-system signal)))
                         (when (eq (getf probe :kind) :unavailable)
-                          (unless (or (null previous) (eq (getf previous :action) :remove))
+                          (unless (or (null previous)
+                                      (eq (instruction-change-action previous) :remove))
                             (setf items (subseq items 0 item-start))
                             (setf version-updates (subseq version-updates 0 version-update-start))
                             (dolist (pair prior-versions)
@@ -386,9 +326,10 @@ unchanged or unavailable."
                             (remhash directory kept-trimmed-by-dir)
                             (return-from directory-scopes-loop nil)))
                         (when (eq (getf probe :kind) :absent)
-                          (if (or (null previous) (eq (getf previous :action) :remove))
+                          (if (or (null previous)
+                                  (eq (instruction-change-action previous) :remove))
                               (remhash scope versions)
-                              (push-removal scope (getf previous :path)))
+                              (push-removal scope (instruction-change-path previous)))
                           (return-from each-scope))
                         (let ((probed-file (getf probe :file)))
                           (when (gethash (getf probed-file :absolute-path) seen-absolute-paths)
@@ -400,17 +341,17 @@ unchanged or unavailable."
                                        (equal (instruction-version-state-path cached)
                                               (getf probed-file :display-path))
                                        (equal (instruction-version-state-version cached)
-                                              (getf probed-file :version))
+                                       (getf probed-file :version))
                                        previous
-                                       (not (eq (getf previous :action) :remove))
-                                       (equal (getf previous :path)
+                                       (not (eq (instruction-change-action previous) :remove))
+                                       (equal (instruction-change-path previous)
                                               (instruction-version-state-path cached))
-                                       (equal (getf previous :digest)
+                                       (equal (instruction-change-digest previous)
                                               (instruction-version-state-digest cached)))
                               (when (register-kept-trimmed
                                      directory
                                      (instruction-version-state-trimmed-digest cached))
-                                (push-removal scope (getf previous :path)))
+                                (push-removal scope (instruction-change-path previous)))
                               (return-from each-scope))
                             (let ((file (read-scope-instruction probed-file
                                                                 (getf resolved :max-source-bytes)
@@ -419,8 +360,9 @@ unchanged or unavailable."
                               (let ((current-digest (instruction-content-sha1 (getf file :content)))
                                     (trimmed-digest (trimmed-instruction-digest (getf file :content))))
                                 (when (register-kept-trimmed directory trimmed-digest)
-                                  (if (and previous (not (eq (getf previous :action) :remove)))
-                                      (push-removal scope (getf previous :path))
+                                  (if (and previous
+                                           (not (eq (instruction-change-action previous) :remove)))
+                                      (push-removal scope (instruction-change-path previous))
                                       (remhash scope versions))
                                   (return-from each-scope))
                                 (let ((next-version
@@ -430,17 +372,21 @@ unchanged or unavailable."
                                          :digest current-digest
                                          :trimmed-digest trimmed-digest)))
                                   (when (and previous
-                                             (not (eq (getf previous :action) :remove))
-                                             (equal (getf previous :path) (getf file :display-path))
-                                             (equal (getf previous :digest) current-digest))
+                                             (not (eq (instruction-change-action previous) :remove))
+                                             (equal (instruction-change-path previous)
+                                                    (getf file :display-path))
+                                             (equal (instruction-change-digest previous)
+                                                    current-digest))
                                     (setf (gethash scope versions) next-version)
                                     (return-from each-scope))
                                   (let ((action (if (or (null previous)
-                                                        (eq (getf previous :action) :remove))
+                                                        (eq (instruction-change-action previous)
+                                                            :remove))
                                                     :set :replace)))
-                                    (let ((change (list :action action :scope scope
-                                                        :path (getf file :display-path)
-                                                        :digest current-digest)))
+                                    (let ((change (make-instruction-change
+                                                   :action action :scope scope
+                                                   :path (getf file :display-path)
+                                                   :digest current-digest)))
                                       (setf items (append items (list (list :change change :file file))))
                                       (setf version-updates
                                             (append version-updates
@@ -455,4 +401,6 @@ unchanged or unavailable."
             (return-from reconcile-instruction-context nil))
           (list :context (%agent-instructions-hook (getf rendered :text) (getf rendered :changes))
                 :version-updates (retained-instruction-version-updates
-                                  version-updates (getf rendered :changes)))))))))
+                                  version-updates
+                                  (mapcar #'%as-instruction-change
+                                          (getf rendered :changes))))))))))

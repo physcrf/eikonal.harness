@@ -111,7 +111,8 @@ so the row does not wait on it and the hosted rule reads it with a fallback.")
    (append (list :kind :agent-instructions :form :instructions)
            (when baseline-p (list :baseline t))
            (when baseline-p (list :baseline-identity identity))
-           (list :changes (coerce changes 'vector)))))
+           (list :changes (coerce (mapcar #'instruction-change-plist changes)
+                                  'vector)))))
 
 (defun compose (file-system resolved instruction-versions baseline-preparations
                 agent signal claimed pending &optional touched-paths)
@@ -210,10 +211,13 @@ and TOUCHED-PATHS the directories a file touch crossed."
                 (setf (gethash scope replacement-scopes) t))
               (when replace-previous-baseline
                 (dolist (change (%workspace-instruction-changes visible-baseline))
-                  (unless (or (eq (getf change :action) :remove)
-                              (gethash (getf change :scope) replacement-scopes))
-                    (push (list :action :remove :scope (getf change :scope)
-                                :path (getf change :path))
+                  (unless (or (eq (instruction-change-action change) :remove)
+                              (gethash (instruction-change-scope change)
+                                       replacement-scopes))
+                    (push (make-instruction-change
+                           :action :remove
+                           :scope (instruction-change-scope change)
+                           :path (instruction-change-path change))
                           replacement-removals))))
               (setf replacement-removals (nreverse replacement-removals))
               (let ((baseline-changes (append replacement-removals
@@ -246,7 +250,9 @@ and TOUCHED-PATHS the directories a file touch crossed."
             (loop for block across (message-content context) do (push block content))
             (let ((source (message-source context)))
               (when (eq (getf source :kind) :agent-instructions)
-                (setf changes (append changes (coerce (getf source :changes) 'list)))))
+                (setf changes (append changes
+                                      (mapcar #'%as-instruction-change
+                                              (coerce (getf source :changes) 'list))))))
             (apply-instruction-version-updates session (getf update :version-updates)
                                                instruction-versions))))
       (when next-preparation
@@ -258,7 +264,8 @@ and TOUCHED-PATHS the directories a file touch crossed."
        (append (list :kind :agent-instructions :form :instructions)
                (when desired-baseline (list :baseline t))
                (when desired-baseline (list :baseline-identity identity))
-               (list :changes (coerce changes 'vector)))))))
+               (list :changes (coerce (mapcar #'instruction-change-plist changes)
+                                      'vector)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Synchronizing the inbox

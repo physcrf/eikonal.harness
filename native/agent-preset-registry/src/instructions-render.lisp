@@ -173,14 +173,14 @@
 
 (defun %changed-section-text (item)
   "The section for one change render ITEM `(:change … :file …)'."
-  (let ((change (getf item :change))
+  (let ((change (%as-instruction-change (getf item :change)))
         (file (getf item :file)))
-    (case (getf change :action)
+    (case (instruction-change-action change)
       (:set (%additional-section-text file))
       (:remove (format nil "Instructions removed: ~a~%~%The previously loaded instructions from this file no longer apply."
-                       (getf change :path)))
+                       (instruction-change-path change)))
       (t (format nil "Updated instructions from: ~a~%~%This file changed after it was loaded. Use the following content instead of the previously loaded instructions from this file.~%~%~a"
-                 (getf change :path)
+                 (instruction-change-path change)
                  (submitted-file-content file))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -390,11 +390,17 @@ drop the operator's own file because the repository happened to be verbose."
 (defun render-instruction-changes (items max-bytes)
   "Render one reconciliation batch and retain only transitions that fit.
 
-ITEMS is a list of `(:CHANGE … :FILE …)' records.  Answers `(:TEXT … :CHANGES …)'."
-  (let ((by-absolute-path
-          (loop for item in items
-                collect (cons (getf (getf item :file) :absolute-path) item)))
-        (files (mapcar (lambda (item) (getf item :file)) items)))
+ITEMS is a list of `(:CHANGE … :FILE …)' records; a change may be an
+INSTRUCTION-CHANGE or its wire plist.  Answers `(:TEXT … :CHANGES …)', the
+changes back in the wire plist form a message source carries."
+  (let* ((items (mapcar (lambda (item)
+                          (list :change (%as-instruction-change (getf item :change))
+                                :file (getf item :file)))
+                        items))
+         (by-absolute-path
+           (loop for item in items
+                 collect (cons (getf (getf item :file) :absolute-path) item)))
+         (files (mapcar (lambda (item) (getf item :file)) items)))
     (let ((style (list :intro ""
                        :section (lambda (file)
                                   (let ((item (cdr (assoc (getf file :absolute-path)
@@ -410,4 +416,5 @@ ITEMS is a list of `(:CHANGE … :FILE …)' records.  Answers `(:TEXT … :CHAN
                                           (getf context :represented)
                                           :key (lambda (file) (getf file :absolute-path))
                                           :test #'equal)
-                               collect (getf item :change)))))))
+                               collect (instruction-change-plist
+                                        (getf item :change))))))))

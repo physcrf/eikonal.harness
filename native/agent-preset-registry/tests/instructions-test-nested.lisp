@@ -263,9 +263,9 @@ Answers (VALUES CTX FS)."
                              :content "root rule"))))
          (change (gethash (candidate-scope-key "." "AGENTS.md")
                           (instruction-baseline-state-changes state))))
-    (is (eq :set (getf change :action)))
-    (is (equal "AGENTS.md" (getf change :path)))
-    (is (= 40 (length (getf change :digest))))
+    (is (eq :set (instruction-change-action change)))
+    (is (equal "AGENTS.md" (instruction-change-path change)))
+    (is (= 40 (length (instruction-change-digest change))))
     (is (zerop (hash-table-count
                 (instruction-baseline-state-versions state))))))
 
@@ -273,8 +273,9 @@ Answers (VALUES CTX FS)."
   (let* ((ctx (boot-recording (list :max-bytes 65536)))
          (agent (stub-agent "/repo"))
          (cache (instruction-version-cache))
-         (change (list :action :set :scope (candidate-scope-key "." "AGENTS.md")
-                       :path "AGENTS.md" :digest "digest")))
+         (change (make-instruction-change
+                  :action :set :scope (candidate-scope-key "." "AGENTS.md")
+                  :path "AGENTS.md" :digest "digest")))
     (declare (ignore ctx))
     (apply-instruction-version-updates (agent-session agent) '() cache)
     (is (null (gethash (agent-session agent) cache)))
@@ -290,9 +291,10 @@ Answers (VALUES CTX FS)."
     (apply-instruction-version-updates
      (agent-session agent)
      (list (make-instruction-version-update
-            :change (list :action :remove
-                          :scope (candidate-scope-key "." "AGENTS.md")
-                          :path "AGENTS.md")))
+            :change (make-instruction-change
+                     :action :remove
+                     :scope (candidate-scope-key "." "AGENTS.md")
+                     :path "AGENTS.md")))
      cache)
     (is (null (gethash (agent-session agent) cache)))))
 

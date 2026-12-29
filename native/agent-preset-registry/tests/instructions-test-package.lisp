@@ -37,6 +37,13 @@
                 #:instruction-version-cache
                 #:apply-instruction-version-updates
                 #:retained-instruction-version-updates
+                #:instruction-change
+                #:make-instruction-change
+                #:instruction-change-action
+                #:instruction-change-scope
+                #:instruction-change-path
+                #:instruction-change-digest
+                #:instruction-change-plist
                 #:instruction-version-state
                 #:make-instruction-version-state
                 #:instruction-version-state-path

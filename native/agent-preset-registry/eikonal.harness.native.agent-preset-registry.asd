@@ -72,6 +72,7 @@ DISPLAY, COMPOSITION, YAML, MOUNT, REGISTRY, SERVICE, INDEX."
                              (:file "instructions-errors")
                              (:file "instructions-digest")
                              (:file "instructions-config")
+                             (:file "instructions-records")
                              (:file "instructions-render")
                              (:file "instructions-files")
                              (:file "instructions-state")

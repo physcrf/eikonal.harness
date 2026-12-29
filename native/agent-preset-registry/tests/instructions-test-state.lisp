@@ -23,9 +23,10 @@
                (instruction-baseline-state-changes-order state)))
     (let ((change (gethash (candidate-scope-key "." "AGENTS.md")
                            (instruction-baseline-state-changes state))))
-      (is (eq :set (getf change :action)))
-      (is (equal "AGENTS.md" (getf change :path)))
-      (is (equal (instruction-content-sha1 "root") (getf change :digest))))
+      (is (eq :set (instruction-change-action change)))
+      (is (equal "AGENTS.md" (instruction-change-path change)))
+      (is (equal (instruction-content-sha1 "root")
+                 (instruction-change-digest change))))
     (let ((version (gethash (candidate-scope-key "." "AGENTS.md")
                             (instruction-baseline-state-versions state))))
       (is (string= "v1" (instruction-version-state-version version)))
@@ -37,8 +38,10 @@
                        (instruction-baseline-state-versions state))))))
 
 (test retains-only-cache-updates-a-rendered-change-represents
-  (let* ((change-a (list :action :set :scope "a" :path "p" :digest "d"))
-         (change-b (list :action :set :scope "b" :path "q" :digest "e"))
+  (let* ((change-a (make-instruction-change
+                    :action :set :scope "a" :path "p" :digest "d"))
+         (change-b (make-instruction-change
+                    :action :set :scope "b" :path "q" :digest "e"))
          (updates (list (make-instruction-version-update
                          :change change-a
                          :state (make-instruction-version-state :path "p"))
@@ -53,7 +56,8 @@
   (let* ((agent (make-agent "/x"))
          (session (agent-session agent))
          (cache (instruction-version-cache))
-         (change (list :action :set :scope "s" :path "p" :digest "d")))
+         (change (make-instruction-change
+                  :action :set :scope "s" :path "p" :digest "d")))
     (apply-instruction-version-updates
      session
      (list (make-instruction-version-update
@@ -70,7 +74,8 @@
   (let* ((first (agent-session (make-agent "/x")))
          (second (agent-session (make-agent "/y")))
          (cache (instruction-version-cache))
-         (change (list :action :set :scope "s" :path "p" :digest "d")))
+         (change (make-instruction-change
+                  :action :set :scope "s" :path "p" :digest "d")))
     (apply-instruction-version-updates
      first
      (list (make-instruction-version-update
