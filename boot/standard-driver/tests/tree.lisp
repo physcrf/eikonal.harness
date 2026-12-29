@@ -92,14 +92,8 @@ whole face from 0.2.1.")
 (test host-face-rows-schedule-on-service-dependencies
   (let ((rows (host-rows (test-config))))
     (dolist (row rows)
-      ;; PERMISSION-PRESET-SERVICE validates mandatory constructor arguments in
-      ;; its constructor, so that row keeps :inject until that check moves to
-      ;; activation (or the loader learns the dependency before construction).
-      (if (equal "permission" (getf row :id))
-          (is (not (null (getf row :inject)))
-              "the permission row keeps :inject for construction-time checks")
-          (is (null (getf row :inject))
-              (format nil "row ~a still declares :inject" (getf row :id))))))
+      (is (null (getf row :inject))
+          (format nil "row ~a still declares :inject" (getf row :id)))))
   (let* ((config (test-config))
          (driver (start config)))
     (unwind-protect

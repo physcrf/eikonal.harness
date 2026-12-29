@@ -756,11 +756,12 @@ registration's effect, so disposing the answered fiber unregisters the command."
 ;;; Construction
 ;;; ---------------------------------------------------------------------------
 
-(defmethod initialize-instance :after ((service permission-preset-service)
-                                       &key &allow-other-keys)
-  "Read the configured table, refuse the reserved names, and resolve the default.
+(defun %initialize-permission-presets (service)
+  "Read the configured table, refuse reserved names, and resolve the default.
 
-The reserved names, the unconfined executor, and an unmatched default are refused
+Run at the start of ACTIVATE: a deployment's construction may hand the service
+the dependency objects only after the loader has mounted them, and the context
+checks those names before activation.  The configuration is still validated
 before ACTIVATE registers anything, so a misconfigured deployment fails without
 leaving a half-mounted service."
   (%service-requirement service)
@@ -817,6 +818,7 @@ Every registration's disposer is kept the moment it lands, so a later failure is
 withdrawn through DEACTIVATE and the context's rollback never leaves a handler
 naming a dead service.  The projection registry is mandatory, as it was for the
 source's injection; the settings provider and the command registry are optional."
+  (%initialize-permission-presets service)
   (let ((projections (permission-preset-service-projections service))
         (sessions (permission-preset-service-sessions service))
         (ctx (permission-preset-service-context service)))

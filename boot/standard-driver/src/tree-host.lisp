@@ -927,9 +927,6 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; permission surface went missing instead of the row merely staying inactive.
      ;; The labels are the plugin's own, which are upstream's defaults; upstream's
      ;; bundle table states neither labels nor a read-only label.
-     ;; The service validates mandatory constructor dependencies in its
-     ;; constructor, so this row keeps :inject until that check moves to
-     ;; activation or the loader learns dependencies before construction.
      (row "permission" "native-context-plugin"
           (list :services (vector '%permission-preset-service)
                 :config (list :presets
@@ -942,11 +939,7 @@ and route the upstream bundle computes with an expression is read from it here."
                       "danger-full-access"
                       (list :sandbox :danger-full-access :approval :never
                             :name "danger-full-access"
-                            :description "Full file access without approval prompts."))))
-          :inject (list eikonal.harness.native.shell:+shell-service-name+
-                        eikonal.harness.native.user-approval:+approval-service-name+
-                        eikonal.harness.native.session:+sessions-service-name+
-                        eikonal.harness.native.session-projection:+session-projections-service-name+))
+                            :description "Full file access without approval prompts.")))))
      (row "shell-env" "native-context-plugin"
           (list :services (vector '%shell-env-service)))
      ;; The file-backed provider is the native SETTINGS-FILE-SERVICE, provided under the
