@@ -495,7 +495,9 @@ degrade."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-persistence-jsonl:jsonl-session-persistence (host config)
   :context host
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm-deepseek:llm-deepseek-service (host config)

@@ -14,13 +14,7 @@
 (defpackage #:eikonal.harness.native.session-persistence-jsonl
   (:use #:cl)
   (:import-from #:eikonal.harness.native.config
-    #:schema-const
-    #:schema-default
-    #:schema-object
-    #:schema-required
-    #:schema-string
-    #:schema-union
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.service
                 #:define-service
                 #:activate
@@ -293,8 +287,10 @@
    #:jsonl-session-persistence-context
    #:jsonl-session-persistence-root
    #:jsonl-session-persistence-compression
-   #:+jsonl-config-schema+
-   #:validate-jsonl-config
+   #:jsonl-session-persistence-config
+   #:make-jsonl-session-persistence-config
+   #:jsonl-session-persistence-config-root
+   #:jsonl-session-persistence-config-compression
 
    ;; the refusals phase B adds
    #:jsonl-generation-error

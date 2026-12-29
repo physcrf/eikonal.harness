@@ -63,7 +63,7 @@
 
 (define-hosted-service jsonl-session-persistence (host config)
   :context host
-  :configuration config)
+  :configuration (make-jsonl-session-persistence-config config))
 
 (defun mount-jsonl (&key (compression :none) root)
   "Mount the native backend over a fresh (or given) scratch root and resolve the seam.
@@ -774,12 +774,16 @@ itself.  NIL means the mount succeeded."
            (f (mount-jsonl :root root :compression compression)))
       (is (eq compression (jsonl-session-persistence-compression
                            (backend-fixture-backend f))))
-      (is (eq compression (getf (validate-jsonl-config
-                                 (list :root root :compression compression))
-                               :compression)))
+      (is (eq compression
+              (jsonl-session-persistence-config-compression
+               (make-jsonl-session-persistence-config
+                (list :root root :compression compression)))))
       (fixture-dispose f)))
   ;; A config that states no compression resolves upstream's `:zstd' default.
-  (is (eq :zstd (getf (validate-jsonl-config (list :root (make-scratch-dir))) :compression))))
+  (is (eq :zstd
+          (jsonl-session-persistence-config-compression
+           (make-jsonl-session-persistence-config
+            (list :root (make-scratch-dir)))))))
 
 (test list-surfaces-a-root-that-becomes-unusable
   (let* ((f (mount-jsonl)) (root (backend-fixture-root f)) (backend (backend-fixture-backend f)))

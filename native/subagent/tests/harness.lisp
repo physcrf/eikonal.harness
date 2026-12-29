@@ -43,9 +43,15 @@
 
 (defun mount-native-jsonl-persistence (ctx root)
   "Mount the native JSONL persistence backend under the seam key."
-  (host:context-mount-bundle ctx (list (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence
-                :context ctx :configuration (list :root root))) :provide (list (cons :jsonl-session-persistence
-                              eikonal.harness.native.session-persistence:+session-persistence-service-name+))))
+  (host:context-mount-bundle
+   ctx
+   (list (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence
+          :context ctx
+          :configuration
+          (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence-config
+           (list :root root))))
+   :provide (list (cons :jsonl-session-persistence
+                        eikonal.harness.native.session-persistence:+session-persistence-service-name+))))
 
 (defun mount-native-approval (ctx)
   "Mount the native approval service under the consumer key.

@@ -275,7 +275,9 @@ over them, then the tools and the loop.")
    'eikonal.harness.native.session-persistence-jsonl:jsonl-session-persistence
    :name eikonal.harness.native.session-persistence:+session-persistence-service-name+
    :context host
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence-config
+    config)))
 
 (defun %local-attachment-store (host config)
   (declare (ignore host))

@@ -73,24 +73,20 @@ ASSERT-SUPPORTED-JSONL-COMPRESSION.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +jsonl-config-schema+
-  (schema-object
-   (list :root (schema-required (schema-string))
-         :compression
-         (schema-default
-          (schema-union (list (schema-const :zstd)
-                                          (schema-const :none)))
-          +default-compression+)))
-  "The service's configuration shape: a required `:ROOT' and a physical encoding.
+;;; `:ROOT' has no default: a `process.cwd()' fallback would scatter session files
+;;; as the process's cwd changes, so an omitted root fails rather than picks one.
+;;; `:COMPRESSION' defaults to upstream's `:zstd', the value +DEFAULT-COMPRESSION+
+;;; names; a host whose libzstd could not load refuses it at load.
 
-No root default is stated: a `process.cwd()' fallback would scatter session files
-as the process's cwd changes, so an omitted root must fail rather than pick one.
-The compression default is upstream's `:zstd'; a host whose libzstd could not load
-refuses that default at load with the value to correct.")
-
-(defun validate-jsonl-config (config)
-  "Validate CONFIG against the service's schema."
-  (schema-validate +jsonl-config-schema+ config))
+(defconfig jsonl-session-persistence-config
+  ((root
+    :type :string
+    :required t
+    :documentation "The root directory session files are written under.")
+   (compression
+    :type (:member :zstd :none)
+    :default :zstd
+    :documentation "The physical encoding of the session log.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -134,21 +130,23 @@ and never existed if the process crashes before that.")
   "Whether VALUE is the native JSONL session-persistence backend."
   (typep value 'jsonl-session-persistence))
 
-(defun %resolve-configuration (backend)
-  "The configuration plist to validate for BACKEND.
+(defun %configuration (backend)
+  "The JSONL-SESSION-PERSISTENCE-CONFIG BACKEND validates and stores.
 
 A composition states the row as `:CONFIGURATION' (`:CONFIG' is the same
-argument).  The direct `:ROOT'/`:COMPRESSION' initargs are the single-row
-spelling the source plugin's slots offered; they are folded into that shape so
-VALIDATE-JSONL-CONFIG is the only path that ever sees a setting."
+argument), already the DEFCONFIG object.  The direct `:ROOT'/`:COMPRESSION'
+initargs are the single-row spelling the source plugin's slots offered; they are
+folded into the same shape."
   (let ((configuration (jsonl-session-persistence-configuration backend)))
-    (if configuration
-        configuration
-        (let ((root (jsonl-session-persistence-root backend))
-              (compression (jsonl-session-persistence-compression backend)))
-          (when root
-            (list :root root
-                  :compression (or compression +default-compression+)))))))
+    (cond
+      ((typep configuration 'jsonl-session-persistence-config) configuration)
+      (configuration (make-jsonl-session-persistence-config configuration))
+      (t (let ((root (jsonl-session-persistence-root backend))
+               (compression (jsonl-session-persistence-compression backend)))
+           (when root
+             (make-jsonl-session-persistence-config
+              (append (list :root root)
+                      (when compression (list :compression compression))))))))))
 
 (defmethod initialize-instance :after ((backend jsonl-session-persistence) &key &allow-other-keys)
   "Validate the configuration, build the format adapter, and probe the root."
@@ -157,14 +155,15 @@ VALIDATE-JSONL-CONFIG is the only path that ever sees a setting."
       (error 'jsonl-backend-error
              :message (format nil "session-persistence-jsonl: format catalog v~d does not match Session v~d"
                               catalog-version +session-format-version+))))
-  (let ((config (validate-jsonl-config (%resolve-configuration backend))))
+  (let* ((config (%configuration backend))
+         (root (jsonl-session-persistence-config-root config))
+         (compression (jsonl-session-persistence-config-compression config)))
     (setf (jsonl-session-persistence-configuration backend) config
           (jsonl-session-persistence-compression backend)
-          (assert-supported-jsonl-compression
-           (or (getf config :compression) +default-compression+)))
+          (assert-supported-jsonl-compression compression))
     ;; Resolve once so later cwd changes cannot split one backend across roots.
     (setf (jsonl-session-persistence-root backend)
-          (normalize-path (getf config :root))))
+          (normalize-path root)))
   (setf (%backend-format backend)
         (make-jsonl-generation-format
          :current-version (session-format-catalog-current-version +session-format-catalog+)
