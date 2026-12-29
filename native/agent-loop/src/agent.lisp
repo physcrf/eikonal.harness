@@ -359,12 +359,13 @@ still unwinding, so the session's closing events precede its removal."
 ;;; Submitting input
 ;;; ---------------------------------------------------------------------------
 
-(defmethod agent-send ((agent react-loop-agent) message target wakeup)
+(defun %agent-send-direct (agent message target wakeup)
   "Route MESSAGE to an inbox boundary and optionally wake the driver.
 
 Waking input cannot join an aborted activity, so it starts the next turn.  The
 classification is captured before the insertion, so a reentrant cancel from a
-splice observer cannot reclassify it."
+splice observer cannot reclassify it.  RUNNER.LISP defines the method that
+submits a call from another thread to the agent's mailbox."
   (let* ((phase (%agent-phase agent))
          (waking-after-abort (and wakeup
                                   (not (eq (phase-kind phase) :idle))
@@ -444,12 +445,8 @@ itself runs."
       (abort-signal-abort (phase-signal phase) cause)))
   nil)
 
-(defmethod agent-when-idle ((agent react-loop-agent))
-  "Whether no active driver or maintenance task remains."
-  (eq (phase-kind (%agent-phase agent)) :idle))
-
-(defmethod agent-run-maintenance ((agent react-loop-agent) task)
-  "Run one non-turn maintenance TASK from the true idle phase."
+(defun %agent-run-maintenance-direct (agent task)
+  "Run one non-turn maintenance TASK from the true idle phase on this thread."
   (unless (eq (phase-kind (%agent-phase agent)) :idle)
     (error 'agent-busy-error :id (agent-id agent)))
   (let* ((signal (make-abort-signal))

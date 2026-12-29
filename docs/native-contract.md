@@ -50,8 +50,10 @@ agent 没有 runner 时自动建一个；非 agent 参数仍在调用线程失�
 补偿”作为生命周期设计前提。同一 agent 的回合经邮箱串行化；跨线程 `agent-cancel`
 立即 abort，并把丢弃排队命令与 inbox 清理排给 agent 线程（取消仍是协作式边界，见
 [`cancellation.md`](cancellation.md)）。宿主自己的 `handler-bind` 通过
-`:turn-wrapper` 带进 agent 线程。subagent 子 agent 仍由 run 线程同步驱动，独立
-runner 是 HN1.5.4。
+`:turn-wrapper` 带进 agent 线程。`agent-send`（`followup`/`steer`/`inject` 的公共
+路径）从别的线程调用时也进入这条邮箱：目标忙时排队立即返回，目标空闲且唤醒时等
+这一回合结束；`agent-when-idle` 把邮箱里待处理的命令也算作未空闲。subagent 子
+agent 仍由 run 线程同步驱动；其投递/结算契约的异步化与独立 runner 是 HN1.5.5。
 
 线程所有权、命令、ticket 与跨线程协议见 [`agent-thread.md`](agent-thread.md)。
 

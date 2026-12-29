@@ -132,7 +132,8 @@ a no-op and does not arm later work.")
 
 This follows replacement work started before the observed driver retires, but
 does not identify the settlement of any particular message.  A synchronous port
-answers whether no active driver or maintenance task remains.")
+answers whether no active driver or maintenance task remains and no command is
+still queued for the agent's own thread.")
   (:method ((agent agent))
     (%unimplemented agent 'agent-when-idle)))
 

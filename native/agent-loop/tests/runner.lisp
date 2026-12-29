@@ -121,17 +121,98 @@
                   agent "runner partition"))
          (call (eikonal.harness.native.agent-loop::make-agent-command
                 :call :payload (lambda () :x)))
+         (send (eikonal.harness.native.agent-loop::make-agent-command
+                :send :payload (list :m :next-turn t)))
          (steer (eikonal.harness.native.agent-loop::make-agent-command
                  :steer :payload :m))
          (inject (eikonal.harness.native.agent-loop::make-agent-command
                   :inject :payload :m)))
     (setf (eikonal.harness.native.agent-loop::agent-runner-commands runner)
-          (list call steer inject))
-    (is (equal (list steer inject)
+          (list call send steer inject))
+    (is (equal (list send steer inject)
                (eikonal.harness.native.agent-loop::%runner-take-inputs runner)))
     (is (equal (list call)
                (eikonal.harness.native.agent-loop::agent-runner-commands
                 runner)))))
+
+(test an-off-thread-steer-is-applied-through-the-mailbox
+  ;; The public AGENT-STEER routes to the mailbox when the target has a runner
+  ;; and the caller does not own it, so the running turn sees the steering at its
+  ;; next step boundary.
+  (let* ((ctx (plugin-ctx))
+         (started (eikonal.harness.threads:make-semaphore :name "steer started"))
+         (gate (eikonal.harness.threads:make-semaphore :name "steer gate"))
+         (adapter
+           (make-instance
+            'mock-adapter
+            :script
+            (list (lambda (options)
+                    (declare (ignore options))
+                    (eikonal.harness.threads:signal-semaphore started)
+                    (eikonal.harness.threads:wait-on-semaphore gate :timeout 5)
+                    (text-response "done"))
+                  (text-response "after steer"))))
+         (agent (plugin-agent ctx "steer-through-mailbox" adapter))
+         (runner (ensure-agent-runner agent)))
+    (unwind-protect
+         (let ((active (agent-runner-call
+                        runner
+                        (lambda () (agent-followup agent (user-text "start"))))))
+           (is (eikonal.harness.threads:wait-on-semaphore started :timeout 5))
+           (agent-steer agent (user-text "steered from another thread"))
+           (eikonal.harness.threads:signal-semaphore gate)
+           (multiple-value-bind (settled values)
+               (agent-ticket-wait active :timeout 5)
+             (declare (ignore values))
+             (is (not (null settled))))
+           (is (= 2 (length (served-requests adapter))))
+           (is (contains "steered from another thread" (messages-json adapter 1))))
+      (agent-runner-stop runner))))
+
+(test an-off-thread-waking-send-to-an-idle-agent-waits-for-the-turn
+  ;; A waking send to an idle runner agent keeps the synchronous contract: the
+  ;; call returns after the turn it opened has closed, and the turn ran on the
+  ;; agent's own thread.
+  (let* ((ctx (plugin-ctx))
+         (observed nil)
+         (adapter
+           (make-instance
+            'mock-adapter
+            :script
+            (list (lambda (options)
+                    (declare (ignore options))
+                    (setf observed
+                          (eikonal.harness.threads:current-thread))
+                    (text-response "done")))))
+         (agent (plugin-agent ctx "followup-waits" adapter))
+         (runner (ensure-agent-runner agent)))
+    (unwind-protect
+         (progn
+           (agent-followup agent (user-text "go"))
+           (is (= 1 (length (served-requests adapter))))
+           (is (eq :completed
+                   (getf (car (last (turn-end-reasons (agent-session agent))))
+                         :kind)))
+           (is (eq (agent-runner-thread runner) observed))
+           (is (agent-when-idle agent)))
+      (agent-runner-stop runner))))
+
+(test an-off-thread-maintenance-runs-on-the-agent-thread
+  (let* ((ctx (plugin-ctx))
+         (observed nil)
+         (adapter (make-instance 'mock-adapter :script '()))
+         (agent (plugin-agent ctx "runner-maintenance" adapter))
+         (runner (ensure-agent-runner agent)))
+    (unwind-protect
+         (progn
+           (agent-run-maintenance
+            agent
+            (lambda (signal)
+              (declare (ignore signal))
+              (setf observed
+                    (eikonal.harness.threads:current-thread))))
+           (is (eq (agent-runner-thread runner) observed)))
+      (agent-runner-stop runner))))
 
 (test a-mailbox-steer-reaches-a-turn-running-on-the-agent-thread
   ;; The driver pumps the mailbox at step boundaries, so a steer submitted while

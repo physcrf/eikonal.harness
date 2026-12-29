@@ -114,7 +114,7 @@ list for :CANCEL.  TICKET, when non-NIL, receives the settlement."
   (ticket nil :read-only t))
 
 (defun %input-command-kind-p (kind)
-  (member kind '(:steer :inject :cancel)))
+  (member kind '(:send :steer :inject :cancel)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The runner
@@ -174,6 +174,13 @@ one instead of commands that would never run."
       (eikonal.harness.threads:condition-wait
        (agent-runner-queue runner) (agent-runner-lock runner)))))
 
+(defun agent-runner-busy-p (agent)
+  "Whether AGENT's runner still has a command queued."
+  (let ((runner (registered-agent-runner agent)))
+    (and runner
+         (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
+           (agent-runner-commands runner)))))
+
 (defun %runner-take-inputs (runner)
   "Remove and answer RUNNER's pending input commands, oldest first."
   (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
@@ -195,6 +202,8 @@ one instead of commands that would never run."
     (handler-case
         (progn
           (case kind
+            (:send (%agent-send-direct agent (first payload) (second payload)
+                                       (third payload)))
             (:steer (agent-steer agent payload))
             (:inject (agent-inject agent payload))
             (:cancel (%agent-cancel-direct agent (first payload) (second payload))))
@@ -298,8 +307,9 @@ thread to exit.  Answer the runner."
 Aborts the active activity immediately — a cancellation arrives from a UI or a
 supervisor thread and must not wait for a step boundary — then drops the
 commands already queued unless OPTIONS says :KEEP-INBOX, and queues the durable
-inbox clear for the agent thread.  Dropped commands' tickets are rejected, so a
-  waiter never blocks on work that will not run.  Answer NIL."
+inbox clear for the agent thread.  A dropped :CALL ticket is rejected, so a
+waiter never blocks on a turn that will not run; a dropped input command settles
+fulfilled, because the caller asked for this cancellation.  Answer NIL."
   (let ((dropped '()))
     (unless (%cancel-keeps-inbox-p options)
       (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
@@ -310,11 +320,15 @@ inbox clear for the agent thread.  Dropped commands' tickets are rejected, so a
       (unless (eq (phase-kind phase) :idle)
         (abort-signal-abort (phase-signal phase) cause)))
     (dolist (command dropped)
-      (%agent-ticket-settle
-       (agent-command-ticket command) :rejected nil
-       (make-condition 'simple-error
-                       :format-control "agent command ~s was cancelled"
-                       :format-arguments (list (agent-command-kind command)))))
+      (let ((ticket (agent-command-ticket command))
+            (kind (agent-command-kind command)))
+        (if (eq kind :call)
+            (%agent-ticket-settle
+             ticket :rejected nil
+             (make-condition 'simple-error
+                             :format-control "agent command ~s was cancelled"
+                             :format-arguments (list kind)))
+            (%agent-ticket-settle ticket :fulfilled nil nil))))
     (when (member (agent-runner-state runner) '(:stopping :stopped))
       (return-from agent-runner-cancel nil))
     (%runner-enqueue
@@ -336,6 +350,63 @@ inline as before."
                       (agent-runner-thread runner))))
         (agent-runner-cancel runner cause options)
         (%agent-cancel-direct agent cause options))))
+
+(defmethod agent-when-idle ((agent react-loop-agent))
+  "Whether no active driver, maintenance task, or queued command remains."
+  (and (eq (phase-kind (%agent-phase agent)) :idle)
+       (not (agent-runner-busy-p agent))))
+
+(defmethod agent-run-maintenance ((agent react-loop-agent) task)
+  "Run TASK on AGENT's thread; another thread's call is serialized through the mailbox.
+
+A busy agent still signals AGENT-BUSY-ERROR synchronously, as the contract says;
+only a genuinely idle agent accepts the cross-thread call."
+  (let ((runner (registered-agent-runner agent)))
+    (if (and runner
+             (not (member (agent-runner-state runner) '(:stopping :stopped)))
+             (not (eq (eikonal.harness.threads:current-thread)
+                      (agent-runner-thread runner))))
+        (if (agent-when-idle agent)
+            (multiple-value-bind (settled values)
+                (agent-ticket-wait
+                 (agent-runner-call
+                  runner
+                  (lambda () (%agent-run-maintenance-direct agent task))))
+              (if settled (values-list values) (values)))
+            (error 'agent-busy-error :id (agent-id agent)))
+        (%agent-run-maintenance-direct agent task))))
+
+(defmethod agent-send ((agent react-loop-agent) message target wakeup)
+  "Route MESSAGE to AGENT's inbox, through its mailbox when another thread owns it.
+
+An off-thread send is enqueued as a :SEND command and returns at once; the
+agent's thread applies it (at a driving boundary when a turn is already
+running).  This keeps the session log single-writer without blocking a sender
+that the target may itself be waiting on.
+
+A waking send to an idle agent is the exception: it opens a turn, and the
+caller waits for that turn to finish, which is the synchronous driver's
+contract.  On the agent's thread, or without a runner, it enqueues directly."
+  (let ((runner (registered-agent-runner agent)))
+    (cond
+      ((null runner)
+       (%agent-send-direct agent message target wakeup))
+      ((eq (eikonal.harness.threads:current-thread) (agent-runner-thread runner))
+       (%agent-send-direct agent message target wakeup))
+      ((member (agent-runner-state runner) '(:stopping :stopped))
+       nil)
+      ((and wakeup (agent-when-idle agent))
+       (multiple-value-bind (settled values)
+           (agent-ticket-wait
+            (agent-runner-call
+             runner
+             (lambda () (%agent-send-direct agent message target wakeup))))
+         (if settled (values-list values) (values))))
+      (t
+       (%runner-enqueue runner
+                        (make-agent-command :send
+                                            :payload (list message target wakeup)))
+       nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Submission
