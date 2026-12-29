@@ -1497,7 +1497,7 @@ configuration object."
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.
 
-CONFIG is the resolved driver plist.  The rows read exactly two deployment
+CONFIG is the resolved driver configuration.  The rows read exactly two deployment
 policies from it — `:compaction-policy' and `:tool-result-pruner-policy' — and
 pass each to its service as that row's `:config'; a deployment that states
 neither gets the services' own defaults, exactly as upstream.  Those two are the only per-deployment values in the face today; any new
@@ -1541,17 +1541,17 @@ preset tree and id-patches do not reach into it."
                      (list :services (vector '%basic-compaction-engine)
                            ;; Deployment policy, absent by default: a host that
                            ;; needs a tighter budget states it in the resolved
-                           ;; driver plist (`:compaction-policy'), and the row
+                           ;; driver configuration (`:compaction-policy'), and the row
                            ;; passes it to the engine.  Without the key the row
                            ;; keeps the service's own defaults, exactly as upstream
                            ;; does.
-                           :config (getf config :compaction-policy))
+                           :config (config-option config :compaction-policy))
                      :publishes (list eikonal.harness.native.compaction:+compaction-service-name+))
                 (row "command-compact" "native-context-plugin"
                      (list :services (vector '%command-compact-service) :provide nil))
                 (row "tool-result-pruner" "native-context-plugin"
                      (list :services (vector '%tool-result-pruner)
-                           :config (getf config :tool-result-pruner-policy))
+                           :config (config-option config :tool-result-pruner-policy))
                      :publishes (list eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))

@@ -13,8 +13,8 @@
 
 (defpackage #:eikonal.harness.boot.turn
   (:use #:cl)
-  (:import-from #:eikonal.harness.util.json
-                #:json-object-field)
+  (:import-from #:eikonal.harness.native.config
+                #:config-option)
   (:import-from #:eikonal.harness.native.llm
                 #:content-block-arguments
                 #:content-block-name

@@ -19,6 +19,7 @@
    ;; HN1.1: eikonal no longer reaches boot.minimal / boot.standard-driver /
    ;; boot.turn directly for these.
    #:resolve-config
+   #:configuration-option
    #:boot-tree
    #:dispose-tree
    #:resume-agent

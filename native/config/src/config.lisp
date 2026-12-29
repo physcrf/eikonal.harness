@@ -56,6 +56,16 @@
       (format nil "one of ~{~s~^, ~}" (rest type))
       (string-downcase (string type))))
 
+(defgeneric config-option (config key)
+  (:documentation
+   "Read the configuration option KEY from CONFIG.
+
+CONFIG is a configuration plist or a DEFCONFIG instance.  A plist answers GETF;
+a configuration class supplies a method that reads its declared fields and,
+when it has one, its composition plist.")
+  (:method ((config list) key)
+    (getf config key)))
+
 (defun config-from-plist (schema class plist)
   "Construct CLASS from PLIST, validated against SCHEMA.
 

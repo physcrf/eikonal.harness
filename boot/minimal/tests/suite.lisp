@@ -165,7 +165,7 @@
     (resolve-config (list :workspace "")))
   (signals eikonal.harness.native.config:config-type-error
     (resolve-config (list :port -1)))
-  (is (listp (resolve-config (list :workspace "/tmp")))))
+  (is (not (listp (resolve-config (list :workspace "/tmp"))))))
 
 (define-test-runner run-tests minimal-suite "Harness minimal profile"
   :cleanup #'cleanup-scratch)

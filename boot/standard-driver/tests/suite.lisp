@@ -83,7 +83,25 @@
   (let ((config (resolve-config
                  (list :workspace "/tmp" :home "/tmp"
                        :extra-roots (vector "/one" "/two")))))
-    (is (equalp #("/one" "/two") (getf config :extra-roots)))))
+    (is (not (listp config)))
+    (is (equalp #("/one" "/two")
+                (eikonal.harness.native.config:config-option
+                 config :extra-roots))))
+  (let ((config
+          (resolve-config
+           (list :workspace "/tmp" :home "/tmp"
+                 :config-overrides
+                 (list :extra-rows (list (list :id "extra"))
+                       :compaction-policy (list :threshold-ratio 0.5))))))
+    (is (equal (list (list :id "extra"))
+               (eikonal.harness.native.config:config-option
+                config :extra-rows)))
+    (is (equal (list :threshold-ratio 0.5)
+               (eikonal.harness.native.config:config-option
+                config :compaction-policy)))
+    (is (equal "/tmp"
+               (eikonal.harness.native.config:config-option
+                config :workspace)))))
 
 (defun run-tests ()
   "Run the whole suite and report.

@@ -16,7 +16,8 @@
   (:import-from #:eikonal.harness.native.config
                 #:defconfig
                 #:config-schema-fields
-                #:config-field-name)
+                #:config-field-name
+                #:config-option)
   (:import-from #:eikonal.harness.native.host
                 #:make-host-context
                 #:mount-tree

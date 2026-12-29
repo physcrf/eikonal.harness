@@ -41,15 +41,24 @@ the old APPLY shape would have passed through."
 
 HN1.1: hosts embed a driver without naming its boot system.  The two-profile
 shape is still the current deployment fact; HN1.4 will replace the tree rows
-with native composition."
+with native composition.  Answers the profile's configuration object; read a
+field or a composition option with CONFIGURATION-OPTION."
   (ecase profile
     (:minimal (eikonal.harness.boot.minimal:resolve-config options))
     (:standard (eikonal.harness.boot.standard-driver:resolve-config options))))
 
+(defun configuration-option (config key)
+  "Read the named option KEY from CONFIG, a resolved configuration object.
+
+Declared fields and composition options (extra rows, patches, and deployment
+policies) are both reached here.  CONFIG may also be a configuration plist, so
+a caller that still holds one keeps working."
+  (eikonal.harness.native.config:config-option config key))
+
 (defun boot-tree (profile config)
   "Mount CONFIG's tree for PROFILE and answer (VALUES CTX PATH)."
-  (let ((rows (getf config :extra-rows))
-        (patches (getf config :patches)))
+  (let ((rows (configuration-option config :extra-rows))
+        (patches (configuration-option config :patches)))
     (ecase profile
       (:minimal (eikonal.harness.boot.minimal:boot-tree
                  config :extra-rows rows :patches patches))

@@ -75,24 +75,72 @@ validates it.")
    (persona-prefix :type optional-string :default nil
                    :documentation "The persona prefix, or NIL for the driver default.")
    (extra-roots :type absolute-root-list :default nil
-                :documentation "Extra absolute roots the sandbox policy permits.")))
+                :documentation "Extra absolute roots the sandbox policy permits.")
+   (composition :type :list :default nil :schema :none
+                :documentation "Undeclared composition options, as a plist in input order.")))
 
-(defun %declared-config-plist (plist schema)
-  "PLIST restricted to SCHEMA's declared fields, in its key order."
-  (loop for (key value) on plist by #'cddr
-        when (find key (config-schema-fields schema)
-                   :key #'config-field-name
-                   :test (lambda (left right)
-                           (string-equal (string left) (string right))))
-          append (list key value)))
+(defun %split-config-plist (plist schema)
+  "Split PLIST into SCHEMA's declared fields and its composition entries.
+
+Answers (VALUES DECLARED COMPOSITION).  DECLARED is a plist of the schema's
+fields other than COMPOSITION; COMPOSITION holds every other key, in input
+order."
+  (let ((declared '())
+        (composition '()))
+    (loop for (key value) on plist by #'cddr
+          for field = (find key (config-schema-fields schema)
+                            :key #'config-field-name
+                            :test (lambda (left right)
+                                    (string-equal (string left) (string right))))
+          do (if (and field
+                      (not (string-equal (symbol-name (config-field-name field))
+                                         "COMPOSITION")))
+                 (setf declared (append declared (list key value)))
+                 (setf composition (append composition (list key value)))))
+    (values declared composition)))
 
 (defun driver-config-from-plist (plist)
-  "Read the wire PLIST into a validated DRIVER-CONFIG."
-  (make-driver-config (%declared-config-plist plist driver-config-schema)))
+  "Read the wire PLIST into a validated DRIVER-CONFIG.
+
+Declared fields form the typed view; every other key is kept in the instance's
+COMPOSITION slot so composition metadata travels with the public object without
+becoming a view field."
+  (multiple-value-bind (declared composition)
+      (%split-config-plist plist driver-config-schema)
+    (make-driver-config (append declared (list :composition composition)))))
 
 (defun ensure-driver-config (config)
   "CONFIG as a DRIVER-CONFIG, reading a wire plist when one is handed in."
   (if (typep config 'driver-config) config (driver-config-from-plist config)))
+
+(defmethod config-option ((config driver-config) key)
+  "Read KEY from CONFIG's validated fields or its composition plist."
+  (case key
+    (:workspace (driver-config-workspace config))
+    (:home (driver-config-home config))
+    (:permission-mode (driver-config-permission-mode config))
+    (:provider (driver-config-provider config))
+    (:model (driver-config-model config))
+    (:api-key-env (driver-config-api-key-env config))
+    (:base-url (driver-config-base-url config))
+    (:persona-prefix (driver-config-persona-prefix config))
+    (:extra-roots (driver-config-extra-roots config))
+    (otherwise (getf (driver-config-composition config) key))))
+
+(defmethod print-object ((config driver-config) stream)
+  "Print CONFIG as its resolved fields and composition plist."
+  (print-unreadable-object (config stream :type t)
+    (format stream "~s"
+            (list :workspace (driver-config-workspace config)
+                  :home (driver-config-home config)
+                  :permission-mode (driver-config-permission-mode config)
+                  :provider (driver-config-provider config)
+                  :model (driver-config-model config)
+                  :api-key-env (driver-config-api-key-env config)
+                  :base-url (driver-config-base-url config)
+                  :persona-prefix (driver-config-persona-prefix config)
+                  :extra-roots (driver-config-extra-roots config)
+                  :composition (driver-config-composition config)))))
 
 (defun %cwd-string ()
   "The working directory as a string without a trailing separator."
@@ -116,13 +164,15 @@ an unset or blank variable takes upstream's `workspace-write' default."
                name (mapcar #'car +permission-modes+)))))
 
 (defun resolve-config (&optional options)
-  "The resolved driver configuration for the OPTIONS plist.
+  "The resolved driver configuration for OPTIONS, as a DRIVER-CONFIG object.
 
 The workspace defaults to the working directory, the home to `$DSH_HOME' (then
 `~/.dsh'), the permission mode to `DSH_PERMISSION_MODE' (then `workspace-write'),
 and the model route to this port's llm-deepseek defaults.  A `:CONFIG-OVERRIDES'
 plist, when stated, replaces members of the result in place; `:PERSONA-PREFIX'
-there replaces the standard preset's persona text."
+there replaces the standard preset's persona text.  Declared fields are
+validated by DEFCONFIG; undeclared options travel in the instance's COMPOSITION
+slot and are read with CONFIG-OPTION."
   (let* ((config (list :workspace (or (getf options :workspace) (%cwd-string))
                        :home (or (getf options :home) (resolve-dsh-home))
                        :permission-mode (%permission-mode options)
@@ -136,10 +186,9 @@ there replaces the standard preset's persona text."
     (let ((overrides (getf options :config-overrides)))
       (loop for (key value) on overrides by #'cddr
             do (setf (getf config key) value)))
-    ;; The DEFCONFIG-generated view validates the resolved values; the public
-    ;; answer stays the composition plist until HN1.4 moves that boundary.
-    (ensure-driver-config config)
-    config))
+    ;; The DEFCONFIG-generated view validates the declared fields; undeclared
+    ;; composition options stay in the instance's COMPOSITION slot.
+    (ensure-driver-config config)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Booting and disposing the tree

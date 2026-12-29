@@ -40,6 +40,7 @@
    #:config-field-default #:config-field-required-p
    #:config-schema->schema
    #:config-from-plist
+   #:config-option
    #:config-error #:config-error-message
    #:config-unknown-field #:config-unknown-field-name
    #:config-type-error #:config-type-error-field #:config-type-error-value

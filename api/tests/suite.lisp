@@ -16,7 +16,7 @@
     "SET-APPROVAL-POLICY" "FLUSH-SESSION-STORE"
     "DEFINE-CONTEXT-PROVIDER" "CONTEXT-SECTIONS" "CONTEXT-PROMPT"
     "DEFINE-TOOL"
-    "RESOLVE-CONFIG" "BOOT-TREE" "DISPOSE-TREE"
+    "RESOLVE-CONFIG" "CONFIGURATION-OPTION" "BOOT-TREE" "DISPOSE-TREE"
     "RESUME-AGENT" "TURN-TRANSCRIPT" "DEFAULT-RECOVERY-POLICY")
   "The entry surface.  Values, service names and conditions live in the values system.")
 
@@ -51,7 +51,7 @@
       (is (eq status :external)))))
 
 (test hn1-driver-and-session-entries-are-functions
-  (dolist (name '("RESOLVE-CONFIG" "BOOT-TREE" "DISPOSE-TREE"
+  (dolist (name '("RESOLVE-CONFIG" "CONFIGURATION-OPTION" "BOOT-TREE" "DISPOSE-TREE"
                   "RESUME-AGENT" "TURN-TRANSCRIPT"
                   "DEFAULT-RECOVERY-POLICY"))
     (multiple-value-bind (symbol status)
@@ -67,7 +67,8 @@
     (unwind-protect
          (let ((config (resolve-config :minimal
                                        (list :workspace root :home root))))
-           (is (listp config))
+           (is (not (listp config)))
+           (is (equal root (configuration-option config :workspace)))
            (multiple-value-bind (ctx path)
                (boot-tree :minimal config)
              (is (not (null ctx)))

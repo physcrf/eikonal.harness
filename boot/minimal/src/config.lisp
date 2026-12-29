@@ -70,24 +70,74 @@
    (protocol :type optional-protocol :default nil
              :documentation "The provider protocol, or NIL for the adapter default.")
    (disable-tools :type :boolean :default nil
-                  :documentation "Whether the tool rows are omitted for this run.")))
+                  :documentation "Whether the tool rows are omitted for this run.")
+   (composition :type :list :default nil :schema :none
+                :documentation "Undeclared composition options, as a plist in input order.")))
 
-(defun %declared-config-plist (plist schema)
-  "PLIST restricted to SCHEMA's declared fields, in its key order."
-  (loop for (key value) on plist by #'cddr
-        when (find key (config-schema-fields schema)
-                   :key #'config-field-name
-                   :test (lambda (left right)
-                           (string-equal (string left) (string right))))
-          append (list key value)))
+(defun %split-config-plist (plist schema)
+  "Split PLIST into SCHEMA's declared fields and its composition entries.
+
+Answers (VALUES DECLARED COMPOSITION).  DECLARED is a plist of the schema's
+fields other than COMPOSITION; COMPOSITION holds every other key, in input
+order."
+  (let ((declared '())
+        (composition '()))
+    (loop for (key value) on plist by #'cddr
+          for field = (find key (config-schema-fields schema)
+                            :key #'config-field-name
+                            :test (lambda (left right)
+                                    (string-equal (string left) (string right))))
+          do (if (and field
+                      (not (string-equal (symbol-name (config-field-name field))
+                                         "COMPOSITION")))
+                 (setf declared (append declared (list key value)))
+                 (setf composition (append composition (list key value)))))
+    (values declared composition)))
 
 (defun minimal-config-from-plist (plist)
-  "Read the wire PLIST into a validated MINIMAL-CONFIG."
-  (make-minimal-config (%declared-config-plist plist minimal-config-schema)))
+  "Read the wire PLIST into a validated MINIMAL-CONFIG.
+
+Declared fields form the typed view; every other key is kept in the instance's
+COMPOSITION slot so composition metadata travels with the public object without
+becoming a view field."
+  (multiple-value-bind (declared composition)
+      (%split-config-plist plist minimal-config-schema)
+    (make-minimal-config (append declared (list :composition composition)))))
 
 (defun ensure-minimal-config (config)
   "CONFIG as a MINIMAL-CONFIG, reading a wire plist when one is handed in."
   (if (typep config 'minimal-config) config (minimal-config-from-plist config)))
+
+(defmethod config-option ((config minimal-config) key)
+  "Read KEY from CONFIG's validated fields or its composition plist."
+  (case key
+    (:workspace (minimal-config-workspace config))
+    (:port (minimal-config-port config))
+    (:provider (minimal-config-provider config))
+    (:model (minimal-config-model config))
+    (:api-key-env (minimal-config-api-key-env config))
+    (:base-url (minimal-config-base-url config))
+    (:system-prompt (minimal-config-system-prompt config))
+    (:context-window (minimal-config-context-window config))
+    (:protocol (minimal-config-protocol config))
+    (:disable-tools (minimal-config-disable-tools config))
+    (otherwise (getf (minimal-config-composition config) key))))
+
+(defmethod print-object ((config minimal-config) stream)
+  "Print CONFIG as its resolved fields and composition plist."
+  (print-unreadable-object (config stream :type t)
+    (format stream "~s"
+            (list :workspace (minimal-config-workspace config)
+                  :port (minimal-config-port config)
+                  :provider (minimal-config-provider config)
+                  :model (minimal-config-model config)
+                  :api-key-env (minimal-config-api-key-env config)
+                  :base-url (minimal-config-base-url config)
+                  :system-prompt (minimal-config-system-prompt config)
+                  :context-window (minimal-config-context-window config)
+                  :protocol (minimal-config-protocol config)
+                  :disable-tools (minimal-config-disable-tools config)
+                  :composition (minimal-config-composition config)))))
 
 (defun %cwd-string ()
   "The working directory as a string without a trailing separator."
@@ -117,7 +167,7 @@ whole string has to be the number, which is what makes `1000000x' a refusal."
       value)))
 
 (defun resolve-config (options)
-  "The resolved driver configuration for the START options plist OPTIONS.
+  "The resolved driver configuration for OPTIONS, as a MINIMAL-CONFIG object.
 
 The workspace defaults to the working directory, the port to 0 (an ephemeral
 port), the provider and model to this port's llm-deepseek defaults, the
@@ -125,7 +175,9 @@ credential reference to `DEEPSEEK_API_KEY', and the endpoint to whatever
 `DEEPSEEK_BASE_URL' states (omitted when it states nothing, so llm-deepseek's own
 default applies).  `:CONFIG-OVERRIDES' is merged over all of it, then validated.
 An override may also state `:PROTOCOL' (`:messages' or `:chat-completions') and,
-to point llm-deepseek at a local endpoint, a `:BASE-URL'."
+to point llm-deepseek at a local endpoint, a `:BASE-URL'.  Declared fields are
+validated by DEFCONFIG; undeclared options travel in the instance's COMPOSITION
+slot and are read with CONFIG-OPTION."
   (let* ((config (list :workspace (or (getf options :workspace) (%cwd-string))
                        :port (or (getf options :port) 0)
                        :provider +default-provider+
@@ -136,10 +188,9 @@ to point llm-deepseek at a local endpoint, a `:BASE-URL'."
                        :context-window (%parse-context-window
                                        (uiop:getenv +context-window-env+))))
          (config (%config-merge config (getf options :config-overrides))))
-    ;; The DEFCONFIG-generated view is what validates the resolved values; the
-    ;; public answer stays the composition plist until HN1.4 moves the boundary.
-    (ensure-minimal-config config)
-    config))
+    ;; The DEFCONFIG-generated view validates the declared fields; undeclared
+    ;; composition options stay in the instance's COMPOSITION slot.
+    (ensure-minimal-config config)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Booting and disposing the tree

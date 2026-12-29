@@ -27,7 +27,7 @@ knows which profile built it."
                "eikonal.harness.util.closed-set"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.threads"
-               "eikonal.harness.util.json")
+               "eikonal.harness.native.config")
   :serial t
   :components ((:module "src"
                 :serial t
