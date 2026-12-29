@@ -47,7 +47,8 @@
 ;;;;     abstract SPILL-STORE class).  The row's configuration and the host's
 ;;;;     warning sink are constructor arguments, and the store implements the
 ;;;;     seam's SAVE-TEXT generic directly, so a context lookup appears
-;;;;     nowhere.  ACTIVATE resolves the configuration, fixes the root, runs the
+;;;;     nowhere.  The composition constructs the validated
+;;;;     LOCAL-SPILL-STORE-CONFIG; ACTIVATE reads it, fixes the root, runs the
 ;;;;     startup sweep, and stores the disposer stack; DEACTIVATE runs it in
 ;;;;     reverse.
 ;;;;
@@ -61,32 +62,17 @@
 (defparameter +seconds-per-day+ (* 24 60 60)
   "Seconds in one day, which is how the config's days become a sweep cutoff.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :root (schema-string)
-         :cleanup-period-days (schema-default
-                               (schema-natural) 30)))
-  "The service's configuration shape.
+(deftype optional-string ()
+  '(or null string))
 
-`:ROOT` has no default on purpose.  A member with no default is dropped when its
-key is absent, which is how the port tells an omitted root from an empty one.
-Giving it a NIL default would instead fail every config that omits it, because
-NIL is not a string.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the configuration slot."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-configuration (configuration)
-  "Validate CONFIGURATION and answer its resolved plist.
-
-The plugin's `CONFIG' validator ran before activation; here ACTIVATE runs the
-same schema before a root is fixed or a sweep can run, so a row with an unusable
-age is refused rather than leaving a half-initialized store."
-  (multiple-value-bind (resolved issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    resolved))
+(defconfig local-spill-store-config
+  ((root
+    :type optional-string :default nil
+    :documentation
+    "The storage root, or NIL for the store's private fallback root.")
+   (cleanup-period-days
+    :type :non-negative-integer :default 30
+    :documentation "How many days a spilled file is kept before the startup sweep.")))
 
 (defun %default-warn (control &rest arguments)
   "Report a sweep failure to `*ERROR-OUTPUT*' when no host sink was supplied.
@@ -108,17 +94,17 @@ owner-only (0600) write, and a private (0700) root, because a spilled tool resul
 must not be readable by other local users or redirectable through a planted
 symlink.
 
-CONFIGURATION is the row's own configuration plist: `:ROOT' is the storage root
-(an omitted root takes PRIVATE-ROOT, the process-private temporary directory),
-and `:CLEANUP-PERIOD-DAYS' is the startup sweep's age in days, defaulted to 30
-and disabled by zero.  WARN is the host's warning sink, a function of
+CONFIGURATION is the composition's validated LOCAL-SPILL-STORE-CONFIG: `:ROOT' is
+the storage root (NIL takes PRIVATE-ROOT, the process-private temporary
+directory), and `:CLEANUP-PERIOD-DAYS' is the startup sweep's age in days, 30 by
+default and disabled by zero.  WARN is the host's warning sink, a function of
 `(CONTROL &REST ARGUMENTS)`, which the sweep's contained failures report through.
 
-ACTIVATE resolves the configuration, fixes the root for the lifetime of the
-instance, and runs one best-effort sweep reclaiming spill files older than the
-configured age; the sweep is synchronous, so it owns no disposer and the stack
-stays empty.  DEACTIVATE runs whatever that stack holds in reverse, which is the
-contract a future asynchronous or timer-driven sweep would satisfy.")
+ACTIVATE reads the configuration, fixes the root for the lifetime of the instance,
+and runs one best-effort sweep reclaiming spill files older than the configured
+age; the sweep is synchronous, so it owns no disposer and the stack stays empty.
+DEACTIVATE runs whatever that stack holds in reverse, which is the contract a
+future asynchronous or timer-driven sweep would satisfy.")
   ((configuration :initarg :configuration :initform nil
                   :reader local-spill-store-configuration)
    (warn :initarg :warn :initform #'%default-warn
@@ -159,9 +145,9 @@ move files mid-session.  A sweep that would delete nothing is not run at all,
 which is what an age of zero means.  The sweep is synchronous: it has finished by
 the time this method answers, so there is no cleanup handle to keep and the
 disposer stack is empty."
-  (let* ((resolved (resolve-configuration (local-spill-store-configuration store)))
-         (root (getf resolved :root))
-         (days (or (getf resolved :cleanup-period-days) 0)))
+  (let* ((config (local-spill-store-configuration store))
+         (root (local-spill-store-config-root config))
+         (days (local-spill-store-config-cleanup-period-days config)))
     (setf (local-spill-store-root store)
           (if root (%absolute-path root) (private-root))
           (local-spill-store-cleanup-period-days store) days)

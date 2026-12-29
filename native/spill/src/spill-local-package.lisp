@@ -21,12 +21,7 @@
 (defpackage #:eikonal.harness.native.spill-local
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-natural
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.spill
                 #:spill-locator
                 #:save-text
@@ -45,9 +40,10 @@
    #:local-spill-store-gather-roots
    #:local-spill-store-default-roots-base
    ;; its configuration
-   #:+config-schema+
-   #:validate-config
-   #:resolve-configuration
+   #:local-spill-store-config
+   #:make-local-spill-store-config
+   #:local-spill-store-config-root
+   #:local-spill-store-config-cleanup-period-days
    ;; storage mechanics
    #:+default-root-prefix+
    #:encode-segment

@@ -530,7 +530,9 @@ over them, then the tools and the loop.")
 (defun %local-spill-store (host config)
   (make-instance 'eikonal.harness.native.spill-local:local-spill-store
                  :name eikonal.harness.native.spill:+spill-store-service-name+
-                 :configuration config
+                 :configuration
+                 (eikonal.harness.native.spill-local:make-local-spill-store-config
+                  config)
                  :warn
                  (let ((logger (eikonal.harness.native.host:context-logger host)))
                    (lambda (control &rest arguments)

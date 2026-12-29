@@ -619,7 +619,8 @@ provider."
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.spill-local:local-spill-store (host config)
-  :configuration config
+  :configuration
+  (eikonal.harness.native.spill-local:make-local-spill-store-config config)
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))

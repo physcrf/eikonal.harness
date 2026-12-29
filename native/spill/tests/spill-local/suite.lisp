@@ -311,7 +311,9 @@ service name."
     (let* ((ctx (or ctx (host:make-context)))
            (store (make-instance plugin
                                  :name key
-                                 :configuration (config-for root cleanup-period-days)
+                                 :configuration
+                                 (make-local-spill-store-config
+                                  (config-for root cleanup-period-days))
                                  :warn warn)))
       (values ctx
               (host:context-mount-bundle ctx (list store) :provide (list (cons key

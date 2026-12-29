@@ -66,18 +66,18 @@ swallowed."
       (declare (ignore ctx fiber))
       (signals error (save-text store (request))))))
 
-(test the-service-rejects-a-negative-or-fractional-cleanup-period-days
-  "The config schema is a natural number, so a negative and a fractional age are
-both rejected before the instance can run a sweep.  The native host records the
-rejection on the fiber rather than signalling out of the mount."
+(test the-config-rejects-a-negative-or-fractional-cleanup-period-days
+  "The defconfig declares a non-negative integer, so a negative and a fractional
+age are both rejected before the instance can run a sweep."
   (let ((root (make-scratch-dir)))
-    (multiple-value-bind (ctx fiber) (load-fiber root :cleanup-period-days -1)
-      (declare (ignore ctx))
-      (is (eq :failed (host:fiber-state fiber)))
-      (is (typep (host:fiber-error fiber) 'error)))
-    (multiple-value-bind (ctx fiber) (load-fiber root :cleanup-period-days 1.5)
-      (declare (ignore ctx))
-      (is (eq :failed (host:fiber-state fiber))))))
+    (dolist (days (list -1 1.5))
+      (handler-case
+          (progn
+            (load-fiber root :cleanup-period-days days)
+            (fail "a cleanup period of ~a should be refused" days))
+        (error (condition)
+          (is (typep condition
+                     'eikonal.harness.native.config:config-type-error)))))))
 
 (test the-service-defaults-cleanup-period-days-to-30
   "The schema supplies the default before ACTIVATE runs, so an omitted key reaches
