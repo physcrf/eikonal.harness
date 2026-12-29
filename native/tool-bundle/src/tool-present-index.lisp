@@ -109,28 +109,13 @@ The filesystem seam's name is a string because EIKONAL.HARNESS.NATIVE.FS registe
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :max-files
-         (schema-default (schema-number)
-                                     +default-max-files+)))
-  "The plugin's configuration shape: the per-call file bound.
-
-The schema states the shape and the default only.  A count that is not a positive
-integer is refused by APPLY-TOOL-PRESENT with TOOL-PRESENT-CONFIG-ERROR, a
-condition a caller can route on, rather than by the schema with a generic
-validation error.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
-  (schema-validate +config-schema+ config))
-
-(defun %config-field (config key default)
-  "CONFIG's KEY, or DEFAULT when CONFIG omits it.
-
-Presence, not truth, decides: a stated zero must reach the positive-integer check
-rather than collapse into the default."
-  (if (and (listp config) (member key config)) (getf config key) default))
+(defconfig tool-present-config
+  ((max-files
+    :type :number :default 8
+    :documentation
+    "The per-call file bound.  APPLY-TOOL-PRESENT refuses a value that is not a
+positive integer with TOOL-PRESENT-CONFIG-ERROR, a condition a caller can route
+on, rather than by the defconfig with a generic validation error.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading an argument and a value
@@ -330,8 +315,9 @@ behind even though the body staged a delivery before the pipeline decided."
 
 PENDING is the instance's staging table and the `tools/result' observer is an
 effect of CTX, so both are per service instance: an ancestor mount and an
-agent-scoped mount each stage and commit their own calls."
-  (let ((max-files (%config-field config :max-files +default-max-files+)))
+agent-scoped mount each stage and commit their own calls.  CONFIG is the
+composition's validated TOOL-PRESENT-CONFIG."
+  (let ((max-files (tool-present-config-max-files config)))
     (unless (and (integerp max-files) (plusp max-files))
       (error 'tool-present-config-error
              :message "present requires a positive integer maxFiles"))
@@ -349,7 +335,7 @@ agent-scoped mount each stage and commit their own calls."
 
 CONTEXT is the registration context; SERVICES is a plist of the tool registry,
 filesystem, and agent registry instances the body reads; PENDING is this
-instance's staging table.")
+instance's staging table, and CONFIGURATION is the validated TOOL-PRESENT-CONFIG.")
   ((context :initarg :context :reader present-tool-service-context)
    (services :initarg :services :reader present-tool-service-services)
    (configuration :initarg :configuration :reader present-tool-service-configuration)

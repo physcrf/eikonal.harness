@@ -976,7 +976,8 @@ provider."
                        host eikonal.harness.native.fs:+fs-service-name+)
                   :agents (eikonal.harness.native.host:host-service
                            host eikonal.harness.native.agent:+agents-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-present:make-tool-present-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-goal:goal-tool-service (host config)
@@ -1427,7 +1428,9 @@ configuration object."
                        :agents
                        (eikonal.harness.native.host:host-service
                         host eikonal.harness.native.agent:+agents-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-present:make-tool-present-config
+                  config)))
 
 (defun %agent-preset-integration-service (host config)
   (make-instance

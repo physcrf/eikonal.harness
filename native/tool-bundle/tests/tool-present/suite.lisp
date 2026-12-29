@@ -223,7 +223,8 @@ a shadowing tool or a second plugin mount in the agent's own scope."
                                      ctx eikonal.harness.native.fs:+fs-service-name+)
                                 :agents (host:host-service
                                          ctx eikonal.harness.native.agent:+agents-service-name+))
-                :configuration config)) :provide nil))
+                :configuration (make-tool-present-config config)))
+        :provide nil))
 
 (defun boot (&key stat-override)
   "Mount the composition, plug present, and answer a (:CTX :ROOT :FIBER :AGENT :SCOPE) list."
@@ -379,7 +380,7 @@ value model."
                         (apply-tool-present (make-context)
                                             (list :tools nil :fs nil :agents nil)
                                             (make-hash-table :test #'eq)
-                                            config))))))
+                                            (make-tool-present-config config)))))))
 
 (test requires-an-agent-an-open-turn-and-a-workspace
   (let* ((mounted (boot))

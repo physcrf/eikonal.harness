@@ -22,10 +22,7 @@
 (defpackage #:eikonal.harness.native.tool-present
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error
@@ -68,14 +65,15 @@
    #:present-tool-service #:make-present-tool-service
    #:present-tool-service-registry #:present-tool-service-services
    #:present-tool-service-configuration
-   #:validate-config
+   #:tool-present-config
+   #:make-tool-present-config
+   #:tool-present-config-max-files
 
    ;; the plugin's names, inject list, and configuration
    #:+tool-present-name+
    #:+present-tool-name+
    #:+tool-present-inject+
    #:+default-max-files+
-   #:+config-schema+
 
    ;; the tool definition
    #:present-tool-definition
