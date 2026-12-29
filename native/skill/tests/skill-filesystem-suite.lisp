@@ -184,7 +184,9 @@ here, as PLUG does for a failed plugin load."
           (host:context-mount-bundle ctx (list (make-skill-filesystem-service
                         :context ctx
                         :services (skill-filesystem-services ctx)
-                        :configuration config)) :provide nil)))
+                        :configuration
+                        (eikonal.harness.native.skill-filesystem:make-skill-filesystem-config
+                         config))) :provide nil)))
     (when (eq :failed (host:fiber-state fiber))
       (host:fiber-await fiber))
     fiber))

@@ -584,7 +584,10 @@ user-invocable: false~%---~%~%~%Model-only.~%"))
            (sb-posix:setenv "DSH_AGENTS_HOME" (join-path env-home "empty-agents") 1)
            (let ((empty (make-context)))
              (mount-skill-registry empty)
-             (register-skill-filesystem empty (skill-filesystem-services empty) nil)
+             (register-skill-filesystem
+              empty (skill-filesystem-services empty)
+              (eikonal.harness.native.skill-filesystem:make-skill-filesystem-config
+               nil))
              (is (equal '() (listed-names empty))))
            (sb-posix:unsetenv "DSH_AGENTS_HOME")
            (let ((control (make-skill-provider-control (make-abort-signal)

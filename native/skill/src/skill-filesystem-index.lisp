@@ -107,44 +107,61 @@
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :provider-name
-         (schema-default
-          (schema-min (schema-string) 1)
-          +default-provider-name+)
-         :include-default-roots
-         (schema-default (schema-boolean) t)
-         :dsh-home (schema-string)
-         :agents-home (schema-string)
-         :custom-skill-dirs
-         (schema-default
-          (schema-array (schema-string))
-          (vector))
-         :bundled-skill-dir (schema-string)))
-  "The plugin's configuration shape.
+(defun %non-empty-string-p (value)
+  "Whether VALUE is a string with at least one character."
+  (and (stringp value) (plusp (length value))))
 
-No `watch' member: this port opens no watcher, so the original's six `watch*'
-tunables have no consumer here and were removed with it, per the port's
-no-file-watcher convention.")
+(deftype non-empty-string ()
+  '(satisfies %non-empty-string-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the module's schema.
+(defun %string-roots-p (value)
+  "Whether VALUE is a list or vector of strings."
+  (and (or (listp value) (vectorp value))
+       (every #'stringp value)))
 
-The plugin's `CONFIG' channel ran this before activation; RESOLVE-SKILL-FILESYSTEM-CONFIG
-is the native service's entry point."
-  (schema-validate +config-schema+ config))
+(deftype skill-filesystem-directories ()
+  '(satisfies %string-roots-p))
+
+(defconfig skill-filesystem-config
+  ((provider-name
+    :type non-empty-string :default "filesystem"
+    :documentation "The provider name a configuration that states none gets.")
+   (include-default-roots
+    :type :boolean :default t
+    :documentation "Whether the user and project default roots are scanned.")
+   (dsh-home
+    :type :string
+    :documentation "The harness home the default roots resolve under, or NIL.")
+   (agents-home
+    :type :string
+    :documentation "The agents home the default roots resolve under, or NIL.")
+   (custom-skill-dirs
+    :type skill-filesystem-directories :default #()
+    :documentation "The extra skill directories, in addition to the default roots.")
+   (bundled-skill-dir
+    :type :string
+    :documentation "The bundled skill directory, or NIL for the environment fallback.")))
 
 (defun resolve-skill-filesystem-config (config)
-  "Validate CONFIG and answer the deployment plist the provider reads.
+  "Answer the deployment plist the provider reads from validated CONFIG.
 
-A missing member takes the schema's default, which is what the original's plugin
-`CONFIG' channel did before `apply'.  Activation resolves this first, so a
-deployment the schema refuses registers no provider at all."
-  (multiple-value-bind (value issues) (validate-config (or config '()))
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+A missing member already takes the defconfig's default, which is what the
+original's plugin `CONFIG' channel did before `apply'.  Activation resolves this
+first, so a deployment the defconfig refuses registers no provider at all.  The
+unstated optional homes and bundled directory are omitted so the provider's
+presence check keeps the environment fallbacks."
+  (let ((dsh-home (skill-filesystem-config-dsh-home config))
+        (agents-home (skill-filesystem-config-agents-home config))
+        (bundled (skill-filesystem-config-bundled-skill-dir config)))
+    (append
+     (list :provider-name (skill-filesystem-config-provider-name config)
+           :include-default-roots
+           (skill-filesystem-config-include-default-roots config)
+           :custom-skill-dirs
+           (skill-filesystem-config-custom-skill-dirs config))
+     (when dsh-home (list :dsh-home dsh-home))
+     (when agents-home (list :agents-home agents-home))
+     (when bundled (list :bundled-skill-dir bundled)))))
 
 (defun %config-present-p (config key)
   "Whether CONFIG states KEY at all.

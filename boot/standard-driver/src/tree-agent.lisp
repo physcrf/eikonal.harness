@@ -613,7 +613,8 @@ provider."
         :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
                 (lambda (control &rest arguments)
                   (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.skill-filesystem:make-skill-filesystem-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.storage-domain:storage-domain-service (host config)
@@ -1251,7 +1252,9 @@ configuration object."
                          (lambda (control &rest arguments)
                            (apply #'eikonal.harness.native.host:logger-warn
                                   logger control arguments))))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.skill-filesystem:make-skill-filesystem-config
+                  config)))
 
 (defun %tool-skill-service (host config)
   (make-instance 'eikonal.harness.native.tool-skill:tool-skill-service

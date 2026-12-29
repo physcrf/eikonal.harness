@@ -1,10 +1,10 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; One package for the module, because upstream is one npm package whose whole
-;;;; runtime content is `src/index.ts'.  The schema operators, including the `validation-error' the configuration seam
-;;;; signals, are imported from EIKONAL.HARNESS.NATIVE.CONFIG; the native service
-;;;; protocol is USEd because this module defines one service whose
-;;;; ACTIVATE/DEACTIVATE are specializations.
+;;;; runtime content is `src/index.ts'.  The `defconfig' operator is imported
+;;;; from EIKONAL.HARNESS.NATIVE.CONFIG; the native service protocol is USEd
+;;;; because this module defines one service whose ACTIVATE/DEACTIVATE are
+;;;; specializations.
 ;;;;
 ;;;; `@deepseek-ai/dsh-fs', `@deepseek-ai/dsh-skill', `@deepseek-ai/dsh-home-paths',
 ;;;; and `yaml' are reached through named imports because their functions and
@@ -19,14 +19,7 @@
 (defpackage #:eikonal.harness.native.skill-filesystem
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-array
-    #:schema-boolean
-    #:schema-default
-    #:schema-min
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:+bundled-skill-rank+
@@ -82,8 +75,14 @@
    ;; the module's names and the row's inject spelling
    #:+plugin-name+
    #:+injects+
-   #:+config-schema+
-   #:validate-config
+   #:skill-filesystem-config
+   #:make-skill-filesystem-config
+   #:skill-filesystem-config-provider-name
+   #:skill-filesystem-config-include-default-roots
+   #:skill-filesystem-config-dsh-home
+   #:skill-filesystem-config-agents-home
+   #:skill-filesystem-config-custom-skill-dirs
+   #:skill-filesystem-config-bundled-skill-dir
    #:resolve-skill-filesystem-config
    #:register-skill-filesystem
 
