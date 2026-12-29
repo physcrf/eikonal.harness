@@ -27,8 +27,8 @@
 ;;;;     prompt context through CONTEXT-INJECT.  A native service stores every
 ;;;;     disposer and DEACTIVATE runs them in reverse, so both registrations move
 ;;;;     to ACTIVATE: the projection handle's disposer first, the prompt context's
-;;;;     disposer second.  Construction still validates the configuration, so an
-;;;;     unusable deployment fails before any registration exists.
+;;;;     disposer second.  The composition constructs the validated APPROVAL-CONFIG,
+;;;;     so an unusable deployment fails before any registration exists.
 ;;;;
 ;;;;   The protocol reads the registration context through HOST
 ;;;;     APPROVAL-SERVICE-REQUEST, -OVERRIDE-OF, and -SET-POLICY are ordinary
@@ -175,38 +175,13 @@ call confirmed answers NIL for the same classes APPROVAL-REQUIRED-P covers.")
 A string, because it is the name a model-facing snapshot shows and the name a
 composition would shadow.")
 
-(defparameter +policy-schema+
-  (schema-union
-   (mapcar (lambda (policy) (schema-const policy)) +approval-policies+))
-  "The closed policy vocabulary as a schema.")
-
-(defparameter +config-schema+
-  (schema-object
-   (list :policy (schema-default +policy-schema+ :ask)))
-  "The plugin's configuration shape: the deployment's default policy.
-
-`:POLICY' defaults to `:ASK' — delegate to the composed answerers, fail closed
-with none — so a deployment that wants the deterministic CI stance opts in
-explicitly.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema.
-
-Answers two values like the native SCHEMA-VALIDATE, which is the
-shape a host config channel expects: (VALUES CONFIG NIL) or (VALUES NIL ISSUES).
-A NIL CONFIG is the schemaless construction the source test pins, and passes
-through as NIL so the effective-policy fallback supplies :ASK."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-configuration (configuration)
-  "Validate CONFIGURATION, signalling the framework's validation condition.
-
-Construction calls this before any registration, so a refused policy leaves no
-half-mounted service behind."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    validated))
+(defconfig approval-config
+  ((policy
+    :type (:member :ask :never)
+    :default :ask
+    :documentation
+    "The deployment's default policy.  :ASK delegates to the composed answerers and
+fails closed with none; :NEVER is the deterministic CI stance.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The audit precondition
@@ -342,14 +317,13 @@ Applies the session policy before answerers and logs every ask/outcome pair to
 the requesting session.  It exposes deterministic policy changes to the model
 through the runtime-context snapshot and switch notices.
 
-CONFIGURATION is the row's own configuration plist (`:CONFIG' is the same
-argument).  PROJECTIONS is the mandatory projection registry the `approvalState'
-unit registers with; SYSTEM-PROMPT is the optional prompt registry the
-request-time context is contributed to; CONTEXT is the registration context that
-owns both effects.
-Construction validates the configuration first, so an unusable deployment leaves
-no half-mounted service.  ACTIVATE registers the fold and the prompt context,
-keeping every disposer; DEACTIVATE runs them in reverse.")
+CONFIGURATION is the composition's validated APPROVAL-CONFIG (`:CONFIG' is the
+same argument).  PROJECTIONS is the mandatory projection registry the
+`approvalState' unit registers with; SYSTEM-PROMPT is the optional prompt
+registry the request-time context is contributed to; CONTEXT is the registration
+context that owns both effects.
+ACTIVATE registers the fold and the prompt context, keeping every disposer;
+DEACTIVATE runs them in reverse.")
   ((configuration :initarg :configuration
                   :initarg :config
                   :initform nil
@@ -369,15 +343,6 @@ keeping every disposer; DEACTIVATE runs them in reverse.")
    ;; APPROVAL-SERVICE-OVERRIDE-OF, never through the handle.
    (state-handle :initform nil
                  :accessor %state-handle)))
-
-(defmethod initialize-instance :after ((service approval-service) &key &allow-other-keys)
-  "Validate the configuration before anything is registered.
-
-The source validated through the plugin's configuration channel; a native service
-does it here, so an invalid `:POLICY' fails the construction that would otherwise
-leave a half-mounted service behind."
-  (setf (approval-service-configuration service)
-        (resolve-configuration (approval-service-configuration service))))
 
 (defmethod activate ((service approval-service))
   "Register the approval-state fold and, when a prompt registry is stated, its context.
@@ -456,7 +421,7 @@ narrows an optional CONFIGURATION slot, which a direct construction can leave
 unset.  CONFIGURATION is read through HOST:SERVICE-CONFIG, which this class
 specializes onto its constructor argument."
   (or (approval-service-override-of service session)
-      (getf (host:service-config service) :policy)
+      (approval-config-policy (approval-service-configuration service))
       :ask))
 
 (defun approval-service-effective-policy (service session)

@@ -595,7 +595,9 @@
               eikonal.harness.native.session-projection:+session-projections-service-name+))
            (service
              (eikonal.harness.native.user-approval:make-approval-service
-              :context ctx :projections projections :configuration nil)))
+              :context ctx :projections projections
+              :configuration
+              (eikonal.harness.native.user-approval:make-approval-config nil))))
       (load-plugin ctx 'native-context-plugin
                    (list :services (list service)
                          :provide (list (cons :approval-service
@@ -684,7 +686,9 @@ the object the tree provides under +APPROVAL-SERVICE-NAME+."
               eikonal.harness.native.session-projection:+session-projections-service-name+))
            (service
              (eikonal.harness.native.user-approval:make-approval-service
-              :context ctx :projections projections :configuration nil)))
+              :context ctx :projections projections
+              :configuration
+              (eikonal.harness.native.user-approval:make-approval-config nil))))
       (load-plugin ctx 'native-context-plugin
                    (list :services (list service)
                          :provide (list (cons :approval-service

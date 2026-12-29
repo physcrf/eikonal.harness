@@ -186,7 +186,9 @@ adapter's fiber."
                    :context ctx
                    :projections projections
                    :system-prompt prompts
-                   :configuration configuration)))
+                   :configuration
+                   (eikonal.harness.native.user-approval:make-approval-config
+                    configuration))))
     (host:context-mount-bundle ctx (list service) :provide (list (cons :approval-service +approval-service-name+)))))
 
 (defun tool-bash-services (ctx)

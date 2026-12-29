@@ -254,7 +254,10 @@ admits and defaults to `:ASK'."
             ctx
             eikonal.harness.native.session-projection:+session-projections-service-name+))
          (service (make-approval-service
-                   :context ctx :projections projections :configuration nil)))
+                   :context ctx :projections projections
+                   :configuration
+                   (eikonal.harness.native.user-approval:make-approval-config
+                    nil))))
     (host:context-mount-bundle ctx (list service) :provide (list (cons :approval-service +approval-service-name+)))))
 
 (defun registry-of (ctx)

@@ -245,7 +245,9 @@ over them, then the tools and the loop.")
                  (eikonal.harness.native.host:host-service
                   host
                   eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.user-approval:make-approval-config
+                  config)))
 
 (defun %shell-env-service (host config)
   (declare (ignore host))

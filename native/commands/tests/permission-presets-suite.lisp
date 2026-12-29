@@ -92,7 +92,9 @@ the registry before this call."
       (let ((service (make-approval-service
                       :context ctx
                       :projections projections
-                      :configuration (when policy (list :policy policy)))))
+                      :configuration
+                      (eikonal.harness.native.user-approval:make-approval-config
+                       (when policy (list :policy policy))))))
         (load-plugin ctx 'native-context-plugin
                      (list :services (list service)
                            :provide (list (cons :approval-service

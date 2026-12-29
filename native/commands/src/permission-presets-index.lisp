@@ -399,11 +399,13 @@ this plugin a misconfiguration rather than a control that changes nothing."
 (defun %approval-policy (service)
   "The approval service's configured default policy, or `:ASK'.
 
-Read through HOST:SERVICE-CONFIG, which the native approval service answers.
-The `:ASK' fallback covers a plainer plist stand-in (whose `:CONFIG' member holds
-the policy) and a provider whose config states none."
+Read through HOST:SERVICE-CONFIG, which the native approval service answers as its
+validated APPROVAL-CONFIG.  The `:ASK' fallback covers a plainer plist stand-in
+(whose `:CONFIG' member holds the policy) and a provider whose config states
+none."
   (let ((approval (permission-preset-service-approval service)))
-    (or (handler-case (getf (host:service-config approval) :policy)
+    (or (handler-case
+            (approval-config-policy (host:service-config approval))
           (error () nil))
         (and (consp approval) (getf (getf approval :config) :policy))
         :ask)))

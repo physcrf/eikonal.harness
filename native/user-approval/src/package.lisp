@@ -22,13 +22,11 @@
 (defpackage #:eikonal.harness.native.user-approval
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-boolean
     #:schema-const
-    #:schema-default
     #:schema-object
-    #:schema-union
-    #:schema-validate
-    #:validation-error)
+    #:schema-union)
   (:import-from #:eikonal.harness.native.session
                 #:approval-policy-event-policy
                 #:event-data
@@ -85,11 +83,10 @@
    #:approval-service-set-policy
 
    ;; configuration and the projection definition
-   #:+config-schema+
-   #:+policy-schema+
+   #:approval-config
+   #:make-approval-config
+   #:approval-config-policy
    #:+approval-state-schema+
-   #:validate-config
-   #:resolve-configuration
    #:+approval-state-projection-definition+
    #:+policy-context-name+
 

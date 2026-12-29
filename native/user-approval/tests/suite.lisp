@@ -87,7 +87,9 @@ which runs the service's DEACTIVATE and withdraws both registrations."
                    :context ctx
                    :projections projections
                    :system-prompt prompts
-                   :configuration configuration)))
+                   :configuration
+                   (eikonal.harness.native.user-approval:make-approval-config
+                    configuration))))
     (values
      service
      (load-plugin ctx 'native-context-plugin

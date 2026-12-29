@@ -55,7 +55,10 @@ the agent-loop fixture already mounted; its configuration is schemaless, which
 the service admits and defaults to `:ASK'."
   (let* ((projections (context-get ctx +session-projections-service-name+))
          (service (make-approval-service
-                   :context ctx :projections projections :configuration nil)))
+                   :context ctx :projections projections
+                   :configuration
+                   (eikonal.harness.native.user-approval:make-approval-config
+                    nil))))
     (host:context-mount-bundle ctx (list service) :provide (list (cons :approval-service +approval-service-name+)))))
 
 ;;; ---------------------------------------------------------------------------

@@ -12,9 +12,9 @@
 | variable | `+approval-service-name+` |  | The name the approval service registers under, as a context key. |
 | variable | `+approval-state-projection-definition+` |  | The host projection of the approval policy and the turn enclosure. |
 | variable | `+approval-state-schema+` |  | The approval state: the session's override (or NIL) and whether a turn is open. |
-| variable | `+config-schema+` |  | The plugin's configuration shape: the deployment's default policy. |
 | variable | `+policy-context-name+` |  | The runtime-context entry the current policy is rendered into. |
-| variable | `+policy-schema+` |  | The closed policy vocabulary as a schema. |
+| class | `approval-config` |  |  |
+| generic | `approval-config-policy` | (OBJECT) |  |
 | generic | `approval-required-p` | (POLICY SAFETY) | Whether an action whose tool declares SAFETY needs a question under POLICY. |
 | class | `approval-service` |  | The approval service, registered as the `approval' service. |
 | generic | `approval-service-configuration` | (OBJECT) |  |
@@ -27,11 +27,10 @@
 | generic | `approval-service-system-prompt` | (OBJECT) |  |
 | function | `approval-service-turn-open-p` | (SERVICE SESSION) | Whether SESSION has a turn open, the enclosure an approval pair needs. |
 | condition | `invalid-approval-policy-error` |  | A policy outside the closed vocabulary was asked for. |
+| function | `make-approval-config` | (PLIST) | Construct a APPROVAL-CONFIG from PLIST, validated by its schema. |
 | function | `make-approval-service` | (&REST INITARGS) | Construct a APPROVAL-SERVICE from INITARGS. |
-| function | `resolve-configuration` | (CONFIGURATION) | Validate CONFIGURATION, signalling the framework's validation condition. |
 | function | `set-approval-policy` | (SESSION POLICY) | Append the sole durable representation of a session policy override. |
 | generic | `tool-allowed-p` | (POLICY SAFETY) | Whether a call with SAFETY may run without a question under POLICY. |
 | condition | `user-approval-error` |  | Base for every refusal the approval capability seam authors itself. |
 | generic | `user-approval-error-code` | (CONDITION) |  |
-| function | `validate-config` | (CONFIG) | Validate CONFIG against the service's schema. |
 

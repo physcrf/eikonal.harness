@@ -332,7 +332,8 @@ degrade."
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :system-prompt (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.user-approval:make-approval-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.timer:timer-service (host config)

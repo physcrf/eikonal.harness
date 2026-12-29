@@ -49,6 +49,7 @@
   (:import-from #:eikonal.harness.native.user-approval
                 #:+approval-policies+
                 #:+approval-service-name+
+                #:approval-config-policy
                 #:approval-service-set-policy
                 #:set-approval-policy)
   (:import-from #:eikonal.harness.native.shell

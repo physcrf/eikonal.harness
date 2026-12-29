@@ -520,7 +520,9 @@ before those tools run."
                 eikonal.harness.native.session-projection:+session-projections-service-name+))
              (service
                (eikonal.harness.native.user-approval:make-approval-service
-                :context ctx :projections projections :configuration nil))
+                :context ctx :projections projections
+                :configuration
+                (eikonal.harness.native.user-approval:make-approval-config nil)))
              (outcomes (copy-list (getf scenario :approval-outcomes))))
         (setf approval service)
         (eikonal.harness.native.host:context-mount-bundle
