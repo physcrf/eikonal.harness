@@ -40,7 +40,9 @@ meter is reached through HOST-SERVICE exactly as a hosted composition reads it."
                    :context ctx
                    :registry (host-service ctx +session-projections-service-name+)
                    :llm llm
-                   :configuration config))
+                   :configuration
+                   (eikonal.harness.native.token-meter:make-token-meter-config
+                    config)))
          (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service)
                        :provide (list (cons (service-name service)
                                             +token-meter-service-name+))))))

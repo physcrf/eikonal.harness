@@ -530,7 +530,8 @@ over them, then the tools and the loop.")
                   eikonal.harness.native.session-projection:+session-projections-service-name+)
                  :llm (eikonal.harness.native.host:host-service
                        host 'eikonal.harness.native.llm:llm)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.token-meter:make-token-meter-config config)))
 
 (defun %checkpoint-policy (host config)
   (declare (ignore config))

@@ -53,25 +53,7 @@
 Retained for parity with the source system's diagnostics while the row is not yet
 swapped; the native service itself is named by DEFINE-SERVICE.")
 
-(defparameter +config-schema+
-  (schema-object '())
-  "The provider accepts no settings; an unknown key is refused by RESOLVE-CONFIG.")
-
-(defun %config-key-text (key)
-  "KEY as the text the refusal names."
-  (if (symbolp key) (string-downcase (symbol-name key)) (princ-to-string key)))
-
-(defun resolve-config (config)
-  "Refuse any stated setting and answer the empty configuration.
-
-The schema library preserves untrusted loader keys on an empty object schema, so the
-refusal is here rather than in the schema, which is the original's split."
-  (let ((keys (loop for (key) on (if (listp config) config '()) by #'cddr collect key)))
-    (when keys
-      (error 'token-meter-error
-             :message (format nil "TokenMeterConfig: unknown key \"~a\" (no settings are supported)"
-                              (%config-key-text (first keys))))))
-  '())
+(defconfig token-meter-config)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The route a measurement prices
@@ -327,15 +309,16 @@ complete envelope and surface are repriced.  Answers the seam's measurement plis
 CONTEXT is the registration context that owns the three projection units and the
 catch-up listener; REGISTRY is the session-projection registry those units are
 registered with; LLM is the optional model runtime whose route image and file
-pricing replaces the fixed heuristic; CONFIGURATION is the row's own config.
+pricing replaces the fixed heuristic; CONFIGURATION is the composition's
+validated TOKEN-METER-CONFIG, which accepts no settings.
 
 The three units are where a consumer reads cumulative usage, occupancy, and
 composition without re-measuring, and the service specializes the compaction
 seam's TOKEN-METER-MEASURE and TOKEN-METER-ESTIMATE-MESSAGE so a composition
 that provides it under `token-meter' satisfies compaction's injection.  ACTIVATE
-validates the configuration before registering anything and keeps every disposer;
-DEACTIVATE withdraws them in reverse.  A released projection handle still folds
-the log it names, so a late context-pressure read keeps working.")
+registers the three units and keeps every disposer; DEACTIVATE withdraws them in
+reverse.  A released projection handle still folds the log it names, so a late
+context-pressure read keeps working.")
   ((context :initarg :context :reader token-meter-service-context)
    (registry :initarg :registry :reader token-meter-service-registry)
    (llm :initarg :llm :initform nil :reader token-meter-service-llm)
@@ -351,14 +334,12 @@ the log it names, so a late context-pressure read keeps working.")
    (breakdown-handle :initform nil :accessor %breakdown-handle)))
 
 (defmethod activate ((meter token-meter-service))
-  "Validate the configuration, then install the three units and the listener.
+  "Install the three units and the listener.
 
-The configuration is resolved first, so a deployment that states an unsupported
-key registers nothing.  Every registration's disposer is kept as it lands, so a
-failure part way through withdraws exactly what this activation installed."
+Every registration's disposer is kept as it lands, so a failure part way through
+withdraws exactly what this activation installed."
   (handler-case
       (progn
-        (resolve-config (token-meter-service-configuration meter))
         (let ((ctx (token-meter-service-context meter))
               (registry (token-meter-service-registry meter)))
           (labels ((keep (dispose)

@@ -24,6 +24,7 @@
 (defpackage #:eikonal.harness.native.token-meter
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+                #:defconfig
                 #:schema-array
                 #:schema-boolean
                 #:schema-const
@@ -146,8 +147,8 @@
    ;; the service, its constructor arguments, and the seam's key
    #:+token-meter-runtime-plugin-name+
    #:+token-meter-service-name+
-   #:+config-schema+
-   #:resolve-config
+   #:token-meter-config
+   #:make-token-meter-config
    #:token-meter-service
    #:make-token-meter-service
    #:token-meter-service-context
