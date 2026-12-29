@@ -964,7 +964,8 @@ provider."
                             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                   :tools (eikonal.harness.native.host:host-service
                           host eikonal.harness.native.tools:+tool-runtime-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-jobs:make-tool-jobs-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-title-first-prompt-llm:first-prompt-service (host config)
@@ -1230,7 +1231,8 @@ configuration object."
                        :tools
                        (eikonal.harness.native.host:host-service
                         host eikonal.harness.native.tools:+tool-runtime-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-jobs:make-tool-jobs-config config)))
 
 (defun %skill-filesystem-service (host config)
   (make-instance 'eikonal.harness.native.skill-filesystem:skill-filesystem-service

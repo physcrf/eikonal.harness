@@ -16,7 +16,7 @@
   (:import-from #:eikonal.harness.native.tool-jobs
                 #:+tool-jobs-name+
                 #:+tool-jobs-inject+
-                #:+config-schema+
+                #:make-tool-jobs-config
                 #:+default-wait-timeout+
                 #:+default-max-wait-timeout+
                 #:+default-max-consecutive-wakes+

@@ -143,7 +143,7 @@ plugin's fiber, whose disposal stops the service and withdraws the registrations
          (list (make-tool-jobs-service
                 :context ctx
                 :services (job-services ctx)
-                :configuration config))
+                :configuration (make-tool-jobs-config config)))
          :provide nil)))
 
 (defun setup (&optional config)

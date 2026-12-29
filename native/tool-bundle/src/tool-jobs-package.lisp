@@ -18,13 +18,7 @@
 (defpackage #:eikonal.harness.native.tool-jobs
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-const
-    #:schema-default
-    #:schema-min
-    #:schema-number
-    #:schema-object
-    #:schema-union
-    #:schema-validate
+    #:defconfig
     #:validation-error)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
@@ -90,7 +84,13 @@
    ;; the module's own names
    #:+tool-jobs-name+
    #:+tool-jobs-inject+
-   #:+config-schema+
+   #:tool-jobs-config
+   #:make-tool-jobs-config
+   #:tool-jobs-config-wait-timeout-ms
+   #:tool-jobs-config-max-wait-timeout-ms
+   #:tool-jobs-config-completion-delivery
+   #:tool-jobs-config-max-consecutive-wakes
+   #:tool-jobs-config-inline-output-bytes
    #:+default-wait-timeout+
    #:+default-max-wait-timeout+
    #:+default-max-consecutive-wakes+

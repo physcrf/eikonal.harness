@@ -149,7 +149,9 @@ it."
                                            :tools (host:host-service
                                                    (tool-fixture-ctx ,fixture)
                                                    eikonal.harness.native.tools:+tool-runtime-service-name+))
-                                :configuration nil)) :provide nil)))
+                                :configuration
+                                (eikonal.harness.native.tool-jobs:make-tool-jobs-config
+                                 nil))) :provide nil)))
             ,@(when selection-document
                 `((eikonal.harness.test-support.settings-testkit:mount-native-settings
                    (tool-fixture-ctx ,fixture)

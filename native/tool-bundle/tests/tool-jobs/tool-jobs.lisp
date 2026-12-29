@@ -42,12 +42,17 @@
                         (lambda () (fiber-await fiber))))))
 
 (test defaults-delivery-to-wakeup-and-rejects-an-unknown-lane
-  (multiple-value-bind (value issues) (resolve-tool-jobs-config '())
+  (multiple-value-bind (value issues)
+      (resolve-tool-jobs-config (make-tool-jobs-config '()))
     (is (null issues))
     (is (eq :wakeup (getf value :completion-delivery)))
     (is (= 3 (getf value :max-consecutive-wakes))))
-  (is (not (null (nth-value 1 (resolve-tool-jobs-config (list :completion-delivery :loud))))))
-  (is (not (null (nth-value 1 (resolve-tool-jobs-config (list :max-consecutive-wakes 0)))))))
+  (is (signals-p
+       (lambda ()
+         (make-tool-jobs-config (list :completion-delivery :loud)))))
+  (is (not (null (nth-value 1 (resolve-tool-jobs-config
+                               (make-tool-jobs-config
+                                (list :max-consecutive-wakes 0))))))))
 
 (test rejects-a-wake-budget-that-cannot-bound-anything
   (labels ((load-with (budget)
@@ -73,10 +78,10 @@
                  (status-line (list* :status :completed :detail "exit code: 0" base))))))
 
 (test applies-the-built-in-wait-bounds-when-a-bare-config-arrives
-  ;; The programmatic entry point must stand on the schema's defaults when it is
+  ;; The programmatic entry point must stand on the defconfig's defaults when it is
   ;; called without the service's configuration channel.
   (let ((ctx (bare-context)))
-    (register-tool-jobs ctx (job-services ctx) '())
+    (register-tool-jobs ctx (job-services ctx) (make-tool-jobs-config '()))
     (is (not (null (tool-runtime-get (tools-of ctx) "job_output"))))
     (is (not (signals-p (lambda ()
                           (job-registry-start (jobs-of ctx)

@@ -98,70 +98,67 @@ whether or not anyone was expecting it, so its first line stands in for the whol
 ;;; The deployment policy
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :wait-timeout-ms
-         (schema-default
-          (schema-min (schema-number) 1)
-          +default-wait-timeout+)
-         :max-wait-timeout-ms
-         (schema-default
-          (schema-min (schema-number) 1)
-          +default-max-wait-timeout+)
-         :completion-delivery
-         (schema-default
-          (schema-union (list (schema-const :quiet)
-                                          (schema-const :wakeup)))
-          :wakeup)
-         :max-consecutive-wakes
-         (schema-default
-          (schema-min (schema-number) 1)
-          +default-max-consecutive-wakes+)
-         :inline-output-bytes
-         (schema-default
-          (schema-min (schema-number) 0)
-          +default-inline-output-bytes+)))
-  "The service's configuration shape: bounded waits and completion delivery.
-
-The schema declares the same defaults the original declares.  Unlike the original,
-`maxWaitTimeoutMs' and `maxConsecutiveWakes' carry no `.step()', because the
-JavaScript checks that matter are stated once in RESOLVE-TOOL-JOBS-CONFIG where a
-Common Lisp number's infinity and fraction can be refused by name.")
+(defconfig tool-jobs-config
+  ((wait-timeout-ms
+    :type :number :default 30000
+    :documentation "The default wait bound in milliseconds.")
+   (max-wait-timeout-ms
+    :type :number :default 600000
+    :documentation "The maximum wait bound in milliseconds.")
+   (completion-delivery
+    :type (:member :quiet :wakeup) :default :wakeup
+    :documentation "How a job completion is delivered: `:quiet' or `:wakeup'.")
+   (max-consecutive-wakes
+    :type :number :default 3
+    :documentation "The maximum consecutive turns a completion may wake.")
+   (inline-output-bytes
+    :type :number :default 2048
+    :documentation "The maximum inline output bytes one result carries.")))
 
 (defun %safe-integer-p (value)
   "Whether VALUE is an integer JavaScript represents exactly."
   (and (integerp value) (<= (- +max-safe-integer+) value +max-safe-integer+)))
 
 (defun resolve-tool-jobs-config (config)
-  "Validate CONFIG and answer `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)'.
+  "Answer `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)', from validated CONFIG.
 
-ISSUES is the list the configuration channel consumes, so the schema's own
-refusals and the two cross-field refusals `apply' throws upstream reach a
-deployment the same way.  A bare `()' materializes the schema's defaults."
-  (multiple-value-bind (value issues)
-      (schema-validate +config-schema+ config)
-    (if issues
-        (values nil issues)
-        (let ((wait-default (getf value :wait-timeout-ms))
-              (wait-cap (getf value :max-wait-timeout-ms))
-              (budget (getf value :max-consecutive-wakes)))
-          (cond
-            ((> wait-default wait-cap)
-             (values nil
-                     (list (list (format nil "tool-jobs: waitTimeoutMs (~a) exceeds maxWaitTimeoutMs (~a)"
-                                         wait-default wait-cap)))))
-            ;; A budget is a count of turns.  An infinity would leave the runaway
-            ;; chain this field exists to bound unbounded, and a fraction never
-            ;; names a turn at all.
-            ((not (%safe-integer-p budget))
-             (values nil
-                     (list (list (format nil "tool-jobs: maxConsecutiveWakes (~a) must be a whole number of turns"
-                                         budget)))))
-            ((not (%safe-integer-p (getf value :inline-output-bytes)))
-             (values nil
-                     (list (list (format nil "tool-jobs: inlineOutputBytes (~a) must be a whole number of bytes"
-                                         (getf value :inline-output-bytes))))))
-            (t (values value nil)))))))
+ISSUES is the list the configuration channel consumes, so the bounds and the two
+cross-field refusals `apply' throws upstream reach a deployment the same way.
+The defconfig supplies the five defaults and the closed delivery vocabulary."
+  (let ((wait-default (tool-jobs-config-wait-timeout-ms config))
+        (wait-cap (tool-jobs-config-max-wait-timeout-ms config))
+        (delivery (tool-jobs-config-completion-delivery config))
+        (budget (tool-jobs-config-max-consecutive-wakes config))
+        (inline (tool-jobs-config-inline-output-bytes config)))
+    (cond
+      ((not (and (realp wait-default) (>= wait-default 1)))
+       (values nil
+               (list (list (format nil "tool-jobs: waitTimeoutMs (~a) must be at least 1"
+                                   wait-default)))))
+      ((not (and (realp wait-cap) (>= wait-cap 1)))
+       (values nil
+               (list (list (format nil "tool-jobs: maxWaitTimeoutMs (~a) must be at least 1"
+                                   wait-cap)))))
+      ((> wait-default wait-cap)
+       (values nil
+               (list (list (format nil "tool-jobs: waitTimeoutMs (~a) exceeds maxWaitTimeoutMs (~a)"
+                                   wait-default wait-cap)))))
+      ;; A budget is a count of turns.  An infinity would leave the runaway chain
+      ;; this field exists to bound unbounded, and a fraction never names a turn.
+      ((not (and (%safe-integer-p budget) (plusp budget)))
+       (values nil
+               (list (list (format nil "tool-jobs: maxConsecutiveWakes (~a) must be a whole number of turns"
+                                   budget)))))
+      ((not (and (%safe-integer-p inline) (not (minusp inline))))
+       (values nil
+               (list (list (format nil "tool-jobs: inlineOutputBytes (~a) must be a whole number of bytes"
+                                   inline)))))
+      (t (values (list :wait-timeout-ms wait-default
+                       :max-wait-timeout-ms wait-cap
+                       :completion-delivery delivery
+                       :max-consecutive-wakes budget
+                       :inline-output-bytes inline)
+                 nil)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading arguments and rendering status
