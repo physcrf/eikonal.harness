@@ -9,6 +9,7 @@
   (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.native.spill-policy
                 #:make-spill-policy-service
+                #:make-spill-policy-config
                 #:retain-content
                 #:retained-content-head
                 #:retained-content-tail

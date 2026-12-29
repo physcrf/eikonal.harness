@@ -654,7 +654,8 @@ provider."
         :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
                 (lambda (control &rest arguments)
                   (apply #'eikonal.harness.native.host:logger-warn logger control arguments))))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.spill-policy:make-spill-policy-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.goal-round-driver:goal-round-driver-service (host config)

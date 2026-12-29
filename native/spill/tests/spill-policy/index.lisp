@@ -72,7 +72,8 @@ waterfall listener, so a scoped mount behaves like the plugin's.  Answers the
 plugin's fiber, whose disposal stops the service and withdraws the listener."
   (host:context-mount-bundle ctx (list (make-spill-policy-service
                 :services (spill-policy-services ctx)
-                :configuration config)) :provide nil))
+                :configuration (make-spill-policy-config config)))
+        :provide nil))
 
 (defun mount-fake-spill-store (ctx)
   "Mount a fresh recording spill backend over CTX under the seam's key.

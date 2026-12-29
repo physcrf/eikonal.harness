@@ -21,9 +21,7 @@
 (defpackage #:eikonal.harness.native.spill-policy
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-number
-    #:schema-object
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.util.output-retention
                 #:describe-omitted)
   (:import-from #:eikonal.harness.native.spill
@@ -60,11 +58,11 @@
    #:spill-policy-service-configuration
    #:+spill-policy-inject+
    #:register-spill-policy
-   #:resolve-spill-policy-config
 
    ;; the configuration
-   #:check-config
-   #:+config-schema+
+   #:spill-policy-config
+   #:make-spill-policy-config
+   #:spill-policy-config-max-inline-tokens
 
    ;; conditions and restarts
    #:spill-retention-failed

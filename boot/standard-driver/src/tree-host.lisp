@@ -646,10 +646,12 @@ over them, then the tools and the loop.")
                           host name handler :prepend t))
                        :warn
                        (let ((logger (eikonal.harness.native.host:context-logger host)))
-                         (lambda (control &rest arguments)
-                           (apply #'eikonal.harness.native.host:logger-warn
-                                  logger control arguments))))
-                 :configuration config))
+                       (lambda (control &rest arguments)
+                         (apply #'eikonal.harness.native.host:logger-warn
+                                logger control arguments))))
+                 :configuration
+                 (eikonal.harness.native.spill-policy:make-spill-policy-config
+                  config)))
 
 (defun %ptc-runtime (host config)
   (declare (ignore host config))

@@ -74,28 +74,19 @@ handler chooses between RETRY-RETENTION and USE-INLINE-CONTENT.")
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :max-inline-tokens (schema-number)))
-  "The service's configuration shape: an optional result-retention budget.
+(defun %optional-number-p (value)
+  "Whether VALUE is a number or states nothing."
+  (or (null value) (numberp value)))
 
-Omitting it disables retention entirely — no hook is registered.")
+(deftype optional-number ()
+  '(satisfies %optional-number-p))
 
-(defun check-config (config)
-  "Validate CONFIG against the service's schema, for the configuration slot."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-spill-policy-config (config)
-  "Validate CONFIG and answer the resolved plist ACTIVATE reads.
-
-The source's plugin ran this schema before `apply', so an omitted budget stays
-omitted rather than becoming a default.  Signals when the configuration does not
-fit the schema, before any listener is registered."
-  (multiple-value-bind (value issues) (check-config config)
-    (when issues
-      (error "spill-policy: invalid configuration: ~{~a~^; ~}"
-             (mapcar (lambda (issue) (format nil "~a" (first issue))) issues)))
-    value))
+(defconfig spill-policy-config
+  ((max-inline-tokens
+    :type optional-number :default nil
+    :documentation
+    "The result-retention budget; NIL disables retention entirely, so no hook is
+registered.")))
 
 (alexandria:define-constant +spill-policy-inject+
     (list +tool-runtime-service-name+)
@@ -327,7 +318,7 @@ started."
     (error "spill-policy: the tool registry was not supplied"))
   (unless (getf services :warn)
     (error "spill-policy: the warning sink was not supplied"))
-  (let ((cap (getf config :max-inline-tokens)))
+  (let ((cap (spill-policy-config-max-inline-tokens config)))
     (when (null cap)
       (return-from register-spill-policy '()))
     (unless (and (integerp cap) (not (minusp cap)))
@@ -353,24 +344,22 @@ started."
 SERVICES is the plist of the injected tool registry and the optional spill store,
 llm runtime, attachment store, and filesystem, plus the listener capabilities and
 the warning sink the composition supplies; the service resolves no service through
-a context.  CONFIGURATION is the row's own config, whose `:max-inline-tokens'
-decides whether anything is registered at all.
+a context.  CONFIGURATION is the composition's validated SPILL-POLICY-CONFIG,
+whose `:max-inline-tokens' decides whether anything is registered at all.
 
-ACTIVATE resolves the configuration first, then registers the one prepended
-`tools/post-execute' listener and keeps its disposer; DEACTIVATE runs every
-disposer in reverse.")
+ACTIVATE registers the one prepended `tools/post-execute' listener and keeps its
+disposer; DEACTIVATE runs every disposer in reverse.")
   ((services :initarg :services :reader spill-policy-service-services)
    (configuration :initarg :configuration :initform nil
                   :reader spill-policy-service-configuration)))
 
 (defmethod activate ((service spill-policy-service))
-  "Resolve the budget, then register the post-execute retention listener.
+  "Register the post-execute retention listener for the configured budget.
 
-A configuration that does not fit the schema or names an unusable budget refuses
-before the listener lands, so a refused row leaves the waterfall untouched."
-  (let ((config (resolve-spill-policy-config
-                 (spill-policy-service-configuration service))))
-    (service-add-disposers
-     service
-     (register-spill-policy (spill-policy-service-services service) config)))
+A budget that is not a non-negative integer refuses before the listener lands, so
+a refused row leaves the waterfall untouched."
+  (service-add-disposers
+   service
+   (register-spill-policy (spill-policy-service-services service)
+                          (spill-policy-service-configuration service)))
   service)
