@@ -13,8 +13,7 @@
                 #:tool-fs-search-service
                 #:make-tool-fs-search-service
                 #:+tool-fs-search-inject+
-                #:+config-schema+
-                #:check-config
+                #:make-tool-fs-search-config
                 #:resolve-tool-fs-search-config
                 #:register-tool-fs-search
                 #:search-error

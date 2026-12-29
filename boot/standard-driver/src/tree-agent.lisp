@@ -790,7 +790,8 @@ provider."
                      host eikonal.harness.native.subprocess:+subprocess-service-name+)
         :spill (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.spill:+spill-store-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-fs-search:make-tool-fs-search-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-fs:tool-fs-service (host config)
@@ -1208,7 +1209,9 @@ configuration object."
                        :spill
                        (eikonal.harness.native.host:host-service
                         host eikonal.harness.native.spill:+spill-store-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-fs-search:make-tool-fs-search-config
+                  config)))
 
 (defun %tool-jobs-service (host config)
   (make-instance 'eikonal.harness.native.tool-jobs:tool-jobs-service

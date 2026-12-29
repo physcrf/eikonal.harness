@@ -113,8 +113,12 @@
 ;;; ---------------------------------------------------------------------------
 
 (test requires-an-explicit-over-cap-glob-sampling-choice
-  (is (not (null (nth-value 1 (check-config (list :glob-max-results 5))))))
-  (let ((resolved (check-config (list :sample-over-cap-glob-results nil))))
+  (is (signals-p
+       (lambda ()
+         (make-tool-fs-search-config (list :glob-max-results 5)))))
+  (let ((resolved (resolve-tool-fs-search-config
+                   (make-tool-fs-search-config
+                    (list :sample-over-cap-glob-results nil)))))
     (is (null (getf resolved :sample-over-cap-glob-results)))
     (is (= 100 (getf resolved :glob-max-results)))))
 

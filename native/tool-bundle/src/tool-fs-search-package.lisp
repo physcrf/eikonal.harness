@@ -25,13 +25,7 @@
 (defpackage #:eikonal.harness.native.tool-fs-search
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-boolean
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-required
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-parse
@@ -103,8 +97,17 @@
    #:tool-fs-search-service-services
    #:tool-fs-search-service-configuration
    #:+tool-fs-search-inject+
-   #:+config-schema+
-   #:check-config
+   #:tool-fs-search-config
+   #:make-tool-fs-search-config
+   #:tool-fs-search-config-sample-over-cap-glob-results
+   #:tool-fs-search-config-glob-max-results
+   #:tool-fs-search-config-grep-max-matches
+   #:tool-fs-search-config-grep-max-line-bytes
+   #:tool-fs-search-config-search-meta-max-bytes
+   #:tool-fs-search-config-raw-output-max-bytes
+   #:tool-fs-search-config-grace-ms
+   #:tool-fs-search-config-stderr-max-bytes
+   #:tool-fs-search-config-timeout-ms
    #:resolve-tool-fs-search-config
    #:register-tool-fs-search
 

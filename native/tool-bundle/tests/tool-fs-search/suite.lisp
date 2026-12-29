@@ -186,7 +186,8 @@ is re-signalled here, as PLUG does for a failed plugin load."
           (host:context-mount-bundle ctx (list (make-tool-fs-search-service
                         :context ctx
                         :services (tool-fs-search-services ctx)
-                        :configuration config)) :provide nil)))
+                        :configuration
+                        (make-tool-fs-search-config config))) :provide nil)))
     (when (eq :failed (host:fiber-state fiber))
       (host:fiber-await fiber))
     fiber))

@@ -36,36 +36,35 @@
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :sample-over-cap-glob-results
-         (schema-required (schema-boolean))
-         :glob-max-results
-         (schema-default (schema-number) +glob-max-results+)
-         :grep-max-matches
-         (schema-default (schema-number) +grep-max-matches+)
-         :grep-max-line-bytes
-         (schema-default (schema-number) +grep-max-line-bytes+)
-         :search-meta-max-bytes
-         (schema-default (schema-number) +search-meta-max-bytes+)
-         :raw-output-max-bytes
-         (schema-default (schema-number) +raw-output-max-bytes+)
-         :grace-ms
-         (schema-default (schema-number) +search-grace-ms+)
-         :stderr-max-bytes
-         (schema-default (schema-number) +search-stderr-max-bytes+)
-         :timeout-ms
-         (schema-default (schema-number) +search-timeout-ms+)))
-  "The service's configuration shape.
-
-`:SAMPLE-OVER-CAP-GLOB-RESULTS' is required because an over-cap glob page is an
-explicit deployment choice; every other field declares the default the original
-declares, so an omitted key resolves to the same value and an explicit false is
-kept as false.")
-
-(defun check-config (config)
-  "Validate CONFIG against the service's schema, for the configuration slot."
-  (schema-validate +config-schema+ config))
+(defconfig tool-fs-search-config
+  ((sample-over-cap-glob-results
+    :type :boolean :required t
+    :documentation
+    "Whether an over-cap glob page samples the modification-time-ordered head.")
+   (glob-max-results
+    :type :number :default 100
+    :documentation "The maximum paths one glob result returns.")
+   (grep-max-matches
+    :type :number :default 250
+    :documentation "The maximum matches one grep result returns.")
+   (grep-max-line-bytes
+    :type :number :default 2000
+    :documentation "The maximum retained bytes of one grep line.")
+   (search-meta-max-bytes
+    :type :number :default 65536
+    :documentation "The maximum metadata bytes one search result carries.")
+   (raw-output-max-bytes
+    :type :number :default 20000000
+    :documentation "The maximum raw subprocess output retained.")
+   (grace-ms
+    :type :number :default 3000
+    :documentation "The SIGTERM-to-SIGKILL grace period in milliseconds.")
+   (stderr-max-bytes
+    :type :number :default 65536
+    :documentation "The maximum stderr bytes retained.")
+   (timeout-ms
+    :type :number :default 30000
+    :documentation "The subprocess timeout in milliseconds.")))
 
 (defun assert-positive-integer (name value)
   "Refuse VALUE unless it is a positive integer, naming the upstream field NAME."
@@ -97,15 +96,23 @@ kept as false.")
         :timeout-ms (getf config :timeout-ms)))
 
 (defun resolve-tool-fs-search-config (config)
-  "Validate CONFIG and answer the deployment plist the service registers under.
+  "Answer the deployment plist the service registers under from validated CONFIG.
 
 The original plugin's `CONFIG' channel ran the schema before `apply', so an
 omitted switch took its declared default.  ACTIVATE calls this first, which is
 what makes an unusable cap register nothing at all."
-  (multiple-value-bind (value issues) (check-config (or config '()))
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+  (list :sample-over-cap-glob-results
+        (tool-fs-search-config-sample-over-cap-glob-results config)
+        :glob-max-results (tool-fs-search-config-glob-max-results config)
+        :grep-max-matches (tool-fs-search-config-grep-max-matches config)
+        :grep-max-line-bytes (tool-fs-search-config-grep-max-line-bytes config)
+        :search-meta-max-bytes
+        (tool-fs-search-config-search-meta-max-bytes config)
+        :raw-output-max-bytes
+        (tool-fs-search-config-raw-output-max-bytes config)
+        :grace-ms (tool-fs-search-config-grace-ms config)
+        :stderr-max-bytes (tool-fs-search-config-stderr-max-bytes config)
+        :timeout-ms (tool-fs-search-config-timeout-ms config)))
 
 (defun register-tool-fs-search (ctx services config)
   "Register the `glob' and `grep' discovery tools through CTX.
