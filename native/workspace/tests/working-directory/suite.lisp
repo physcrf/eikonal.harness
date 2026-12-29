@@ -152,8 +152,10 @@ re-signalled the way PLUG does for a failed plugin load."
            :projections (host-service ctx +session-projections-service-name+)
            :prompts (host-service ctx +system-prompt-service-name+)
            :warn (warn-capability ctx)
-           :configuration (when default-directory
-                            (list :default-directory default-directory)))))
+           :configuration
+           (eikonal.harness.native.working-directory:make-working-directory-config
+            (when default-directory
+              (list :default-directory default-directory))))))
     (let ((fiber (host:context-mount-bundle ctx (list service) :provide nil)))
       (when (eq :failed (host:fiber-state fiber))
         (host:fiber-await fiber))

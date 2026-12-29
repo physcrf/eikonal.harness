@@ -45,11 +45,12 @@
 ;;;;     becomes WORKING-DIRECTORY-SERVICE.  The filesystem, the projection
 ;;;;     registry, the prompt registry, the registration context, and the host's
 ;;;;     warning sink are constructor arguments, so no body resolves a service
-;;;;     through a context lookup.  ACTIVATE resolves the configuration first,
-;;;;     then registers the projection unit and the runtime-context contribution,
-;;;;     keeping every disposer; DEACTIVATE runs them in reverse.  The plugin's
-;;;;     two registrations were effects on its own fiber; storing the same
-;;;;     disposers here is what makes the native lifetime equivalent.
+;;;;     through a context lookup.  The composition constructs the validated
+;;;;     WORKING-DIRECTORY-CONFIG; ACTIVATE checks the directory, then registers
+;;;;     the projection unit and the runtime-context contribution, keeping every
+;;;;     disposer; DEACTIVATE runs them in reverse.  The plugin's two
+;;;;     registrations were effects on its own fiber; storing the same disposers
+;;;;     here is what makes the native lifetime equivalent.
 ;;;;
 ;;;;   Every name the seam publishes is owned here
 ;;;;     The service key, the projection key, the accessors, the operations, and
@@ -87,47 +88,28 @@ constant is the row's `:inject' and hosted-rule spelling.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :default-directory (schema-string)))
-  "The plugin's configuration shape: the optional absolute fallback directory.
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
 
-An absent value is meaningful and is not defaulted here; the service resolves it
-to the launch directory, as `process.cwd()' does upstream.")
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
 
-(defun validate-config (config)
-  "Validate CONFIG and answer `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)'.
+(defconfig working-directory-config
+  ((default-directory
+    :type optional-string :default nil
+    :documentation
+    "The absolute fallback directory, or NIL for the launch directory.  The
+service refuses a relative value with WORKING-DIRECTORY-NOT-ABSOLUTE-ERROR.")))
 
-A stated `defaultDirectory' must be absolute; an absent one is kept absent so the
-service can tell it from a stated value.  The check is the original's
-`isAbsolute' refusal, kept in the validator so a bad composition row is refused
-before the service registers anything."
-  (multiple-value-bind (value issues) (schema-validate +config-schema+ config)
-    (if issues
-        (values nil issues)
-        (let ((directory (getf value :default-directory)))
-          (if (or (null directory) (absolute-path-p directory))
-              (values value nil)
-              (values nil
-                      (list (list "defaultDirectory must be absolute"
-                                  (list :default-directory)))))))))
-
-(defun %resolve-config (config)
-  "Validate CONFIG, re-signalling every issue as the framework's config refusal."
-  (multiple-value-bind (value issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
-
-(defun %default-directory (resolved)
-  "The fallback directory RESOLVED names, or the launch directory.
+(defun %default-directory (configured)
+  "The fallback directory CONFIGURED names, or the launch directory.
 
 Either spelling is normalized without a trailing slash, which is what the
 model-facing text and the stored value carry."
-  (let ((configured (getf resolved :default-directory)))
-    (if configured
-        (%strip-trailing-slashes configured)
-        (%current-directory))))
+  (if configured
+      (%strip-trailing-slashes configured)
+      (%current-directory)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -166,17 +148,20 @@ the deployment fallback travels as data.")
          :reader working-directory-service-warn)))
 
 (defmethod activate ((service working-directory-service))
-  "Resolve the fallback, then install the projection and context units.
+  "Check and fix the fallback, then install the projection and context units.
 
-The configuration is resolved before any registration, so a relative
-`defaultDirectory' leaves the registry and the prompt layer untouched.  The
+The configured directory is checked before any registration, so a relative
+`defaultDirectory' signals WORKING-DIRECTORY-NOT-ABSOLUTE-ERROR and leaves the
+registry and the prompt layer untouched.  The
 projection's disposer is kept from the moment the unit registers, so a prompt
 registration that fails half way still withdraws it through DEACTIVATE."
   (let* ((context (working-directory-service-context service))
-         (resolved (%resolve-config
-                    (working-directory-service-configuration service))))
+         (configured (working-directory-config-default-directory
+                      (working-directory-service-configuration service))))
+    (when (and configured (not (absolute-path-p configured)))
+      (error 'working-directory-not-absolute-error :path configured))
     (setf (working-directory-service-default-directory service)
-          (%default-directory resolved))
+          (%default-directory configured))
     (let ((handle
             (session-projection-registry-register
              (working-directory-service-projections service)

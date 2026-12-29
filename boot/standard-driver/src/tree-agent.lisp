@@ -885,7 +885,8 @@ provider."
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'eikonal.harness.native.host:logger-warn logger control arguments)))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.working-directory:make-working-directory-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-projection-cache:session-projection-cache-service (host config)

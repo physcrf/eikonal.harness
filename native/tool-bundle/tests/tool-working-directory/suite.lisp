@@ -71,7 +71,9 @@ CTX, and the native host publishes the instance under
            :warn (lambda (control &rest arguments)
                    (declare (ignore control arguments))
                    nil)
-           :configuration nil)))
+           :configuration
+           (eikonal.harness.native.working-directory:make-working-directory-config
+            nil))))
     (let ((fiber
             (host:context-mount-bundle ctx (list service) :provide (list (cons :working-directory-service
                                         +working-directory-service-name+)))))

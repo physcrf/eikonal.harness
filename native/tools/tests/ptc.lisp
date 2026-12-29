@@ -553,7 +553,9 @@ PROJECTION, so that is what a case about a flavor reads."
                      :warn (lambda (control &rest arguments)
                              (declare (ignore control arguments))
                              nil)
-                     :configuration nil))
+                     :configuration
+                     (eikonal.harness.native.working-directory:make-working-directory-config
+                      nil)))
                   (runtime (make-scripted-runtime :sandbox nil)))
              (mount-tool-runtime ctx :ptc-runtime runtime :working-directory wd-service)
              (mount-ptc-executor ctx)

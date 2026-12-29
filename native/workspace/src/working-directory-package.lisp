@@ -13,10 +13,7 @@
 (defpackage #:eikonal.harness.native.working-directory
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.session
                 #:event-data
                 #:event-type
@@ -72,8 +69,9 @@
 
    ;; the durable projection
    #:+working-directory-projection-key+
-   #:+config-schema+
-   #:validate-config
+   #:working-directory-config
+   #:make-working-directory-config
+   #:working-directory-config-default-directory
    #:working-directory-projection-definition
    #:directory-or-null-p
 

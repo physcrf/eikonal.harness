@@ -416,7 +416,9 @@ over them, then the tools and the loop.")
                    (lambda (control &rest arguments)
                      (apply #'eikonal.harness.native.host:logger-warn
                             logger control arguments)))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.working-directory:make-working-directory-config
+                  config)))
 
 (defun %working-directory-tool (host config)
   (make-instance 'eikonal.harness.native.tool-working-directory:working-directory-tool

@@ -471,7 +471,9 @@ is the same code path a user hits, not a stub."
                 :warn (lambda (&rest arguments)
                         (declare (ignore arguments))
                         nil)
-                :configuration nil)))
+                :configuration
+                (eikonal.harness.native.working-directory:make-working-directory-config
+                 nil))))
       (eikonal.harness.native.host:context-mount-bundle
        ctx (list wd)
        :provide (list (cons :working-directory-service
