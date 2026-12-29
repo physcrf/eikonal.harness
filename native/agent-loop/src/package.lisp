@@ -302,6 +302,14 @@
    #:agent-loop-create
 
    ;; runtime-context.lisp --- the two loop-owned surface messages
+   #:system-prompt-commit
+   #:system-prompt-commit-message
+   #:system-prompt-commit-surface-op
+   #:system-prompt-commit-source-event-seqs
+   #:system-prompt-decision-input
+   #:system-prompt-decision-input-in-history
+   #:system-prompt-decision-input-starts-series
+   #:make-system-prompt-decision-input
    #:make-system-prompt-projection
    #:system-prompt-projection
    #:system-prompt-projection-project

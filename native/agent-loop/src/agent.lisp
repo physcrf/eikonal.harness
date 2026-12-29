@@ -976,24 +976,26 @@ the turn."
                    (and first-attempt (eq (getf decision :starts-request-series) t)))
                  (commits (system-prompt-projection-project
                            (%agent-system-prompt agent) rendered-prompt
-                           (list :in-history
-                                 (eq (getf prepared-call :system-prompt-update) :in-history)
-                                 :starts-series
-                                 (or starts-request-series
-                                     (not (eql (%agent-surface-generation agent)
-                                               (surface-manager-content-generation
-                                                (session-surface session))))
-                                     (%tools-changed agent (getf (getf decision :assembly)
-                                                                 :tools)))))))
+                           (make-system-prompt-decision-input
+                            :in-history
+                            (eq (getf prepared-call :system-prompt-update) :in-history)
+                            :starts-series
+                            (or starts-request-series
+                                (not (eql (%agent-surface-generation agent)
+                                          (surface-manager-content-generation
+                                           (session-surface session))))
+                                (%tools-changed agent (getf (getf decision :assembly)
+                                                            :tools)))))))
             (dolist (commit commits)
-              (let ((intent (getf commit :intent)))
-                (session-append
-                 session
-                 (make-message-envelope-event
-                  'system-message-event :system/message
-                  (list :turn turn :step step :message (getf commit :message))
-                  :surface-op (getf intent :surface-op)
-                  :source-event-seqs (getf intent :source-event-seqs)))))
+              (session-append
+               session
+               (make-message-envelope-event
+                'system-message-event :system/message
+                (list :turn turn :step step
+                      :message (system-prompt-commit-message commit))
+                :surface-op (system-prompt-commit-surface-op commit)
+                :source-event-seqs
+                (system-prompt-commit-source-event-seqs commit))))
             (when first-attempt
               (loop for message across (getf decision :messages)
                     do (session-append session
