@@ -10,13 +10,15 @@
 (defpackage #:eikonal.harness.native.tool-bash/tests
   (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.util.test-support #:signals-p #:signalled-with)
+  (:import-from #:eikonal.harness.native.config #:config-type-error)
   (:import-from #:eikonal.harness.native.tool-bash
                 #:make-tool-bash-service
                 #:tool-bash-service
                 #:+tool-bash-inject+
                 #:+tool-name+
-                #:+config-schema+
-                #:check-config
+                #:tool-bash-config
+                #:make-tool-bash-config
+                #:tool-bash-config-enable-run-in-background
                 #:bash-description
                 #:render-result
                 #:render-process-read

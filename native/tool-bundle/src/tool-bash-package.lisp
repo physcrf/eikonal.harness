@@ -24,11 +24,7 @@
 (defpackage #:eikonal.harness.native.tool-bash
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-boolean
-    #:schema-default
-    #:schema-object
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -123,8 +119,9 @@
    #:tool-bash-service-configuration
    #:+tool-bash-inject+
    #:+tool-name+
-   #:+config-schema+
-   #:check-config
+   #:tool-bash-config
+   #:make-tool-bash-config
+   #:tool-bash-config-enable-run-in-background
 
    ;; the model-facing description
    #:bash-description

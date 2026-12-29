@@ -250,7 +250,7 @@
     (is (signals-p (lambda () (mount-tool-bash ctx))))
     (is (= 0 (length (tool-runtime-schemas (registry-of ctx)))))))
 
-(test applies-the-built-in-background-default-when-register-bash-receives-a-bare-config
+(test applies-the-built-in-background-default-when-register-bash-receives-an-empty-config
   (let ((ctx (host:make-context)))
     (eikonal.harness.test-support.system-prompt-testkit:mount-native-system-prompt ctx)
     (eikonal.harness.test-support.tools-testkit:mount-native-tool-runtime ctx)
@@ -258,7 +258,7 @@
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (mount-bash-local ctx '())
     (mount-shell-env ctx)
-    (register-bash ctx (tool-bash-services ctx) '())
+    (register-bash ctx (tool-bash-services ctx) (make-tool-bash-config '()))
     (let* ((schema (schema-of ctx "bash"))
            (properties (json-object-field (getf schema :parameters) "properties")))
       (is (member "run_in_background" (keys-of properties) :test #'equal)))))
@@ -530,11 +530,16 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
       (is (null (getf foreground :is-error))))))
 
 (test the-declared-background-default-and-an-explicit-false-stay-distinct
-  ;; The schema declares upstream's `z.boolean().default(true)': an omitted key
-  ;; resolves to true, and an explicit false survives as false.
-  (is (equal (list :enable-run-in-background t) (check-config '())))
-  (is (equal (list :enable-run-in-background nil)
-             (check-config (list :enable-run-in-background nil))))
+  ;; The defconfig declares upstream's `z.boolean().default(true)': an omitted
+  ;; key resolves to true, and an explicit false survives as false.
+  (is (eq t (tool-bash-config-enable-run-in-background
+             (make-tool-bash-config '()))))
+  (is (null (tool-bash-config-enable-run-in-background
+             (make-tool-bash-config (list :enable-run-in-background nil)))))
+  (is (typep (signalled-condition
+              (lambda ()
+                (make-tool-bash-config (list :enable-run-in-background "yes"))))
+             'config-type-error))
   ;; The capability follows the resolved key.
   (let ((absent (setup)))
     (is (member "run_in_background"

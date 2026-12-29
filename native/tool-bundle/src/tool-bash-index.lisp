@@ -57,12 +57,11 @@
 ;;;;     load.  `apply' is CL:APPLY, which the package lock forbids rebinding, so
 ;;;;     the entry point is REGISTER-BASH; the native service calls the same
 ;;;;     function with the instances its constructor received.
-;;;;   `backgroundEnabled''s `?? true' fallback is a presence test
-;;;;     `config.enableRunInBackground ?? true' falls back only on `undefined', and
-;;;;     NIL is also this model's `false', so BACKGROUND-ENABLED asks whether the key
-;;;;     is HELD rather than reading it.  The schema declares the same default the
-;;;;     original declares, so a real load fills the key; the fallback serves the
-;;;;     programmatic `apply(ctx, {})' path.
+;;;;   The background default lives in the DEFCONFIG
+;;;;     `config.enableRunInBackground ?? true' becomes TOOL-BASH-CONFIG's boolean
+;;;;     field with default true.  The composition, including the programmatic
+;;;;     REGISTER-BASH entry point, hands the module a validated config object, so
+;;;;     an omitted key has already resolved to true.
 
 (in-package #:eikonal.harness.native.tool-bash)
 
@@ -98,32 +97,12 @@ the row's dependency spelling.  The sandbox-policy resolver, the job registry, a
 the approval service are optional instances the hosted rule also passes, because
 the source resolved them per call and conditionally.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :enable-run-in-background
-         (schema-default (schema-boolean) t)))
-  "The service's configuration shape.
-
-`:ENABLE-RUN-IN-BACKGROUND' declares the default the original declares — true — so
-an omitted key resolves to true and an explicit false is kept as false.")
-
-(defun check-config (config)
-  "Validate CONFIG against the service's schema.
-
-REGISTER-BASH calls this before either registration, so a refused setting leaves the
-tool and prompt registries untouched."
-  (schema-validate +config-schema+ config))
-
-(defun background-enabled (config)
-  "Whether CONFIG exposes `run_in_background'.
-
-The original writes `config.enableRunInBackground ?? true', which falls back only on
-`undefined'.  NIL is also this model's `false', so the fallback is a presence test:
-a key the schema resolved is used, and a config that bypassed the schema — the
-programmatic `apply(ctx, {})' path — takes the built-in true."
-  (if (member :enable-run-in-background config)
-      (getf config :enable-run-in-background)
-      t))
+(defconfig tool-bash-config
+  ((enable-run-in-background
+    :type :boolean :default t
+    :documentation
+    "Whether the `run_in_background' parameter and the background path are
+advertised; the original's `enableRunInBackground ?? true'.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The model-facing description
@@ -574,7 +553,8 @@ policy the executor advertises.  The static DEFINE-TOOL form above owns the args
 class and the body; the configuration-dependent description and parameter map are
 constructor overrides."
   (let* ((shell (getf services :shell))
-         (background-enabled-p (background-enabled config))
+         (background-enabled-p
+           (tool-bash-config-enable-run-in-background config))
          (default-mode (shell-sandbox-mode shell))
          (escalation-modes (if default-mode +escalation-targets+ '()))
          (sandbox-policy (and default-mode (getf services :sandbox-policy))))
@@ -619,24 +599,21 @@ sandbox-policy resolver, job registry, and approval service the composition
 supplies, so no tool body looks a service up.  Answers the disposers, in
 registration order, that withdraw everything this call started.
 
-The configuration is validated first, and the tool is built before either
-registration, so an unusable configuration or a confining executor without a
-policy resolver leaves the registries untouched."
+CONFIG is the composition's validated TOOL-BASH-CONFIG.  The tool is built before
+either registration, so a confining executor without a policy resolver leaves the
+registries untouched."
   (dolist (key '(:tools :prompts :shell :shell-env))
     (unless (getf services key)
       (error "tool-bash: the ~a service was not supplied" key)))
-  (multiple-value-bind (resolved issues) (check-config (or config '()))
-    (when issues
-      (error 'validation-error :issues issues))
-    (let* ((prompts (getf services :prompts))
-           (tool (bash-tool services resolved))
-           (definition (tool-definition-plist tool)))
-      (list
-       (system-prompt-section prompts ctx
-                              (list :name +tool-section-name+
-                                    :order (system-prompt-get-section-order prompts :tool-bash)
-                                    :text +tool-section-text+))
-       (tool-runtime-register (getf services :tools) ctx definition)))))
+  (let* ((prompts (getf services :prompts))
+         (tool (bash-tool services config))
+         (definition (tool-definition-plist tool)))
+    (list
+     (system-prompt-section prompts ctx
+                            (list :name +tool-section-name+
+                                  :order (system-prompt-get-section-order prompts :tool-bash)
+                                  :text +tool-section-text+))
+     (tool-runtime-register (getf services :tools) ctx definition))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -651,18 +628,16 @@ CONTEXT is the registration context; SERVICES is the plist of the tool registry,
 prompt registry, shell executor, shell-env registry, and the optional
 sandbox-policy resolver, job registry, and approval service the tool reads, so the
 composition wires the dependencies instead of the tool looking them up.
-ACTIVATE validates the configuration, registers the tool and its guidance, and
-keeps every disposer; DEACTIVATE withdraws them in reverse order.")
+CONFIGURATION is the validated TOOL-BASH-CONFIG the composition built.  ACTIVATE
+registers the tool and its guidance and keeps every disposer; DEACTIVATE
+withdraws them in reverse order.")
   ((context :initarg :context :reader tool-bash-service-context)
    (services :initarg :services :reader tool-bash-service-services)
    (configuration :initarg :configuration :initform nil
                   :reader tool-bash-service-configuration)))
 
 (defmethod activate ((service tool-bash-service))
-  "Register the `bash' tool and its prompt guidance.
-
-The configuration is validated first, so a deployment with an unusable setting
-registers nothing at all."
+  "Register the `bash' tool and its prompt guidance."
   (service-add-disposers
    service
    (register-bash (tool-bash-service-context service)

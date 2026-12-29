@@ -740,7 +740,8 @@ provider."
                host eikonal.harness.native.jobs:+jobs-service-name+)
         :approval (eikonal.harness.native.host:host-service
                    host eikonal.harness.native.user-approval:+approval-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-bash:make-tool-bash-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.commands:command-runtime-service (host config)
@@ -1117,7 +1118,8 @@ configuration object."
                        :approval
                        (eikonal.harness.native.host:host-service
                         host eikonal.harness.native.user-approval:+approval-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-bash:make-tool-bash-config config)))
 
 (defun %tool-fs-service (host config)
   (make-instance 'eikonal.harness.native.tool-fs:tool-fs-service
