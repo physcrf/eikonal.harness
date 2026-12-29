@@ -248,7 +248,7 @@ refused configuration leaves the fiber failed, which is what a caller inspects."
          (list (make-tool-web-service
                 :context ctx
                 :services (web-services ctx)
-                :configuration config))
+                :configuration (make-tool-web-config config)))
          :provide nil)))
 
 (defun mount-tools (&key config web-config search fetch-provider)

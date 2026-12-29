@@ -62,43 +62,31 @@ constructor arguments; this constant is the row's dependency spelling.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list
-    :search (schema-default (schema-boolean) t)
-    :fetch (schema-default (schema-boolean) t)
-    :search-max-results
-    (schema-default (schema-number) +web-search-max-results+)
-    :search-max-queries
-    (schema-default (schema-number) +web-search-max-queries+)
-    :search-summary-max-chars
-    (schema-default (schema-number)
-                    +web-search-summary-max-chars+)
-    :fetch-timeout-ms
-    (schema-default (schema-number) +default-web-tool-timeout-ms+)
-    :search-timeout-ms
-    (schema-default (schema-number) +default-web-tool-timeout-ms+)
-    :fetch-max-output-chars
-    (schema-default (schema-number) +default-fetch-max-output-chars+)))
-  "The module's configuration shape: which tools to register, the search bounds,
-the per-tool budgets, and the fetch output cap.
-
-The schema states the shape and the defaults only.  A count or budget that is not
-a positive integer is refused by REGISTER-TOOL-WEB with TOOL-WEB-CONFIG-ERROR, a
-condition a caller can route on, rather than by the schema with a generic
-validation error.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the module's schema, for the module's configuration slot."
-  (schema-validate +config-schema+ config))
-
-(defun %config-field (config key default)
-  "CONFIG's KEY, or DEFAULT when CONFIG omits it.
-
-Presence, not truth, decides: this model spells JSON false as NIL, so an explicit
-`search: false' must not collapse into the default the way `or' would collapse it."
-  (let ((tail (member key config)))
-    (if tail (second tail) default)))
+(defconfig tool-web-config
+  ((search
+    :type :boolean :default t
+    :documentation "Whether the `web_search' tool is registered.")
+   (fetch
+    :type :boolean :default t
+    :documentation "Whether the `web_fetch' tool is registered.")
+   (search-max-results
+    :type :number :default 8
+    :documentation "The maximum sources one search result carries.")
+   (search-max-queries
+    :type :number :default 4
+    :documentation "The maximum queries one search call accepts.")
+   (search-summary-max-chars
+    :type :number :default 800
+    :documentation "The maximum characters of generated summary text.")
+   (fetch-timeout-ms
+    :type :number :default 30000
+    :documentation "The fetch tool's cooperative timeout budget.")
+   (search-timeout-ms
+    :type :number :default 30000
+    :documentation "The search tool's cooperative timeout budget.")
+   (fetch-max-output-chars
+    :type :number :default 200000
+    :documentation "The maximum characters one fetch result renders.")))
 
 (defun %assert-positive-integer (name value)
   "Refuse VALUE unless it is a positive integer, naming NAME as upstream does."
@@ -125,20 +113,16 @@ unusable configuration leaves the registries untouched."
   (dolist (key '(:tools :web :prompts))
     (unless (getf services key)
       (error "tool-web: the ~a service was not supplied" key)))
-  (let ((search (if (member :search config) (getf config :search) t))
-        (fetch (if (member :fetch config) (getf config :fetch) t))
-        (search-max-results (%config-field config :search-max-results
-                                           +web-search-max-results+))
-        (search-max-queries (%config-field config :search-max-queries
-                                           +web-search-max-queries+))
-        (search-summary-max-chars (%config-field config :search-summary-max-chars
-                                                 +web-search-summary-max-chars+))
-        (fetch-timeout-ms (%config-field config :fetch-timeout-ms
-                                         +default-web-tool-timeout-ms+))
-        (search-timeout-ms (%config-field config :search-timeout-ms
-                                          +default-web-tool-timeout-ms+))
-        (fetch-max-output-chars (%config-field config :fetch-max-output-chars
-                                               +default-fetch-max-output-chars+)))
+  (let ((search (tool-web-config-search config))
+        (fetch (tool-web-config-fetch config))
+        (search-max-results (tool-web-config-search-max-results config))
+        (search-max-queries (tool-web-config-search-max-queries config))
+        (search-summary-max-chars
+          (tool-web-config-search-summary-max-chars config))
+        (fetch-timeout-ms (tool-web-config-fetch-timeout-ms config))
+        (search-timeout-ms (tool-web-config-search-timeout-ms config))
+        (fetch-max-output-chars
+          (tool-web-config-fetch-max-output-chars config)))
     (%assert-positive-integer "searchMaxResults" search-max-results)
     (%assert-positive-integer "searchMaxQueries" search-max-queries)
     ;; The summary cap is a count of characters, and `0' is the documented way to
@@ -169,7 +153,7 @@ unusable configuration leaves the registries untouched."
 CONTEXT is the registration context; SERVICES is the plist of the tool registry,
 the web seam, and the prompt registry instances the tools and their projections
 read, so the composition wires the dependencies instead of the service looking
-them up.  ACTIVATE validates the configuration, registers the enabled tools and
+them up.  ACTIVATE resolves the configuration, registers the enabled tools and
 their guidance, and keeps every disposer; DEACTIVATE withdraws them in reverse
 order.")
   ((context :initarg :context :reader tool-web-service-context)

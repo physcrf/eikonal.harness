@@ -23,11 +23,7 @@
 (defpackage #:eikonal.harness.native.tool-web
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:schema-boolean
-                #:schema-default
-                #:schema-number
-                #:schema-object
-                #:schema-validate)
+                #:defconfig)
   (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error
@@ -83,14 +79,22 @@
    #:tool-web-service-services
    #:tool-web-service-configuration
    #:register-tool-web
-   #:validate-config
+   #:tool-web-config
+   #:make-tool-web-config
+   #:tool-web-config-search
+   #:tool-web-config-fetch
+   #:tool-web-config-search-max-results
+   #:tool-web-config-search-max-queries
+   #:tool-web-config-search-summary-max-chars
+   #:tool-web-config-fetch-timeout-ms
+   #:tool-web-config-search-timeout-ms
+   #:tool-web-config-fetch-max-output-chars
 
    ;; the module's names and defaults
    #:+tool-web-name+
    #:+tool-web-inject+
    #:+default-web-tool-timeout-ms+
    #:+default-fetch-max-output-chars+
-   #:+config-schema+
 
    ;; the shared trust notice
    #:+external-web-content-notice+

@@ -937,7 +937,8 @@ provider."
                         host eikonal.harness.native.web:+web-service-name+)
                   :prompts (eikonal.harness.native.host:host-service
                             host eikonal.harness.native.system-prompt:+system-prompt-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-web:make-tool-web-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-skill:tool-skill-service (host config)
@@ -1438,7 +1439,8 @@ configuration object."
                        (eikonal.harness.native.host:host-service
                         host
                         eikonal.harness.native.system-prompt:+system-prompt-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-web:make-tool-web-config config)))
 
 (defun %present-tool-service (host config)
   (make-instance 'eikonal.harness.native.tool-present:present-tool-service
