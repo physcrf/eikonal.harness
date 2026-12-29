@@ -98,7 +98,9 @@ into the runtime itself.  Answers the plugin's fiber, whose disposal stops the
 service and withdraws the registration."
   (host:context-mount-bundle ctx (list (make-subagent-fork-in-process-service
                 :runtime (runtime-of ctx)
-                :configuration config)) :provide nil))
+                :configuration
+                (make-subagent-fork-in-process-config config)))
+        :provide nil))
 
 (defun seed-turn (parent &key (turn 1) (kind :completed))
   "Author one turn on PARENT's live session, completed by default.

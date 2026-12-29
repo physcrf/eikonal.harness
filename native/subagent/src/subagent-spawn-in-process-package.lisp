@@ -13,20 +13,16 @@
 (defpackage #:eikonal.harness.native.subagent-spawn-in-process
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.subagent
                 #:make-subagent-provider
                 #:start-in-process-run
                 #:subagent-runtime-register-provider)
   (:export
    #:+spawn-provider-name+
-   #:+config-schema+
-   #:validate-config
-   #:resolve-subagent-spawn-in-process-config
+   #:subagent-spawn-in-process-config
+   #:make-subagent-spawn-in-process-config
+   #:subagent-spawn-in-process-config-provider-name
    #:spawn-provider
    #:apply-subagent-spawn-in-process
    #:subagent-spawn-in-process-service

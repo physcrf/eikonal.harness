@@ -16,11 +16,16 @@
 
 (test the-config-defaults-the-provider-name-to-fork
   (is (string= +fork-provider-name+ "fork"))
-  (is (string= "fork" (getf (validate-config '()) :provider-name))))
+  (is (string= "fork"
+               (subagent-fork-in-process-config-provider-name
+                (make-subagent-fork-in-process-config '())))))
 
-(test validate-config-refuses-a-non-string-provider-name
-  (is (null (nth-value 1 (validate-config '()))))
-  (is (not (null (nth-value 1 (validate-config (list :provider-name 5)))))))
+(test the-config-refuses-a-non-string-provider-name
+  (is (typep (signals-condition
+              (lambda ()
+                (make-subagent-fork-in-process-config
+                 (list :provider-name 5))))
+             'config-type-error)))
 
 (test the-provider-declares-every-capability-and-inheritance
   (let ((provider (fork-provider "fork")))
@@ -128,15 +133,3 @@
       (is (not (null (subagent-runtime-get-provider runtime "in-process-fork"))))
       (is (null (subagent-runtime-get-provider runtime +fork-provider-name+)))
       (host:fiber-dispose fiber))))
-
-(test activate-refuses-an-unusable-configuration
-  "An unusable configuration is refused before a provider registers."
-  (let* ((fixture (provider-fixture-for :script '()))
-         (ctx (provider-fixture-ctx fixture))
-         (runtime (runtime-of ctx))
-         (service (make-subagent-fork-in-process-service
-                   :runtime runtime
-                   :configuration (list :provider-name 5))))
-    (is (typep (signals-condition (lambda () (activate service)))
-               'validation-error))
-    (is (null (subagent-runtime-get-provider runtime +fork-provider-name+)))))

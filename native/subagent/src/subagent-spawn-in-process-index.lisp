@@ -26,9 +26,9 @@
 ;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
 ;;;;     SUBAGENT-SPAWN-IN-PROCESS-SERVICE: the subagent runtime is a constructor
 ;;;;     argument, so no body or lifecycle method resolves a service through
-;;;;     a context lookup.  ACTIVATE validates the configuration, registers
-;;;;     the provider, and keeps the registration's disposer; DEACTIVATE
-;;;;     withdraws it in reverse order.
+;;;;     a context lookup.  The composition constructs the validated
+;;;;     SUBAGENT-SPAWN-IN-PROCESS-CONFIG, ACTIVATE registers the provider, and
+;;;;     DEACTIVATE withdraws it in reverse order.
 
 (in-package #:eikonal.harness.native.subagent-spawn-in-process)
 
@@ -36,31 +36,14 @@
   :test #'equalp
   :documentation "The provider key a spawn backend registers under unless configured otherwise.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :provider-name
-         (schema-default (schema-string) +spawn-provider-name+)))
-  "The service's configuration shape: the registry name to register under.
-
-The default is the original's `'spawn''; a deployment that mounts two in-process
-backends states a name for at least one of them, and the port's registry refuses a
-duplicate rather than shadowing.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the service's CONFIG slot."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-subagent-spawn-in-process-config (config)
-  "Validate and default CONFIG, or refuse it with the schema's issues.
-
-The plugin's `:config' channel ran VALIDATE-CONFIG before activation; a native
-service has no such channel, so ACTIVATE resolves through here instead.  An
-unusable configuration is refused before a provider is registered, which leaves
-the runtime untouched."
-  (multiple-value-bind (value issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+(defconfig subagent-spawn-in-process-config
+  ((provider-name
+    :type :string :default "spawn"
+    :documentation
+    "The registry name to register under.  The default is the original's
+`'spawn''; a deployment that mounts two in-process backends states a name for at
+least one of them, and the port's registry refuses a duplicate rather than
+shadowing.")))
 
 (defun spawn-provider (name)
   "The spawn PROVIDER under NAME: every start-time capability, and no inheritance.
@@ -96,14 +79,13 @@ Fresh children mean the child never sees the parent conversation, which is what
   "Register this backend's provider on RUNTIME and answer its disposer.
 
 RUNTIME is the subagent runtime instance the composition supplies, and CONFIG is
-the row's own configuration.  The configuration is resolved here, so both the
-service's ACTIVATE and a host that composes the provider by hand register under
-a usable name; the answer is the registration's Cordis effect disposer, which
-the service owns."
-  (let ((resolved (resolve-subagent-spawn-in-process-config config)))
-    (subagent-runtime-register-provider
-     runtime
-     (spawn-provider (getf resolved :provider-name)))))
+the validated SUBAGENT-SPAWN-IN-PROCESS-CONFIG.  Both the service's ACTIVATE and a
+host that composes the provider by hand register under the configured name; the
+answer is the registration's Cordis effect disposer, which the service owns."
+  (subagent-runtime-register-provider
+   runtime
+   (spawn-provider
+    (subagent-spawn-in-process-config-provider-name config))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -115,18 +97,15 @@ the service owns."
      "The in-process `spawn' subagent backend.
 
 RUNTIME is the subagent runtime the provider registers on and CONFIGURATION the
-deployment's registry name; both are constructor arguments, so the service never
-looks a service up.  ACTIVATE registers the provider and keeps the registration's
-disposer; DEACTIVATE withdraws it.")
+composition's validated SUBAGENT-SPAWN-IN-PROCESS-CONFIG; both are constructor
+arguments, so the service never looks a service up.  ACTIVATE registers the
+provider and keeps the registration's disposer; DEACTIVATE withdraws it.")
   ((runtime :initarg :runtime :reader subagent-spawn-in-process-service-runtime)
    (configuration :initarg :configuration :initform nil
                   :reader subagent-spawn-in-process-service-configuration)))
 
 (defmethod activate ((service subagent-spawn-in-process-service))
-  "Register the in-process `spawn' subagent backend.
-
-The configuration is resolved first, so a deployment with an unusable provider
-name registers nothing at all."
+  "Register the in-process `spawn' subagent backend."
   (service-add-disposers
    service
    (list (apply-subagent-spawn-in-process

@@ -30,9 +30,9 @@
 ;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
 ;;;;     SUBAGENT-FORK-IN-PROCESS-SERVICE: the subagent runtime is a constructor
 ;;;;     argument, so no body or lifecycle method resolves a service through
-;;;;     a context lookup.  ACTIVATE validates the configuration, registers
-;;;;     the provider, and keeps the registration's disposer; DEACTIVATE
-;;;;     withdraws it in reverse order.
+;;;;     a context lookup.  The composition constructs the validated
+;;;;     SUBAGENT-FORK-IN-PROCESS-CONFIG, ACTIVATE registers the provider, and
+;;;;     DEACTIVATE withdraws it in reverse order.
 
 (in-package #:eikonal.harness.native.subagent-fork-in-process)
 
@@ -40,27 +40,10 @@
   :test #'equalp
   :documentation "The provider key a fork backend registers under unless configured otherwise.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :provider-name
-         (schema-default (schema-string) +fork-provider-name+)))
-  "The service's configuration shape: the registry name to register under.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the service's CONFIG slot."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-subagent-fork-in-process-config (config)
-  "Validate and default CONFIG, or refuse it with the schema's issues.
-
-The plugin's `:config' channel ran VALIDATE-CONFIG before activation; a native
-service has no such channel, so ACTIVATE resolves through here instead.  An
-unusable configuration is refused before a provider is registered, which leaves
-the runtime untouched."
-  (multiple-value-bind (value issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+(defconfig subagent-fork-in-process-config
+  ((provider-name
+    :type :string :default "fork"
+    :documentation "The registry name to register under.")))
 
 (defun completed-turn-prefix (parent)
   "The balanced completed-turn prefix of PARENT's log, as a vector.
@@ -109,14 +92,13 @@ completed-turn prefix, which is what `INHERITS-PARENT-CONTEXT' states."
   "Register this backend's provider on RUNTIME and answer its disposer.
 
 RUNTIME is the subagent runtime instance the composition supplies, and CONFIG is
-the row's own configuration.  The configuration is resolved here, so both the
-service's ACTIVATE and a host that composes the provider by hand register under a
-usable name; the answer is the registration's Cordis effect disposer, which the
-service owns."
-  (let ((resolved (resolve-subagent-fork-in-process-config config)))
-    (subagent-runtime-register-provider
-     runtime
-     (fork-provider (getf resolved :provider-name)))))
+the validated SUBAGENT-FORK-IN-PROCESS-CONFIG.  Both the service's ACTIVATE and a
+host that composes the provider by hand register under the configured name; the
+answer is the registration's Cordis effect disposer, which the service owns."
+  (subagent-runtime-register-provider
+   runtime
+   (fork-provider
+    (subagent-fork-in-process-config-provider-name config))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -128,18 +110,15 @@ service owns."
      "The in-process `fork' subagent backend.
 
 RUNTIME is the subagent runtime the provider registers on and CONFIGURATION the
-deployment's registry name; both are constructor arguments, so the service never
-looks a service up.  ACTIVATE registers the provider and keeps the registration's
-disposer; DEACTIVATE withdraws it.")
+composition's validated SUBAGENT-FORK-IN-PROCESS-CONFIG; both are constructor
+arguments, so the service never looks a service up.  ACTIVATE registers the
+provider and keeps the registration's disposer; DEACTIVATE withdraws it.")
   ((runtime :initarg :runtime :reader subagent-fork-in-process-service-runtime)
    (configuration :initarg :configuration :initform nil
                   :reader subagent-fork-in-process-service-configuration)))
 
 (defmethod activate ((service subagent-fork-in-process-service))
-  "Register the in-process `fork' subagent backend.
-
-The configuration is resolved first, so a deployment with an unusable provider
-name registers nothing at all."
+  "Register the in-process `fork' subagent backend."
   (service-add-disposers
    service
    (list (apply-subagent-fork-in-process

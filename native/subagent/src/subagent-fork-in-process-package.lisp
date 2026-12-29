@@ -3,11 +3,7 @@
 (defpackage #:eikonal.harness.native.subagent-fork-in-process
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.subagent
                 #:make-subagent-provider
                 #:start-in-process-run
@@ -20,9 +16,9 @@
                 #:event-seq)
   (:export
    #:+fork-provider-name+
-   #:+config-schema+
-   #:validate-config
-   #:resolve-subagent-fork-in-process-config
+   #:subagent-fork-in-process-config
+   #:make-subagent-fork-in-process-config
+   #:subagent-fork-in-process-config-provider-name
    #:completed-turn-prefix
    #:fork-provider
    #:apply-subagent-fork-in-process

@@ -309,13 +309,17 @@ degrade."
     eikonal.harness.native.subagent-fork-in-process:subagent-fork-in-process-service (host config)
   :runtime (eikonal.harness.native.host:host-service
             host eikonal.harness.native.subagent:+subagents-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.subagent-fork-in-process:make-subagent-fork-in-process-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.host:host-service
             host eikonal.harness.native.subagent:+subagents-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.subagent-spawn-in-process:make-subagent-spawn-in-process-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.user-approval:approval-service (host config)

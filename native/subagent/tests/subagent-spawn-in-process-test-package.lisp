@@ -3,7 +3,7 @@
 (defpackage #:eikonal.harness.native.subagent-spawn-in-process/tests
   (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.native.config
-    #:validation-error)
+    #:config-type-error)
   (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter
                 #:llm-register-adapter
@@ -28,7 +28,9 @@
   (:import-from #:eikonal.harness.native.subagent-spawn-in-process
                 #:+spawn-provider-name+
                 #:spawn-provider
-                #:validate-config
+                #:subagent-spawn-in-process-config
+                #:make-subagent-spawn-in-process-config
+                #:subagent-spawn-in-process-config-provider-name
                 #:apply-subagent-spawn-in-process
                 #:subagent-spawn-in-process-service
                 #:make-subagent-spawn-in-process-service

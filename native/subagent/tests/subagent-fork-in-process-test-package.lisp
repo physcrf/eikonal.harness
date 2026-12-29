@@ -3,7 +3,7 @@
 (defpackage #:eikonal.harness.native.subagent-fork-in-process/tests
   (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.native.config
-    #:validation-error)
+    #:config-type-error)
   (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter
                 #:llm-register-adapter
@@ -29,7 +29,9 @@
                 #:+fork-provider-name+
                 #:completed-turn-prefix
                 #:fork-provider
-                #:validate-config
+                #:subagent-fork-in-process-config
+                #:make-subagent-fork-in-process-config
+                #:subagent-fork-in-process-config-provider-name
                 #:apply-subagent-fork-in-process
                 #:subagent-fork-in-process-service
                 #:make-subagent-fork-in-process-service

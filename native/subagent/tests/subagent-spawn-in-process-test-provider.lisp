@@ -15,12 +15,20 @@
 
 (test the-config-defaults-the-provider-name-to-spawn
   (is (string= +spawn-provider-name+ "spawn"))
-  (is (string= "spawn" (getf (validate-config '()) :provider-name)))
-  (is (string= "mine" (getf (validate-config (list :provider-name "mine")) :provider-name))))
+  (is (string= "spawn"
+               (subagent-spawn-in-process-config-provider-name
+                (make-subagent-spawn-in-process-config '()))))
+  (is (string= "mine"
+               (subagent-spawn-in-process-config-provider-name
+                (make-subagent-spawn-in-process-config
+                 (list :provider-name "mine"))))))
 
-(test validate-config-refuses-a-non-string-provider-name
-  (is (null (nth-value 1 (validate-config '()))))
-  (is (not (null (nth-value 1 (validate-config (list :provider-name 5)))))))
+(test the-config-refuses-a-non-string-provider-name
+  (is (typep (signals-condition
+              (lambda ()
+                (make-subagent-spawn-in-process-config
+                 (list :provider-name 5))))
+             'config-type-error)))
 
 (test the-provider-declares-every-capability-and-a-fresh-context
   (let ((provider (spawn-provider "spawn")))
@@ -89,15 +97,3 @@
       (is (not (null (subagent-runtime-get-provider runtime "in-process-spawn"))))
       (is (null (subagent-runtime-get-provider runtime +spawn-provider-name+)))
       (host:fiber-dispose fiber))))
-
-(test activate-refuses-an-unusable-configuration
-  "An unusable configuration is refused before a provider registers."
-  (let* ((fixture (provider-fixture-for :script '()))
-         (ctx (provider-fixture-ctx fixture))
-         (runtime (runtime-of ctx))
-         (service (make-subagent-spawn-in-process-service
-                   :runtime runtime
-                   :configuration (list :provider-name 5))))
-    (is (typep (signals-condition (lambda () (activate service)))
-               'validation-error))
-    (is (null (subagent-runtime-get-provider runtime +spawn-provider-name+)))))
