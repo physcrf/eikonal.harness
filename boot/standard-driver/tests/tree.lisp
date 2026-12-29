@@ -116,6 +116,26 @@ whole face from 0.2.1.")
                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))))
       (funcall (getf driver :stop)))))
 
+(test agent-face-rows-schedule-on-service-dependencies
+  (labels ((check (rows)
+             (dolist (row rows)
+               (is (null (getf row :inject))
+                   (format nil "agent row ~a still declares :inject" (getf row :id)))
+               (when (getf row :group)
+                 (check (getf row :config))))))
+    (check (agent-rows (test-config))))
+  (let ((dependencies
+          (eikonal.harness.boot.standard-driver::agent-face-dependencies (test-config))))
+    (is (member eikonal.harness.native.tools:+tool-runtime-service-name+
+                dependencies))
+    (is (member eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                dependencies))
+    (is (not (member eikonal.harness.native.compaction:+compaction-service-name+
+                     dependencies)))
+    (is (not (member
+              eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+
+              dependencies)))))
+
 (test the-declared-faces-are-the-ones-the-upstream-files-state
   ;; The two counts above are the upstream files' own `- id:' counts, so a row
   ;; added to or dropped from either face fails here before it can silently
