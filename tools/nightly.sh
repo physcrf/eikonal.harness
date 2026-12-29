@@ -19,7 +19,7 @@
 #   tests      run-tests.sh                 docs/history/2026-12-harness-history.tar.gz (verification-2026-12-07.md)
 #   warnings   check-warnings.sh            tools/check-warnings.lisp
 #   scenario   eval/scenario.lisp           eval/README.md
-#   audit      tools/audit-native.py --budget  tools/audit-budget.txt
+#   audit      tools/audit-native.py            docs/native-architecture.md §1.2
 #   bench      tools/bench-native.lisp      docs/bench-baseline.md
 #   facts      tools/report.lisp --check    docs/facts.sexp
 #   usage      tools/usage-report.py --check docs/usage.tsv
@@ -64,7 +64,7 @@ printf 'NIGHTLY %s %s\n' "$(date -Iseconds)" "$checkout" | tee -a "$log"
 run tests "$checkout/run-tests.sh"
 run warnings "$checkout/check-warnings.sh"
 run scenario sbcl --non-interactive --load "$checkout/eval/scenario.lisp"
-run audit python3 "$checkout/tools/audit-native.py" --budget
+run audit python3 "$checkout/tools/audit-native.py"
 run bench sbcl --non-interactive --load "$checkout/tools/bench-native.lisp"
 run facts sbcl --non-interactive --load "$checkout/tools/report.lisp" -- --check
 run usage python3 "$checkout/tools/usage-report.py" --check

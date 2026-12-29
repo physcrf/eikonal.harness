@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""audit-native.py --- print the seven observables of the native architecture.
+"""audit-native.py --- print the native invariants of the architecture.
 
-Phase 0 of docs/native-roadmap.md.  The migration's progress is measured by the
-seven invariants in docs/native-architecture.md, not by `getf' counts alone.
-This script prints one row per invariant with the current number, so a monthly
-comparison is a diff of its output.
+Phase 0 of docs/native-roadmap.md and HN1.7.  The state is measured by the native
+invariants in docs/native-architecture.md plus the HN1.7 observables (API
+boundary, reload/live, composition), not by `getf' counts alone.  This script
+prints one row per observable with the current number, so a monthly comparison
+is a diff of its output.
 
-    python3 tools/audit-native.py            # report only, always 0
-    python3 tools/audit-native.py --budget   # ratchet against audit-budget.txt
+    python3 tools/audit-native.py
 
-The report mode has no threshold: a number that looks wrong is a question for
-the roadmap, not a build break.  Budget mode is the RH3.5 ratchet: every metric
-in tools/audit-budget.txt must not rise above its recorded value, so an
-architecture budget can only be lowered.  A missing or unknown key fails too;
-otherwise a typo in the budget file would silently disable a check.
+There is no threshold and no budget: a number that looks wrong is a question for
+the roadmap or a later slice, not a build break.  HN1.7 retired the RH3.5 budget
+ratchet; the pre-HN1 counts it tracked no longer match the deliberately grown
+API and handler surface.
 """
 from __future__ import annotations
 
@@ -105,6 +104,66 @@ def strip_comments(text: str) -> str:
     return "".join(out)
 
 
+def strip_line_comments(text: str) -> str:
+    """Remove `;' comments and `#| |#' blocks, keeping string bodies.
+
+    `strip_comments' blanks strings for the code metrics.  A few observables
+    read a quoted value instead (an ASDF `:depends-on' entry), so this variant
+    drops only the prose around it.
+    """
+    out: list[str] = []
+    index = 0
+    size = len(text)
+    block = 0
+    in_string = False
+    while index < size:
+        char = text[index]
+        if block:
+            if text.startswith("#|", index):
+                block += 1
+                index += 2
+            elif text.startswith("|#", index):
+                block -= 1
+                index += 2
+            else:
+                index += 1
+            continue
+        if in_string:
+            out.append(char)
+            if char == "\\" and index + 1 < size:
+                out.append(text[index + 1])
+                index += 2
+                continue
+            if char == '"':
+                in_string = False
+            index += 1
+            continue
+        if text.startswith("#|", index):
+            block += 1
+            index += 2
+            continue
+        if char == ";":
+            newline = text.find("\n", index)
+            index = size if newline < 0 else newline
+            continue
+        if char == '"':
+            in_string = True
+        out.append(char)
+        index += 1
+    return "".join(out)
+
+
+def test_files() -> list[Path]:
+    """The test `.lisp' files, for observables that read test names or counts."""
+    files = []
+    for path in ROOT.rglob("*.lisp"):
+        rel = path.relative_to(ROOT)
+        if rel.parts[0] in SKIP_TOP or "tests" not in rel.parts:
+            continue
+        files.append(path)
+    return sorted(files)
+
+
 def count(texts: list[str], pattern: str) -> int:
     rx = re.compile(pattern)
     return sum(len(rx.findall(text)) for text in texts)
@@ -123,9 +182,6 @@ QUALIFIED = r"\((?:[A-Za-z0-9.*+!<>=/?_-]+:)?"
 
 
 
-BUDGET = ROOT / "tools" / "audit-budget.txt"
-
-
 def exported_symbols(path: Path) -> int:
     """Symbols in the first `(:export ...)' list of PATH."""
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -139,59 +195,13 @@ def exported_symbols(path: Path) -> int:
         elif text[index] == ")":
             depth -= 1
         index += 1
-    body = text[match.end():index - 1]
-    # The keyword `:export' itself is not an exported symbol.
+    body = strip_line_comments(text[match.end():index - 1])
+    # The keyword `:export' itself is not in the body; comments are stripped so
+    # their words cannot inflate the count.
     return len(re.findall(r"[^\s()]+", body))
 
 
-def read_budget(path: Path) -> dict[str, int]:
-    budgets: dict[str, int] = {}
-    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        text = line.split("#", 1)[0].strip()
-        if not text:
-            continue
-        key, separator, value = text.partition("=")
-        if not separator:
-            raise SystemExit(f"{path.name}:{lineno} expected key=value")
-        budgets[key.strip()] = int(value.strip())
-    return budgets
-
-
-def check_budget(metrics: dict[str, int], budget: Path = BUDGET) -> int:
-    if not budget.exists():
-        print(f"AUDIT-BUDGET-MISSING: {budget}")
-        return 1
-    budgets = read_budget(budget)
-    failures = []
-    for key, limit in sorted(budgets.items()):
-        if key not in metrics:
-            failures.append(f"unknown budget key: {key}")
-        elif metrics[key] > limit:
-            failures.append(f"{key}={metrics[key]} exceeds budget={limit}")
-    if failures:
-        for failure in failures:
-            print(failure)
-        print(f"AUDIT-BUDGET-FAILED: {len(failures)} finding(s)")
-        return 1
-    print(f"AUDIT-BUDGET-OK ({len(budgets)} metrics)")
-    return 0
-
-
-def self_test() -> int:
-    """Prove the ratchet fails: a budget below the measured value must fire."""
-    probe = ROOT / "tools" / "_audit-budget-selftest.txt"
-    probe.write_text("getf=1\n", encoding="utf-8")
-    try:
-        status = check_budget({"getf": 2}, probe)
-    finally:
-        probe.unlink()
-    print("AUDIT-BUDGET-SELFTEST-OK" if status == 1 else "AUDIT-BUDGET-SELFTEST-FAILED")
-    return 0 if status == 1 else 1
-
-
 def main() -> int:
-    if "--self-test" in sys.argv:
-        return self_test()
     files = production_files()
     texts = [p.read_text(encoding="utf-8", errors="ignore") for p in files]
     lines = sum(t.count("\n") for t in texts)
@@ -267,6 +277,53 @@ def main() -> int:
     ignore_errors = count_code(texts, r"\(ignore-errors\b")
     swallowed = count_code(texts, r"\(error \(\) nil\)")
     api_exports = exported_symbols(ROOT / "api" / "src" / "package.lisp")
+    test_texts = [strip_comments(p.read_text(encoding="utf-8", errors="ignore"))
+                  for p in test_files()]
+
+    # HN1.7 native-invariant observables.  Each is a count of a shape the
+    # invariants name, not a target: compare with the previous run.
+    restart_case = count_code(texts, QUALIFIED + r"restart-case\b")
+    decision_methods = count_code(texts, r"\(defmethod\s+decide-[a-z0-9-]*-recovery\b")
+    turn_recovery_sites = count_code(texts, r":turn/recovery")
+    defconfig = count_code(texts, QUALIFIED + r"defconfig\b")
+    defharness = count_code(texts, QUALIFIED + r"defharness\b")
+    defpreset = count_code(texts, QUALIFIED + r"defpreset\b")
+    requires_metadata = count_code(texts, r":requires\b")
+    reload_tests = count(test_texts, r"(?i)\(test\s+[^\s()]*reload")
+    migrate_state_methods = count_code(texts, r"\(defmethod\s+migrate-state\b")
+    reload_smoke = (ROOT / "tools" / "smoke-reload.lisp").exists()
+    reload_matrix = ROOT / "docs" / "reload-matrix.md"
+    reload_matrix_rows = 0
+    if reload_matrix.exists():
+        reload_matrix_rows = sum(
+            1 for line in reload_matrix.read_text(encoding="utf-8").splitlines()
+            if line.startswith("| `"))
+    eikonal_boundary = "n/a (no sibling eikonal checkout)"
+    eikonal_root = ROOT.parent / "eikonal"
+    if eikonal_root.is_dir():
+        asd = eikonal_root / "code" / "chat" / "harness" / "eikonal.chat.harness.asd"
+        deps_outside = 0
+        if asd.exists():
+            asd_text = strip_line_comments(
+                asd.read_text(encoding="utf-8", errors="ignore"))
+            for dep in re.findall(r'"(eikonal\.harness\.[^"]*)"', asd_text):
+                if not (dep in ("eikonal.harness.api",
+                                "eikonal.harness.api.values")
+                        or dep.startswith("eikonal.harness.util.")):
+                    deps_outside += 1
+        code_outside = 0
+        code_files = 0
+        for path in (eikonal_root / "code").rglob("*.lisp"):
+            rel = path.relative_to(eikonal_root)
+            if "tests" in rel.parts:
+                continue
+            code_files += 1
+            code = strip_comments(path.read_text(encoding="utf-8", errors="ignore"))
+            code_outside += len(re.findall(
+                r"eikonal\.harness\.(?!api\b|util\b)[A-Za-z0-9.*+!<>=/?_-]+", code))
+        eikonal_boundary = (f"asd deps outside api/util={deps_outside}, "
+                            f"code refs outside api/util={code_outside} "
+                            f"(files={code_files})")
 
     inventory = ROOT / "docs" / "handler-case-inventory.tsv"
     restart = resignal = codec = isolation = review = 0
@@ -294,37 +351,34 @@ def main() -> int:
                     f"outside: {outside_getf} sites / {len(outside_files)} files), "
                     f"wire fixtures={len(fixtures)}"),
         ("I2 failure", f"handler sites: restart={restart} resignal={resignal} "
-                       f"codec={codec} isolation={isolation} review={review}"),
+                       f"codec={codec} isolation={isolation} review={review}; "
+                       f"restart-case={restart_case}, "
+                       f"decision methods={decision_methods}, "
+                       f":turn/recovery sites={turn_recovery_sites}"),
         ("I3 services", f"context-get={context_get} "
                         f"(native services={native_context_get}) "
                         f"define-service={define_service} "
+                        f":requires={requires_metadata} "
                         f"cordis: refs={cordis_refs} "
                         f"defplugin-class={defplugin_class}"),
-        ("I4 config", f"schemastery: refs={schemastery}"),
+        ("I4 config", f"schemastery: refs={schemastery}; defconfig={defconfig}"),
         ("I5 plugins", f"native systems present: {len(native_present)}/{len(NATIVE_SYSTEMS)} "
                        f"({', '.join(native_present) or 'none'}); "
-                       f"native/* systems={len(native_systems)}, driver rows={native_rows}"),
+                       f"native/* systems={len(native_systems)}, driver rows={native_rows}; "
+                       f"defharness={defharness}, defpreset={defpreset}"),
         ("I6 image", f"save-lisp-and-die={image_entry}"),
         ("I7 perf", f"bench cases={bench_cases}"),
+        ("API boundary", f"api exports={api_exports}; eikonal: {eikonal_boundary}"),
+        ("reload/live", f"reload tests={reload_tests}, "
+                        f"matrix rows={reload_matrix_rows}, "
+                        f"smoke-reload={'present' if reload_smoke else 'missing'}; "
+                        f"migrate-state methods={migrate_state_methods}"),
     ]
     width = max(len(name) for name, _ in rows)
     for name, value in rows:
         print(f"{name.ljust(width)}  {value}")
     print()
-    if "--budget" in sys.argv:
-        metrics = {
-            "getf": getf,
-            "source_systems": len(systems),
-            "api_exports": api_exports,
-            "handler_case": handler_case,
-            "ignore_errors": ignore_errors,
-            "swallowed_errors": swallowed,
-            "context_get": native_context_get,
-            "define_service": define_service,
-            "review": review,
-        }
-        return check_budget(metrics)
-    print("no budget, no threshold: compare with last month's output")
+    print("report only: compare with last month's output")
     return 0
 
 

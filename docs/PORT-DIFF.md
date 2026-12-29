@@ -2,10 +2,14 @@
 
 > 状态：2026-12-09，RH3.4 收口；2026-12-21 复核系统数与驱动行数。上游 TypeScript
 > `deepseek-harness` 已冻结；
-> 本文件是**唯一**维护 divergence 叙述的地方，每模块 ≤10 行，只写“为什么不同”。
+> 本文件是维护 divergence 叙述的历史位置，每模块 ≤10 行，只写“为什么不同”。
 > 文件头只保留契约与这一行的指针；`Port of` 头是语义出处，不是对齐目标。
 > 细节证据见 [`native-architecture.md`](native-architecture.md) 与
 > [`architecture.md`](architecture.md)。
+>
+> HN1.7（2026-12-29）：本文件与模块头的 “Differences from the original” 是语义
+> 出处与历史记录，不再是日常变更的必填项或对齐约束；新增上游兼容需求按
+> [`native-contract.md`](native-contract.md) §6 证明外部消费者后作为显式格式工作。
 
 ## 0. 全局决定
 

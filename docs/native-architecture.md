@@ -1,7 +1,8 @@
 # 原生架构：Lisp 化的终态
 
 > 状态：P7 刷新（2026-12-03）；2026-12-10 复核 I3 的 `context-get` 计数；2026-12-21
-> 复核 I5 泛型名。本文定义
+> 复核 I5 泛型名；2026-12-29 HN1.7 更新可数观察面（§1.2）并退役 RH3.5 预算棘轮。
+> 本文定义
 > 「Lisp 化完成」的判据，不描述迁移步骤。当前形态见 [`architecture.md`](architecture.md)
 > §1，配方见 [`migration-playbook.md`](migration-playbook.md)，阶段结论见
 > [`native-roadmap.md`](native-roadmap.md) §1。
@@ -76,6 +77,30 @@
 | I5 lifecycle | `native/service` 四泛函、`native/host` | `activate`/`deactivate`/`migrate-state`/`reload-service`；reload smoke |
 | I6 image | `boot/delivery`、`tools/build-image.sh`、`tools/smoke-image.sh` | `save-lisp-and-die`；启动不读 ASDF |
 | I7 perf | `tools/bench.lisp`、`tools/bench-native.lisp`、`docs/type-conventions.md` | 13 个用例；`bench-native` 预算探针在 `tools/ci-test.sh` |
+
+### 1.2 HN1.7 可数观察面（2026-12-29）
+
+HN1.4/HN1.5 之后，`tools/audit-native.py` 在原有七行之外报告：
+
+- **双表示残留**：I1 的 `getf` 总数与 allowlist 外站点数；wire fixtures 仍为
+  8 条冻结字节。
+- **restart / 决策覆盖**：I2 的 handler 分桶之外，加 `restart-case`、`decide-*-recovery`
+  方法与 `:turn/recovery` 事件站点。
+- **配置 schema 范围**：I4 的 `schemastery: refs=0` 与 `defconfig` 计数。
+- **组合与依赖元数据**：I3 的 `:requires`、I5 的 `defharness`/`defpreset` 与
+  driver rows。
+- **API 边界**：`eikonal.harness.api` 的导出数，以及（本仓旁有 eikonal 检出时）
+  eikonal 聊天后端在 api/api.values/util 之外的 ASDF 依赖与源码引用数。
+- **reload/live**：reload 命名的测试、reload 矩阵行、`tools/smoke-reload.lisp`
+  是否存在、`migrate-state` 专门方法数。
+
+这些数字只报告，不设阈值。HN1.7 退役了 RH3.5 的 `tools/audit-budget.txt` 棘轮：
+它跟踪的 `api_exports`、`handler_case` 等数字按 HN1.1/HN1.2/HN1.5 的设计增长
+（或迁移期间已回不到旧值），继续把它当门禁只会逼着改错口径；上游兼容的新需求
+统一按 [`native-contract.md`](native-contract.md) §6“证明外部消费者 + 显式格式
+工作”处理。[`PORT-DIFF.md`](PORT-DIFF.md) 与模块头的“Differences from the original”
+从 HN1.7 起是语义出处与历史记录，不是每次变更必填的对齐项。
+`tools/nightly.sh` 的 audit 步骤改为只报告。
 
 ## 2. 分层
 
