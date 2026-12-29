@@ -727,7 +727,8 @@ over them, then the tools and the loop.")
                  (eikonal.harness.native.host:host-service
                   host
                   eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                 :configuration config
+                 :configuration
+                 (eikonal.harness.native.tools:make-tool-runtime-config config)
                  :ptc-runtime
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+)

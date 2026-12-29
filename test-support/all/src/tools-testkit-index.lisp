@@ -23,8 +23,8 @@ constructor argument, exactly as the tree's hosted rule supplies it."
               (await t))
   "Mount the native tool registry over CTX and answer (VALUES SERVICE FIBER).
 
-CONFIGURATION is the row's own configuration plist, validated while the service
-is constructed.  SYSTEM-PROMPT is the prompt registry the schema provider
+CONFIGURATION is the row's own configuration plist; the testkit builds the config
+object through the wrapper that refuses the removed fields.  SYSTEM-PROMPT is the prompt registry the schema provider
 registers with; it defaults to the instance CTX's tree provides, because every
 composition that mounts a tool registry mounts a prompt registry first.  The four
 capability seams — PTC-RUNTIME, SANDBOX-POLICY, APPROVAL, and
@@ -43,7 +43,9 @@ row provides."
          (service (make-tool-runtime-service
                    :context ctx
                    :system-prompt prompts
-                   :configuration configuration
+                   :configuration
+                   (eikonal.harness.native.tools:make-tool-runtime-config
+                    configuration)
                    :ptc-runtime ptc-runtime
                    :sandbox-policy sandbox-policy
                    :approval approval

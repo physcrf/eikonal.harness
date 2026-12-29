@@ -17,11 +17,7 @@
 (defpackage #:eikonal.harness.native.tools
   (:use #:cl)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-min
-    #:schema-natural
-    #:schema-object
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.service
                 #:define-service
                 #:activate
@@ -345,6 +341,10 @@
    ;; index.lisp --- the registry, its pipeline, and the PTC bridge
    #:tool-runtime-service
    #:make-tool-runtime-service
+   #:tools-config
+   #:make-tools-config
+   #:tools-config-max-tool-retry-attempts
+   #:make-tool-runtime-config
    #:tool-runtime-service-context
    #:tool-runtime-service-system-prompt
    #:tool-runtime-service-configuration

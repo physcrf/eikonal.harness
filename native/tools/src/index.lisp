@@ -521,32 +521,22 @@ The tool schema advertises the wire spelling — the model sends \"workspace-wri
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list ;; No `:mode' and no `:max-parallel-sub-calls': the execution form and its
-         ;; overlap cap belong to the tool-executor row a composition mounts, and
-         ;; 0.2.1-rc.3 refuses both fields at load time.
-         :max-tool-retry-attempts
-         (schema-default
-          (schema-min (schema-natural) 0)
-          1)))
-  "The plugin's configuration shape: the retry budget.
+(defconfig tools-config
+  ((max-tool-retry-attempts
+    :type :non-negative-integer :default 1
+    :documentation "The retry budget for a failed tool call.")))
 
-The execution form is the executor a composition mounts, so `MODE' is not stated
-here; `MAX-PARALLEL-SUB-CALLS' belongs to the PTC executor's own configuration.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot.
+(defun make-tool-runtime-config (config)
+  "Construct TOOLS-CONFIG from row CONFIG, refusing the removed fields.
 
 0.2.1-rc.3 removed the `mode' field and moved the overlap cap to the PTC executor,
-and the schema no longer declares either.  The parser keeps undeclared keys, so a
-deployment that still writes them is refused here instead of loading with a
-silently ignored answer."
+and the defconfig declares neither.  A deployment that still writes them is refused
+here with the source's sentence instead of loading with a silently ignored answer."
   (when (member :mode config)
     (error 'removed-tool-config-error :field "mode"))
   (when (member :max-parallel-sub-calls config)
     (error 'removed-tool-config-error :field "maxParallelSubCalls"))
-  (schema-validate +config-schema+ config))
+  (make-tools-config config))
 
 (defun %resolve-max-parallel-sub-calls (value)
   "VALUE as the run's overlap cap, or the canonical refusal.
@@ -731,4 +721,3 @@ two `snapshotJsonValue' calls buy without structured clone's nesting limit."
       (unless logged-present
         (error 'tool-arguments-not-detachable-error))
       (list :dispatched snapshot :logged logged))))
-

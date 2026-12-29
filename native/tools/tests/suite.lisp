@@ -174,7 +174,9 @@ entry maps the service's own name (`:TOOL-RUNTIME-SERVICE') onto
          (service (make-tool-runtime-service
                    :context ctx
                    :system-prompt prompts
-                   :configuration configuration
+                   :configuration
+                   (eikonal.harness.native.tools:make-tool-runtime-config
+                    configuration)
                    :ptc-runtime ptc-runtime
                    :sandbox-policy sandbox-policy
                    :approval approval

@@ -137,12 +137,10 @@ thread, and it records the canonical results and the concluding executions a
 call produced, so the caller's thread and the worker reach the same table at
 once.
 
-The configuration is validated here, at construction, so a deployment that still
-writes the removed `mode' or `max-parallel-sub-calls' field is refused before the
-service starts rather than loading with a silently ignored answer."
+The configuration's removed fields were refused by the constructor the
+composition calls, and its resolved retry budget is read here."
   (let* ((ctx (tool-runtime-service-context registry))
-         (config (validate-config (or (tool-runtime-service-configuration registry)
-                                      '()))))
+         (config (tool-runtime-service-configuration registry)))
     (setf (%deferred-contexts registry)
           (make-hash-table :test 'eq :weakness :key :synchronized t)
           (%concluding-executions registry)
@@ -158,7 +156,9 @@ service starts rather than loading with a silently ignored answer."
           (%default-mode registry) :native
           (%max-parallel-sub-calls registry) 10
           (%max-retry-attempts registry)
-          (or (getf config :max-tool-retry-attempts) 1)
+          (if config
+              (tools-config-max-tool-retry-attempts config)
+              1)
           (%layers registry)
           (make-scoped-layers #'make-tool-layer
                               ;; The change notification is deliberately
@@ -911,4 +911,3 @@ whether it tolerates overlap must not be overlapped."
                       (list :kind :parallel)
                       (list :kind :exclusive))
                 (error () (list :kind :exclusive))))))))
-
