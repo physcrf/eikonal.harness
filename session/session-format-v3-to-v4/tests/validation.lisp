@@ -57,6 +57,11 @@
                         (assert-released-v4-header
                          (v4-header :extra (list :surprise t)))))))
 
+(test accepts-an-exact-v5-header-and-refuses-the-old-generation
+  (is (not (null (assert-released-v5-header (v4-header :version 5)))))
+  (is (signalled-with "expected format v5 header"
+                      (lambda () (assert-released-v5-header (v4-header :version 4))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Artifacts
 ;;; ---------------------------------------------------------------------------
@@ -66,8 +71,19 @@
 (test accepts-a-complete-artifact
   (is (not (null (restore-released-v4-artifact (valid-artifact) +artifact-known+)))))
 
+(test admits-a-v5-artifact-with-the-same-shape-rules
+  (is (not (null (restore-released-v5-artifact
+                  (valid-artifact :header (v4-header :version 5))
+                  +artifact-known+))))
+  (is (signalled-with "format v5 contains unknown event type"
+                      (lambda ()
+                        (restore-released-v5-artifact
+                         (valid-artifact :header (v4-header :version 5)
+                                         :events (vector (ev :external/event (list))))
+                         +artifact-known+)))))
+
 (test refuses-unknown-required-and-malformed-envelopes
-  (is (signalled-with "unknown event type"
+      (is (signalled-with "unknown event type"
                       (lambda ()
                         (restore-released-v4-artifact
                          (valid-artifact :events (vector (ev :external/event (list))))
@@ -131,3 +147,22 @@
                         (validate-delivery-accepted
                          (list :type :session-log-deepseek/delivery-accepted
                                :seq 5 :time 1 :data nil) 4)))))
+
+(test reads-the-active-generation-from-the-target-version
+  (is (equal "s" (validate-delivery-accepted (delivery 5 3 "s") 5)))
+  ;; Each reader answers only for its own generation.
+  (is (null (validate-delivery-accepted (delivery 5 3 "s") 4)))
+  (is (null (validate-delivery-accepted (delivery 4 3 "s") 5))))
+
+(test v5-relationships-own-the-v5-delivery-generation
+  (let ((known (known-of '(:turn/start :session-log-deepseek/delivery-accepted))))
+    (let ((v5 (valid-artifact :header (v4-header :version 5)
+                              :events (vector (ev :turn/start (list :turn 1))
+                                              (delivery 5 0 "other" 1)))))
+      (is (signalled-with "names the wrong Session"
+                          (lambda () (restore-released-v5-artifact v5 known)))))
+    ;; A marker for another generation is inert, not a foreign owner.
+    (let ((v4 (valid-artifact :header (v4-header)
+                              :events (vector (ev :turn/start (list :turn 1))
+                                              (delivery 5 0 "other" 1)))))
+      (is (not (null (restore-released-v4-artifact v4 known)))))))

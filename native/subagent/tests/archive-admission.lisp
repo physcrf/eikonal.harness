@@ -11,7 +11,7 @@
   (make-instance 'lineage-agent
                  :id id
                  :session (session-create id
-                                          :header (append (list :version 4 :id id :created-at 0
+                                          :header (append (list :version 5 :id id :created-at 0
                                                                 :is-seeded nil)
                                                           (when parent (list :parent-session parent))
                                                           (when origin (list :origin origin))

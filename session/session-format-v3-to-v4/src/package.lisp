@@ -6,7 +6,8 @@
 ;;;; package's row-level conversions first; the assembly (migration, codec,
 ;;;; catalog completion) follows in the same package, so the export list below
 ;;;; grows with it instead of being stated once for a surface that does not exist
-;;;; yet.
+;;;; yet.  The system also hosts the native v4-to-v5 edge and the catalog after
+;;;; upstream stopped at v4; see docs/session-format.md.
 
 (defpackage #:eikonal.harness.session.session-format-v3-to-v4
   (:use #:cl)
@@ -79,6 +80,14 @@
    #:session-format-v3-to-v4
    #:create-session-format-v3-to-v4
    #:migrate-v3-header
+   ;; the native v4-to-v5 edge
+   #:released-v5-session-format-codec
+   #:released-v5-session-format-encoder
+   #:assert-released-v5-header
+   #:restore-released-v5-artifact
+   #:assert-released-v5-relationships
+   #:session-format-v4-to-v5
+   #:migrate-v4-header
    ;; first-class tool-role messages
    #:lift-tool-result
    #:assert-v4-tool-result-message

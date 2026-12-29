@@ -58,9 +58,14 @@
   (:import-from #:eikonal.harness.session.session-format-v3-to-v4
                 #:released-v4-session-format-codec
                 #:released-v4-session-format-encoder
+                #:released-v5-session-format-codec
+                #:released-v5-session-format-encoder
+                #:session-format-v4-to-v5
                 #:create-session-format-v3-to-v4
                 #:restore-released-v4-artifact
-                #:assert-released-v4-header)
+                #:restore-released-v5-artifact
+                #:assert-released-v4-header
+                #:assert-released-v5-header)
   (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:+known-session-event-types+

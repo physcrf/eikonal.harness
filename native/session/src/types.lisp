@@ -91,7 +91,7 @@
 ;;; The format version and the log positions
 ;;; ---------------------------------------------------------------------------
 
-(defconstant +session-format-version+ 4
+(defconstant +session-format-version+ 5
   "The logical session format version stamped into every new header.
 
 A single monotonic integer with no major/minor split.  A bump is decided by what
@@ -99,7 +99,9 @@ the writer emits, never by what a newer reader can accept: only a structural
 change — the header shape, the event envelope, core event semantics, or the
 surface mechanism — reaches that bar.  Adding an ordinary event type does not,
 because the per-event `ignorable` marker covers vocabulary growth instead.  The
-released migration rules are upstream's; see
+released migration rules are upstream's; v5 is the first native generation (see
+`eikonal.harness/docs/session-format.md'), so the migration table is extended
+here rather than upstream.  See
 `.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md'.")
 
 (defconstant +max-safe-integer+ 9007199254740991

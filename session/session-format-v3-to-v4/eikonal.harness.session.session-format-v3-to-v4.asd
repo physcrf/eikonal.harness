@@ -29,7 +29,9 @@ released second generation's physical framing and add the native row admission.
 The assembly — the adjacent migration, the released V3 reader, the V4 codec, and
 catalog completion with child facts — lands in this same system in a later batch,
 which is why the export list grows with it rather than promising a surface that
-does not exist yet."
+does not exist yet.  After that assembly landed, the system also hosts the native
+v4-to-v5 edge and the catalog that composes every edge; see
+docs/session-format.md for the native format."
   :version "1.0.0"
   :license "MIT"
   :depends-on ("alexandria" "eikonal.harness.util.json"
@@ -90,6 +92,8 @@ does not exist yet."
                              (:file "codec")
                              (:file "system-message")
                              (:file "retired-syntax")
+                             (:file "v5-migration")
+                             (:file "v5-codec")
                              (:file "catalog-package")
                              (:file "catalog-errors")
                              (:file "catalog-message-projections")

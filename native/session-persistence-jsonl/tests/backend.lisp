@@ -319,6 +319,13 @@ is the resolved seam object."
                   (turn-start 0)
                   (turn-end 1))))
 
+(defun historical-v4-bytes (id)
+  "One v4 artifact's bytes: a header line and a turn start/end pair."
+  (json-seq (list (list :type :session :version 4 :id id :created-at 1000
+                        :cwd "/work" :is-seeded nil :delegation-depth 0)
+                  (turn-start 0)
+                  (turn-end 1))))
+
 (test does-not-publish-a-historical-generation-through-a-read-open
   (let* ((f (mount-jsonl)) (root (backend-fixture-root f)) (backend (backend-fixture-backend f))
          (source (generation-log-path root "/work" "hist-read" 2 :none))
@@ -339,9 +346,38 @@ is the resolved seam object."
     (let ((handle (session-persistence-open backend "hist-write" :write)))
       (is (plusp (length (session-handle-read-result-events (session-handle-read handle)))))
       (session-handle-close handle))
-    ;; The V2 source is retained byte-for-byte and the successor is a V3 file.
+    ;; The V2 source is retained byte-for-byte and a current-version successor is published.
     (is (equalp bytes (file-octets source)))
     (is (exists-p current))
+    (fixture-dispose f)))
+
+(test reads-a-v4-generation-through-the-native-v5-edge
+  (let* ((f (mount-jsonl)) (root (backend-fixture-root f)) (backend (backend-fixture-backend f))
+         (source (generation-log-path root "/work" "v4-read" 4 :none))
+         (current (raw-path root "/work" "v4-read")))
+    (write-octets source (historical-v4-bytes "v4-read"))
+    (let ((events (read-events-of backend "v4-read")))
+      (is (= 2 (length events))))
+    ;; A read never publishes the successor.
+    (is (not (exists-p current)))
+    (fixture-dispose f)))
+
+(test writes-a-v5-successor-for-a-v4-generation
+  (let* ((f (mount-jsonl)) (root (backend-fixture-root f)) (backend (backend-fixture-backend f))
+         (source (generation-log-path root "/work" "v4-write" 4 :none))
+         (current (raw-path root "/work" "v4-write"))
+         (bytes (historical-v4-bytes "v4-write")))
+    (write-octets source bytes)
+    (let ((handle (session-persistence-open backend "v4-write" :write)))
+      (is (plusp (length (session-handle-read-result-events (session-handle-read handle)))))
+      (session-handle-close handle))
+    ;; The v4 source is retained byte-for-byte and the successor is written as v5.
+    (is (equalp bytes (file-octets source)))
+    (is (exists-p current))
+     (let* ((text (file-text current))
+           (end (position #\Newline text))
+           (header (json-parse (subseq text 0 end))))
+      (is (eql 5 (nth-value 0 (json-object-field header "version")))))
     (fixture-dispose f)))
 
 (test treats-a-historical-generation-as-an-existing-id-at-create

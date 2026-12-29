@@ -621,7 +621,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
   (multiple-value-bind (owner registry projections) (mounted-projection-fixture)
     (declare (ignore registry))
     (let ((session (session-create "preset-projection"
-                                   :header (list :version 4 :id "preset-projection"
+                                   :header (list :version 5 :id "preset-projection"
                                                  :created-at 1 :is-seeded nil
                                                  :delegation-depth 0
                                                  :agent-preset "standard"))))
@@ -714,7 +714,7 @@ the `agentPreset' unit is registered by ACTIVATE exactly as a deployment would."
                      (agent-preset-default-id (agent-preset-registry-policy service))))
         ;; The mounted service registers the durable projection like a cold reader.
         (let ((session (session-create "service-projection"
-                                       :header (list :version 4 :id "service-projection"
+                                       :header (list :version 5 :id "service-projection"
                                                      :created-at 1 :is-seeded nil
                                                      :delegation-depth 0
                                                      :agent-preset "standard"))))

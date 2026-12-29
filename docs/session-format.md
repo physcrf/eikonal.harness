@@ -1,6 +1,6 @@
 # 会话格式（HN1.6）
 
-> 状态：设计决定（2026-12-29，HN1.6.1）；实现分片见 §5。上游一致性已冻结
+> 状态：设计决定（2026-12-29，HN1.6.1）与 v5 落地（HN1.6.2）；实现分片见 §5。上游一致性已冻结
 > （[`native-contract.md`](native-contract.md) §6），这里只决定原生会话的格式与
 > dsh JSONL 的进出口。
 
@@ -33,10 +33,18 @@
 - **校验边界**：读取不经过 `read`/`eval`，`*read-eval*` 与此无关；JSON 解析器拒绝
   非对象、越界与非安全整数；头与事件的校验留在 codec 边界。
 
+实现位置：v5 的 codec、v4→v5 migration 与校验与 catalog 同处
+`session/session-format-v3-to-v4` 系统（上游没有 v5 包，catalog 又依赖全部边，
+放在同一系统避免拆层）。v5 codec 把版本改写成 4 后委托 v4 codec，再把 5 放回
+答案；v5 的头/事件形状校验复用 v4 规则，delivery 归属按 v5 代校验。dsh v4
+标记（`:session-format-version 4`）在 v5 artifact 里保留但不再活跃；v4 输入中
+声称 v5 的标记由 v4→v5 edge 拒绝。
+
 ## 3. 导入与导出
 
-- **导入**：dsh JSONL v0–v4 沿现有 `session-format-*` 迁移链升到当前版本。v3→v4
-  codec 只服务这条导入路径，原生写入方不再产出 v4。
+- **导入**：dsh JSONL v0–v4 沿现有 `session-format-*` 迁移链升到当前版本 v5；
+  v4→v5 是唯一的原生 edge，事件行原样透传、继承 cut 保持源位置。v3→v4 codec
+  只服务这条导入路径，原生写入方不再产出 v4。
 - **导出**：dsh v4 导出是显式操作，只在有外部消费者时使用。原生独有的事件（例如
   `:turn/recovery`）导出时要么保留为 ignorable 行、要么明确拒绝并报告，不能静默
   丢失。
@@ -57,5 +65,5 @@
 | 切片 | 内容 | 状态 |
 | --- | --- | --- |
 | HN1.6.1 | 已知事件词表修复（`:turn/recovery` 可读回）；persistence 与 catalog 的恢复回归测试；本设计 | 完成（2026-12-29） |
-| HN1.6.2 | 原生 v5 codec / v4→v5 migration / catalog；`+session-format-version+` 升到 5；persistence 写 v5；更新测试与 fixture | 待续 |
+| HN1.6.2 | 原生 v5 codec / v4→v5 migration / catalog；`+session-format-version+` 升到 5；persistence 写 v5；更新测试与 fixture | 完成（2026-12-29） |
 | HN1.6.3 | dsh v4 显式 importer/exporter（含原生独有事件的报告）与迁移探针 | 待续 |

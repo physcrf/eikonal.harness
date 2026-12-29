@@ -52,19 +52,19 @@ migration, so an expected migrated event states the producer kind itself."
 (test statically-owns-the-complete-adjacent-v0-to-v3-chain
   (let ((header (list :type :session :version 0 :id "catalog" :created-at 1
                       :seed-length 0 :delegation-depth 0)))
-    (is (eql 4 (session-format-catalog-current-version (catalog))))
-    (is (same (list :status :migration-required :stored-version 0 :target-version 4
-                    :header (list :version 4 :id "catalog" :created-at 1
+    (is (eql 5 (session-format-catalog-current-version (catalog))))
+    (is (same (list :status :migration-required :stored-version 0 :target-version 5
+                    :header (list :version 5 :id "catalog" :created-at 1
                                   :is-seeded t :delegation-depth 0))
               (session-format-catalog-read-header (catalog) header)))
     (let ((restore (restore-of (with-version header 1))))
       (session-format-restore-decode-row restore (event :turn/start 0 2 (list :turn 1)))
       (let ((result (session-format-restore-finish restore)))
-        (is (eql 4 (getf (getf result :header) :version)))
+        (is (eql 5 (getf (getf result :header) :version)))
         (is (equal "catalog" (getf (getf result :header) :id)))))))
 
 (test restores-the-installed-current-vocabulary-without-freezing-ordinary-payload-additions
-  (let ((header (list :type :session :version 4 :id "current-growth" :created-at 1
+  (let ((header (list :type :session :version 5 :id "current-growth" :created-at 1
                       :is-seeded nil :delegation-depth 0)))
     (flet ((run-rows (rows)
              (let ((restore (restore-of header)))
@@ -95,7 +95,7 @@ migration, so an expected migrated event states the producer kind itself."
                                              (event :feedback/record 0 1 (list :text "inherited"))))
         (let* ((artifact (session-format-restore-finish restore))
                (events (getf artifact :events)))
-          (is (eql 4 (getf (getf artifact :header) :version)))
+          (is (eql 5 (getf (getf artifact :header) :version)))
           (is (eql seed-length (getf artifact :inherited-event-count)))
           (is (same (event :session/end-seed seed-length 1 (list :inherited t))
                     (aref events (1- (length events)))))
@@ -115,7 +115,7 @@ migration, so an expected migrated event states the producer kind itself."
       (feed restore rows)
       (let* ((artifact (session-format-restore-finish restore))
              (events (getf artifact :events)))
-        (is (same (list :version 4 :id "v2-identity" :created-at 1
+        (is (same (list :version 5 :id "v2-identity" :created-at 1
                         :is-seeded is-seeded :delegation-depth 0)
                   (getf artifact :header)))
         (is (eql (if is-seeded 4 0) (getf artifact :inherited-event-count)))
@@ -199,7 +199,7 @@ migration, so an expected migrated event states the producer kind itself."
       (feed restore rows)
       (let* ((artifact (session-format-restore-finish restore))
              (events (getf artifact :events)))
-        (is (same (list :version 4 :id "tools-code-mode:session" :created-at 1
+        (is (same (list :version 5 :id "tools-code-mode:session" :created-at 1
                         :is-seeded nil :delegation-depth 0)
                   (getf artifact :header)))
         (is (eql 0 (getf artifact :inherited-event-count)))
@@ -250,7 +250,7 @@ migration, so an expected migrated event states the producer kind itself."
                                                           :rows current-rows)))))))))
 
 (test rejects-native-v3-obsolete-required-tags-and-retains-ignorable-tags
-  (let ((header (list :type :session :version 4 :id "native-ptc" :created-at 1
+  (let ((header (list :type :session :version 5 :id "native-ptc" :created-at 1
                       :is-seeded nil :delegation-depth 0)))
     (dolist (validation '(:current :transformed))
       (dolist (type '(:tool/code-dispatch-start :tool/code-dispatch))
@@ -313,6 +313,47 @@ migration, so an expected migrated event states the producer kind itself."
                                    (list :session-id "future-delivery" :through-seq 0
                                          :session-format-version 4)))
                            (session-format-restore-finish restore))))))))
+
+(test migrates-v4-through-the-native-v5-edge
+  (let* ((header (list :type :session :version 4 :id "v4-source" :created-at 1
+                       :is-seeded t :delegation-depth 0))
+         (rows (list (event :feedback/record 0 1 (list :text "inherited"))
+                     (event :session/end-seed 1 2 (list :inherited t))
+                     (event :feedback/record 2 3 (list :text "local"))))
+         (restore (restore-of header)))
+    (feed restore rows)
+    (let ((artifact (session-format-restore-finish restore)))
+      (is (eql 5 (getf (getf artifact :header) :version)))
+      (is (eql 1 (getf artifact :inherited-event-count)))
+      (is (same (coerce rows 'vector) (getf artifact :events))))))
+
+(test refuses-a-v5-delivery-marker-in-v4-input
+  (let ((header (list :type :session :version 4 :id "future-delivery" :created-at 1
+                      :is-seeded nil :delegation-depth 0)))
+    (dolist (validation '(:current :transformed))
+      (let ((restore (restore-of header validation)))
+        (session-format-restore-decode-row restore
+                                           (event :feedback/record 0 1 (list :text "unaccepted")))
+        (is (raised-with "delivery marker claims target format v5"
+                         (lambda ()
+                           (session-format-restore-decode-row
+                            restore
+                            (event :session-log-deepseek/delivery-accepted 1 2
+                                   (list :session-id "future-delivery" :through-seq 0
+                                         :session-format-version 5)))
+                           (session-format-restore-finish restore))))))))
+
+(test keeps-a-v4-delivery-marker-in-v5-output
+  (let* ((header (list :type :session :version 4 :id "v4-delivery" :created-at 1
+                       :is-seeded nil :delegation-depth 0))
+         (marker (event :session-log-deepseek/delivery-accepted 1 2
+                        (list :session-id "v4-delivery" :through-seq 0
+                              :session-format-version 4)))
+         (restore (restore-of header)))
+    (feed restore (list (event :feedback/record 0 1 (list :text "local")) marker))
+    (let ((artifact (session-format-restore-finish restore)))
+      (is (eql 5 (getf (getf artifact :header) :version)))
+      (is (same marker (aref (getf artifact :events) 1))))))
 
 (test validates-complete-relationships-after-streaming-migration
   (let ((stream (restore-of (list :type :session :version 1 :id "invalid-stream" :created-at 1

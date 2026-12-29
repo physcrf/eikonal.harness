@@ -4,9 +4,10 @@
 ;;;; with the two re-exports of its `index.ts'.  The file is generated upstream
 ;;;; (`scripts/gen-session-format-catalog.ts') but is one literal, so it is
 ;;;; ported by hand; the re-exports become this package's export list.  The value
-;;;; composes the four released physical codecs, the three adjacent migrations,
-;;;; and the three current-restore callbacks into the one catalog a persistence
-;;;; backend holds.
+;;;; composes the four released physical codecs plus the native v5 codec, the
+;;;; three released adjacent migrations plus the native v4-to-v5 edge, and the
+;;;; three current-restore callbacks into the one catalog a persistence backend
+;;;; holds.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -40,33 +41,35 @@ catalog passes its own instead of rebuilding the same set per restore."
 
 (defparameter +session-format-catalog+
   (create-session-format-catalog
-   :current-version 4
+   :current-version +session-format-version+
    :codecs (list released-v0-session-format-codec
                  released-v1-session-format-codec
                  released-v2-session-format-codec
                  released-v3-session-format-codec
-                 released-v4-session-format-codec)
-   :current-encoder released-v4-session-format-encoder
+                 released-v4-session-format-codec
+                 released-v5-session-format-codec)
+   :current-encoder released-v5-session-format-encoder
    :migrations (list session-format-v0-to-v1
                      session-format-v1-to-v2
                      session-format-v2-to-v3
-                     (create-session-format-v3-to-v4 #()))
+                     (create-session-format-v3-to-v4 #())
+                     session-format-v4-to-v5)
    :restore-current-header
    (lambda (header)
-     (assert-released-v4-header header)
+     (assert-released-v5-header header)
      (validate-installed-current-session-header header)
      header)
    :restore-current
    (lambda (artifact)
-     (let ((restored (restore-released-v4-artifact artifact (%known-vocabulary))))
+     (let ((restored (restore-released-v5-artifact artifact (%known-vocabulary))))
        (validate-installed-current-session-artifact restored)
        restored))
    :restore-transformed-current
    (lambda (artifact)
-     (restore-released-v4-artifact artifact (%known-vocabulary))))
+     (restore-released-v5-artifact artifact (%known-vocabulary))))
   "The build-static first-party Session format migration catalog.
 
-Physical codec dispatch and the complete adjacent v0-to-v4 chain, independent of
+Physical codec dispatch and the complete adjacent v0-to-v5 chain, independent of
 mounted plugins.  A persistence backend restores a current Session directly or
 composes the unique sequence of adjacent migrations while consuming physical rows
 once, and the two current-restore callbacks validate the result through the

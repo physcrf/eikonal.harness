@@ -9,7 +9,7 @@
 (in-suite catalog-suite)
 
 (defparameter current-header
-  (list :version 4 :id "installed-current" :created-at 1 :is-seeded nil :delegation-depth 0)
+  (list :version 5 :id "installed-current" :created-at 1 :is-seeded nil :delegation-depth 0)
   "The minimal installed current logical header the cases build on.")
 
 (defun with-version (header version)
@@ -32,13 +32,13 @@
         :events (vector (event :turn/start 0 1 (list :turn 1)) request-header)))
 
 (test rejects-version-skew-before-entering-current-session-validation
-  (is (raised-with "installed Session format is v4, got v0"
+  (is (raised-with "installed Session format is v5, got v0"
                    (lambda () (validate-installed-current-session-header
                                (with-version current-header 0)))))
   (let ((artifact (list :header (with-version current-header 0)
                         :inherited-event-count 0
                         :events #())))
-    (is (raised-with "installed Session format is v4, got v0"
+    (is (raised-with "installed Session format is v5, got v0"
                      (lambda () (validate-installed-current-session-artifact artifact))))))
 
 (test accepts-only-current-request-header-reasons-and-the-true-starts-series-marker
@@ -57,7 +57,7 @@
 (test restores-a-recovery-decision-event
   ;; HN1.6: :turn/recovery is a first-party typed event; the installed
   ;; vocabulary must restore it instead of refusing the whole session.
-  (let* ((header (list :type :session :version 4 :id "recovery-event"
+  (let* ((header (list :type :session :version 5 :id "recovery-event"
                        :created-at 1 :is-seeded nil :delegation-depth 0))
          (restore (restore-of header)))
     (feed restore
