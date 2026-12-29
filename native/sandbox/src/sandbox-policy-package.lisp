@@ -15,6 +15,7 @@
 (defpackage #:eikonal.harness.native.sandbox-policy
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-array
     #:schema-const
     #:schema-default
@@ -70,8 +71,11 @@
    #:sandbox-policy-override-of
 
    ;; the configuration
-   #:+config-schema+
-   #:validate-config
+   #:sandbox-policy-config
+   #:make-sandbox-policy-config
+   #:sandbox-policy-config-mode
+   #:sandbox-policy-config-workspace-root
+   #:sandbox-policy-config-extra-roots
 
    ;; the rendered policy and the runtime-context name
    #:+policy-context-name+

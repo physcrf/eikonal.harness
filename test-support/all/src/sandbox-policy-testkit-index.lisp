@@ -37,7 +37,9 @@ context, which runs the service's DEACTIVATE and withdraws both registrations."
       (error "mount-native-sandbox-policy: no session-projection registry mounted on ~a"
              ctx))
     (let ((policy (eikonal.harness.native.sandbox-policy:make-sandbox-policy
-                   :configuration configuration
+                   :configuration
+                   (eikonal.harness.native.sandbox-policy:make-sandbox-policy-config
+                    configuration)
                    :context ctx
                    :projections projections
                    :system-prompt system-prompt)))

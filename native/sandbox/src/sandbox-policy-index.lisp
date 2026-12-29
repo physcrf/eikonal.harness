@@ -91,62 +91,42 @@ exact symbol, which is the key every consumer imports and resolves.")
                "available operations.")
   "The danger-full-access policy text, verbatim.")
 
-(defparameter +mode-schema+
-  (schema-union
-   (mapcar (lambda (mode) (schema-const mode)) +sandbox-modes+))
-  "The closed mode vocabulary as a schema.")
-
 (defparameter +mode-state-schema+
   (schema-union
    (append (mapcar (lambda (mode) (schema-const mode)) +sandbox-modes+)
            (list (schema-const nil))))
   "The sandbox-mode projection's state schema: a mode, or null before one.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :mode (schema-default +mode-schema+ :read-only)
-         :workspace-root (schema-string)
-         :extra-roots (schema-default
-                       (schema-array (schema-string))
-                       #())))
-  "The service's configuration shape: the deployment's sandbox default.
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
 
-`:MODE' defaults to `:READ-ONLY'.  `:WORKSPACE-ROOT' has no schema default on
-purpose: the process working directory is resolved in the constructor so the
-stored root is always absolute regardless of how it was supplied.  `:EXTRA-ROOTS'
-is this port's addition (additional absolute directories `workspace-write' also
-permits) and defaults to empty, so a deployment that never states it behaves
-exactly as before.")
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
 
-;;; ---------------------------------------------------------------------------
-;;; Configuration
-;;; ---------------------------------------------------------------------------
+(defun %string-roots-p (value)
+  "Whether VALUE is a list or vector of strings."
+  (and (or (listp value) (vectorp value))
+       (every #'stringp value)))
 
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema.
+(deftype string-roots ()
+  '(satisfies %string-roots-p))
 
-Answers two values like the native SCHEMA-VALIDATE, which is the
-shape Cordis' config channel expects: (VALUES CONFIG NIL) or (VALUES NIL ISSUES).
-`:EXTRA-ROOTS' is accepted as a list as well as a vector, because a host builds
-its configuration as a plist while the file-backed settings loader states an
-array; the list is coerced before validation so both spellings mean the same
-deployment."
-  (let ((config (copy-list config)))
-    (let ((extra (getf config :extra-roots)))
-      (when (and (consp extra)
-                 (every #'stringp extra))
-        (setf (getf config :extra-roots) (coerce extra 'vector))))
-    (schema-validate +config-schema+ config)))
-
-(defun resolve-configuration (configuration)
-  "Validate CONFIGURATION, signalling the framework's validation condition.
-
-ACTIVATE and construction call this before any slot is written, so a refused mode
-leaves no half-mounted service behind."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    validated))
+(defconfig sandbox-policy-config
+  ((mode
+    :type (:member :read-only :workspace-write :danger-full-access)
+    :default :read-only
+    :documentation "The deployment's sandbox default mode.")
+   (workspace-root
+    :type optional-string :default nil
+    :documentation
+    "The workspace root, or NIL to resolve the process working directory at
+construction.")
+   (extra-roots
+    :type string-roots :default #()
+    :documentation
+    "Additional absolute directories workspace-write also permits; a list or
+vector of strings.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Paths and the rendered policy
@@ -250,16 +230,17 @@ resolves the root first, so a relative root leaves no half-mounted service.")
                       :accessor %projection-handle)))
 
 (defmethod initialize-instance :after ((policy sandbox-policy) &key &allow-other-keys)
-  "Validate the configuration and resolve the deployment root.
+  "Resolve the deployment root and extra roots.
 
-Both happen at construction, before anything is registered: a relative root or a
-mode outside the closed vocabulary leaves no half-mounted service behind."
-  (let* ((config (resolve-configuration (sandbox-policy-configuration policy)))
-         (extra (or (getf config :extra-roots) '())))
+This happens at construction, before anything is registered: a relative root
+leaves no half-mounted service behind."
+  (let* ((config (sandbox-policy-configuration policy))
+         (extra (or (sandbox-policy-config-extra-roots config) '())))
     (setf (sandbox-policy-configuration policy) config
-          (sandbox-policy-default-mode policy) (getf config :mode)
+          (sandbox-policy-default-mode policy) (sandbox-policy-config-mode config)
           (sandbox-policy-workspace-root policy)
-          (%resolve-workspace-root (or (getf config :workspace-root) (%cwd)))
+          (%resolve-workspace-root
+           (or (sandbox-policy-config-workspace-root config) (%cwd)))
           (sandbox-policy-extra-roots policy)
           (map 'list #'%resolve-workspace-root extra))))
 

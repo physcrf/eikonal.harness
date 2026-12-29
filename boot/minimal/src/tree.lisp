@@ -96,7 +96,9 @@
                  (eikonal.harness.native.host:host-service
                   host
                   eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.sandbox-policy:make-sandbox-policy-config
+                  config)))
 
 (defun %local-subprocess-runtime (host config)
   (declare (ignore host config))

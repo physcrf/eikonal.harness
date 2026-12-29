@@ -449,7 +449,8 @@ degrade."
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :system-prompt (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.sandbox-policy:make-sandbox-policy-config config))
 
 (defmethod eikonal.harness.native.host:instantiate-hosted-service
     ((name (eql :ptc-runtime)) host config)

@@ -209,7 +209,9 @@ over them, then the tools and the loop.")
                  (eikonal.harness.native.host:host-service
                   host
                   eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.sandbox-policy:make-sandbox-policy-config
+                  config)))
 
 (defun %sandbox-bash-executor (host config)
   (make-instance 'eikonal.harness.native.bash-sandbox:sandbox-bash-executor
