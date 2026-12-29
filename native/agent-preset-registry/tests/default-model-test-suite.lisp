@@ -45,7 +45,8 @@ fiber whose disposal stops the service."
   (let* ((service (make-agent-default-model-service
                    :context ctx
                    :settings settings
-                   :configuration configuration))
+                   :configuration
+                   (make-selection-config (or configuration '()))))
          (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))

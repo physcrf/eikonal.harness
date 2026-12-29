@@ -86,36 +86,52 @@ entry: a stored section that names neither would leave nothing to resolve, and o
 naming either inherits the other.  The effort carries no default, so a section that
 drops it re-inherits none.")
 
-(defconfig-view selection-config
-    (:documentation
-     "The default-model section, as an object.
+(defconfig selection-config
+  ((provider
+    :type :string
+    :required t
+    :documentation "The default route's provider id.")
+   (model
+    :type :string
+    :required t
+    :documentation "The default route's exact model id.")
+   ;; The effort belongs to a stored settings section only; the composition entry
+   ;; never declares it, so the native projection omits it.
+   (reasoning-effort
+    :type :string
+    :schema :none
+    :documentation "The default route's reasoning effort, or NIL for none.")))
 
-The composition entry and the settings section are both wire plists; this is the
-typed view the service reads, so the selection constructor never touches them."
-     :schema +config-schema+
-     :schema-documentation
-     "The composition entry's shape: the route and model a deployment ships with.")
-  (provider :type :string :required t)
-  (model :type :string :required t)
-  ;; The effort belongs to a stored settings section only; the composition entry
-  ;; never declares it, so the view carries it but the schema does not.
-  (reasoning-effort :schema :none))
+(defun %selection-config-plist (configuration)
+  "Answer CONFIGURATION's fields as the plist the activation reads.
 
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the service's CONFIG slot."
-  (schema-validate +config-schema+ config))
+CONFIGURATION is a SELECTION-CONFIG built by the composition entry; a raw plist
+passes through.  A NIL-valued member is omitted, so an absent component stays
+absent rather than becoming a stated null."
+  (if (not (typep configuration 'selection-config))
+      configuration
+      (let ((provider (selection-config-provider configuration))
+            (model (selection-config-model configuration))
+            (effort (selection-config-reasoning-effort configuration)))
+        (append (when provider (list :provider provider))
+                (when model (list :model model))
+                (when effort (list :reasoning-effort effort))))))
 
-(defun %assert-config (config)
-  "Refuse CONFIG when the schema reports an issue, and answer it.
+(defun %assert-config (configuration)
+  "Refuse CONFIGURATION when the schema reports an issue, and answer the plist
+the activation reads.
 
-The source plugin's CONFIG slot ran this before activation.  ACTIVATE calls it
-first, so an unusable composition entry mounts nothing and the refusal keeps the
+CONFIGURATION is the SELECTION-CONFIG the composition entry built; a raw plist is
+accepted for a direct caller.  The source plugin's CONFIG slot ran this before
+activation, so an unusable deployment mounts nothing and the refusal keeps the
 framework's VALIDATION-ERROR shape."
-  (multiple-value-bind (validated issues) (validate-config config)
-    (declare (ignore validated))
-    (when issues
-      (error 'validation-error :issues issues)))
-  config)
+  (let ((config (%selection-config-plist configuration)))
+    (multiple-value-bind (validated issues)
+        (schema-validate selection-config-native-schema config)
+      (declare (ignore validated))
+      (when issues
+        (error 'validation-error :issues issues)))
+    config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The selection

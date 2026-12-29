@@ -395,7 +395,9 @@ degrade."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.agent-preset-registry:agent-presets-service (host config)
   :context host
-  :configuration config
+  :configuration
+  (eikonal.harness.native.agent-preset-registry:make-agent-preset-registry-config
+   config)
   :projections (eikonal.harness.native.host:host-service
                 host eikonal.harness.native.session-projection:+session-projections-service-name+))
 
@@ -453,7 +455,8 @@ degrade."
   :context host
   :settings (eikonal.harness.native.host:host-service
              host 'eikonal.harness.native.settings:settings)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.agent-default-model:make-selection-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.sandbox-policy:sandbox-policy (host config)
@@ -1512,7 +1515,9 @@ configuration object."
    :registry
    (eikonal.harness.native.host:host-service
     host eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.agent-preset-integration:make-agent-preset-config
+    config)))
 
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.

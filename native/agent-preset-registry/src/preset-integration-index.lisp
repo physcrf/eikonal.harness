@@ -61,26 +61,59 @@ so both name the same symbol.")
 ;;; The row's configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +agent-preset-config-schema+
-  (schema-object
-   (list :id (schema-required
-              (schema-min (schema-string) 1))
-         :name (schema-string)
-         :description (schema-string)
-         :order (schema-number)
-         ;; The registry validates each row's structure; the loader owns the
-         ;; individual plugin schemas, so this is an opaque array.
-         :plugins (schema-required
-                   (schema-array (schema-any)))))
-  "The row's configuration shape: identity, display fields, and its child plugins.")
+(defconfig agent-preset-config
+  ((id
+    :type :string
+    :required t
+    :schema (schema-required (schema-min (schema-string) 1))
+    :documentation "The preset identity.")
+   (name
+    :type :string
+    :documentation "The preset's display name.")
+   (description
+    :type :string
+    :documentation "The preset's display description.")
+   (order
+    :type :number
+    :documentation "The preset's display order.")
+   (plugins
+    :type t
+    :required t
+    ;; The registry validates each row's structure; the loader owns the
+    ;; individual plugin schemas, so this is an opaque array.
+    :schema (schema-required (schema-array (schema-any)))
+    :documentation "The preset's child plugin rows.")))
 
-(defun validate-config (config)
-  "Validate CONFIG against the row's schema, answering the validated configuration.
+(defun %config-plist (configuration)
+  "Answer CONFIGURATION's fields as the plist the registry registers.
 
-Signals AGENT-PRESET-CONFIGURATION-ERROR on the first schema issue, so a
-malformed row refuses to load instead of registering a half-formed definition."
+CONFIGURATION is an AGENT-PRESET-CONFIG built by the composition entry; a raw
+plist passes through.  A NIL-valued optional display field is omitted, so a
+row's absent order or description stays absent rather than becoming a stated
+null."
+  (if (not (typep configuration 'agent-preset-config))
+      configuration
+      (let ((id (agent-preset-config-id configuration))
+            (name (agent-preset-config-name configuration))
+            (description (agent-preset-config-description configuration))
+            (order (agent-preset-config-order configuration))
+            (plugins (agent-preset-config-plugins configuration)))
+        (append (when id (list :id id))
+                (when name (list :name name))
+                (when description (list :description description))
+                (when order (list :order order))
+                (when plugins (list :plugins plugins))))))
+
+(defun validate-config (configuration)
+  "Validate CONFIGURATION against the row's schema, answering the validated configuration.
+
+CONFIGURATION is the AGENT-PRESET-CONFIG object the composition built; a raw
+plist is accepted for a direct caller.  Signals AGENT-PRESET-CONFIGURATION-ERROR
+on the first schema issue, so a malformed row refuses to load instead of
+registering a half-formed definition."
   (multiple-value-bind (output issues)
-      (schema-validate +agent-preset-config-schema+ config)
+      (schema-validate agent-preset-config-native-schema
+                       (%config-plist configuration))
     (when issues
       (error 'agent-preset-configuration-error :issues issues))
     output))

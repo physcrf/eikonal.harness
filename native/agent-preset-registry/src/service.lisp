@@ -143,30 +143,40 @@ object is what a consumer's registry-specialized method sees."))
 ;;; The service configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +agent-preset-registry-config-schema+
-  (schema-object
-   (list :default (schema-required
-                   (schema-min (schema-string) 1))
-         :selected-default (schema-string)))
-  "The registry service's own configuration: the deployment default and the user's.
+;;; `SELECTED-DEFAULT' is the user's choice and outranks `DEFAULT'; the policy
+;;; record the registry answers with keeps the two apart instead of collapsing
+;;; them at load time.
 
-`selectedDefault' is the user's choice and outranks `default'; the policy record
-the registry answers with keeps the two apart instead of collapsing them at load
-time.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for a composition that asks first."
-  (schema-validate +agent-preset-registry-config-schema+ config))
+(defconfig agent-preset-registry-config
+  ((default
+    :type :string
+    :required t
+    :schema (schema-required (schema-min (schema-string) 1))
+    :documentation "The deployment's default Agent Preset.")
+   (selected-default
+    :type :string
+    :documentation "The user's chosen Agent Preset, or NIL for none.")))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
 
-Construction calls this before the service registers anything, so an unusable
-deployment leaves no half-mounted service behind."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    validated))
+CONFIGURATION is the AGENT-PRESET-REGISTRY-CONFIG object the composition built; a
+raw plist is accepted for a direct caller.  Construction calls this before the
+service registers anything, so an unusable deployment leaves no half-mounted
+service behind."
+  (let ((config (if (typep configuration 'agent-preset-registry-config)
+                    (let ((default
+                            (agent-preset-registry-config-default configuration))
+                          (selected
+                            (agent-preset-registry-config-selected-default configuration)))
+                      (append (when default (list :default default))
+                              (when selected (list :selected-default selected))))
+                    configuration)))
+    (multiple-value-bind (validated issues)
+        (schema-validate agent-preset-registry-config-native-schema config)
+      (when issues
+        (error 'validation-error :issues issues))
+      validated)))
 
 (defmethod initialize-instance :after ((service agent-presets-service)
                                        &key &allow-other-keys)
@@ -721,4 +731,3 @@ handle is already disposed."
   (call-next-method)
   (setf (agent-preset-registry-projection-handle registry) nil)
   (values))
-

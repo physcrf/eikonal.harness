@@ -30,6 +30,7 @@
 (defpackage #:eikonal.harness.native.agent-preset-registry
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-min
     #:schema-object
     #:schema-required
@@ -134,7 +135,10 @@
    #:agent-presets-service-context
    #:agent-presets-service-configuration
    #:agent-presets-service-projections
-   #:+agent-preset-registry-config-schema+
+   #:agent-preset-registry-config
+   #:make-agent-preset-registry-config
+   #:agent-preset-registry-config-default
+   #:agent-preset-registry-config-selected-default
    #:agent-preset-registry-register
    #:agent-preset-registry-unregister
    #:agent-preset-registry-activate

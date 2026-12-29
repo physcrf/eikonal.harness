@@ -322,7 +322,8 @@ over them, then the tools and the loop.")
    :settings
    (eikonal.harness.native.host:host-service
     host 'eikonal.harness.native.settings:settings)
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.agent-default-model:make-selection-config config)))
 
 (defun %local-job-registry (host config)
   (make-instance 'eikonal.harness.native.jobs-local:local-job-registry
@@ -847,7 +848,9 @@ over them, then the tools and the loop.")
                  :name
                  eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                  :context host
-                 :configuration config
+                 :configuration
+                 (eikonal.harness.native.agent-preset-registry:make-agent-preset-registry-config
+                  config)
                  :projections
                  (eikonal.harness.native.host:host-service
                   host

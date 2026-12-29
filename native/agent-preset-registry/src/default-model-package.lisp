@@ -20,7 +20,7 @@
   (:import-from #:eikonal.harness.native.agent
                 #:make-model-selection)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view
+                #:defconfig
                 #:schema-object
                 #:schema-required
                 #:schema-string
@@ -37,7 +37,6 @@
    ;; the settings namespace and the two schemas
    #:+settings-ns+
    #:+settings-schema+
-   #:+config-schema+
    ;; the native service and its constructor arguments
    #:agent-default-model-service
    #:make-agent-default-model-service
@@ -49,7 +48,6 @@
    #:agent-default-model-service-source
    ;; the selection view and its two operations
    #:selection-config
-   #:selection-config-p
    #:selection-config-provider
    #:selection-config-model
    #:selection-config-reasoning-effort

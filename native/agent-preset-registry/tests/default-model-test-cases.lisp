@@ -75,11 +75,12 @@
 (test reads-a-selection-config-object
   (let* ((plist (list :provider "p" :model "m" :reasoning-effort "high"))
          (config (make-selection-config plist)))
-    (is (selection-config-p config))
+    (is (typep config 'selection-config))
     (is (equal "p" (selection-config-provider config)))
     (is (equal "m" (selection-config-model config)))
     (is (equal "high" (selection-config-reasoning-effort config)))
-    (is (eq config (make-selection-config config)))))
+    (is (null (selection-config-reasoning-effort
+               (make-selection-config (list :provider "p" :model "m")))))))
 
 (defun eikonal.harness.native.agent-preset-registry/tests::run-tests ()
   "Run the registry, integration and default-model suites."

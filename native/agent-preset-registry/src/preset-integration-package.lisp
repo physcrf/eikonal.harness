@@ -25,6 +25,7 @@
 (defpackage #:eikonal.harness.native.agent-preset-integration
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-any
     #:schema-array
     #:schema-min
@@ -56,7 +57,13 @@
    #:agent-preset-integration-service-configuration
 
    ;; the row's configuration
-   #:+agent-preset-config-schema+
+   #:agent-preset-config
+   #:make-agent-preset-config
+   #:agent-preset-config-id
+   #:agent-preset-config-name
+   #:agent-preset-config-description
+   #:agent-preset-config-order
+   #:agent-preset-config-plugins
    #:validate-config
 
    ;; the row's refusal
