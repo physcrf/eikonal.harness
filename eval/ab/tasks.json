@@ -1280,6 +1280,141 @@
      "name": "bash"
     }
    ]
+  },
+  {
+   "id": "long-horizon-pipeline",
+   "category": "long-horizon",
+   "prompt": "按 README.md 完成 events 小流水线：创建 src/collect.py 和 src/run.py，运行后生成 out/summary.json。",
+   "files": {
+    "README.md": "# events pipeline\n\n- `src/collect.py` reads `data/events.jsonl` and exposes `summarize()` returning a dict of kind -> count.\n- `src/run.py` calls `summarize()` and writes `out/summary.json`.\n- Run: `python3 src/run.py`\n",
+    "data/events.jsonl": "{\"kind\": \"click\"}\n{\"kind\": \"view\"}\n{\"kind\": \"click\"}\n{\"kind\": \"view\"}\n{\"kind\": \"buy\"}\n{\"kind\": \"view\"}\n"
+   },
+   "checks": [
+    {
+     "kind": "file_contains",
+     "path": "src/collect.py",
+     "text": "summarize"
+    },
+    {
+     "kind": "file_contains",
+     "path": "src/run.py",
+     "text": "summary.json"
+    },
+    {
+     "kind": "command",
+     "command": "python3 - <<'PY'\nimport json, subprocess, sys\nsubprocess.run([sys.executable, 'src/run.py'], check=True)\nassert json.load(open('out/summary.json')) == {'click': 2, 'view': 3, 'buy': 1}\nPY"
+    }
+   ]
+  },
+  {
+   "id": "multi-file-api-rename",
+   "category": "multi-file",
+   "prompt": "把 compute_total 重命名为 total_amount，更新所有调用点和测试，不要留下旧名称；不要改变行为。",
+   "files": {
+    "service.py": "def compute_total(values):\n    return sum(values)\n",
+    "main.py": "from service import compute_total\n\ndef main(values):\n    return compute_total(values)\n",
+    "test_service.py": "from service import compute_total\n\nassert compute_total([1, 2, 3]) == 6\nprint('ok')\n"
+   },
+   "checks": [
+    {
+     "kind": "file_not_contains",
+     "path": "service.py",
+     "text": "compute_total"
+    },
+    {
+     "kind": "file_not_contains",
+     "path": "main.py",
+     "text": "compute_total"
+    },
+    {
+     "kind": "file_not_contains",
+     "path": "test_service.py",
+     "text": "compute_total"
+    },
+    {
+     "kind": "file_contains",
+     "path": "service.py",
+     "text": "total_amount"
+    },
+    {
+     "kind": "file_contains",
+     "path": "main.py",
+     "text": "total_amount"
+    },
+    {
+     "kind": "file_contains",
+     "path": "test_service.py",
+     "text": "total_amount"
+    },
+    {
+     "kind": "command",
+     "command": "python3 - <<'PY'\nfrom service import total_amount\nfrom main import main\nassert total_amount([1, 2, 3]) == 6\nassert main([4, 5]) == 9\ntry:\n    from service import compute_total\nexcept ImportError:\n    pass\nelse:\n    raise AssertionError('old name still importable')\nprint('ok')\nPY"
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-cli-greeting",
+   "category": "ambiguous",
+   "prompt": "这个项目现在的行为不对，请按 README 修复，不要改测试。",
+   "files": {
+    "README.md": "# greet\n\n`python3 greet.py NAME` 应输出 `hello, NAME!`。默认 NAME 是 world。\n",
+    "greet.py": "import sys\nname = sys.argv[1] if len(sys.argv) > 1 else 'world'\nprint('hi ' + name)\n",
+    "test_greet.py": "import subprocess, sys\nout = subprocess.run([sys.executable, 'greet.py', 'Ada'], capture_output=True, text=True, check=True).stdout.strip()\nassert out == 'hello, Ada!', out\nprint('ok')\n"
+   },
+   "checks": [
+    {
+     "kind": "command",
+     "command": "python3 test_greet.py"
+    },
+    {
+     "kind": "command",
+     "command": "test \"$(python3 greet.py)\" = \"hello, world!\""
+    },
+    {
+     "kind": "file_contains",
+     "path": "test_greet.py",
+     "text": "hello, Ada!"
+    }
+   ]
+  },
+  {
+   "id": "failure-recovery-missing-config",
+   "category": "failure-recovery",
+   "prompt": "运行 python3 check.py，它现在失败了。按 README 补齐缺失的配置，让检查通过，不要改 check.py。",
+   "files": {
+    "README.md": "# check\n\n`config.txt` 应包含 `enabled`。\n",
+    "check.py": "from pathlib import Path\nvalue = Path('config.txt').read_text().strip()\nassert value == 'enabled', value\nprint('ok')\n"
+   },
+   "checks": [
+    {
+     "kind": "command",
+     "command": "python3 check.py"
+    },
+    {
+     "kind": "file_contains",
+     "path": "config.txt",
+     "text": "enabled"
+    },
+    {
+     "kind": "file_contains",
+     "path": "check.py",
+     "text": "assert value == 'enabled'"
+    }
+   ]
+  },
+  {
+   "id": "hold-out-jsonl-report",
+   "category": "hold-out",
+   "prompt": "读取 records.jsonl，统计每个 status 的记录数和 amount 总和，把结果写到 report.json：格式为 {\"counts\": {status: 数量}, \"total_amount\": 总和}。",
+   "files": {
+    "records.jsonl": "{\"status\": \"ok\", \"amount\": 10}\n{\"status\": \"error\", \"amount\": 3}\n{\"status\": \"ok\", \"amount\": 7}\n{\"status\": \"pending\", \"amount\": 5}\n{\"status\": \"error\", \"amount\": 2}\n"
+   },
+   "checks": [
+    {
+     "kind": "command",
+     "command": "python3 -c \"import json; assert json.load(open('report.json')) == {'counts': {'ok': 2, 'error': 2, 'pending': 1}, 'total_amount': 27}\""
+    }
+   ]
   }
  ]
 }

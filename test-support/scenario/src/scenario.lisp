@@ -391,7 +391,10 @@ registers no tool, which is a silent no-op this helper avoids."
      (eikonal.harness.native.host:context-mount-bundle
       ctx
       (list (eikonal.harness.native.subagent-spawn-in-process:make-subagent-spawn-in-process-service
-             :runtime subagents :configuration nil))
+             :runtime subagents
+             :configuration
+             (eikonal.harness.native.subagent-spawn-in-process:make-subagent-spawn-in-process-config
+              nil)))
       :provide nil)))
   (multiple-value-bind (service fiber)
       (eikonal.harness.test-support.subagent-testkit:mount-native-tool-subagent

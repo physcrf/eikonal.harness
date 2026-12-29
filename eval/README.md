@@ -57,6 +57,9 @@ DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
 62 条同任务、同模型、同权限的对照。eikonal 61/62，DSH 62/62；计费口径 tokens
 83,517 / 80,020，墙钟 187.6 s / 288.4 s（DSH 每任务多一次进程启动）。任务仍是小型
 fixture，样本有天花板；首轮 25 条的结果见 [`ab/report-2026-12-10.md`](ab/report-2026-12-10.md)。
+当前 `tasks.json` 已扩到 67 条并支持 `AB_REPEATS` 重复试验（pass@k/方差/失败分类）；
+最新报告仍是 2026-12-29 的 62 条单次结果，重复试验协议见
+[`ab/README.md`](ab/README.md)。
 
 ## 1. 目标与口径
 

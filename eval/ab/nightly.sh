@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # nightly.sh --- one command to re-run the A/B baseline and write a dated report.
 #
-#   DEEPSEEK_API_KEY=... eval/ab/nightly.sh [date-stamp]
+#   DEEPSEEK_API_KEY=... [AB_REPEATS=3] eval/ab/nightly.sh [date-stamp]
 #
-# Results land under .ab/, the report under eval/ab/report-<stamp>.md.  Task
-# failures are data, not a gate: this script exits non-zero only when a runner
-# could not produce results (missing key, crashed process, bad report input).
+# Results land under .ab/, the report under eval/ab/report-<stamp>.md.  AB_REPEATS
+# (default 1) is shared by both runners and carried into the report's pass@k and
+# variance.  Task failures are data, not a gate: this script exits non-zero only
+# when a runner could not produce results (missing key, crashed process, bad
+# report input).
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -17,6 +19,7 @@ fi
 stamp=${1:-$(date +%Y%m%d)}
 out=.ab
 mkdir -p "$out"
+python3 eval/ab/check-tasks.py
 
 sbcl --non-interactive --load eval/ab/run-eikonal.lisp \
   > "$out/eikonal-results-$stamp.txt" 2> "$out/eikonal-err-$stamp.txt"

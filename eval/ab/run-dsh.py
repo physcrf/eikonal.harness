@@ -117,6 +117,17 @@ def one_line(text: str, limit: int = 240) -> str:
     return " ".join((text or "").split())[:limit]
 
 
+def failure_kind(passed: bool, reason, completed_ok: bool) -> str:
+    """One failure label per run, matching the eikonal runner's vocabulary."""
+    if passed:
+        return ""
+    if reason and reason != "completed":
+        return str(reason)
+    if not completed_ok:
+        return "not-completed"
+    return "checks"
+
+
 def parse_events(stdout: str):
     final = ""
     reason = None
@@ -158,6 +169,133 @@ def parse_events(stdout: str):
     return final, reason, steps, usage_counts, tools, tool_errors, session_id
 
 
+def run_one(task: dict, run: int, options, root: Path, raw: Path, env: dict) -> dict:
+    """Run one task once as RUN and return its result row."""
+    workspace = root / task["id"]
+    reset_dir(workspace)
+    write_fixtures(workspace, task.get("files", {}))
+    write_base64_fixtures(workspace, task.get("files_base64", {}))
+    started = time.monotonic()
+    result = {
+        "id": task["id"],
+        "run": run,
+        "category": task.get("category", "base"),
+        "pass": False,
+        "failure": "",
+        "false-fixed": False,
+        "steps": 0,
+        "wall-ms": 0,
+        "tokens": 0,
+        "uncached-tokens": 0,
+        "output-tokens": 0,
+        "cache-read-tokens": 0,
+        "cache-write-tokens": 0,
+        "total-tokens": 0,
+        "tool-errors": 0,
+        "tools": [],
+        "turns": 0,
+        "answer": "",
+    }
+    try:
+        prompts = task.get("turns") or [task["prompt"]]
+        session_id = None
+        answer = ""
+        reason = None
+        steps = 0
+        tools: list[str] = []
+        tool_errors = 0
+        counts = {"inputTokens": 0, "outputTokens": 0,
+                  "cacheReadTokens": 0, "cacheWriteTokens": 0}
+        completed_ok = True
+        for index, prompt in enumerate(prompts):
+            argv = [
+                options.dsh,
+                "headless",
+                "--json",
+                "--permission-mode",
+                "danger-full-access",
+                "--approval-policy",
+                "never",
+            ]
+            if session_id:
+                argv += ["--session-id", session_id]
+            argv.append(prompt)
+            completed = subprocess.run(
+                argv,
+                cwd=workspace,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=options.timeout,
+            )
+            suffix = f".turn{index + 1}" if index else ""
+            stem = f"{task['id']}.run{run}{suffix}"
+            (raw / f"{stem}.json").write_text(
+                completed.stdout, encoding="utf-8"
+            )
+            (raw / f"{stem}.err").write_text(
+                completed.stderr, encoding="utf-8"
+            )
+            turn_answer, reason, turn_steps, turn_counts, turn_tools, turn_errors, sid = parse_events(
+                completed.stdout
+            )
+            answer = turn_answer
+            steps += turn_steps
+            tools += turn_tools
+            tool_errors += turn_errors
+            for key in counts:
+                counts[key] += turn_counts.get(key, 0)
+            session_id = sid or session_id
+            if completed.returncode != 0 or reason != "completed":
+                completed_ok = False
+        result.update(
+            {
+                "steps": steps,
+                "tokens": counts["inputTokens"] + counts["outputTokens"],
+                "uncached-tokens": counts["inputTokens"],
+                "output-tokens": counts["outputTokens"],
+                "cache-read-tokens": counts["cacheReadTokens"],
+                "cache-write-tokens": counts["cacheWriteTokens"],
+                "total-tokens": sum(counts.values()),
+                "tool-errors": tool_errors,
+                "tools": tools,
+                "turns": len(prompts),
+                "answer": one_line(answer),
+                "pass": bool(
+                    completed_ok
+                    and reason == "completed"
+                    and check(task, workspace, answer, tools)
+                ),
+            }
+        )
+        result["failure"] = failure_kind(
+            result["pass"], reason, completed_ok
+        )
+        result["false-fixed"] = bool(
+            not result["pass"] and FALSE_FIXED.search(answer or "")
+        )
+    except subprocess.TimeoutExpired:
+        result["answer"] = f"timeout after {options.timeout}s"
+        result["failure"] = "timeout"
+    except Exception as error:  # noqa: BLE001 - one task must not stop the suite
+        result["answer"] = one_line(str(error), 240)
+        result["failure"] = "error"
+    result["wall-ms"] = round((time.monotonic() - started) * 1000)
+    return result
+
+
+def env_repeats() -> int:
+    """The AB_REPEATS default, validated as a positive integer."""
+    raw = os.environ.get("AB_REPEATS", "1").strip() or "1"
+    try:
+        value = int(raw)
+    except ValueError:
+        raise SystemExit(f"AB_REPEATS must be a positive integer; got {raw!r}")
+    if value < 1:
+        raise SystemExit(f"AB_REPEATS must be a positive integer; got {raw!r}")
+    return value
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tasks", default=str(Path(__file__).with_name("tasks.json")))
@@ -166,7 +304,15 @@ def main() -> int:
     parser.add_argument("--dsh-home", required=True)
     parser.add_argument("--dsh", default=shutil.which("dsh") or "dsh")
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument(
+        "--repeats",
+        type=int,
+        default=env_repeats(),
+        help="fresh runs per task (default: AB_REPEATS or 1)",
+    )
     options = parser.parse_args()
+    if options.repeats < 1:
+        parser.error("--repeats must be a positive integer")
 
     if not os.environ.get("DEEPSEEK_API_KEY"):
         print("AB-DSH-SKIP DEEPSEEK_API_KEY is not set")
@@ -196,6 +342,7 @@ def main() -> int:
             "max-steps": "unset",
             "max-tokens": "unset",
             "max-wall-ms": options.timeout * 1000,
+            "repeats": options.repeats,
             "temperature": "default",
             "seed": "none",
         },
@@ -210,110 +357,14 @@ def main() -> int:
     with open(options.out, "w", encoding="utf-8") as sink:
         sink.write(meta_line + "\n")
         for task in tasks:
-            workspace = root / task["id"]
-            reset_dir(workspace)
-            write_fixtures(workspace, task.get("files", {}))
-            write_base64_fixtures(workspace, task.get("files_base64", {}))
-            started = time.monotonic()
-            result = {
-                "id": task["id"],
-                "category": task.get("category", "base"),
-                "pass": False,
-                "false-fixed": False,
-                "steps": 0,
-                "wall-ms": 0,
-                "tokens": 0,
-                "uncached-tokens": 0,
-                "output-tokens": 0,
-                "cache-read-tokens": 0,
-                "cache-write-tokens": 0,
-                "total-tokens": 0,
-                "tool-errors": 0,
-                "tools": [],
-                "turns": 0,
-                "answer": "",
-            }
-            try:
-                prompts = task.get("turns") or [task["prompt"]]
-                session_id = None
-                answer = ""
-                reason = None
-                steps = 0
-                tools: list[str] = []
-                tool_errors = 0
-                counts = {"inputTokens": 0, "outputTokens": 0,
-                          "cacheReadTokens": 0, "cacheWriteTokens": 0}
-                completed_ok = True
-                for index, prompt in enumerate(prompts):
-                    argv = [
-                        options.dsh,
-                        "headless",
-                        "--json",
-                        "--permission-mode",
-                        "danger-full-access",
-                        "--approval-policy",
-                        "never",
-                    ]
-                    if session_id:
-                        argv += ["--session-id", session_id]
-                    argv.append(prompt)
-                    completed = subprocess.run(
-                        argv,
-                        cwd=workspace,
-                        env=env,
-                        capture_output=True,
-                        text=True,
-                        timeout=options.timeout,
-                    )
-                    suffix = f".turn{index + 1}" if index else ""
-                    (raw / f"{task['id']}{suffix}.json").write_text(
-                        completed.stdout, encoding="utf-8"
-                    )
-                    (raw / f"{task['id']}{suffix}.err").write_text(
-                        completed.stderr, encoding="utf-8"
-                    )
-                    turn_answer, reason, turn_steps, turn_counts, turn_tools, turn_errors, sid = parse_events(
-                        completed.stdout
-                    )
-                    answer = turn_answer
-                    steps += turn_steps
-                    tools += turn_tools
-                    tool_errors += turn_errors
-                    for key in counts:
-                        counts[key] += turn_counts.get(key, 0)
-                    session_id = sid or session_id
-                    if completed.returncode != 0 or reason != "completed":
-                        completed_ok = False
-                result.update(
-                    {
-                        "steps": steps,
-                        "tokens": counts["inputTokens"] + counts["outputTokens"],
-                        "uncached-tokens": counts["inputTokens"],
-                        "output-tokens": counts["outputTokens"],
-                        "cache-read-tokens": counts["cacheReadTokens"],
-                        "cache-write-tokens": counts["cacheWriteTokens"],
-                        "total-tokens": sum(counts.values()),
-                        "tool-errors": tool_errors,
-                        "tools": tools,
-                        "turns": len(prompts),
-                        "answer": one_line(answer),
-                        "pass": bool(
-                            completed_ok
-                            and reason == "completed"
-                            and check(task, workspace, answer, tools)
-                        ),
-                    }
+            for run in range(1, options.repeats + 1):
+                result = run_one(task, run, options, root, raw, env)
+                print(
+                    f"AB-DSH {json.dumps(result, ensure_ascii=False)}",
+                    file=sink,
+                    flush=True,
                 )
-                result["false-fixed"] = bool(
-                    not result["pass"] and FALSE_FIXED.search(answer or "")
-                )
-            except subprocess.TimeoutExpired:
-                result["answer"] = f"timeout after {options.timeout}s"
-            except Exception as error:  # noqa: BLE001 - one task must not stop the suite
-                result["answer"] = one_line(str(error), 240)
-            result["wall-ms"] = round((time.monotonic() - started) * 1000)
-            print(f"AB-DSH {json.dumps(result, ensure_ascii=False)}", file=sink, flush=True)
-            print(f"AB-DSH {json.dumps(result, ensure_ascii=False)}", flush=True)
+                print(f"AB-DSH {json.dumps(result, ensure_ascii=False)}", flush=True)
 
     print("AB-DSH-DONE")
     return 0

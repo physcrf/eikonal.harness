@@ -32,6 +32,17 @@
 (defparameter *ab-max-wall-ms* 300000
   "Per-prompt wall safety cap shared with RUN-DSH.PY's --timeout default.")
 
+(defparameter *ab-repeats*
+  (let ((value (uiop:getenv "AB_REPEATS")))
+    (if (and value (plusp (length value)))
+        (let ((parsed (handler-case (parse-integer value)
+                        (error () nil))))
+          (unless (and parsed (plusp parsed))
+            (error "AB_REPEATS must be a positive integer; got ~s" value))
+          parsed)
+        1))
+  "How many fresh runs each task gets (AB_REPEATS, default 1).")
+
 (defun reset-dir (dir)
   (let ((path (uiop:ensure-directory-pathname dir)))
     (uiop:delete-directory-tree path :validate t :if-does-not-exist :ignore)
@@ -188,6 +199,22 @@ inputTokens + outputTokens."
         (coerce turns 'list)
         (list (field task "prompt")))))
 
+(defun ab-failure (pass reason)
+  "The failure classification for one run: empty on pass.
+
+REASON is the final turn's `turn/end' data, whose `:reason :kind' says why the
+turn ended; a completed turn whose checks failed is `checks'."
+  (cond
+    (pass "")
+    ((null reason) "not-completed")
+    (t (let ((kind (getf (getf reason :reason) :kind)))
+         (case kind
+           (:completed "checks")
+           ((nil) "not-completed")
+           (t (if (symbolp kind)
+                  (string-downcase (symbol-name kind))
+                  (princ-to-string kind))))))))
+
 (defun ab-git-commit ()
   (let* ((root (merge-pathnames "../../"
                                 (uiop:pathname-directory-pathname *load-truename*)))
@@ -211,6 +238,63 @@ inputTokens + outputTokens."
          (clean (string-trim '(#\Space) clean)))
     (subseq clean 0 (min limit (length clean)))))
 
+(defun run-eikonal-task (host config task id dir run)
+  "Run TASK once as RUN, printing its AB-EIKONAL row."
+  (reset-dir dir)
+  (let ((files (field task "files")))
+    (when (consp files)
+      (loop for (name value) on files by #'cddr
+            do (write-fixture dir name value))))
+  (let ((binary (field task "files_base64")))
+    (when (consp binary)
+      (loop for (name value) on binary by #'cddr
+            do (write-base64-fixture dir name value))))
+  (multiple-value-bind (agent session-id dispose)
+      (eikonal.harness.boot.turn:create-agent host config dir)
+    (declare (ignore session-id))
+    (unwind-protect
+         (let ((start (get-internal-real-time)))
+           (let ((session nil) (reason nil) (metrics nil))
+             (dolist (prompt (task-prompts task))
+               (multiple-value-setq (session reason metrics)
+                 (eikonal.harness.boot.turn:run-turn
+                  agent prompt
+                  :max-wall-ms *ab-max-wall-ms*)))
+             (multiple-value-bind (tools errors)
+                 (event-summary session)
+               (let* ((answer (eikonal.harness.boot.turn:session-answer session))
+                      (usage (usage-summary session))
+                      (pass (and (turn-completed-p reason)
+                                 (check task dir answer tools)))
+                      (result (list
+                               :id id
+                               :run run
+                               :category (or (field task "category") "base")
+                               :pass (if pass t nil)
+                               :failure (ab-failure pass reason)
+                               :false-fixed (if (and (not pass)
+                                                     (claims-fixed-p answer))
+                                                t nil)
+                               :steps (getf metrics :steps)
+                               :wall-ms (round
+                                         (* 1000 (- (get-internal-real-time) start))
+                                         internal-time-units-per-second)
+                               :tokens (+ (getf usage :input-tokens)
+                                          (getf usage :output-tokens))
+                               :uncached-tokens (getf usage :input-tokens)
+                               :output-tokens (getf usage :output-tokens)
+                               :cache-read-tokens (getf usage :cache-read-tokens)
+                               :cache-write-tokens (getf usage :cache-write-tokens)
+                               :total-tokens (getf usage :total-tokens)
+                               :tool-errors errors
+                               :tools tools
+                               :turns (length (task-prompts task))
+                               :answer (one-line answer 240))))
+                 (format t "~&AB-EIKONAL ~a~%"
+                         (eikonal.harness.util.json:json-stringify result))))))
+      (handler-case (funcall dispose)
+        (error (condition) (declare (ignore condition)) nil)))))
+
 (format t "~&AB-META ~a~%"
         (eikonal.harness.util.json:json-stringify
          (list :runner "eikonal"
@@ -224,6 +308,7 @@ inputTokens + outputTokens."
                :max-steps "unset"
                :max-tokens "unset"
                :max-wall-ms *ab-max-wall-ms*
+               :repeats *ab-repeats*
                :temperature "default"
                :seed "none"
                :started-at (get-universal-time))))
@@ -259,63 +344,12 @@ inputTokens + outputTokens."
             (lambda (request next)
               (declare (ignore request next))
               :allowed-once))
-           (loop for index from 0 below (length tasks)
-                 for task = (aref tasks index)
+           (loop for task across tasks
                  for id = (field task "id")
                  for dir = (namestring (merge-pathnames
                                         (format nil "~a/" id) workspace))
-                 do (reset-dir dir)
-                    (let ((files (field task "files")))
-                      (when (consp files)
-                        (loop for (name value) on files by #'cddr
-                              do (write-fixture dir name value))))
-                    (let ((binary (field task "files_base64")))
-                      (when (consp binary)
-                        (loop for (name value) on binary by #'cddr
-                              do (write-base64-fixture dir name value))))
-                    (multiple-value-bind (agent session-id dispose)
-                        (eikonal.harness.boot.turn:create-agent host config dir)
-                      (declare (ignore session-id))
-                      (unwind-protect
-                           (let ((start (get-internal-real-time)))
-                             (let ((session nil) (reason nil) (metrics nil))
-                               (dolist (prompt (task-prompts task))
-                                 (multiple-value-setq (session reason metrics)
-                                   (eikonal.harness.boot.turn:run-turn
-                                    agent prompt
-                                    :max-wall-ms *ab-max-wall-ms*)))
-                               (multiple-value-bind (tools errors)
-                                   (event-summary session)
-                                 (let* ((answer (eikonal.harness.boot.turn:session-answer session))
-                                        (usage (usage-summary session))
-                                        (pass (and (turn-completed-p reason)
-                                                   (check task dir answer tools)))
-                                        (result (list
-                                                 :id id
-                                                 :category (or (field task "category") "base")
-                                                 :pass (if pass t nil)
-                                                 :false-fixed (if (and (not pass)
-                                                                       (claims-fixed-p answer))
-                                                                  t nil)
-                                                 :steps (getf metrics :steps)
-                                                 :wall-ms (round
-                                                           (* 1000 (- (get-internal-real-time) start))
-                                                           internal-time-units-per-second)
-                                                 :tokens (+ (getf usage :input-tokens)
-                                                            (getf usage :output-tokens))
-                                                 :uncached-tokens (getf usage :input-tokens)
-                                                 :output-tokens (getf usage :output-tokens)
-                                                 :cache-read-tokens (getf usage :cache-read-tokens)
-                                                 :cache-write-tokens (getf usage :cache-write-tokens)
-                                                 :total-tokens (getf usage :total-tokens)
-                                                 :tool-errors errors
-                                                 :tools tools
-                                                 :turns (length (task-prompts task))
-                                                 :answer (one-line answer 240))))
-                                   (format t "~&AB-EIKONAL ~a~%"
-                                           (eikonal.harness.util.json:json-stringify result))))))
-                        (handler-case (funcall dispose)
-                          (error (condition) (declare (ignore condition)) nil)))))
+                 do (loop for run from 1 to *ab-repeats*
+                          do (run-eikonal-task host config task id dir run)))
            (format t "~&AB-EIKONAL-DONE~%"))
       (handler-case (eikonal.harness.native.host:dispose-context host)
         (error (condition) (declare (ignore condition)) nil)))))
