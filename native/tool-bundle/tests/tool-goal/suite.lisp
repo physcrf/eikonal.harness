@@ -111,7 +111,7 @@ only the fields under test."
                                 :projections (context-get ctx +session-projections-service-name+)
                                 :prompts (context-get ctx +system-prompt-service-name+)
                                 :tools (context-get ctx +tool-runtime-service-name+))
-                :configuration config)) :provide nil))
+                :configuration (make-tool-goal-config (or config '())))) :provide nil))
 
 (defun store-of (ctx)
   "The session store mounted on CTX."

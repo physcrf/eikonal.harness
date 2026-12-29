@@ -9,11 +9,11 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The configuration is a keyword-keyed plist, and defaults are applied here
+;;;;   The configuration is a DEFCONFIG object, resolved again as a plist
 ;;;;     Upstream's `Config' is a schema object; the port's `defplugin :config'
-;;;;     states the same shape, but the resolver walks only the keys the
-;;;;     configuration actually carries, so an absent threshold is materialized by
-;;;;     RESOLVE-TOOL-GOAL-CONFIG rather than by the schema's `.default()'.
+;;;;     validates through TOOL-GOAL-CONFIG, whose native projection carries the
+;;;;     same shape and default.  RESOLVE-TOOL-GOAL-CONFIG still materializes the
+;;;;     one threshold from a raw plist, so a direct caller keeps the same path.
 ;;;;   The action is read as a string, and the value keys are the wire names
 ;;;;     `args.action === "edit"' is a string comparison against the argument the
 ;;;;     model sent.  `GoalToolValue''s members keep their camelCase wire names
@@ -55,17 +55,19 @@ and refuses anything else.")
   :test #'equalp
   :documentation "The minimum admitted goal rounds before the model may self-report `blocked'.")
 
-(defparameter +tool-goal-config-schema+
-  (schema-object
-   (list :blocked-after-consecutive-rounds
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-blocked-after-consecutive-rounds+)))
-  "The deployment configuration the goal tools accept: one threshold.
+;;; The typed field accepts any number; RESOLVE-TOOL-GOAL-CONFIG owns the positive
+;;; safe integer sentence and GOAL_TOOL_CONFIG_ERROR, because the schema states the
+;;; shape only.
 
-The schema states the shape only.  A value outside it is refused by
-RESOLVE-TOOL-GOAL-CONFIG with GOAL_TOOL_CONFIG_ERROR, a class a caller can route
-on, rather than by the schema with a generic validation error.")
+(defconfig tool-goal-config
+  ((blocked-after-consecutive-rounds
+    :type :number
+    :default 3
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-blocked-after-consecutive-rounds+)
+    :documentation
+    "The minimum admitted goal rounds before the model may self-report blocked.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading arguments
@@ -123,7 +125,14 @@ avoids a second imported constant for one comparison."
 Missing, NIL, and explicit values are all accepted; only a value that is not a
 positive safe integer is refused.  Answers a detached plist holding the one
 resolved field."
-  (let* ((entries (if (listp config) config '()))
+  (let* ((configuration
+           (if (typep config 'tool-goal-config)
+               (let ((blocked
+                       (tool-goal-config-blocked-after-consecutive-rounds config)))
+                 (when blocked
+                   (list :blocked-after-consecutive-rounds blocked)))
+               config))
+         (entries (if (listp configuration) configuration '()))
          (value (getf entries :blocked-after-consecutive-rounds))
          (blocked (if (null value) +default-blocked-after-consecutive-rounds+ value)))
     (unless (and (%safe-integer-p blocked) (>= blocked 1))

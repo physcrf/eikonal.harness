@@ -11,7 +11,7 @@
   (:import-from #:eikonal.harness.native.tool-goal
                 #:+tool-goal-name+
                 #:+tool-goal-inject+
-                #:+tool-goal-config-schema+
+                #:make-tool-goal-config
                 #:+default-blocked-after-consecutive-rounds+
                 #:resolve-tool-goal-config
                 #:goal-tool-guidance

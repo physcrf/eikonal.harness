@@ -1038,7 +1038,8 @@ provider."
                             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
                   :tools (eikonal.harness.native.host:host-service
                           host eikonal.harness.native.tools:+tool-runtime-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-goal:make-tool-goal-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.command-goal:command-goal-service (host config)
@@ -1322,7 +1323,8 @@ configuration object."
                        :tools
                        (eikonal.harness.native.host:host-service
                         host eikonal.harness.native.tools:+tool-runtime-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-goal:make-tool-goal-config config)))
 
 (defun %persona-service (host config)
   (make-instance 'eikonal.harness.native.persona:persona-service

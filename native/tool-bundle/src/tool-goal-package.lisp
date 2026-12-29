@@ -15,10 +15,10 @@
 (defpackage #:eikonal.harness.native.tool-goal
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-default
     #:schema-min
     #:schema-number
-    #:schema-object
     #:schema-step)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
@@ -73,7 +73,9 @@
    ;; the module's own names
    #:+tool-goal-name+
    #:+tool-goal-inject+
-   #:+tool-goal-config-schema+
+   #:tool-goal-config
+   #:make-tool-goal-config
+   #:tool-goal-config-blocked-after-consecutive-rounds
    #:+default-blocked-after-consecutive-rounds+
 
    ;; the deployment policy and the entry point
