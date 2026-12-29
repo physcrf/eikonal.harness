@@ -871,7 +871,8 @@ ran in."
       (nreverse disposers))))
 
 (define-service skill-filesystem-service
-    (:mixins disposable-service-mixin
+    (:requires +injects+
+     :mixins disposable-service-mixin
      :documentation
      "The local filesystem skill provider, its root discovery, and its first-party
 invalidation.

@@ -149,8 +149,29 @@ instance keeps working, and nothing has to re-resolve a name.")
     (setf (service-active-p service) t)
     service))
 
-(defmacro define-service (name (&key (dependencies '()) documentation (mixins '()))
-                                   &body slots)
+(defgeneric service-dependency-names (service-class)
+  (:documentation
+   "The service names SERVICE-CLASS declares it requires.
+
+SERVICE-CLASS is the service class's name symbol.  The answer is class metadata
+for a composition that must schedule a node before any instance exists; an
+instance's own SERVICE-DEPENDENCIES remains what the context orders on.")
+  (:method ((service-class t))
+    (declare (ignore service-class))
+    '()))
+
+(defun %check-service-dependency-names (service-class names)
+  "Answer NAMES after refusing a class dependency declaration that is not a list
+of service names (symbols or strings)."
+  (unless (and (listp names)
+               (every (lambda (name) (or (symbolp name) (stringp name))) names))
+    (error "service ~s :requires must evaluate to a list of service names; got ~s"
+           service-class names))
+  (copy-list names))
+
+(defmacro define-service
+    (name (&key (dependencies '()) requires documentation (mixins '()))
+     &body slots)
   "Define NAME as a SERVICE subclass, plus a MAKE-NAME constructor.
 
 DEPENDENCIES are the service names that must start first, written as one name or
@@ -164,7 +185,13 @@ straight through, so a dependency is injected like this:
     (define-service todo-tool (:dependencies :store)
       ((store :initarg :store :reader todo-tool-store)))
 
-    (make-todo-tool :store store-service)"
+    (make-todo-tool :store store-service)
+
+REQUIRES is an optional form evaluated when this class definition loads to a list
+of service names.  It is class metadata read by SERVICE-DEPENDENCY-NAMES for
+compositions that schedule a service before any instance exists.  It does not
+populate an instance's DEPENDENCIES, which remains this macro's :DEPENDENCIES
+initarg default or what a node passes explicitly."
   (let* ((constructor (intern (format nil "MAKE-~a" (symbol-name name))
                               (symbol-package name)))
          (names (if (and dependencies (not (consp dependencies)))
@@ -201,6 +228,17 @@ straight through, so a dependency is injected like this:
                        name (if names
                                 (format nil "~{~a~^, ~}" names)
                                 "none")))))
+       ,@(cond
+           (requires
+            `((let ((dependency-names
+                      (%check-service-dependency-names ',name ,requires)))
+                (defmethod service-dependency-names ((service-class (eql ',name)))
+                  (copy-list dependency-names)))))
+           (names
+            `((let ((dependency-names
+                      (%check-service-dependency-names ',name ',names)))
+                (defmethod service-dependency-names ((service-class (eql ',name)))
+                  (copy-list dependency-names))))))
        (defun ,constructor (&rest initargs)
          ,(format nil "Construct a ~a from INITARGS." name)
          (apply #'make-instance ',name initargs))

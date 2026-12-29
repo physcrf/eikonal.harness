@@ -86,7 +86,8 @@ package's own symbol because the real provider registers under it.")
 ;;; ---------------------------------------------------------------------------
 
 (define-service basic-compaction-engine
-    (:mixins disposable-service-mixin
+    (:requires +compaction-inject+
+     :mixins disposable-service-mixin
      :documentation
      "The replay-aware basic compaction backend, registered as `compaction'.
 
@@ -129,6 +130,14 @@ in reverse.  The three seam generics are specialized on this class below, so con
                      :accessor %overflow-retries)
    (overflow-agents :initform (make-hash-table :test #'eq)
                     :accessor %overflow-agents)))
+
+;;; The pruner's class metadata is defined here rather than beside its
+;;; DEFINE-SERVICE because this system's package is created after the pruner's
+;;; files; the token-meter service name lives here.
+(defmethod eikonal.harness.native.service:service-dependency-names
+    ((service-class (eql 'eikonal.harness.native.compaction-tool-result-pruner:tool-result-pruner)))
+  (declare (ignore service-class))
+  (list +token-meter-service-name+))
 
 (defmethod activate ((engine basic-compaction-engine))
   "Resolve the configuration, then install the automatic listeners when enabled.

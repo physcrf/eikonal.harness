@@ -518,7 +518,8 @@ whose ACTIVATE signalled."
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-instructions-service
-    (:mixins disposable-service-mixin
+    (:requires +injects+
+     :mixins disposable-service-mixin
      :documentation
      "The workspace instruction loader: discovery, rendering, and inbox injection.
 

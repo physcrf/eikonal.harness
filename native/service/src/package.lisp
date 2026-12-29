@@ -10,7 +10,8 @@
   (:export
    ;; service
    #:service #:service-p
-   #:service-name #:service-dependencies #:service-owner #:service-active-p
+   #:service-name #:service-dependencies #:service-dependency-names
+   #:service-owner #:service-active-p
    #:define-service
    ;; the disposable-service mixin and its registration helpers
    #:disposable-service-mixin

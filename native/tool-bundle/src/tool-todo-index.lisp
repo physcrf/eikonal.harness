@@ -184,7 +184,10 @@ capability stays free of registry wiring it does not own."
    :state-version 2))
 
 (define-service todo-tool
-    (:documentation
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :documentation
      "The native todo_write tool as a service.
 
 REGISTRY and CONTEXT are injected by the composition root: the registry is where

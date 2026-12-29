@@ -283,7 +283,10 @@ it is present when the definition is built."
 ;;; ---------------------------------------------------------------------------
 
 (define-service ask-user-tool-service
-    (:documentation
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.user-questions:+user-questions-service-name+)
+     :documentation
      "The model-facing ask_user_question tool as a native service.
 
 REGISTRY, CONTEXT, and the user-questions seam are injected by the composition

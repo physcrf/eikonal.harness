@@ -54,75 +54,32 @@ name publishes under itself, and `:ALL'/NIL state nothing extra.  A group row's
              else collect item))
       (t (list spec)))))
 
-(defparameter +agent-node-dependencies+
-  (list
-   (cons '%agent-instructions-service
-         eikonal.harness.native.agent-instructions:+injects+)
-   (cons '%tool-bash-service
-         eikonal.harness.native.tool-bash:+tool-bash-inject+)
-   (cons '%tool-fs-service
-         eikonal.harness.native.tool-fs:+tool-fs-inject+)
-   (cons '%tool-fs-search-service
-         eikonal.harness.native.tool-fs-search:+tool-fs-search-inject+)
-   (cons '%tool-jobs-service
-         (list eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.jobs:+jobs-service-name+
-               eikonal.harness.native.system-prompt:+system-prompt-service-name+))
-   (cons '%skill-filesystem-service
-         eikonal.harness.native.skill-filesystem:+injects+)
-   (cons '%tool-skill-service
-         (list eikonal.harness.native.agent:+agents-service-name+
-               eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.skill:+skills-service-name+))
-   (cons '%command-goal-service
-         (list eikonal.harness.native.commands:+commands-service-name+
-               eikonal.harness.native.goal:+goal-service-name+))
-   (cons '%goal-tool-service
-         (list eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.system-prompt:+system-prompt-service-name+
-               eikonal.harness.native.agent:+agents-service-name+
-               eikonal.harness.native.goal:+goal-service-name+
-               eikonal.harness.native.session-projection:+session-projections-service-name+))
-   (cons '%persona-service
-         (list eikonal.harness.native.system-prompt:+system-prompt-service-name+))
-   (cons '%plan-mode-controller
-         (list eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.system-prompt:+system-prompt-service-name+
-               eikonal.harness.native.session-projection:+session-projections-service-name+
-               eikonal.harness.native.agent:+agents-service-name+))
-   (cons '%basic-compaction-engine
-         eikonal.harness.native.compaction-basic:+compaction-inject+)
-   (cons '%command-compact-service
-         (list eikonal.harness.native.commands:+commands-service-name+
-               eikonal.harness.native.compaction:+compaction-service-name+))
-   (cons '%tool-result-pruner
-         (list eikonal.harness.native.compaction-basic:+token-meter-service-name+))
-   (cons '%ask-user-tool-service
-         (list eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.user-questions:+user-questions-service-name+))
-   (cons '%todo-tool
-         (list eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.session-projection:+session-projections-service-name+))
-   (cons '%tool-web-service
-         (list eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.web:+web-service-name+
-               eikonal.harness.native.system-prompt:+system-prompt-service-name+))
-   (cons '%present-tool-service
-         (list eikonal.harness.native.tools:+tool-runtime-service-name+
-               eikonal.harness.native.agent:+agents-service-name+
-               eikonal.harness.native.fs:+fs-service-name+)))
-  "Node-level composition dependencies for the agent face.
+(defgeneric agent-node-service-class (constructor)
+  (:documentation
+   "The service class an agent-face node CONSTRUCTOR builds.")
+  (:method (constructor)
+    (declare (ignore constructor))
+    nil))
 
-The preset's root tree must wait until these services exist; the preset itself
-does not mount them.  The table is the one source for both the service
-instances' dependency metadata and the preset row's union.")
+(defmacro define-agent-node (name (host config) service-class &body body)
+  "Define NAME as an agent-face node constructor for SERVICE-CLASS.
+
+The node's dependency names come from SERVICE-CLASS's
+SERVICE-DEPENDENCY-NAMES metadata, so this definition is also the composition
+metadata AGENT-FACE-DEPENDENCIES reads without instantiating anything."
+  `(progn
+     (defun ,name (,host ,config) ,@body)
+     (defmethod agent-node-service-class ((constructor (eql ',name)))
+       ',service-class)))
 
 (defun agent-node-dependencies (constructor)
-  "The dependency names CONSTRUCTOR's agent node needs."
-  (cdr (assoc constructor +agent-node-dependencies+ :test #'eq)))
+  "The dependency names CONSTRUCTOR's service class declares."
+  (let ((service-class (agent-node-service-class constructor)))
+    (and service-class
+         (eikonal.harness.native.service:service-dependency-names service-class))))
 
 (defun %agent-row-node-dependencies (row)
-  "The dependencies of ROW's service nodes, read from the node table."
+  "The dependencies of ROW's service nodes, read from their service classes."
   (when (getf row :group)
     (return-from %agent-row-node-dependencies nil))
   (let ((services (getf (getf row :config) :services)))
@@ -1138,7 +1095,8 @@ configuration object."
 ;;; resolves it), so the constructor keeps the class keyword and the row keeps
 ;;; `:provide nil'.
 
-(defun %agent-instructions-service (host config)
+(define-agent-node %agent-instructions-service (host config)
+    eikonal.harness.native.agent-instructions:agent-instructions-service
   (make-instance 'eikonal.harness.native.agent-instructions:agent-instructions-service
                  :dependencies
                  (agent-node-dependencies '%agent-instructions-service)
@@ -1158,7 +1116,8 @@ configuration object."
                  (eikonal.harness.native.agent-instructions:make-agent-instructions-config
                   config)))
 
-(defun %tool-bash-service (host config)
+(define-agent-node %tool-bash-service (host config)
+    eikonal.harness.native.tool-bash:tool-bash-service
   (make-instance 'eikonal.harness.native.tool-bash:tool-bash-service
                  :dependencies (agent-node-dependencies '%tool-bash-service)
                  :context host
@@ -1189,7 +1148,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.tool-bash:make-tool-bash-config config)))
 
-(defun %tool-fs-service (host config)
+(define-agent-node %tool-fs-service (host config)
+    eikonal.harness.native.tool-fs:tool-fs-service
   (make-instance 'eikonal.harness.native.tool-fs:tool-fs-service
                  :dependencies (agent-node-dependencies '%tool-fs-service)
                  :context host
@@ -1224,7 +1184,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.tool-fs:make-tool-fs-config config)))
 
-(defun %tool-fs-search-service (host config)
+(define-agent-node %tool-fs-search-service (host config)
+    eikonal.harness.native.tool-fs-search:tool-fs-search-service
   (make-instance 'eikonal.harness.native.tool-fs-search:tool-fs-search-service
                  :dependencies (agent-node-dependencies '%tool-fs-search-service)
                  :context host
@@ -1246,7 +1207,8 @@ configuration object."
                  (eikonal.harness.native.tool-fs-search:make-tool-fs-search-config
                   config)))
 
-(defun %tool-jobs-service (host config)
+(define-agent-node %tool-jobs-service (host config)
+    eikonal.harness.native.tool-jobs:tool-jobs-service
   (make-instance 'eikonal.harness.native.tool-jobs:tool-jobs-service
                  :dependencies (agent-node-dependencies '%tool-jobs-service)
                  :context host
@@ -1264,7 +1226,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.tool-jobs:make-tool-jobs-config config)))
 
-(defun %skill-filesystem-service (host config)
+(define-agent-node %skill-filesystem-service (host config)
+    eikonal.harness.native.skill-filesystem:skill-filesystem-service
   (make-instance 'eikonal.harness.native.skill-filesystem:skill-filesystem-service
                  :dependencies (agent-node-dependencies '%skill-filesystem-service)
                  :context host
@@ -1285,7 +1248,8 @@ configuration object."
                  (eikonal.harness.native.skill-filesystem:make-skill-filesystem-config
                   config)))
 
-(defun %tool-skill-service (host config)
+(define-agent-node %tool-skill-service (host config)
+    eikonal.harness.native.tool-skill:tool-skill-service
   (make-instance 'eikonal.harness.native.tool-skill:tool-skill-service
                  :dependencies (agent-node-dependencies '%tool-skill-service)
                  :context host
@@ -1302,7 +1266,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.tool-skill:make-tool-skill-config config)))
 
-(defun %command-goal-service (host config)
+(define-agent-node %command-goal-service (host config)
+    eikonal.harness.native.command-goal:command-goal-service
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.command-goal:command-goal-service
                  :dependencies (agent-node-dependencies '%command-goal-service)
@@ -1311,7 +1276,8 @@ configuration object."
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.commands:+commands-service-name+)))
 
-(defun %goal-tool-service (host config)
+(define-agent-node %goal-tool-service (host config)
+    eikonal.harness.native.tool-goal:goal-tool-service
   (make-instance 'eikonal.harness.native.tool-goal:goal-tool-service
                  :dependencies (agent-node-dependencies '%goal-tool-service)
                  :context host
@@ -1336,7 +1302,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.tool-goal:make-tool-goal-config config)))
 
-(defun %persona-service (host config)
+(define-agent-node %persona-service (host config)
+    eikonal.harness.native.persona:persona-service
   (make-instance 'eikonal.harness.native.persona:persona-service
                  :dependencies (agent-node-dependencies '%persona-service)
                  :context host
@@ -1347,7 +1314,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.persona:make-persona-config config)))
 
-(defun %plan-mode-controller (host config)
+(define-agent-node %plan-mode-controller (host config)
+    eikonal.harness.native.plan-mode:plan-mode-controller
   (make-instance 'eikonal.harness.native.plan-mode:plan-mode-controller
                  :name eikonal.harness.native.plan-mode:+plan-mode-service-name+
                  :dependencies (agent-node-dependencies '%plan-mode-controller)
@@ -1368,7 +1336,8 @@ configuration object."
                   host eikonal.harness.native.agent:+agents-service-name+)
                  :configuration config))
 
-(defun %basic-compaction-engine (host config)
+(define-agent-node %basic-compaction-engine (host config)
+    eikonal.harness.native.compaction-basic:basic-compaction-engine
   (make-instance 'eikonal.harness.native.compaction-basic:basic-compaction-engine
                  :name eikonal.harness.native.compaction:+compaction-service-name+
                  :dependencies (agent-node-dependencies '%basic-compaction-engine)
@@ -1410,7 +1379,8 @@ configuration object."
                       nil)))
                  :configuration config))
 
-(defun %command-compact-service (host config)
+(define-agent-node %command-compact-service (host config)
+    eikonal.harness.native.command-compact:command-compact-service
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.command-compact:command-compact-service
                  :dependencies (agent-node-dependencies '%command-compact-service)
@@ -1422,7 +1392,8 @@ configuration object."
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.compaction:+compaction-service-name+)))
 
-(defun %tool-result-pruner (host config)
+(define-agent-node %tool-result-pruner (host config)
+    eikonal.harness.native.compaction-tool-result-pruner:tool-result-pruner
   (make-instance
    'eikonal.harness.native.compaction-tool-result-pruner:tool-result-pruner
    :dependencies (agent-node-dependencies '%tool-result-pruner)
@@ -1439,7 +1410,8 @@ configuration object."
    (eikonal.harness.native.compaction-tool-result-pruner:make-tool-result-pruner-config
     config)))
 
-(defun %ask-user-tool-service (host config)
+(define-agent-node %ask-user-tool-service (host config)
+    eikonal.harness.native.tool-ask-user:ask-user-tool-service
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.tool-ask-user:ask-user-tool-service
                  :dependencies (agent-node-dependencies '%ask-user-tool-service)
@@ -1452,7 +1424,8 @@ configuration object."
                   host
                   eikonal.harness.native.user-questions:+user-questions-service-name+)))
 
-(defun %todo-tool (host config)
+(define-agent-node %todo-tool (host config)
+    eikonal.harness.native.tool-todo:todo-tool
   (make-instance 'eikonal.harness.native.tool-todo:todo-tool
                  :dependencies (agent-node-dependencies '%todo-tool)
                  :registry
@@ -1466,7 +1439,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.tool-todo:make-todo-config config)))
 
-(defun %tool-web-service (host config)
+(define-agent-node %tool-web-service (host config)
+    eikonal.harness.native.tool-web:tool-web-service
   (make-instance 'eikonal.harness.native.tool-web:tool-web-service
                  :dependencies (agent-node-dependencies '%tool-web-service)
                  :context host
@@ -1484,7 +1458,8 @@ configuration object."
                  :configuration
                  (eikonal.harness.native.tool-web:make-tool-web-config config)))
 
-(defun %present-tool-service (host config)
+(define-agent-node %present-tool-service (host config)
+    eikonal.harness.native.tool-present:present-tool-service
   (make-instance 'eikonal.harness.native.tool-present:present-tool-service
                  :dependencies (agent-node-dependencies '%present-tool-service)
                  :context host

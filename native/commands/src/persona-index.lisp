@@ -90,7 +90,9 @@ complete-prompt policy, and runtime-context choice."
     (nreverse disposers)))
 
 (define-service persona-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The persona row: a scope's prefix and suffix prompt sections.
 

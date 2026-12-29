@@ -291,7 +291,10 @@ lookup base."
          "handler" (lambda (invocation) (execute-goal-command ctx invocation)))))
 
 (define-service command-goal-service
-    (:documentation
+    (:requires
+     (list eikonal.harness.native.commands:+commands-service-name+
+           eikonal.harness.native.goal:+goal-service-name+)
+     :documentation
      "The human-facing `/goal' command as a native service.
 
 CONTEXT is the lookup base the executor closes over; RUNTIME is the command

@@ -425,7 +425,11 @@ with an unusable bound registers nothing at all."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-skill-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.agent:+agents-service-name+
+           eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.skill:+skills-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing skill loader, its durable session catalog, and the `/name'
 invocation gesture.

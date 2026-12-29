@@ -620,7 +620,8 @@ registries untouched."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-bash-service
-    (:mixins disposable-service-mixin
+    (:requires +tool-bash-inject+
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing `bash' tool and its prompt guidance.
 

@@ -146,7 +146,11 @@ unusable configuration leaves the registries untouched."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-web-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.web:+web-service-name+
+           eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing `web_search' and `web_fetch' tools and their guidance.
 

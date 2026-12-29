@@ -323,7 +323,12 @@ field."
 ;;; ---------------------------------------------------------------------------
 
 (define-service plan-mode-controller
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.system-prompt:+system-prompt-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+
+           eikonal.harness.native.agent:+agents-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The plan-mode controller, published as the `plan-mode' service.
 

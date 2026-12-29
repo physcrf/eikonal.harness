@@ -513,7 +513,13 @@ registers nothing at all."
      (tool-runtime-register tools ctx (%update-goal-tool ctx services blocked-after)))))
 
 (define-service goal-tool-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.system-prompt:+system-prompt-service-name+
+           eikonal.harness.native.agent:+agents-service-name+
+           eikonal.harness.native.goal:+goal-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing goal tools and their policy section.
 

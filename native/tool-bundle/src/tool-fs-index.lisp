@@ -156,7 +156,8 @@ approval service, and llm runtime are optional instances the hosted rule also
 passes, because the original resolved them per call and conditionally.")
 
 (define-service tool-fs-service
-    (:mixins disposable-service-mixin
+    (:requires +tool-fs-inject+
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing `read', `read_image', `write', `edit', and `apply_patch'
 filesystem tools, their prompt guidance, and their mutation controller.

@@ -329,7 +329,11 @@ composition's validated TOOL-PRESENT-CONFIG."
                           (%record-delivery pending exec result))))))
 
 (define-service present-tool-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.agent:+agents-service-name+
+           eikonal.harness.native.fs:+fs-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing `present' tool and its delivery recorder.
 

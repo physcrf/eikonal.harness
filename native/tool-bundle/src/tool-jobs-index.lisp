@@ -822,7 +822,11 @@ or wake budget registers nothing at all."
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-jobs-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.jobs:+jobs-service-name+
+           eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing background-job tools, their prompt section, and delivery.
 

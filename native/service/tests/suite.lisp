@@ -49,6 +49,8 @@
   ((plain :initarg :plain :reader reload-refuses-plain)
    (attempts :initform 0 :accessor reload-refuses-attempts)))
 
+(define-service requires-service (:requires (list :plain)) ())
+
 (defmethod activate ((service reload-refuses))
   (incf (reload-refuses-attempts service))
   (when (> (reload-refuses-attempts service) 1)
@@ -138,6 +140,15 @@
     (is (equal '(:plain) (service-dependencies leaf)))
     (is (service-p leaf))
     (is (typep leaf 'leaf))))
+
+(test define-service-exposes-class-dependency-metadata
+  (is (equal '(:plain) (service-dependency-names 'leaf)))
+  (is (equal '(:plain) (service-dependency-names 'requires-service)))
+  (is (null (service-dependency-names 'plain))))
+
+(test invalid-class-dependency-metadata-is-refused
+  (signals error
+    (eval '(define-service bad-requires-service (:requires 42) ()))))
 
 (test start-activates-dependencies-first
   (let ((context (a-tree)))

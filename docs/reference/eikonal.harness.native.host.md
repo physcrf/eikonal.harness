@@ -56,7 +56,7 @@
 | function | `context-waterfall` | (CONTEXT NAME &REST ARGUMENTS) | Compose listeners for NAME around the innermost continuation. |
 | generic | `deactivate` | (SERVICE) | Stop SERVICE. The context calls this in reverse dependency order. |
 | macro | `define-hosted-service` | (CLASS (HOST CONFIG) &BODY INITARGS) | State how CLASS is constructed against HOST from a row's CONFIG. |
-| macro | `define-service` | (NAME (&KEY (DEPENDENCIES 'NIL) DOCUMENTATION (MIXINS 'NIL)) &BODY SLOTS) | Define NAME as a SERVICE subclass, plus a MAKE-NAME constructor. |
+| macro | `define-service` | (NAME (&KEY (DEPENDENCIES 'NIL) REQUIRES DOCUMENTATION (MIXINS 'NIL)) &BODY SLOTS) | Define NAME as a SERVICE subclass, plus a MAKE-NAME constructor. |
 | condition | `dependency-cycle` |  |  |
 | generic | `dependency-cycle-services` | (CONDITION) |  |
 | function | `dispose-context` | (CONTEXT) | Dispose CONTEXT and every scope below it. Answers CONTEXT. |

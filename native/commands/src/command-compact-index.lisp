@@ -145,7 +145,10 @@ arguments at all."
          "handler" (lambda (invocation) (execute-compact ctx compaction invocation)))))
 
 (define-service command-compact-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.commands:+commands-service-name+
+           eikonal.harness.native.compaction:+compaction-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The `/compact` command: the registry it registers into and the engine it drives.
 

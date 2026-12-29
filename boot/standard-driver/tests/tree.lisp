@@ -135,6 +135,20 @@ whole face from 0.2.1.")
     (is (not (null preset)))
     (is (null (getf preset :inject)))))
 
+(test agent-node-dependencies-come-from-service-class-metadata
+  (let ((dependencies
+          (eikonal.harness.boot.standard-driver::agent-node-dependencies
+           'eikonal.harness.boot.standard-driver::%tool-bash-service)))
+    (is (member eikonal.harness.native.shell:+shell-service-name+ dependencies))
+    (is (equal dependencies
+               (eikonal.harness.native.service:service-dependency-names
+                'eikonal.harness.native.tool-bash:tool-bash-service))))
+  ;; A dependency name may be a string, as the filesystem service's is.
+  (is (member "fs"
+              (eikonal.harness.boot.standard-driver::agent-node-dependencies
+               'eikonal.harness.boot.standard-driver::%tool-fs-service)
+              :test #'equal)))
+
 (test the-declared-faces-are-the-ones-the-upstream-files-state
   ;; The two counts above are the upstream files' own `- id:' counts, so a row
   ;; added to or dropped from either face fails here before it can silently

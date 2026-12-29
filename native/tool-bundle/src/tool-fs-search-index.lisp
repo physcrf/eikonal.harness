@@ -157,7 +157,8 @@ the row's dependency spelling.  The spill store is an optional instance the host
 rule also passes, because the source resolved it per call and conditionally.")
 
 (define-service tool-fs-search-service
-    (:mixins disposable-service-mixin
+    (:requires +tool-fs-search-inject+
+     :mixins disposable-service-mixin
      :documentation
      "The model-facing `glob' and `grep' discovery tools and their prompt guidance.
 

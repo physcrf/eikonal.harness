@@ -92,8 +92,10 @@
 | function | `make-tool-not-found-error` | (TOOL-NAME &OPTIONAL REACHABLE-FROM) | Build one TOOL-NOT-FOUND-ERROR for TOOL-NAME. |
 | function | `make-tool-output-error` | (TOOL-NAME VIOLATIONS) | Build one TOOL-OUTPUT-ERROR for TOOL-NAME from VIOLATIONS. |
 | function | `make-tool-result` | (&KEY (CONTENT #()) IS-ERROR VALUE VALUE-PRESENT-P ERROR ERROR-PRESENT-P META META-PRESENT-P ADDITIONAL-CONTEXTS ADDITIONAL-CONTEXTS-PRESENT-P CONCLUDES-TURN SOURCE) |  |
+| function | `make-tool-runtime-config` | (CONFIG) | Construct TOOLS-CONFIG from row CONFIG, refusing the removed fields. |
 | function | `make-tool-runtime-service` | (&REST INITARGS) | Construct a TOOL-RUNTIME-SERVICE from INITARGS. |
 | function | `make-tool-stage` | (KIND &KEY EXEC RESULT) |  |
+| function | `make-tools-config` | (PLIST) | Construct a TOOLS-CONFIG from PLIST, validated by its schema. |
 | condition | `max-parallel-sub-calls-error` |  | The overlap cap is not a positive integer. |
 | condition | `missing-cancellation-state-error` |  | A pipeline phase read an execution the registry never prepared. |
 | class | `native-tool-executor` |  | Native function calling: every visible capability is declared as itself. |
@@ -258,6 +260,8 @@
 | generic | `tool-value->json` | (VALUE) | Convert a tool body's VALUE to the lossless JSON value the registry stores. |
 | condition | `tool-when-not-callable-error` |  | A registration's `when' option is not a function. |
 | generic | `tool-when-not-callable-error-name` | (CONDITION) |  |
+| class | `tools-config` |  |  |
+| generic | `tools-config-max-tool-retry-attempts` | (OBJECT) |  |
 | condition | `tools-error` |  | Base for every refusal this module authors itself, other than the five |
 | generic | `tools-error-code` | (CONDITION) |  |
 | function | `transient-provider-failure-p` | (CONDITION) | True when the PROVIDER-REQUEST-FAILED's failure snapshot is transient. |
