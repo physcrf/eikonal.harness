@@ -116,7 +116,7 @@ constructor argument, exactly as the composition row builds it.  CTX is the
 loop's own inject-carrying context (see MOUNT-AGENT-LOOP-TEST-HARNESS)."
   (make-agent-loop-service
    :context ctx
-   :configuration configuration
+   :configuration (make-agent-loop-settings (or configuration '()))
    :agents (host:host-service ctx +agents-service-name+)
    :sessions (host:host-service ctx +sessions-service-name+)
    :tool-runtime (host:host-service ctx +tool-runtime-service-name+)

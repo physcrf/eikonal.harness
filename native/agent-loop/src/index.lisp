@@ -139,44 +139,48 @@ internal, so this is the same constant spelled where it is read.")
 Only the label is required, because every other field a row may state is a
 patchable part of the route or of the session it names.")
 
-(defconfig-view agent-loop-settings
-    (:documentation
-     "The agent-loop service's resolved configuration, as an object.
-
-The composition entry, the settings section, and the stored resolved value were
-plists; this is the view the constructor and the accessors read, while
-AGENT-LOOP-CONFIG keeps answering the wire plist callers compare."
-     :schema +config-schema+
-     :schema-documentation
-     "The plugin configuration: the parallelism cap and the agents to start.
-
-The cap carries its default rather than an absent value because a scheduler reads
-it on every decision; the agents array defaults to empty.")
-  (max-parallel-tool-calls
-   :type :number :step 1 :min 1
-   :schema-default +default-max-parallel-tool-calls+)
-  (agents
-   :default #()
-   :schema (schema-default
-            (schema-array +configured-agent-schema+)
-            #()))
-  (dispatch-timeout-seconds
-   :type :number :min 1
-   :schema-default *dispatch-timeout-seconds*))
-
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
-  (schema-validate +config-schema+ config))
+(defconfig agent-loop-settings
+  ((max-parallel-tool-calls
+    :type :number
+    :default 10
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-max-parallel-tool-calls+)
+    :documentation "The parallelism cap a scheduler reads on every decision.")
+   (agents
+    :type t
+    :default #()
+    :schema (schema-default
+             (schema-array +configured-agent-schema+)
+             #())
+    :documentation "The agents to start at boot; empty is the shipped default.")
+   (dispatch-timeout-seconds
+    :type :number
+    :default 620
+    :schema (schema-default
+             (schema-min (schema-number) 1)
+             *dispatch-timeout-seconds*)
+    :documentation "How long one parallel tool group waits before it gives up.")))
 
 (defun resolve-configuration (configuration)
   "Validate CONFIGURATION, signalling the framework's validation condition.
 
-Construction calls this before any registration exists, so an unusable deployment
-leaves no half-mounted service behind."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    validated))
+CONFIGURATION is the AGENT-LOOP-SETTINGS object the composition built; a raw
+plist is accepted for a direct caller.  Construction calls this before any
+registration exists, so an unusable deployment leaves no half-mounted service
+behind."
+  (let ((config (if (typep configuration 'agent-loop-settings)
+                    (list :max-parallel-tool-calls
+                          (agent-loop-settings-max-parallel-tool-calls configuration)
+                          :agents (agent-loop-settings-agents configuration)
+                          :dispatch-timeout-seconds
+                          (agent-loop-settings-dispatch-timeout-seconds configuration))
+                    (or configuration '()))))
+    (multiple-value-bind (validated issues)
+        (schema-validate agent-loop-settings-native-schema config)
+      (when issues
+        (error 'validation-error :issues issues))
+      validated)))
 
 (defparameter +settings-schema+
   (schema-object

@@ -122,7 +122,7 @@ from the module could not catch a change to it.")
   "Construct the native loop over CTX's deployments, without mounting it."
   (make-agent-loop-service
    :context ctx
-   :configuration configuration
+   :configuration (make-agent-loop-settings (or configuration '()))
    :agents (host:host-service ctx +agents-service-name+)
    :sessions (host:host-service ctx +sessions-service-name+)
    :tool-runtime (host:host-service ctx +tool-runtime-service-name+)

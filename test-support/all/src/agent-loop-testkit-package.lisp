@@ -51,6 +51,7 @@
                 #:+agent-loop-service-name+
                 #:agent-loop-create
                 #:inbox-claim
+                #:make-agent-loop-settings
                 #:make-agent-loop-service)
   (:export
    #:mount-native-executor

@@ -139,7 +139,7 @@
                 #:scope-dispose
                 #:scope-raw-dispose)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view
+                #:defconfig
                 #:schema-any
                 #:schema-array
                 #:schema-default
@@ -295,7 +295,6 @@
    #:agent-loop-service-persistence
    #:agent-loop-config
    #:agent-loop-settings
-   #:agent-loop-settings-p
    #:agent-loop-settings-max-parallel-tool-calls
    #:agent-loop-settings-dispatch-timeout-seconds
    #:agent-loop-settings-agents

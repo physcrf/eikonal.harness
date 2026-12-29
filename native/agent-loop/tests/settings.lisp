@@ -134,8 +134,13 @@ an injection resolves the moment its provider exists."
                    (list :max-parallel-tool-calls 3
                          :dispatch-timeout-seconds 1.5
                          :agents (vector (list :id "a"))))))
-    (is (agent-loop-settings-p settings))
+    (is (typep settings 'agent-loop-settings))
     (is (= 3 (agent-loop-settings-max-parallel-tool-calls settings)))
     (is (= 1.5 (agent-loop-settings-dispatch-timeout-seconds settings)))
     (is (= 1 (length (agent-loop-settings-agents settings))))
-    (is (eq settings (make-agent-loop-settings settings)))))
+    ;; The defaults are the shipped cap, timeout, and empty agent list.
+    (let ((default (make-agent-loop-settings '())))
+      (is (= +default-max-parallel-tool-calls+
+             (agent-loop-settings-max-parallel-tool-calls default)))
+      (is (= 620 (agent-loop-settings-dispatch-timeout-seconds default)))
+      (is (zerop (length (agent-loop-settings-agents default)))))))

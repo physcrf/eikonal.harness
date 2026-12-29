@@ -240,7 +240,8 @@
                        eikonal.harness.native.system-prompt:+system-prompt-service-name+
                        eikonal.harness.native.session-projection:+session-projections-service-name+)
                  :context host
-                 :configuration config
+                 :configuration
+                 (eikonal.harness.native.agent-loop:make-agent-loop-settings config)
                  :agents
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.agent:+agents-service-name+)
