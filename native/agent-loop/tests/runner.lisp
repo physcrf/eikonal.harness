@@ -114,8 +114,9 @@
 
 (test input-commands-are-taken-ahead-of-queued-calls
   ;; The pump lifts :STEER/:INJECT/:CANCEL out of the queue while a :CALL is
-  ;; running, leaving later calls in submission order.  A threadless runner
-  ;; makes the partition observable without racing the scheduler.
+  ;; running, one at a time and in order, leaving later calls in submission
+  ;; order.  A threadless runner makes the partition observable without racing
+  ;; the scheduler.
   (let* ((agent (stub-agent "runner-partition"))
          (runner (eikonal.harness.native.agent-loop::%make-agent-runner
                   agent "runner partition"))
@@ -129,8 +130,13 @@
                   :inject :payload :m)))
     (setf (eikonal.harness.native.agent-loop::agent-runner-commands runner)
           (list call send steer inject))
-    (is (equal (list send steer inject)
-               (eikonal.harness.native.agent-loop::%runner-take-inputs runner)))
+    (is (eq send
+            (eikonal.harness.native.agent-loop::%runner-take-input runner)))
+    (is (eq steer
+            (eikonal.harness.native.agent-loop::%runner-take-input runner)))
+    (is (eq inject
+            (eikonal.harness.native.agent-loop::%runner-take-input runner)))
+    (is (null (eikonal.harness.native.agent-loop::%runner-take-input runner)))
     (is (equal (list call)
                (eikonal.harness.native.agent-loop::agent-runner-commands
                 runner)))))

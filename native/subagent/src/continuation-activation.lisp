@@ -691,7 +691,11 @@ Answers the published process-local Activation."
                  (lambda (payload)
                    (when (eq (getf payload :status) :idle)
                      (request-settlement registry activation)))))
-              (funcall (activation-observer-start observer) (getf handle :agent)))
+              (funcall (activation-observer-start observer) (getf handle :agent))
+              ;; HN1.5.5: the child's messages and turn run on its own runner
+              ;; thread, so its session and inbox have a single writer and a
+              ;; parent can reach it from elsewhere while it works.
+              (ensure-agent-runner (getf handle :agent)))
           (error (condition)
             (handler-case (rollback-unpublished registry activation)
               (error () nil))

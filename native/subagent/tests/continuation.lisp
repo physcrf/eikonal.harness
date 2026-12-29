@@ -341,18 +341,29 @@ a capacity case pins is that the one-shot lifetime is never counted."
 (defvar *cancel-trace* '()
   "Every AGENT-CANCEL the current case observed, newest first.")
 
+(defvar *cancel-trace-lock*
+  (eikonal.harness.threads:make-recursive-lock :name "subagent test cancel trace")
+  "Guards *CANCEL-TRACE*: a child's runner thread may cancel while the case reads.")
+
 (defvar *cancel-trace-enabled* nil
   "Whether AGENT-CANCEL records into *CANCEL-TRACE*.
 
 `AGENT-CANCEL' is a generic function, so a call site compiles to a direct
 dispatch and replacing the function cell does not intercept it; the case
 installs one global `:AROUND' method instead, and that method stays inert
-outside a traced case.")
+outside a traced case.  The state is thread-shared because the cancel may land
+on a child's own runner thread.")
 
 (defmethod agent-cancel :around (agent cause &optional options)
   (when *cancel-trace-enabled*
-    (push (list agent cause options) *cancel-trace*))
+    (eikonal.harness.threads:with-recursive-lock (*cancel-trace-lock*)
+      (push (list agent cause options) *cancel-trace*)))
   (call-next-method))
+
+(defun cancel-trace-entries ()
+  "*CANCEL-TRACE*'s entries, oldest first, read under its lock."
+  (eikonal.harness.threads:with-recursive-lock (*cancel-trace-lock*)
+    (reverse *cancel-trace*)))
 
 (defun first-cancel-per-agent ()
   "*CANCEL-TRACE* reduced to the oldest cancel of each Agent, oldest first.
@@ -362,7 +373,7 @@ teardown cancels twice (the chosen cause, then the handle's own disposal); the
 port reproduces that one-observation-per-Agent reading."
   (let ((seen '())
         (kept '()))
-    (dolist (entry (reverse *cancel-trace*))
+    (dolist (entry (cancel-trace-entries))
       (let ((id (agent-id (first entry))))
         (unless (member id seen :test #'equal)
           (push id seen)
@@ -379,10 +390,19 @@ port reproduces that one-observation-per-Agent reading."
   "Run BODY with every AGENT-CANCEL recorded into *CANCEL-TRACE*.
 
 Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
-'cancel')', which the port cannot install per instance."
-  `(let ((*cancel-trace* '())
-         (*cancel-trace-enabled* t))
-     ,@body))
+'cancel')', which the port cannot install per instance.  The trace is installed
+globally, not in a dynamic binding, because the cancel can land on a child's
+runner thread."
+  `(let ((previous-trace *cancel-trace*)
+         (previous-enabled *cancel-trace-enabled*))
+     (eikonal.harness.threads:with-recursive-lock (*cancel-trace-lock*)
+       (setf *cancel-trace* '()
+             *cancel-trace-enabled* t))
+     (unwind-protect
+          (progn ,@body)
+       (eikonal.harness.threads:with-recursive-lock (*cancel-trace-lock*)
+         (setf *cancel-trace* previous-trace
+               *cancel-trace-enabled* previous-enabled)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Replacing a collaborator
@@ -2312,17 +2332,37 @@ It is called as `(AGENT MESSAGE KIND)' with KIND `:FOLLOWUP' or `:STEER', and a
 true answer means the interceptor handled the call; NIL falls through to the real
 method.  The original patches a live Agent's `followup' and `steer' methods, which
 a direct dispatch cannot be intercepted for here, so one global `:AROUND' pair
-consults this variable instead and stays inert outside a case that binds it.")
+consults this variable instead and stays inert outside a case that binds it.
+This binding is only visible on the binding thread; WITH-INBOX-INTERCEPTOR
+installs the case-wide one for a child's runner thread.")
+
+(defvar *installed-inbox-interceptor* nil
+  "The case-wide interceptor installed by WITH-INBOX-INTERCEPTOR.")
+
+(defun %inbox-interceptor ()
+  "The interceptor in force: the thread's binding, else the case-wide one."
+  (or *inbox-interceptor* *installed-inbox-interceptor*))
+
+(defmacro with-inbox-interceptor ((interceptor) &body body)
+  "Run BODY with INTERCEPTOR installed for every thread the case reaches.
+
+The delivery being intercepted runs on the target's own runner thread, so the
+usual dynamic binding on the case thread would not be visible."
+  `(let ((previous *installed-inbox-interceptor*))
+     (setf *installed-inbox-interceptor* ,interceptor)
+     (unwind-protect
+          (progn ,@body)
+       (setf *installed-inbox-interceptor* previous))))
 
 (defmethod agent-followup :around ((agent agent) message)
-  (if (and *inbox-interceptor*
-           (funcall *inbox-interceptor* agent message :followup))
+  (if (and (%inbox-interceptor)
+           (funcall (%inbox-interceptor) agent message :followup))
       nil
       (call-next-method)))
 
 (defmethod agent-steer :around ((agent agent) message)
-  (if (and *inbox-interceptor*
-           (funcall *inbox-interceptor* agent message :steer))
+  (if (and (%inbox-interceptor)
+           (funcall (%inbox-interceptor) agent message :steer))
       nil
       (call-next-method)))
 
@@ -2709,7 +2749,7 @@ that function is the same injection without a read-only slot write."
           (on-child-flush ctx parent
                           (lambda (session)
                             (declare (ignore session))
-                            (push (not (null *cancel-trace*)) flushes)))
+                            (push (not (null (cancel-trace-entries))) flushes)))
           (drain-manager ctx)
           (is (not (null (agent-cancels-of child-id))))
           (setf flushes (nreverse flushes))
@@ -3306,20 +3346,20 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
   (let* ((stack (continuable-stack :script (list (text-response "the answer"))))
          (ctx (stack-ctx stack))
          (parent (stack-parent stack))
-         (ends (recorded-ends ctx))
-         (*inbox-interceptor*
-           (lambda (agent message kind)
-             (declare (ignore message kind))
-             (when (eq agent parent)
-               (error 'simple-error :format-control "parent closed during delivery"))
-             nil)))
+         (ends (recorded-ends ctx)))
+    (with-inbox-interceptor
+     ((lambda (agent message kind)
+        (declare (ignore message kind))
+        (when (eq agent parent)
+          (error 'simple-error :format-control "parent closed during delivery"))
+        nil))
     (capture-logger-warnings ctx)
     (let* ((started (start-continuable ctx parent))
            (child-id (getf started :child-id)))
       (is (eq t (settled-p ctx child-id)))
       (is (= 1 (length (recorded ends))))
       (is (eq :completed (subagent-run-end-info-stop-reason (end-info-of ends 1))))
-      (is (not (null (warned-about "settlement notice was not delivered")))))))
+      (is (not (null (warned-about "settlement notice was not delivered"))))))))
 
 (test stays-silent-about-a-child-the-caller-was-told-does-not-exist
   "A start rolled back by a drain owes the parent no settlement account."
@@ -4115,7 +4155,7 @@ Unlike AGENT-CANCELS-OF this keeps repeats, so a case can tell a second signal
 from the first."
   (let ((id (if (typep agent 'agent) (agent-id agent) agent)))
     (remove-if-not (lambda (entry) (equal (agent-id (first entry)) id))
-                   (reverse *cancel-trace*))))
+                   (cancel-trace-entries))))
 
 (defun first-cancel-cause (agent)
   "The cause of AGENT's oldest recorded cancel, or NIL."
@@ -4440,5 +4480,123 @@ child back to its host through Agent directly."
           (is (zerop (count :user (cancel-entries-for child)
                             :key (lambda (entry) (getf (second entry) :kind)))))))
       (is (eq t (settled-p ctx child-id))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Continuable child runners (HN1.5.5)
+;;; ---------------------------------------------------------------------------
+
+(test a-continuable-child-runs-its-turn-on-its-own-runner
+  "The child's model call is driven by its own runner thread, not the caller's."
+  (let* ((stack (continuable-stack :script '()))
+         (ctx (stack-ctx stack))
+         (parent (stack-parent stack))
+         (box (list nil))
+         (observed-thread nil)
+         (observed-runner nil))
+    (watch-created-children ctx parent box)
+    (park-parent ctx parent)
+    (adapter-fallback
+     (stack-adapter stack)
+     (lambda (options)
+       (declare (ignore options))
+       (let ((child (car box)))
+         (setf observed-thread (eikonal.harness.threads:current-thread)
+               observed-runner
+               (eikonal.harness.native.agent-loop:find-agent-runner child)))
+       (text-response "child answer")))
+    (let* ((started (start-continuable ctx parent))
+           (child-id (getf started :child-id)))
+      (is (not (null observed-runner)))
+      (is (not (eq observed-thread (eikonal.harness.threads:current-thread))))
+      (is (eq observed-thread
+              (eikonal.harness.native.agent-loop:agent-runner-thread
+               observed-runner)))
+      (is (eq t (settled-p ctx child-id))))))
+
+(test a-continuable-child-is-steerable-from-another-thread
+  "A steer submitted from another thread reaches the running child's next step."
+  (let* ((started-gate
+           (eikonal.harness.threads:make-semaphore :name "continuation steer started"))
+         (release-gate
+           (eikonal.harness.threads:make-semaphore :name "continuation steer release"))
+         (box (list nil))
+         (steered nil)
+         (stack (continuable-stack :script '()))
+         (ctx (stack-ctx stack))
+         (parent (stack-parent stack)))
+    (watch-created-children ctx parent box)
+    (park-parent ctx parent)
+    (adapter-fallback
+     (stack-adapter stack)
+     (lambda (options)
+       (declare (ignore options))
+       (eikonal.harness.threads:signal-semaphore started-gate)
+       (eikonal.harness.threads:wait-on-semaphore release-gate :timeout 5)
+       (text-response "first answer"))
+     (text-response "after steer"))
+    (let ((steerer
+            (eikonal.harness.threads:make-thread
+             (lambda ()
+               (eikonal.harness.threads:wait-on-semaphore started-gate :timeout 5)
+               (agent-steer (car box)
+                            (create-user-message (message "steered from another thread")
+                                                 (list :kind :user)))
+               (setf steered t)
+               (eikonal.harness.threads:signal-semaphore release-gate))
+             :name "continuation steerer")))
+      (unwind-protect
+           (let* ((started (start-continuable ctx parent))
+                  (child-id (getf started :child-id)))
+             (eikonal.harness.threads:join-thread steerer :timeout 5)
+             (is (eq t steered))
+             (is (= 2 (length (served-requests (stack-adapter stack)))))
+             (is (equal '("child task" "steered from another thread")
+                        (user-texts (stored-events ctx child-id))))
+             (is (equal '(:completed)
+                        (turn-end-reasons (stored-events ctx child-id))))
+             (is (eq t (settled-p ctx child-id))))
+        (eikonal.harness.threads:signal-semaphore release-gate)
+        (eikonal.harness.threads:join-thread steerer :timeout 5)))))
+
+(test a-running-continuable-child-is-interruptible-from-another-thread
+  "An interrupt from another thread aborts the child's running turn."
+  (let* ((started-gate
+           (eikonal.harness.threads:make-semaphore :name "continuation interrupt started"))
+         (release-gate
+           (eikonal.harness.threads:make-semaphore :name "continuation interrupt release"))
+         (box (list nil))
+         (interrupted nil)
+         (stack (continuable-stack :script '()))
+         (ctx (stack-ctx stack))
+         (parent (stack-parent stack)))
+    (watch-created-children ctx parent box)
+    (park-parent ctx parent)
+    (adapter-fallback
+     (stack-adapter stack)
+     (lambda (options)
+       (declare (ignore options))
+       (eikonal.harness.threads:signal-semaphore started-gate)
+       (eikonal.harness.threads:wait-on-semaphore release-gate :timeout 5)
+       (text-response "too late")))
+    (let ((interrupter
+            (eikonal.harness.threads:make-thread
+             (lambda ()
+               (eikonal.harness.threads:wait-on-semaphore started-gate :timeout 5)
+               (subagent-runtime-interrupt
+                (subagents-of ctx) (agent-id (car box))
+                (list :kind :user :parent-session-id (agent-id parent)))
+               (setf interrupted t)
+               (eikonal.harness.threads:signal-semaphore release-gate))
+             :name "continuation interrupter")))
+      (unwind-protect
+           (let* ((started (start-continuable ctx parent))
+                  (child-id (getf started :child-id)))
+             (eikonal.harness.threads:join-thread interrupter :timeout 5)
+             (is (eq t interrupted))
+             (is (eq t (settled-p ctx child-id)))
+             (is (equal '(:aborted)
+                        (turn-end-reasons (stored-events ctx child-id)))))
+        (eikonal.harness.threads:signal-semaphore release-gate)
+        (eikonal.harness.threads:join-thread interrupter :timeout 5)))))
 
 ;;; END-OF-FILE-MARKER

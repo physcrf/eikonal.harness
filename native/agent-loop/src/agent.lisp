@@ -461,10 +461,16 @@ itself runs."
     (unwind-protect
          (funcall task signal)
       (%set-phase agent (make-agent-phase :kind :idle :last-turn (phase-last-turn maintenance)))
-      (when (and (not (eq (%cause-kind (abort-signal-reason signal)) :disposed))
-                 (phase-wake-requested maintenance)
-                 (inbox-has-pending-p (agent-inbox agent)))
-        (%wake-driver agent)))))
+      (unless (eq (%cause-kind (abort-signal-reason signal)) :disposed)
+        ;; HN1.5.5: commands queued while maintenance held the agent are applied
+        ;; before the maintenance call returns.  One at a time, so a waking input
+        ;; opens its turn and that turn's own pump still sees the commands
+        ;; behind it — the synchronous driver's quiescence on return.
+        (agent-pump-commands agent)
+        (when (and (phase-wake-requested maintenance)
+                   (eq (phase-kind (%agent-phase agent)) :idle)
+                   (inbox-has-pending-p (agent-inbox agent)))
+          (%wake-driver agent))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The driver boundary

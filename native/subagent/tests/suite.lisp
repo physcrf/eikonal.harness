@@ -188,6 +188,10 @@ every listener in this port is: there is no `this' to carry the carrier."
 (defvar *warnings* '()
   "Warnings the current test's sink received, newest first.")
 
+(defvar *warnings-lock*
+  (eikonal.harness.threads:make-recursive-lock :name "subagent test warnings")
+  "Guards *WARNINGS*: the sink may be called from a child's runner thread.")
+
 (defun %message-text (message)
   "MESSAGE's arguments rendered, which is what the logger would print."
   (apply #'format nil (message-args message)))
@@ -197,16 +201,19 @@ every listener in this port is: there is no `this' to carry the carrier."
 
 The host logger service owns one sink, and a child context shares it, so
 replacing the sink here observes what any service logging through CTX reports."
-  (setf *warnings* '())
+  (eikonal.harness.threads:with-recursive-lock (*warnings-lock*)
+    (setf *warnings* '()))
   (setf (host:logger-service-sink (host:context-logger-service ctx))
         (lambda (message)
           (when (member (host:message-level message)
                         (list host:+log-error+ host:+log-warn+))
-            (push (%message-text message) *warnings*)))))
+            (eikonal.harness.threads:with-recursive-lock (*warnings-lock*)
+              (push (%message-text message) *warnings*))))))
 
 (defun recorded-warnings ()
   "The warnings the current test's sink recorded, oldest first."
-  (nreverse *warnings*))
+  (eikonal.harness.threads:with-recursive-lock (*warnings-lock*)
+    (reverse *warnings*)))
 
 (defun warned-about (fragment)
   "Whether the current test's sink recorded a warning naming FRAGMENT."
@@ -233,10 +240,10 @@ Signals an error when anything failed, so `asdf:test-system' and a
 non-interactive SBCL run both report the failure through their exit status.
 Every scratch directory the run created is removed afterwards; a leak is
 reported and, when the suite itself passed, signalled too."
-  (let ((*warnings* '())
-        (*scratch-dirs* '())
+  (let ((*scratch-dirs* '())
         (passed nil)
         (leaked nil))
+    (setf *warnings* '())
     (unwind-protect
          (let* ((results (run 'subagent-suite))
                 (spawn (run 'eikonal.harness.native.subagent-spawn-in-process/tests::spawn-suite))

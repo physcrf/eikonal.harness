@@ -53,7 +53,9 @@ agent 没有 runner 时自动建一个；非 agent 参数仍在调用线程失�
 `:turn-wrapper` 带进 agent 线程。`agent-send`（`followup`/`steer`/`inject` 的公共
 路径）从别的线程调用时也进入这条邮箱：目标忙时排队立即返回，目标空闲且唤醒时等
 这一回合结束；`agent-when-idle` 把邮箱里待处理的命令也算作未空闲。subagent 子
-agent 仍由 run 线程同步驱动；其投递/结算契约的异步化与独立 runner 是 HN1.5.5。
+agent（one-shot 与 continuable）在发布后各自建立 runner，回合在子 runner 上执行；
+调用方仍同步等待投递的回合完成。continuable 结算的 registry 并发锁与 `agent-send`
+空闲唤醒调用方评估是 HN1.5.5 余项。
 
 线程所有权、命令、ticket 与跨线程协议见 [`agent-thread.md`](agent-thread.md)。
 

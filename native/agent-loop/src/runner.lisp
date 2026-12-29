@@ -181,17 +181,23 @@ one instead of commands that would never run."
          (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
            (agent-runner-commands runner)))))
 
-(defun %runner-take-inputs (runner)
-  "Remove and answer RUNNER's pending input commands, oldest first."
+(defun %runner-take-input (runner)
+  "Remove and answer RUNNER's oldest pending input command, or NIL.
+
+Taking one at a time lets the pump apply it before looking at the next: an
+applied input may itself open a turn, and that turn's own pump must still see
+the commands behind it at the next step boundary."
   (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
-    (let ((inputs '())
-          (others '()))
-      (dolist (command (agent-runner-commands runner))
-        (if (%input-command-kind-p (agent-command-kind command))
-            (push command inputs)
-            (push command others)))
-      (setf (agent-runner-commands runner) (nreverse others))
-      (nreverse inputs))))
+    (let ((front '())
+          (rest (agent-runner-commands runner)))
+      (loop while rest
+            for command = (pop rest)
+            do (if (%input-command-kind-p (agent-command-kind command))
+                   (progn
+                     (setf (agent-runner-commands runner)
+                           (nconc (nreverse front) rest))
+                     (return command))
+                   (push command front))))))
 
 (defun %runner-apply-input (runner command)
   "Apply one input COMMAND on RUNNER's thread."
@@ -441,6 +447,7 @@ carries the condition it signalled."
     (when (and runner
                (eq (eikonal.harness.threads:current-thread)
                    (agent-runner-thread runner)))
-      (dolist (command (%runner-take-inputs runner))
-        (%runner-apply-input runner command))))
+      (loop for command = (%runner-take-input runner)
+            while command
+            do (%runner-apply-input runner command))))
   nil)
