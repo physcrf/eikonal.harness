@@ -873,244 +873,202 @@ over them, then the tools and the loop.")
    (eikonal.harness.native.permission-presets:make-permission-presets-config
     config)))
 
-(defun host-rows (config)
+(defharness host-rows (config)
   "The host face's rows for CONFIG.
 
 CONFIG is a resolved driver configuration; see RESOLVE-CONFIG.  Every path, mode,
 and route the upstream bundle computes with an expression is read from it here."
-  (let* ((view (ensure-driver-config config))
-         (home (driver-config-home view))
-         (workspace (driver-config-workspace view))
-         (mode (driver-config-permission-mode view))
-         (approval (if (eq mode :danger-full-access) :never :ask))
-         (provider (driver-config-provider view))
-         (model (driver-config-model view))
-         (api-key-env (driver-config-api-key-env view))
-         (base-url (driver-config-base-url view)))
-    (list
-     (row "timer" "native-context-plugin"
-          (list :services (vector '%timer-service)))
-     (row "llm" "native-context-plugin"
-          (list :services (vector '%llm-runtime)))
-     (row "deepseek-llm-api-extensions" "native-context-plugin"
-          (list :services (vector '%deepseek-llm-api-extensions)))
-     (row "agent" "native-context-plugin"
-          (list :services (vector '%agent-registry)))
-     ;; The native session store through the service-bundle row.  The row states
-     ;; the native keyword the hosted rule below constructs and maps it to the
-     ;; key consumers resolve, +SESSIONS-SERVICE-NAME+.
-     (row "session" "native-context-plugin"
-          (list :services (vector '%session-store)))
-     (row "session-projection" "native-context-plugin"
-          (list :services (vector '%session-projections)))
-     (row "storage" "native-context-plugin"
-          (list :services (vector '%storage-hub)))
-     (row "storage-json" "native-context-plugin"
-          (list :services (vector '%storage-json-service)
-                :provide nil
-                :config (list :root (join-path home "storages"))))
-     (row "storage-domain" "native-context-plugin"
-          (list :services (vector '%storage-domain-service)
-                :provide nil
-                :config (list :backend "json")))
-     (row "subprocess" "native-context-plugin"
-          (list :services (vector '%local-subprocess-runtime)))
-     ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
-     ;; ported (EIKONAL.HARNESS.SANDBOX.SANDBOX-LOCAL); the row used to name the abstract
-     ;; `sandbox-provider', which has no SANDBOX-CONFINE method at all, so every
-     ;; `workspace-write' command died instead of being wrapped; a host that
-     ;; cannot run bwrap still fails closed rather than running unconfined.  See
-     ;; log.md §4.8.
-     (row "sandbox" "native-context-plugin"
-          (list :services (vector '%local-sandbox-provider)))
-     ;; EXTRA-ROOTS 是这一行在原始版本之外的成员：`workspace-write' 时除工作区
-     ;; root 之外还允许写的绝对目录（eikonal 把 local-projects 放进来）。没有就
-     ;; 整格不写 —— 成员缺失与空数组是两件事，和 :WORKSPACE-ROOT 的理由一样。
-     ;; The loader reads a list whose first element is a string as a plist, so the
-     ;; defconfig view's list of roots is passed to the tree as a vector.
-     (row "sandbox-policy" "native-context-plugin"
-          (list :services (vector '%sandbox-policy)
-                :config (append (list :mode mode :workspace-root workspace)
-                                (when (driver-config-extra-roots view)
-                                  (list :extra-roots
-                                        (coerce (driver-config-extra-roots view)
-                                                'vector))))))
-     ;; Upstream carries `timeoutMs: 60000' here (bundle/base/cordis.patch.yml);
-     ;; without it the executor's own 120000 default applied, which is twice the
-     ;; command budget the standard profile states.  log.md §4.7 lists this row
-     ;; among those that must spell their value out.
-     (row "bash-sandbox" "native-context-plugin"
-          (list :services (vector '%sandbox-bash-executor)
-                :config (list :timeout-ms 60000)))
-     (row "approval" "native-context-plugin"
-          (list :services (vector '%approval-service)
-                :config (list :policy approval)))
-     ;; log.md §4.7 lists this row's `presets' among the values the upstream bundle
-     ;; states concretely.  Without them the plugin's own two-entry default applies,
-     ;; and a `read-only' deployment -- which the sandbox-policy default already
-     ;; selects, so `DSH_PERMISSION_MODE=read-only' is a supported mode -- matches
-     ;; neither entry: the constructor refuses the row, and because the projection,
-     ;; the session seed, and `/permission' are all registered after it, the whole
-     ;; permission surface went missing instead of the row merely staying inactive.
-     ;; The labels are the plugin's own, which are upstream's defaults; upstream's
-     ;; bundle table states neither labels nor a read-only label.
-     (row "permission" "native-context-plugin"
-          (list :services (vector '%permission-preset-service)
-                :config (list :presets
-                (list "read-only"
-                      (list :sandbox :read-only :approval :ask)
-                      "workspace-write"
-                      (list :sandbox :workspace-write :approval :ask
-                            :name "workspace-write"
-                            :description "Write inside the workspace and permitted temporary directories; wider retries require approval.")
-                      "danger-full-access"
-                      (list :sandbox :danger-full-access :approval :never
-                            :name "danger-full-access"
-                            :description "Full file access without approval prompts.")))))
-     (row "shell-env" "native-context-plugin"
-          (list :services (vector '%shell-env-service)))
-     ;; The file-backed provider is the native SETTINGS-FILE-SERVICE, provided under the
-     ;; seam's one key (+SETTINGS-SERVICE-NAME+, this package's own SETTINGS symbol).
-     (row "settings" "native-context-plugin"
-          (list :services (vector '%settings-service)))
-     (row "credentials" "native-context-plugin"
-          (list :services (vector '%credentials-local-service)))
-     (row "session-persistence-jsonl" "native-context-plugin"
-          (list :services (vector '%jsonl-session-persistence)
-                :config (list :root (join-path home "sessions"))))
-     (row "attachment-local" "native-context-plugin"
-          (list :services (vector '%local-attachment-store)))
-     (row "session-log-deepseek" "native-context-plugin"
-          (list :services (vector '%session-log-deepseek-service) :provide nil))
-     (row "session-title" "native-context-plugin"
-          (list :services (vector '%session-title-service)
-                :config (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80)))
-     (row "session-title-llm" "native-context-plugin"
-          (list :services (vector '%first-prompt-service) :provide nil
-                :config (list :target-words 5 :target-cjk-characters 10
-                              :max-input-bytes 4096 :max-output-tokens 64
-                              :timeout-ms 60000)))
-     (row "user-questions" "native-context-plugin"
-          (list :services (vector '%user-question-service)))
-     (row "agent-default-model" "native-context-plugin"
-          (list :services (vector '%agent-default-model-service)
-                :config (list :provider provider :model model)))
-     (row "jobs" "native-context-plugin"
-          (list :services (vector '%local-job-registry)))
-     ;; Upstream's base tree places this row after `jobs' and before `settings';
-     ;; the driver's dependency order puts `settings' earlier, so the row keeps the
-     ;; one neighbour it can.  The service instance names the agent registry and
-     ;; the projection registry as its dependencies, so the row states no inject.
-     (row "llm-retry" "native-context-plugin"
-          (list :services (vector '%llm-retry-service) :provide nil))
-     (row "session-projection-cache" "native-context-plugin"
-          (list :services (vector '%session-projection-cache-service)
-                :config (list :write-every-events 200 :write-interval-ms 5000)))
-     (row "fs-observation-policy" "native-context-plugin"
-          (list :services (vector '%fs-observation)
-                :provide nil))
-     (row "fs-sandbox" "native-context-plugin"
-          (list :services (vector '%sandboxed-file-system)))
-     ;; Upstream 0.2.x mounts the session working directory and its tool in the
-     ;; shared base tree, ahead of the projections that fold it and the tools that
-     ;; read it; both services state those dependencies themselves, so the row
-     ;; order is presentation rather than a requirement.
-     (row "working-directory" "native-context-plugin"
-          (list :services (vector '%working-directory-service)))
-     (row "tool-working-directory" "native-context-plugin"
-          (list :services (vector '%working-directory-tool) :provide nil))
-     (row "skill" "native-context-plugin"
-          (list :services (vector '%skill-registry)))
-     (row "commands" "native-context-plugin"
-          (list :services (vector '%command-runtime-service)))
-     (row "command-feedback" "native-context-plugin"
-          (list :services (vector '%session-feedback-service
-                                  '%command-feedback-service)
-                :provide (list (cons :session-feedback-service
-                                     eikonal.harness.native.command-feedback:+session-feedback-service-name+))))
-     (row "goal" "native-context-plugin"
-          (list :services (vector '%goal-service)))
-     (row "goal-round-driver" "native-context-plugin"
-        (list :services (vector '%goal-round-driver-service) :provide nil))
-     (row "token-meter" "native-context-plugin"
-          (list :services (vector '%token-meter-service)))
-     (row "image-offload" "native-context-plugin"
-          (list :services (vector '%compaction-image-offload-service)
-                :provide nil))
-     (row "session-checkpoint-policy" "native-context-plugin"
-          (list :services (vector '%checkpoint-policy) :provide nil))
-     ;; Upstream's `spill-local' row carries no config: the store then takes its
-     ;; process-private temporary root, which that package's own comment gives as
-     ;; the security default (a spilled tool result must not be readable by other
-     ;; local users).  Pinning it under the home directory kept possibly-content
-     ;; bearing spills there for the whole retention window instead.
-     (row "spill-local" "native-context-plugin"
-          (list :services (vector '%local-spill-store)))
-     (row "spill-policy" "native-context-plugin"
-          (list :services (vector '%spill-policy-service)
-                :provide nil
-                :config (list :max-inline-tokens 200)))
-     (row "timeout-policy" "native-context-plugin"
-          (list :services (vector '%timeout-policy) :provide nil))
-     (row "repeat-tool-reminder" "native-context-plugin"
-          (list :services (vector '%repeat-tool-reminder)
-                :provide nil))
-     (row "ptc-runtime" "native-context-plugin"
-          (list :services (vector '%ptc-runtime)))
-     (row "web" "native-context-plugin"
-          (list :services (vector '%web-runtime)
-                :config (list :search-provider "deepseek-official"
-                              :fetch-provider "http")))
-     (row "web-search-deepseek" "native-context-plugin"
-          (list :services (vector '%web-search-deepseek-service)
-                :provide nil
-                :config (list :api-key-env api-key-env)))
-     (row "web-fetch-http" "native-context-plugin"
-          (list :services (vector '%web-fetch-http-service) :provide nil))
-     (row "mcp-resources" "native-context-plugin"
-          (list :services (vector '%mcp-resource-runtime-service) :provide nil))
-     ;; The declarative preset registry.  Its default names the composition the
-     ;; deployment ships; the preset rows themselves arrive with the split of the
-     ;; agent face, which is still mounted at the root here (log §7.36).
-     (row "agent-presets" "native-context-plugin"
-          (list :services (vector '%agent-presets-service)
-                :config (list :default "standard")))
-     ;; The tool registry is the native service now.  Its prompt registry and its
-     ;; four capability seams are constructor arguments the hosted rule resolves;
-     ;; the service instance states them as dependencies, so the row states no
-     ;; inject list.  The row's `:provide' entry maps the service's own name
-     ;; (`:TOOL-RUNTIME-SERVICE') onto +TOOL-RUNTIME-SERVICE-NAME+, the key every
-     ;; consumer resolves.
-     (row "tools" "native-context-plugin"
-          (list :services (vector '%tool-runtime-service)))
-     ;; Execution form as a composition decision, as upstream's bundle states it.
-     (row "tool-executor-native" "native-context-plugin"
-          (list :services (vector '%native-executor) :provide nil))
-     ;; The persona text travels here rather than on the agent face's `persona'
-     ;; row: `persona' registers the `deployment:persona-prefix' prompt section,
-     ;; which this row owns, and the preset comment says the row exists to
-     ;; *shadow* the deployment default inside the preset's own scope.  A driver
-     ;; that mounts one preset at the root has no such scope, so the deployment
-     ;; row carries the text — which is exactly what the mode bundle does.
-     (row "system-prompt" "native-context-plugin"
-          (list :services (vector '%system-prompt)
-                ;; 0.2.x keeps the persona prefix only: the working directory
-                ;; reaches the model as required runtime context from the service
-                ;; above, and the `cwd' prompt variable no longer exists.
-                :config (list :persona-prefix (persona-prefix config))))
-     (row "llm-deepseek" "native-context-plugin"
-          (list :services (vector '%llm-deepseek-service)
-                :provide nil
-                :config
-                (append (list :api-key-env api-key-env
-                              ;; The transport seam.  A package-qualified symbol,
-                              ;; not a function: the tree is read back from a data
-                              ;; file.
-                              :fetch 'eikonal.harness.util.http:http-request)
-                        (when base-url (list :base-url base-url)))))
-     (row "agent-loop" "native-context-plugin"
-          (list :services (vector '%agent-loop-service)
-                :config (list :agents #()))))))
+  (:bind ((view (ensure-driver-config config))
+          (home (driver-config-home view))
+          (workspace (driver-config-workspace view))
+          (mode (driver-config-permission-mode view))
+          (approval (if (eq mode :danger-full-access) :never :ask))
+          (provider (driver-config-provider view))
+          (model (driver-config-model view))
+          (api-key-env (driver-config-api-key-env view))
+          (base-url (driver-config-base-url view))))
+  (:row "timer" %timer-service)
+  (:row "llm" %llm-runtime)
+  (:row "deepseek-llm-api-extensions" %deepseek-llm-api-extensions)
+  (:row "agent" %agent-registry)
+  ;; The native session store through the service-bundle row.  The row states
+  ;; the native keyword the hosted rule below constructs and maps it to the
+  ;; key consumers resolve, +SESSIONS-SERVICE-NAME+.
+  (:row "session" %session-store)
+  (:row "session-projection" %session-projections)
+  (:row "storage" %storage-hub)
+  (:row "storage-json" %storage-json-service
+        :provide nil
+        :service-config (list :root (join-path home "storages")))
+  (:row "storage-domain" %storage-domain-service
+        :provide nil
+        :service-config (list :backend "json"))
+  (:row "subprocess" %local-subprocess-runtime)
+  ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
+  ;; ported (EIKONAL.HARNESS.SANDBOX.SANDBOX-LOCAL); the row used to name the abstract
+  ;; `sandbox-provider', which has no SANDBOX-CONFINE method at all, so every
+  ;; `workspace-write' command died instead of being wrapped; a host that
+  ;; cannot run bwrap still fails closed rather than running unconfined.  See
+  ;; log.md §4.8.
+  (:row "sandbox" %local-sandbox-provider)
+  ;; EXTRA-ROOTS 是这一行在原始版本之外的成员：`workspace-write' 时除工作区
+  ;; root 之外还允许写的绝对目录（eikonal 把 local-projects 放进来）。没有就
+  ;; 整格不写 —— 成员缺失与空数组是两件事，和 :WORKSPACE-ROOT 的理由一样。
+  ;; The loader reads a list whose first element is a string as a plist, so the
+  ;; defconfig view's list of roots is passed to the tree as a vector.
+  (:row "sandbox-policy" %sandbox-policy
+        :service-config
+        (append (list :mode mode :workspace-root workspace)
+                (when (driver-config-extra-roots view)
+                  (list :extra-roots
+                        (coerce (driver-config-extra-roots view)
+                                'vector)))))
+  ;; Upstream carries `timeoutMs: 60000' here (bundle/base/cordis.patch.yml);
+  ;; without it the executor's own 120000 default applied, which is twice the
+  ;; command budget the standard profile states.  log.md §4.7 lists this row
+  ;; among those that must spell their value out.
+  (:row "bash-sandbox" %sandbox-bash-executor
+        :service-config (list :timeout-ms 60000))
+  (:row "approval" %approval-service
+        :service-config (list :policy approval))
+  ;; log.md §4.7 lists this row's `presets' among the values the upstream bundle
+  ;; states concretely.  Without them the plugin's own two-entry default applies,
+  ;; and a `read-only' deployment -- which the sandbox-policy default already
+  ;; selects, so `DSH_PERMISSION_MODE=read-only' is a supported mode -- matches
+  ;; neither entry: the constructor refuses the row, and because the projection,
+  ;; the session seed, and `/permission' are all registered after it, the whole
+  ;; permission surface went missing instead of the row merely staying inactive.
+  ;; The labels are the plugin's own, which are upstream's defaults; upstream's
+  ;; bundle table states neither labels nor a read-only label.
+  (:row "permission" %permission-preset-service
+        :service-config
+        (list :presets
+              (list "read-only"
+                    (list :sandbox :read-only :approval :ask)
+                    "workspace-write"
+                    (list :sandbox :workspace-write :approval :ask
+                          :name "workspace-write"
+                          :description "Write inside the workspace and permitted temporary directories; wider retries require approval.")
+                    "danger-full-access"
+                    (list :sandbox :danger-full-access :approval :never
+                          :name "danger-full-access"
+                          :description "Full file access without approval prompts."))))
+  (:row "shell-env" %shell-env-service)
+  ;; The file-backed provider is the native SETTINGS-FILE-SERVICE, provided under the
+  ;; seam's one key (+SETTINGS-SERVICE-NAME+, this package's own SETTINGS symbol).
+  (:row "settings" %settings-service)
+  (:row "credentials" %credentials-local-service)
+  (:row "session-persistence-jsonl" %jsonl-session-persistence
+        :service-config (list :root (join-path home "sessions")))
+  (:row "attachment-local" %local-attachment-store)
+  (:row "session-log-deepseek" %session-log-deepseek-service
+        :provide nil)
+  (:row "session-title" %session-title-service
+        :service-config (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
+  (:row "session-title-llm" %first-prompt-service
+        :provide nil
+        :service-config
+        (list :target-words 5 :target-cjk-characters 10
+              :max-input-bytes 4096 :max-output-tokens 64
+              :timeout-ms 60000))
+  (:row "user-questions" %user-question-service)
+  (:row "agent-default-model" %agent-default-model-service
+        :service-config (list :provider provider :model model))
+  (:row "jobs" %local-job-registry)
+  ;; Upstream's base tree places this row after `jobs' and before `settings';
+  ;; the driver's dependency order puts `settings' earlier, so the row keeps the
+  ;; one neighbour it can.  The service instance names the agent registry and
+  ;; the projection registry as its dependencies, so the row states no inject.
+  (:row "llm-retry" %llm-retry-service
+        :provide nil)
+  (:row "session-projection-cache" %session-projection-cache-service
+        :service-config (list :write-every-events 200 :write-interval-ms 5000))
+  (:row "fs-observation-policy" %fs-observation
+        :provide nil)
+  (:row "fs-sandbox" %sandboxed-file-system)
+  ;; Upstream 0.2.x mounts the session working directory and its tool in the
+  ;; shared base tree, ahead of the projections that fold it and the tools that
+  ;; read it; both services state those dependencies themselves, so the row
+  ;; order is presentation rather than a requirement.
+  (:row "working-directory" %working-directory-service)
+  (:row "tool-working-directory" %working-directory-tool
+        :provide nil)
+  (:row "skill" %skill-registry)
+  (:row "commands" %command-runtime-service)
+  (:row "command-feedback" (%session-feedback-service %command-feedback-service)
+        :provide
+        (list (cons :session-feedback-service
+                    eikonal.harness.native.command-feedback:+session-feedback-service-name+)))
+  (:row "goal" %goal-service)
+  (:row "goal-round-driver" %goal-round-driver-service
+        :provide nil)
+  (:row "token-meter" %token-meter-service)
+  (:row "image-offload" %compaction-image-offload-service
+        :provide nil)
+  (:row "session-checkpoint-policy" %checkpoint-policy
+        :provide nil)
+  ;; Upstream's `spill-local' row carries no config: the store then takes its
+  ;; process-private temporary root, which that package's own comment gives as
+  ;; the security default (a spilled tool result must not be readable by other
+  ;; local users).  Pinning it under the home directory kept possibly-content
+  ;; bearing spills there for the whole retention window instead.
+  (:row "spill-local" %local-spill-store)
+  (:row "spill-policy" %spill-policy-service
+        :provide nil
+        :service-config (list :max-inline-tokens 200))
+  (:row "timeout-policy" %timeout-policy
+        :provide nil)
+  (:row "repeat-tool-reminder" %repeat-tool-reminder
+        :provide nil)
+  (:row "ptc-runtime" %ptc-runtime)
+  (:row "web" %web-runtime
+        :service-config
+        (list :search-provider "deepseek-official"
+              :fetch-provider "http"))
+  (:row "web-search-deepseek" %web-search-deepseek-service
+        :provide nil
+        :service-config (list :api-key-env api-key-env))
+  (:row "web-fetch-http" %web-fetch-http-service
+        :provide nil)
+  (:row "mcp-resources" %mcp-resource-runtime-service
+        :provide nil)
+  ;; The declarative preset registry.  Its default names the composition the
+  ;; deployment ships; the preset rows themselves arrive with the split of the
+  ;; agent face, which is still mounted at the root here (log §7.36).
+  (:row "agent-presets" %agent-presets-service
+        :service-config (list :default "standard"))
+  ;; The tool registry is the native service now.  Its prompt registry and its
+  ;; four capability seams are constructor arguments the hosted rule resolves;
+  ;; the service instance states them as dependencies, so the row states no
+  ;; inject list.  The row's `:provide' entry maps the service's own name
+  ;; (`:TOOL-RUNTIME-SERVICE') onto +TOOL-RUNTIME-SERVICE-NAME+, the key every
+  ;; consumer resolves.
+  (:row "tools" %tool-runtime-service)
+  ;; Execution form as a composition decision, as upstream's bundle states it.
+  (:row "tool-executor-native" %native-executor
+        :provide nil)
+  ;; The persona text travels here rather than on the agent face's `persona'
+  ;; row: `persona' registers the `deployment:persona-prefix' prompt section,
+  ;; which this row owns, and the preset comment says the row exists to
+  ;; *shadow* the deployment default inside the preset's own scope.  A driver
+  ;; that mounts one preset at the root has no such scope, so the deployment
+  ;; row carries the text — which is exactly what the mode bundle does.
+  (:row "system-prompt" %system-prompt
+        ;; 0.2.x keeps the persona prefix only: the working directory
+        ;; reaches the model as required runtime context from the service
+        ;; above, and the `cwd' prompt variable no longer exists.
+        :service-config (list :persona-prefix (persona-prefix config)))
+  (:row "llm-deepseek" %llm-deepseek-service
+        :provide nil
+        :service-config
+        (append (list :api-key-env api-key-env
+                      ;; The transport seam.  A package-qualified symbol,
+                      ;; not a function: the tree is read back from a data
+                      ;; file.
+                      :fetch 'eikonal.harness.util.http:http-request)
+                (when base-url (list :base-url base-url))))
+  (:row "agent-loop" %agent-loop-service
+        :service-config (list :agents #())))
 
 (defun flatten-rows (rows)
   "ROWS with every container kept beside the rows it holds, in mount order.

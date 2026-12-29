@@ -29,9 +29,14 @@ refused at macroexpansion rather than discovered as two entries at mount time."
   (destructuring-bind (id constructor &rest options) (rest form)
     (unless (and (stringp id) (plusp (length id)))
       (error "DEFHARNESS: :ROW id must be a non-empty string; got ~s" id))
-    (unless (and (symbolp constructor) (not (keywordp constructor)))
-      (error "DEFHARNESS: :ROW ~s constructor must be a non-keyword symbol; got ~s"
-             id constructor))
+    (flet ((constructor-p (symbol)
+             (and symbol (symbolp symbol) (not (keywordp symbol)))))
+      (unless (or (constructor-p constructor)
+                  (and (consp constructor)
+                       (%defharness-list-p constructor)
+                       (every #'constructor-p constructor)))
+        (error "DEFHARNESS: :ROW ~s constructor must be a non-keyword symbol or a non-empty list of them; got ~s"
+               id constructor)))
     (unless (evenp (length options))
       (error "DEFHARNESS: :ROW ~s options must be keyword/value pairs; got ~s"
              id options))
@@ -62,7 +67,12 @@ refused at macroexpansion rather than discovered as two entries at mount time."
                   (error "DEFHARNESS: :ROW ~s has unknown option ~s" id key))))
       `(list :id ,id
              :name ,name
-             :config (list :services (vector ',constructor)
+             :config (list :services
+                           (vector ,@(mapcar (lambda (constructor)
+                                               `',constructor)
+                                             (if (consp constructor)
+                                                 constructor
+                                                 (list constructor))))
                            ,@(when provide-p `(:provide ,provide))
                            ,@(when service-config-p
                                `(:config ,service-config)))
@@ -129,10 +139,10 @@ and a group clause is
     (:group ID [:isolate FORM] CHILD-CLAUSE...)
 
 where a child is a row or another group.  IDs must be non-empty strings and
-unique across the harness; CONSTRUCTOR must be a non-keyword symbol.
-SERVICE-CONFIG is the configuration handed to the constructor; PROVIDE is the
-bundle's publish spec (an explicit NIL is kept); INJECT and PUBLISHES are
-row-level options.
+unique across the harness; CONSTRUCTOR is a non-keyword symbol or a non-empty
+list of them for a multi-service bundle.  SERVICE-CONFIG is the configuration
+handed to the constructors; PROVIDE is the bundle's publish spec (an explicit
+NIL is kept); INJECT and PUBLISHES are row-level options.
 
 The macro checks the composition at macroexpansion and expands into a DEFUN that
 returns the row list the loader mounts.  The rows remain data because dynamic

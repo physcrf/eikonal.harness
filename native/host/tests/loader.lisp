@@ -386,6 +386,12 @@
   (signals error
     (macroexpand-1 '(defharness ok (config) (:row "x" 42))))
   (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" nil))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" ()))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" (y 42)))))
+  (signals error
     (macroexpand-1 '(defharness ok (config) (:row "x" y :bogus 1))))
   (signals error
     (macroexpand-1 '(defharness ok (config) (:row "x" y :provide))))
@@ -448,3 +454,17 @@
     (macroexpand-1 '(defharness ok (config)
                      (:group "g" (:row "a" y) (:row "b" z))
                      (:row "a" w)))))
+
+(defharness defharness-multi-service-harness (config)
+  "A harness composition with one multi-service row."
+  (:row "pair" (defharness-provider-node consumer-node) :provide nil))
+
+(test defharness-builds-a-multi-service-row
+  (let* ((row (first (defharness-multi-service-harness nil)))
+         (bundle (getf row :config))
+         (services (getf bundle :services)))
+    (is (vectorp services))
+    (is (equal '(defharness-provider-node consumer-node)
+               (coerce services 'list)))
+    (is (loop for (key) on bundle by #'cddr thereis (eq key :provide)))
+    (is (null (getf bundle :provide)))))
