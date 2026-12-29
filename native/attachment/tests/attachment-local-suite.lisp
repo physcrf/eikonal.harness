@@ -158,7 +158,9 @@ instance it built rather than reading it back from a context key.  A refused
 configuration fails the bridge's activation, so the fiber carries the reason and
 this answers it without signalling."
   (let ((ctx (host:make-context))
-        (store (make-instance 'local-attachment-store :configuration config)))
+        (store (make-instance 'local-attachment-store
+                              :configuration
+                              (make-attachment-local-config config))))
     (values ctx store
             (host:context-mount-bundle ctx (list store) :provide nil))))
 

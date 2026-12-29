@@ -51,8 +51,9 @@
   (is (typep (handler-case
                  (progn (activate (make-instance 'local-attachment-store
                                                  :configuration
-                                                 (list :dsh-home (make-scratch-dir)
-                                                       :image-compression-concurrency 0)))
+                                                 (make-attachment-local-config
+                                                  (list :dsh-home (make-scratch-dir)
+                                                        :image-compression-concurrency 0))))
                         nil)
                (configuration-error (condition) condition))
              'configuration-error))
@@ -60,8 +61,9 @@
               (error-text (lambda ()
                             (activate (make-instance 'local-attachment-store
                                                      :configuration
-                                                     (list :dsh-home (make-scratch-dir)
-                                                           :image-compression-concurrency 0))))))))
+                                                     (make-attachment-local-config
+                                                      (list :dsh-home (make-scratch-dir)
+                                                            :image-compression-concurrency 0)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Files through the seam

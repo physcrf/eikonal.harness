@@ -26,14 +26,7 @@
 (defpackage #:eikonal.harness.native.attachment-local
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-max
-    #:schema-min
-    #:schema-natural
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.attachment
                 ;; the service name, re-exported for a consumer that switches
                 ;; its import to this package
@@ -121,8 +114,18 @@
    #:+default-normalized-image-max-bytes+
    #:+default-image-compression-concurrency+
    #:+max-image-compression-concurrency+
-   #:+config-schema+
-   #:validate-config
+   #:attachment-local-config
+   #:make-attachment-local-config
+   #:attachment-local-config-dsh-home
+   #:attachment-local-config-max-image-bytes
+   #:attachment-local-config-max-images-per-message
+   #:attachment-local-config-max-message-image-bytes
+   #:attachment-local-config-max-image-pixels
+   #:attachment-local-config-max-image-dimension
+   #:attachment-local-config-normalized-image-max-pixels
+   #:attachment-local-config-normalized-image-max-dimension
+   #:attachment-local-config-normalized-image-max-bytes
+   #:attachment-local-config-image-compression-concurrency
    #:resolve-configuration
    ;; failure
    #:native-image-unsupported-error

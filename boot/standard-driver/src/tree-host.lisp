@@ -281,7 +281,9 @@ over them, then the tools and the loop.")
   (declare (ignore host))
   (make-instance 'eikonal.harness.native.attachment-local:local-attachment-store
                  :name eikonal.harness.native.attachment:+attachments-service-name+
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.attachment-local:make-attachment-local-config
+                  config)))
 
 (defun %session-log-deepseek-service (host config)
   (make-instance

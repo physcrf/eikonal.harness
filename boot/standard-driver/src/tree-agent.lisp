@@ -884,7 +884,8 @@ provider."
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.attachment-local:local-attachment-store (host config)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.attachment-local:make-attachment-local-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.working-directory:working-directory-service (host config)

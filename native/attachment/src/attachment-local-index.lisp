@@ -105,88 +105,88 @@ what rides every later model request without refusing ordinary large sources.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defun %limit-schema (default)
-  "A positive-integer limit schema whose omission takes DEFAULT."
-  (schema-default
-   (schema-min (schema-natural) 1)
-   default))
-
-(defparameter +config-schema+
-  (schema-object
-   (list :dsh-home (schema-string)
-         :max-image-bytes (%limit-schema +default-max-image-bytes+)
-         :max-images-per-message (%limit-schema +default-max-images-per-message+)
-         :max-message-image-bytes (%limit-schema +default-max-message-image-bytes+)
-         :max-image-pixels (%limit-schema +default-max-image-pixels+)
-         :max-image-dimension (%limit-schema +default-max-image-dimension+)
-         :normalized-image-max-pixels (%limit-schema +default-normalized-image-max-pixels+)
-         :normalized-image-max-dimension (%limit-schema +default-normalized-image-max-dimension+)
-         :normalized-image-max-bytes (%limit-schema +default-normalized-image-max-bytes+)
-         :image-compression-concurrency
-         (schema-default
-          (schema-max
-           (schema-min (schema-natural) 1)
-           +max-image-compression-concurrency+)
-          +default-image-compression-concurrency+)))
-  "The service's configuration shape.
-
-Every limit is defaulted here, never inline at a use site, which is what the
-original's schema `Config' does.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schema-validate +config-schema+ config))
+(defconfig attachment-local-config
+  ((dsh-home
+    :type :string
+    :documentation
+    "The harness home the attachment roots resolve under, or NIL for the ambient
+home.")
+   (max-image-bytes
+    :type :positive-integer :default 20971520
+    :documentation "The maximum encoded bytes accepted for one submitted image.")
+   (max-images-per-message
+    :type :positive-integer :default 20
+    :documentation "The maximum images accepted in one submitted message.")
+   (max-message-image-bytes
+    :type :positive-integer :default 209715200
+    :documentation
+    "The maximum aggregate encoded image bytes accepted in one submitted message.")
+   (max-image-pixels
+    :type :positive-integer :default 64000000
+    :documentation "The maximum intrinsic pixels accepted for one submitted image.")
+   (max-image-dimension
+    :type :positive-integer :default 8192
+    :documentation
+    "The maximum intrinsic width and height accepted for one submitted image.")
+   (normalized-image-max-pixels
+    :type :positive-integer :default 4194304
+    :documentation "The total-pixel budget of the stored normalized image.")
+   (normalized-image-max-dimension
+    :type :positive-integer :default 8192
+    :documentation "The long-edge cap of the stored normalized image.")
+   (normalized-image-max-bytes
+    :type :positive-integer :default 4194304
+    :documentation "The encoded-byte target of the stored normalized image.")
+   (image-compression-concurrency
+    :type integer :default 2
+    :documentation
+    "The number of simultaneous native transformations per store; the range is
+checked by RESOLVE-CONFIGURATION.")))
 
 (defun resolve-configuration (configuration)
-  "Validate CONFIGURATION and answer the deployment plist ACTIVATE installs.
+  "Answer the deployment plist ACTIVATE installs from validated CONFIGURATION.
 
-The concurrency range is judged first, on the raw value, so an unusable bound is
-refused with CONFIGURATION-ERROR carrying the original constructor's sentence —
-the refusal a programmatic configuration sees, whether or not it passed through
-the schema.  The schema then supplies every omitted limit, and the answer carries
-the resolved roots, the frozen image limits, the normalization policy, and the
-compression limiter.
+The concurrency range is checked here, so an out-of-range bound is refused with
+CONFIGURATION-ERROR carrying the original constructor's sentence.  Every other
+limit is already defaulted by the defconfig, and the answer carries the resolved
+roots, the frozen image limits, the normalization policy, and the compression
+limiter.
 
-The configuration is read from the plist rather than from a context: the row's
+The configuration is read from the object rather than from a context: the row's
 own settings are constructor data in the native composition."
-  (let ((concurrency (or (getf configuration :image-compression-concurrency)
-                         +default-image-compression-concurrency+)))
+  (let ((concurrency
+          (attachment-local-config-image-compression-concurrency configuration))
+        (home-config (attachment-local-config-dsh-home configuration)))
     (unless (and (integerp concurrency)
                  (<= 1 concurrency +max-image-compression-concurrency+))
       (error 'configuration-error
              :detail (format nil "attachment-local: imageCompressionConcurrency must be an integer from 1 through ~d"
                              +max-image-compression-concurrency+)))
-    (multiple-value-bind (resolved issues) (validate-config configuration)
-      (when issues
-        (error 'validation-error :issues issues))
-      (let ((home (resolve-dsh-home (getf resolved :dsh-home))))
-        (list :root (join-path home "attachments" "v1")
-              :cache-root (eikonal.harness.cache-path
-                           (list :dsh-home (getf resolved :dsh-home)) "attachments")
-              :image-limits
-              (list :max-image-bytes (or (getf resolved :max-image-bytes)
-                                         +default-max-image-bytes+)
-                    :max-images-per-message (or (getf resolved :max-images-per-message)
-                                                +default-max-images-per-message+)
-                    :max-message-image-bytes (or (getf resolved :max-message-image-bytes)
-                                                 +default-max-message-image-bytes+)
-                    :max-image-pixels (or (getf resolved :max-image-pixels)
-                                          +default-max-image-pixels+)
-                    :max-image-dimension (or (getf resolved :max-image-dimension)
-                                             +default-max-image-dimension+)
-                    ;; The four verified media types; the deployment accepts all
-                    ;; of them, and a consumer reads the set from the limits.
-                    :media-types (coerce +image-media-types+ 'vector))
-              :normalization-policy
-              (make-normalization-policy
-               (or (getf resolved :normalized-image-max-pixels)
-                   +default-normalized-image-max-pixels+)
-               (or (getf resolved :normalized-image-max-dimension)
-                   +default-normalized-image-max-dimension+)
-               (or (getf resolved :normalized-image-max-bytes)
-                   +default-normalized-image-max-bytes+))
-              :concurrency concurrency
-              :compression (make-compression-limiter concurrency))))))
+    (let ((home (resolve-dsh-home home-config)))
+      (list :root (join-path home "attachments" "v1")
+            :cache-root (eikonal.harness.cache-path
+                         (list :dsh-home home-config) "attachments")
+            :image-limits
+            (list :max-image-bytes
+                  (attachment-local-config-max-image-bytes configuration)
+                  :max-images-per-message
+                  (attachment-local-config-max-images-per-message configuration)
+                  :max-message-image-bytes
+                  (attachment-local-config-max-message-image-bytes configuration)
+                  :max-image-pixels
+                  (attachment-local-config-max-image-pixels configuration)
+                  :max-image-dimension
+                  (attachment-local-config-max-image-dimension configuration)
+                  ;; The four verified media types; the deployment accepts all
+                  ;; of them, and a consumer reads the set from the limits.
+                  :media-types (coerce +image-media-types+ 'vector))
+            :normalization-policy
+            (make-normalization-policy
+             (attachment-local-config-normalized-image-max-pixels configuration)
+             (attachment-local-config-normalized-image-max-dimension configuration)
+             (attachment-local-config-normalized-image-max-bytes configuration))
+            :concurrency concurrency
+            :compression (make-compression-limiter concurrency)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -197,7 +197,7 @@ own settings are constructor data in the native composition."
      :documentation
      "Local content-addressed attachment backend.
 
-CONFIGURATION is the row's own configuration plist.  ACTIVATE validates and
+CONFIGURATION is the composition's validated ATTACHMENT-LOCAL-CONFIG.  ACTIVATE
 resolves it into ROOT, the absolute versioned storage tree
 (`<home>/attachments/v1'); CACHE-ROOT, the request-image cache below the harness
 cache directory; IMAGE-LIMITS, the deployment-resolved admission policy;
