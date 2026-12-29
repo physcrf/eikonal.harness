@@ -1,7 +1,7 @@
 ;;;; suite.lisp --- the minimal profile's composition and lifetime
 ;;;;
 ;;;; RH3.1: the profile mounts an object graph.  Each tree row is a deployment
-;;;; manifest (id, injection names, configuration) plus the constructor the
+;;;; manifest (id, configuration) plus the constructor the
 ;;;; loader calls; the functions in BOOT/MINIMAL/SRC/TREE.LISP construct the
 ;;;; services under the public names consumers resolve.  These cases pin that
 ;;;; shape and the service table it produces.
@@ -107,6 +107,23 @@
                   "deepseek-llm-api-extensions" "llm-deepseek" "agent-loop"))
       (is (member id ids :test #'string=)
           (format nil "missing row ~a" id)))))
+
+(test dependencies-come-from-service-metadata-not-row-injects
+  (dolist (row (tree-rows (test-config)))
+    (is (null (getf row :inject))
+        (format nil "row ~a still declares :inject" (getf row :id))))
+  (let ((config (test-config)))
+    (multiple-value-bind (host path) (boot-tree config)
+      (unwind-protect
+           (let ((registry (eikonal.harness.native.host:context-service
+                            host eikonal.harness.native.agent:+agents-service-name+)))
+             (is (member
+                  eikonal.harness.native.session-projection:+session-projections-service-name+
+                  (eikonal.harness.native.service:service-dependencies registry)))
+             (is (eikonal.harness.native.service:service-active-p
+                  (eikonal.harness.native.host:context-service
+                   host eikonal.harness.native.session-projection:+session-projections-service-name+))))
+        (dispose-tree host path)))))
 
 (test the-deployment-manifest-round-trips-and-mounts
   ;; The rows stay printable: the constructor is named, so WRITE-TREE-FILE can

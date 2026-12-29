@@ -41,6 +41,11 @@
 (define-hosted-service group-member (host config)
   :label (getf config :label))
 
+(defun consumer-node (host config)
+  "A bundle node whose service states the dependency itself."
+  (declare (ignore config))
+  (make-consumer :provider (host-service host :provider)))
+
 (defmethod instantiate-hosted-service ((name (eql :exploding)) host config)
   (declare (ignore name host config))
   (error "the exploding service refuses to be constructed"))
@@ -75,6 +80,22 @@
     (is (eq provider-service
             (cdr (assoc :provider (entry-injections consumer-entry)
                         :test #'equal))))
+    (is (null (inactive-entries tree)))))
+
+(test a-bundle-row-schedules-on-the-service-dependency-not-an-inject-list
+  (let* ((host (make-host-context :name "loader-service-dependency"))
+         (tree (mount-tree
+                host
+                (list (list :id "consumer" :name "native-context-plugin"
+                            :config (list :services (vector 'consumer-node)))
+                      (list :id "provider" :name :provider
+                            :config (list :value 7)))))
+         (provider-service (context-service host :provider))
+         (consumer-service (context-service host :consumer)))
+    (is (equal '(:active :active)
+               (list (entry-state-of tree "consumer")
+                     (entry-state-of tree "provider"))))
+    (is (eq provider-service (consumer-provider consumer-service)))
     (is (null (inactive-entries tree)))))
 
 (test a-bundle-row-can-carry-its-constructor

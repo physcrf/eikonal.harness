@@ -17,10 +17,13 @@
 ;;;;   * a group (`:group t'), whose `:config' is a list of child rows and whose
 ;;;;     child scope is an isolation realm.
 ;;;
-;;;; Rows mount in a fixpoint, not in file order: a row whose `:inject' names
-;;;; are not yet available waits while its siblings mount, and is retried until
-;;;; nothing more can run.  What is left is reported by DIAGNOSTICS as pending
-;;;; (with the missing names) or failed (with the condition).
+;;;; Rows mount in a fixpoint, not in file order: a row whose `:inject' names are
+;;;; not yet available waits while its siblings mount, and is retried until
+;;;; nothing more can run.  A row may omit `:inject' and let its services' own
+;;;; dependency metadata order it: a service whose dependency is not mounted yet
+;;;; makes the row pending, and the loader retries the row after the dependency
+;;;; appears.  What is left is reported by DIAGNOSTICS as pending (with the
+;;;; missing names) or failed (with the condition).
 ;;;
 ;;;; A patch layer is applied before any row is built; see APPLY-ENTRY-PATCHES.
 
