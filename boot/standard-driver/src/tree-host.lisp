@@ -247,7 +247,8 @@ over them, then the tools and the loop.")
   (declare (ignore host))
   (make-instance 'eikonal.harness.native.shell-env:shell-env-service
                  :name eikonal.harness.native.shell-env:+shell-env-service-name+
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.shell-env:make-shell-env-config config)))
 
 (defun %credentials-local-service (host config)
   (make-instance 'eikonal.harness.native.credentials-local:credentials-local-service

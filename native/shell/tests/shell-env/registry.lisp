@@ -48,6 +48,20 @@
                  (bash-env-value (shell-env-registry-collect (registry) (execution))
                                  +eikonal.harness.home-env+)))))
 
+(test validates-the-row-configuration-through-defconfig
+  (let ((config (make-shell-env-config '(:dsh-home "./test-dsh-home"))))
+    (is (typep config 'shell-env-config))
+    (is (string= "./test-dsh-home" (shell-env-config-dsh-home config))))
+  (is (null (shell-env-config-dsh-home (make-shell-env-config '()))))
+  (is (null (shell-env-config-dsh-home
+             (make-shell-env-config '(:dsh-home nil)))))
+  (let ((condition (signalled-condition
+                    (lambda () (make-shell-env-config '(:dsh-home 42))))))
+    (is (typep condition 'config-type-error)))
+  (let ((condition (signalled-condition
+                    (lambda () (make-shell-env-config '(:unknown 1))))))
+    (is (typep condition 'config-unknown-field))))
+
 (test collects-declared-contributor-variables-and-omits-unavailable-values
   (let ((registry (registry (list :dsh-home "./test-dsh-home"))))
     (shell-env-registry-register

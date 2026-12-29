@@ -719,7 +719,8 @@ provider."
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.shell-env:shell-env-service (host config)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.shell-env:make-shell-env-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-bash:tool-bash-service (host config)

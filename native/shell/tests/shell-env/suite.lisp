@@ -98,7 +98,8 @@ native host with `:provide nil': the tree row maps the native name onto
 keeps the instance it built rather than reading it back from a context key.  A
 refused configuration fails the bridge's activation, so the fiber carries the
 reason."
-  (let ((service (make-shell-env-service :configuration config)))
+  (let ((service (make-shell-env-service
+                  :configuration (make-shell-env-config config))))
     (let ((fiber (host:context-mount-bundle ctx (list service) :provide nil)))
       (when (eq :failed (host:fiber-state fiber))
         (host:fiber-await fiber))

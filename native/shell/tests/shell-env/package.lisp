@@ -22,8 +22,9 @@
                 #:+dsh-shell-key+
                 #:+dsh-session-id-key+
                 #:+reserved-bash-env-keys+
-                #:+config-schema+
-                #:validate-config
+                #:shell-env-config
+                #:make-shell-env-config
+                #:shell-env-config-dsh-home
                 #:bash-env-value
                 #:valid-bash-env-key-p
                 #:make-bash-env-variable-info
@@ -40,6 +41,9 @@
                 #:bash-env-key-conflict-error
                 #:undeclared-bash-env-key-error
                 #:non-string-bash-env-value-error)
+  (:import-from #:eikonal.harness.native.config
+                #:config-type-error
+                #:config-unknown-field)
   (:import-from #:eikonal.harness.native.host
                 #:host-service)
   (:import-from #:eikonal.harness.util.home-paths

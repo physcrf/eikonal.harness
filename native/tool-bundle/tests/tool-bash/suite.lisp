@@ -278,7 +278,8 @@ session cwd the tool reads."
 (defun mount-shell-env (ctx &optional config)
   "Mount the native shell-env service, provided under the consumer key."
   (host:context-mount-bundle ctx (list (eikonal.harness.native.shell-env:make-shell-env-service
-                :configuration config)) :provide (list (cons :shell-env-service
+                :configuration (eikonal.harness.native.shell-env:make-shell-env-config config)))
+                :provide (list (cons :shell-env-service
                               eikonal.harness.native.shell-env:+shell-env-service-name+))))
 
 (defun boot (&key jobs (spill-dir nil) (executor-config nil) (config nil)

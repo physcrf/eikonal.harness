@@ -10,12 +10,11 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   Configuration keys are hyphenated, and the schema is this port's
+;;;;   Configuration keys are hyphenated, and the row's config is a DEFCONFIG
 ;;;;     `dshHome' is `:DSH-HOME' here, which is how this port spells every
-;;;;     multi-word key, and the schema is SCHEMA-OBJECT over SCHEMA-STRING — the
-;;;;     port's native schema rather than zod.  `static Config' on a service
-;;;;     subclass becomes the service's CONFIGURATION, as it does for every other
-;;;;     ported service.
+;;;;     multi-word key.  The row's `static Config' becomes a validated
+;;;;     SHELL-ENV-CONFIG instance handed to the service's CONFIGURATION, which is
+;;;;     the harness's own configuration protocol rather than zod.
 ;;;;   The service name is the symbol SHELL-ENV, not the string "shellEnv"
 ;;;;     `super(ctx, 'shellEnv')' names the service and a consumer reads it as the
 ;;;;     property `ctx.shellEnv'; this port resolves a service by a kebab-case
@@ -85,25 +84,14 @@ still named +...+ because they are fixed once the prefix is known.")
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :dsh-home (schema-string)))
-  "The plugin's configuration shape; every member is optional.
+(deftype optional-string ()
+  '(or null string))
 
-`:DSH-HOME' has no schema default on purpose: the built-in facts resolve from the
-ambient `$DSH_HOME' or `~/.dsh' when it is absent, which is the home-paths
-precedence.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIGURATION slot."
-  (schema-validate +config-schema+ config))
-
-(defun %resolve-config (config)
-  "Validate CONFIG, re-signalling every issue as the framework's config refusal."
-  (multiple-value-bind (value issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+(defconfig shell-env-config
+  ((dsh-home :type optional-string :default nil
+             :documentation
+             "The harness home the built-in facts resolve against, or NIL for the
+ambient `$DSH_HOME' or `~/.dsh' precedence.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The contributor vocabulary
@@ -204,9 +192,9 @@ enumerable facts with service-scoped disposal.
 
 CONTRIBUTORS is the registered contributions by name and KEY-OWNERS the current
 owner of each declared key, so a conflict is detectable before the first command.
-CONFIGURATION is the row's own config, validated before the harness home is
-resolved.  DISPOSERS is the stack every REGISTER contributes to and DEACTIVATE
-runs in reverse.")
+CONFIGURATION is the row's validated SHELL-ENV-CONFIG, read before the harness
+home is resolved.  DISPOSERS is the stack every REGISTER contributes to and
+DEACTIVATE runs in reverse.")
   ((configuration :initarg :configuration :initform nil
                   :reader shell-env-service-configuration)
    (contributors :initform (make-hash-table :test #'equal)
@@ -219,12 +207,12 @@ runs in reverse.")
                                        &key &allow-other-keys)
   "Resolve the harness home once, before any contributor can be registered.
 
-The configuration is validated first, so a malformed row leaves no registry
-behind: the source plugin's `:config' validator ran before the class was
-constructed."
-  (let ((config (%resolve-config (shell-env-service-configuration service))))
-    (setf (shell-env-service-dsh-home service)
-          (resolve-dsh-home (getf config :dsh-home))))
+The composition constructs the validated SHELL-ENV-CONFIG before this service,
+so a malformed row leaves no registry behind."
+  (setf (shell-env-service-dsh-home service)
+        (resolve-dsh-home
+         (shell-env-config-dsh-home
+          (shell-env-service-configuration service))))
   nil)
 
 (defmethod deactivate ((service shell-env-service))
