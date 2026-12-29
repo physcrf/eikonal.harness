@@ -51,6 +51,35 @@ DSH 的 `DSH_HOME` 必须放在可写工作区（例如 `.ab/dsh-home`），否�
 profile 的初始化目录可能不可写；`DSH_PROFILE`/`DSH_PROFILE_DIR` 是 web profile 的
 启动环境，跑 headless 前要清掉。
 
+### 工具面匹配实验
+
+默认 A/B 是 eikonal standard 树 vs DSH headless 的 shipped 配置，两侧工具面不同：
+eikonal 挂 `present`，DSH headless 不挂 `present` 但 `tool-fs` 默认注册 `apply_patch`。
+要把这两个可见差异对齐：
+
+- eikonal：`AB_TOOL_DENY=present`。runner 在新建 agent 的 scope 上调用
+  `tool-runtime-restrict`，只影响本次 A/B 的 agent，不改标准树或其它调用方。
+- DSH：`--dsh-patch eval/ab/patches/dsh-no-apply-patch.yml`。runner 把该 YAML 安装为
+  `$DSH_HOME/cordis.patch.yml`（DSH 用户层，覆盖 `tool-fs.applyPatch=false`）。
+
+```sh
+AB_TOOL_DENY=present AB_REPEATS=3 \
+  env -u DSH_PROFILE -u DSH_PROFILE_DIR HOME=/home/crf \
+  sbcl --non-interactive --load eval/ab/run-eikonal.lisp \
+  > .ab/eikonal-results-matched.txt 2> .ab/eikonal-err-matched.txt
+env -u DSH_PROFILE -u DSH_PROFILE_DIR \
+  python3 eval/ab/run-dsh.py --dsh-patch eval/ab/patches/dsh-no-apply-patch.yml \
+  --repeats 3 --out .ab/dsh-results-matched.txt \
+  --workspace .ab/matched/dsh-root --dsh-home .ab/matched/dsh-home \
+  > .ab/dsh-stdout-matched.txt 2> .ab/dsh-run-matched.err
+python3 eval/ab/report.py --eikonal .ab/eikonal-results-matched.txt \
+  --dsh .ab/dsh-results-matched.txt --k 3 \
+  --out eval/ab/report-matched.md
+```
+
+两边的 meta 会记录 `tool-deny` 与 `dsh-patch`，报告头部会打印 `A/B 配置` 行。该配置
+只用于对照实验，不改变标准树或 DSH 安装。
+
 ## 口径与 caveat
 
 - **同模型、同权限、同预算**：两边都用 `deepseek-flash`、`danger-full-access`；

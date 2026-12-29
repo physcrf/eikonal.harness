@@ -1,0 +1,9 @@
+# A/B tool-surface match: DSH headless does not mount `present`, so this
+# overlay removes `apply_patch` from its fs tool surface.  Pair it with
+# AB_TOOL_DENY=present on the eikonal side.
+#
+# Installed by run-dsh.py as $DSH_HOME/cordis.patch.yml when passed with
+# --dsh-patch.  DSH's home-level patch layer applies after the profile layer.
+- id: tool-fs
+  config:
+    applyPatch: false

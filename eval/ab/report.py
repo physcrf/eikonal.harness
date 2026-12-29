@@ -297,6 +297,15 @@ def main() -> int:
             eik_meta.get("seed", "?"),
         ),
     ]
+    config_bits = []
+    if eik_meta.get("tool-deny"):
+        config_bits.append(
+            "eikonal 禁用工具：" + "、".join(eik_meta["tool-deny"])
+        )
+    if dsh_meta.get("dsh-patch"):
+        config_bits.append("DSH 用户层补丁：`{}`".format(dsh_meta["dsh-patch"]))
+    if config_bits:
+        lines.append("A/B 配置：" + "；".join(config_bits))
     if max(e_repeats, d_repeats) <= 1:
         lines.append(
             "本次是单次运行；要做 pass@k 与方差，用 `AB_REPEATS=3`（或两边的 "

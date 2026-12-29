@@ -43,6 +43,36 @@
         1))
   "How many fresh runs each task gets (AB_REPEATS, default 1).")
 
+(defun split-tool-names (value)
+  "Split the comma-separated tool-name list VALUE, trimming whitespace."
+  (let ((names '()) (start 0))
+    (loop
+      (let ((end (position #\, value :start start)))
+        (let ((piece (string-trim '(#\Space #\Tab)
+                                  (subseq value start (or end (length value))))))
+          (when (plusp (length piece)) (push piece names)))
+        (if end (setf start (1+ end)) (return))))
+    (nreverse names)))
+
+(defparameter *ab-tool-deny*
+  (let ((value (uiop:getenv "AB_TOOL_DENY")))
+    (when (and value (plusp (length value)))
+      (split-tool-names value)))
+  "Global tool names this A/B run removes from each agent's scope (AB_TOOL_DENY).
+
+Absent by default.  The names are denied through TOOL-RUNTIME-RESTRICT on the
+fresh agent's own context, so the shipped standard tree and other callers are
+unchanged.")
+
+(defun apply-ab-tool-deny (agent)
+  "Deny *AB-TOOL-DENY* in AGENT's own scope, when a restriction was requested."
+  (when *ab-tool-deny*
+    (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+           (runtime (eikonal.harness.native.host:context-get
+                     ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
+      (eikonal.harness.native.tools:tool-runtime-restrict
+       runtime ctx (list :deny *ab-tool-deny*)))))
+
 (defun reset-dir (dir)
   (let ((path (uiop:ensure-directory-pathname dir)))
     (uiop:delete-directory-tree path :validate t :if-does-not-exist :ignore)
@@ -253,7 +283,9 @@ turn ended; a completed turn whose checks failed is `checks'."
       (eikonal.harness.boot.turn:create-agent host config dir)
     (declare (ignore session-id))
     (unwind-protect
-         (let ((start (get-internal-real-time)))
+         (progn
+           (apply-ab-tool-deny agent)
+           (let ((start (get-internal-real-time)))
            (let ((session nil) (reason nil) (metrics nil) (steps 0))
              (dolist (prompt (task-prompts task))
                (multiple-value-setq (session reason metrics)
@@ -295,7 +327,7 @@ turn ended; a completed turn whose checks failed is `checks'."
                                :turns (length (task-prompts task))
                                :answer (one-line answer 240))))
                  (format t "~&AB-EIKONAL ~a~%"
-                         (eikonal.harness.util.json:json-stringify result))))))
+                         (eikonal.harness.util.json:json-stringify result)))))))
       (handler-case (funcall dispose)
         (error (condition) (declare (ignore condition)) nil)))))
 
@@ -313,6 +345,10 @@ turn ended; a completed turn whose checks failed is `checks'."
                :max-tokens "unset"
                :max-wall-ms *ab-max-wall-ms*
                :repeats *ab-repeats*
+               ;; A vector so the JSON encoder writes an array, not an object
+               ;; with the tool name as a key.
+               :tool-deny (and *ab-tool-deny*
+                               (coerce *ab-tool-deny* 'vector))
                :temperature "default"
                :seed "none"
                :started-at (get-universal-time))))

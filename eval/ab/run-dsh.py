@@ -303,6 +303,11 @@ def main() -> int:
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--dsh-home", required=True)
     parser.add_argument("--dsh", default=shutil.which("dsh") or "dsh")
+    parser.add_argument(
+        "--dsh-patch",
+        default=None,
+        help="YAML patch file installed as $DSH_HOME/cordis.patch.yml for this run",
+    )
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument(
         "--repeats",
@@ -324,6 +329,9 @@ def main() -> int:
     raw = root.parent / "dsh-raw"
     reset_dir(root)
     reset_dir(home)
+    if options.dsh_patch:
+        patch = Path(options.dsh_patch)
+        shutil.copyfile(patch, home / "cordis.patch.yml")
     try:
         dsh_version = subprocess.run(
             [options.dsh, "--version"], capture_output=True, text=True, timeout=30
@@ -343,6 +351,7 @@ def main() -> int:
             "max-tokens": "unset",
             "max-wall-ms": options.timeout * 1000,
             "repeats": options.repeats,
+            "dsh-patch": options.dsh_patch,
             "temperature": "default",
             "seed": "none",
         },
