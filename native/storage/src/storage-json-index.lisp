@@ -21,10 +21,10 @@
 ;;;;     `kv' is an object with one member.  The hub spells a facet as a class
 ;;;;     plus `KV-OPEN-UNIT', so this backend subclasses `KV-FACET' and implements
 ;;;;     that one generic.
-;;;;   The config requirement is a schema, and validated where the repo validates
+;;;;   The config requirement is a DEFCONFIG class, and validated where the repo validates
 ;;;;     `Config' is `z.object({root: z.string().required()})'.  `:ROOT' has NO
 ;;;;     default on purpose — "a process.cwd() fallback would scatter unit files"
-;;;;     — so the schema marks it required rather than giving it a NIL default,
+;;;;     — so DEFCONFIG marks it required rather than giving it a NIL default,
 ;;;;     which would reject every config that omits it.
 ;;;;   Registration and provision keep the original's order and comment
 ;;;;     `ctx.effect' registers the backend and its disposer calls `unregister()'
@@ -40,9 +40,10 @@
 ;;;;     EIKONAL.HARNESS.NATIVE.SERVICE service.  The hub instance, the row's
 ;;;;     configuration, and the host's provide capability are constructor
 ;;;;     arguments.
-;;;;     ACTIVATE validates the configuration, constructs the backend, registers
-;;;;     it as `json', and provides the lifecycle-only service key, keeping every
-;;;;     disposer; DEACTIVATE runs them in reverse.  The provide capability is a
+;;;;     The composition constructs the validated STORAGE-JSON-CONFIG; ACTIVATE
+;;;;     constructs the backend, registers it as `json', and provides the
+;;;;     lifecycle-only service key, keeping every disposer; DEACTIVATE runs them
+;;;;     in reverse.  The provide capability is a
 ;;;;     function, not a context, so this module does no context lookup.
 
 (in-package #:eikonal.harness.native.storage-json)
@@ -51,28 +52,13 @@
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :root (schema-required (schema-string))))
-  "The service's configuration shape: a required `:ROOT' directory.
-
-No default is stated: a `process.cwd()' fallback would scatter unit files wherever
-the process started, so an omitted root must fail rather than pick one.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for its configuration slot."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-configuration (configuration)
-  "Validate CONFIGURATION and answer its resolved plist.
-
-The plugin's `CONFIG' validator ran before activation; here ACTIVATE runs the same
-schema before a single backend can be registered, so a row that omits the root is
-refused rather than given a directory the caller never named."
-  (multiple-value-bind (resolved issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    resolved))
+(defconfig storage-json-config
+  ((root
+    :type :string :required t
+    :documentation
+    "The directory every unit file lands under.  There is no default: a
+`process.cwd()' fallback would scatter unit files wherever the process started, so
+an omitted root must fail rather than pick one.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The backend and its facet
@@ -161,15 +147,15 @@ is nothing to drain, so the units are the whole story."
      "The JSON file-tree backend as a native service.
 
 HUB is the storage hub instance the backend registers on.  CONFIGURATION is the
-row's own configuration plist, whose `:ROOT' is the directory every unit file
-lands under.  PROVIDE is the host's provide capability: a function of `(KEY
-VALUE)' answering the disposer that withdraws KEY, which is how the lifecycle-only
-service key reaches a data form that injects it.
+composition's validated STORAGE-JSON-CONFIG, whose `:ROOT' is the directory every
+unit file lands under.  PROVIDE is the host's provide capability: a function of
+`(KEY VALUE)' answering the disposer that withdraws KEY, which is how the
+lifecycle-only service key reaches a data form that injects it.
 
-ACTIVATE validates the configuration first, then constructs the backend and
-registers it as `json' on HUB, then provides the lifecycle-only key.  Every
-disposer is kept — the registration's, whose cleanup unregisters and then closes
-the backend, and the provide's — and DEACTIVATE runs them in reverse.")
+ACTIVATE constructs the backend, registers it as `json' on HUB, then provides the
+lifecycle-only key.  Every disposer is kept — the registration's, whose cleanup
+unregisters and then closes the backend, and the provide's — and DEACTIVATE runs
+them in reverse.")
   ((hub :initarg :hub :reader storage-json-service-hub)
    (configuration :initarg :configuration :initform nil
                   :reader storage-json-service-configuration)
@@ -179,14 +165,13 @@ the backend, and the provide's — and DEACTIVATE runs them in reverse.")
 (defmethod activate ((service storage-json-service))
   "Register the `json' backend on the storage hub and provide its lifecycle key.
 
-The configuration is resolved before the backend exists, so an omitted root is
-refused without registering anything.  The registration's disposer unregisters
-first and closes the backend after, in that order, so a consumer that resolves the
-backend cannot reach a closed one.  A failure after the registration rolls it
-back, which keeps a failed ACTIVATE from leaving a half-mounted backend."
-  (let* ((resolved (resolve-configuration
-                    (storage-json-service-configuration service)))
-         (backend (make-json-storage-backend (getf resolved :root)))
+The registration's disposer unregisters first and closes the backend after, in
+that order, so a consumer that resolves the backend cannot reach a closed one.  A
+failure after the registration rolls it back, which keeps a failed ACTIVATE from
+leaving a half-mounted backend."
+  (let* ((backend (make-json-storage-backend
+                   (storage-json-config-root
+                    (storage-json-service-configuration service))))
          (hub (storage-json-service-hub service)))
     (handler-case
         (progn

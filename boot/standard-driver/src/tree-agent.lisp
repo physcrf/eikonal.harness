@@ -719,7 +719,8 @@ provider."
   :hub (eikonal.harness.native.host:host-service
         host eikonal.harness.native.storage-protocol:+storage-service-name+)
   :provide (lambda (key value) (eikonal.harness.native.host:context-provide host key value))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.storage-json:make-storage-json-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.shell-env:shell-env-service (host config)

@@ -602,7 +602,7 @@ itself.  Answers (VALUES FIBER SERVICE)."
   (let ((service (make-storage-json-service
                   :hub (host:context-get
                         ctx +storage-service-name+)
-                  :configuration (list :root root)
+                  :configuration (make-storage-json-config (list :root root))
                   :provide (lambda (key value)
                              (host:context-provide ctx key value)))))
     (values

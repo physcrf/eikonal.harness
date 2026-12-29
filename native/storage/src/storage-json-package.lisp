@@ -27,11 +27,7 @@
         #:eikonal.harness.util.json
         #:eikonal.harness.native.service)
         (:import-from #:eikonal.harness.native.config
-          #:schema-object
-          #:schema-required
-          #:schema-string
-          #:schema-validate
-          #:validation-error)
+          #:defconfig)
   (:export
    ;; the native service a configuration row mounts
    #:storage-json-service
@@ -40,10 +36,10 @@
    #:storage-json-service-configuration
    #:storage-json-service-provide
    #:storage-json-service-backend
-   ;; its configuration shape
-   #:+config-schema+
-   #:validate-config
-   #:resolve-configuration
+   ;; its configuration
+   #:storage-json-config
+   #:make-storage-json-config
+   #:storage-json-config-root
    ;; the backend and its constructor
    #:json-storage-backend
    #:make-json-storage-backend

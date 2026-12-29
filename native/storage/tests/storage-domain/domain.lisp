@@ -82,7 +82,9 @@ composition root states it: the backend's lifecycle-only key reaches the tree
 while the adapter publishes nothing extra."
   (host:context-mount-bundle ctx (list (make-storage-json-service
                 :hub (host-service ctx 'storage)
-                :configuration (list :root root)
+                :configuration
+                (eikonal.harness.native.storage-json:make-storage-json-config
+                 (list :root root))
                 :provide (provide-capability ctx))) :provide nil))
 
 (defun build-facility (ctx config)

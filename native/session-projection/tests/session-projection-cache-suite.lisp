@@ -322,7 +322,9 @@ whose disposal runs the service's DEACTIVATE."
   (host:context-mount-bundle ctx (list (eikonal.harness.native.storage-json:make-storage-json-service
                 :hub (host:host-service
                       ctx +storage-service-name+)
-                :configuration (list :root root)
+                :configuration
+                (eikonal.harness.native.storage-json:make-storage-json-config
+                 (list :root root))
                 :provide (lambda (key value) (host:context-provide ctx key value)))) :provide nil))
 
 (defun mount-native-storage-domain (ctx)

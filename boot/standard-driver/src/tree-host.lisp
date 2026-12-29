@@ -156,7 +156,9 @@ over them, then the tools and the loop.")
                  :provide
                  (lambda (key value)
                    (eikonal.harness.native.host:context-provide host key value))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.storage-json:make-storage-json-config
+                  config)))
 
 (defun %storage-domain-service (host config)
   (make-instance 'eikonal.harness.native.storage-domain:storage-domain-service
