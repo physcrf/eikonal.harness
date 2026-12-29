@@ -19,11 +19,13 @@
                 #:make-tool-bash-persistent-service
                 #:+tool-bash-persistent-inject+
                 #:+default-description+
-                #:+config-schema+
+                #:make-tool-bash-persistent-config
+                #:tool-bash-persistent-config-backend-type
+                #:tool-bash-persistent-config-timeout-ms
+                #:tool-bash-persistent-config-max-output-chars
                 #:+numeric-config-fields+
                 #:safe-integer-p
                 #:blank-p
-                #:check-config
                 #:resolve-config
                 #:validate-config
                 #:+truncated-message+

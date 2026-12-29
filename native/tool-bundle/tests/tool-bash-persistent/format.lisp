@@ -203,9 +203,9 @@
 
 (test the-schema-materializes-every-default
   (let ((config (schema-resolved)))
-    (is (equal "shell" (getf config :backend-type)))
-    (is (= 5000 (getf config :timeout-ms)))
-    (is (= 200 (getf config :max-output-chars)))))
+    (is (string= "shell" (tool-bash-persistent-config-backend-type config)))
+    (is (= 5000 (tool-bash-persistent-config-timeout-ms config)))
+    (is (= 200 (tool-bash-persistent-config-max-output-chars config)))))
 
 (test validate-config-refuses-every-member-that-composes-wrong
   (is (signalled-with "backendType must be non-empty"

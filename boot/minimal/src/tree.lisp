@@ -198,7 +198,9 @@
                        :terminals
                        (eikonal.harness.native.host:host-service
                         host eikonal.harness.native.terminal:+terminals-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-bash-persistent:make-tool-bash-persistent-config
+                  config)))
 
 (defun %llm-runtime (host config)
   (declare (ignore config))

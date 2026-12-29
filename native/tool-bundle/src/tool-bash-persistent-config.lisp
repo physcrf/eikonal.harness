@@ -37,18 +37,20 @@
   :test #'equalp
   :documentation "Every resolved field the positive-safe-integer rule covers, in schema order.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :backend-type (schema-default (schema-string)
-                                                   "shell")
-         :timeout-ms (schema-default (schema-number) 300000)
-         :max-output-chars (schema-default (schema-number) 16000)
-         :description (schema-default (schema-string)
-                                                  +default-description+)))
-  "The service's configuration shape.
-
-Every default is the original's.  `:DESCRIPTION' is what a deployment overrides to
-describe its own environment to the model.")
+(defconfig tool-bash-persistent-config
+  ((backend-type
+    :type :string :default "shell"
+    :documentation "The terminal backend type the shells spawn through.")
+   (timeout-ms
+    :type :number :default 300000
+    :documentation "The default command timeout in milliseconds.")
+   (max-output-chars
+    :type :number :default 16000
+    :documentation "The maximum characters of retained command output.")
+   (description
+    :type :string :default nil
+    :documentation
+    "The model-facing description, or NIL for +DEFAULT-DESCRIPTION+.")))
 
 (alexandria:define-constant +whitespace-characters+ '(#\Space #\Tab #\Newline #\Return #\Page #\Linefeed)
   :test #'equalp
@@ -75,22 +77,17 @@ actually about."
   (and (integerp value)
        (<= (abs value) (1- (ash 1 53)))))
 
-(defun check-config (config)
-  "Validate CONFIG against the service's schema, for the service's configuration slot.
-
-Answers the schema-resolved configuration, so a deployment that states nothing
-gets every default."
-  (schema-validate +config-schema+ config))
-
 (defun resolve-config (config)
-  "Build the resolved configuration from CONFIG, filling in every default.
+  "Build the resolved configuration from validated CONFIG, filling in every default.
 
 Upstream spells each member as `config.x ?? default' over an already-defaulted
 object; a plist has to be rebuilt, so each fallback is stated here once."
-  (list :backend-type (or (getf config :backend-type) "shell")
-        :timeout-ms (or (getf config :timeout-ms) 300000)
-        :max-output-chars (or (getf config :max-output-chars) 16000)
-        :description (or (getf config :description) +default-description+)))
+  (list :backend-type (tool-bash-persistent-config-backend-type config)
+        :timeout-ms (tool-bash-persistent-config-timeout-ms config)
+        :max-output-chars
+        (tool-bash-persistent-config-max-output-chars config)
+        :description (or (tool-bash-persistent-config-description config)
+                         +default-description+)))
 
 (defun validate-config (config)
   "Assert every effective bound of the resolved CONFIG, and answer CONFIG.

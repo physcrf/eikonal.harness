@@ -727,25 +727,22 @@ ACTIVATE safe to collect disposers from."
   (dolist (key '(:tools :terminals))
     (unless (getf services key)
       (error "tool-bash-persistent: the ~a service was not supplied" key)))
-  (multiple-value-bind (schema-resolved issues) (check-config (or config '()))
-    (when issues
-      (error 'validation-error :issues issues))
-    ;; The configuration is resolved before the bounds are asserted, so the four
-    ;; defaults are part of what gets validated — the original's own order in `apply'.
-    (let* ((resolved (resolve-config schema-resolved)))
-      (validate-config resolved)
-      (let* ((shells (make-persistent-shells (getf services :terminals) resolved))
-             (definition (bash-tool-definition shells resolved))
-             (cleanup (install-persistent-shells-cleanup ctx shells)))
-        (handler-case
-            ;; Registration order is the answer's order: the table's cleanup first,
-            ;; then the tool registration, so DEACTIVATE's reverse closes the table
-            ;; last.
-            (list cleanup
-                  (tool-runtime-register (getf services :tools) ctx definition))
-          (error (condition)
-            (funcall cleanup)
-            (error condition)))))))
+  ;; The configuration is resolved before the bounds are asserted, so the four
+  ;; defaults are part of what gets validated — the original's own order in `apply'.
+  (let* ((resolved (resolve-config config)))
+    (validate-config resolved)
+    (let* ((shells (make-persistent-shells (getf services :terminals) resolved))
+           (definition (bash-tool-definition shells resolved))
+           (cleanup (install-persistent-shells-cleanup ctx shells)))
+      (handler-case
+          ;; Registration order is the answer's order: the table's cleanup first,
+          ;; then the tool registration, so DEACTIVATE's reverse closes the table
+          ;; last.
+          (list cleanup
+                (tool-runtime-register (getf services :tools) ctx definition))
+        (error (condition)
+          (funcall cleanup)
+          (error condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service

@@ -23,12 +23,7 @@
 (defpackage #:eikonal.harness.native.tool-bash-persistent
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -97,11 +92,15 @@
 
    ;; the configuration
    #:+default-description+
-   #:+config-schema+
+   #:tool-bash-persistent-config
+   #:make-tool-bash-persistent-config
+   #:tool-bash-persistent-config-backend-type
+   #:tool-bash-persistent-config-timeout-ms
+   #:tool-bash-persistent-config-max-output-chars
+   #:tool-bash-persistent-config-description
    #:+numeric-config-fields+
    #:safe-integer-p
    #:blank-p
-   #:check-config
    #:resolve-config
    #:validate-config
 

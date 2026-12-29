@@ -105,11 +105,8 @@
     config))
 
 (defun schema-resolved (&rest overrides)
-  "RAW-CONFIG's answer after the schema, or an error naming the issues."
-  (multiple-value-bind (value issues) (check-config (apply #'raw-config overrides))
-    (when issues
-      (error "the test configuration did not validate: ~s" issues))
-    value))
+  "RAW-CONFIG's answer after the defconfig."
+  (make-tool-bash-persistent-config (apply #'raw-config overrides)))
 
 (defun resolved (&rest overrides)
   "The resolved configuration over the test's overrides."
@@ -221,7 +218,8 @@ instead of re-signalling, which is what the refusal case asserts on."
   (host:context-mount-bundle ctx (list (make-tool-bash-persistent-service
                 :context ctx
                 :services (tool-bash-persistent-services ctx)
-                :configuration config)) :provide nil))
+                :configuration
+                (make-tool-bash-persistent-config config))) :provide nil))
 
 (defun mount-tool-bash-persistent (ctx &optional config)
   "Mount the native persistent-bash service over CTX's instances, as a row does.
