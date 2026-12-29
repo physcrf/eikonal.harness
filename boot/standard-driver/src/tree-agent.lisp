@@ -480,7 +480,8 @@ degrade."
                 host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :on (eikonal.harness.native.host:listener-capability host)
   :emit (eikonal.harness.native.host:emitter-capability host)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.goal:make-goal-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.skill:skill-registry (host config)

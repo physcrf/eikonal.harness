@@ -21,6 +21,7 @@
 (defpackage #:eikonal.harness.native.goal
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-array
     #:schema-const
     #:schema-default
@@ -77,7 +78,9 @@
    #:+max-safe-integer+
 
    ;; the projection declaration
-   #:+goal-config-schema+
+   #:goal-config
+   #:make-goal-config
+   #:goal-config-default-max-goal-rounds
    #:+goal-projection-definition+
    #:+goal-projection-schema+
    #:+goal-projection-state-schema+

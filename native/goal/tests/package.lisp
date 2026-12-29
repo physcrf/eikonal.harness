@@ -13,7 +13,6 @@
                 #:+goal-projection-key+
                 #:+default-max-goal-rounds+
                 #:+max-safe-integer+
-                #:+goal-config-schema+
                 #:+goal-projection-definition+
                 #:+goal-projection-schema+
                 #:+goal-projection-state-schema+

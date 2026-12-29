@@ -70,17 +70,16 @@ exported symbol every consumer imports rather than one string each spells.")
   :test #'equalp
   :documentation "The round cap a create request that omits its own gets.")
 
-(defparameter +goal-config-schema+
-  (schema-object
-   (list :default-max-goal-rounds
-         (schema-default (schema-number)
-                                     +default-max-goal-rounds+)))
-  "The deployment configuration a goal service accepts.
+;;; The schema states the shape only: an out-of-range cap reaches
+;;; RESOLVE-MAX-GOAL-ROUNDS, which refuses it with GOAL_INVALID_MAX_ROUNDS rather
+;;; than a schema failure a caller cannot route on.
 
-The one field is the round cap a create request that omits its own gets.  The
-schema states the shape only: an out-of-range cap has to reach
-RESOLVE-MAX-GOAL-ROUNDS, which refuses it with GOAL_INVALID_MAX_ROUNDS rather than
-a schema failure a caller cannot route on.")
+(defconfig goal-config
+  ((default-max-goal-rounds
+    :type :number
+    :default 256
+    :schema (schema-default (schema-number) +default-max-goal-rounds+)
+    :documentation "The round cap a create request that omits its own gets.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The projection
@@ -257,13 +256,19 @@ as JSON null rather than being folded into NIL.")
            :message "maxGoalRounds must be a positive safe integer"))
   value)
 
-(defun resolve-config (config)
+(defun resolve-config (configuration)
   "Validate a deployment configuration and materialize its default.
 
-Missing, NIL, and explicit values are all accepted; only a value that is not a
-positive safe integer is refused.  Answers a detached plist holding the one
-resolved field."
-  (let* ((entries (if (listp config) config '()))
+CONFIGURATION is the GOAL-CONFIG object the composition built; a raw plist is
+accepted for a direct caller.  Missing, NIL, and explicit values are all accepted;
+only a value that is not a positive safe integer is refused.  Answers a detached
+plist holding the one resolved field."
+  (let* ((configuration
+           (if (typep configuration 'goal-config)
+               (list :default-max-goal-rounds
+                     (goal-config-default-max-goal-rounds configuration))
+               configuration))
+         (entries (if (listp configuration) configuration '()))
          (value (getf entries :default-max-goal-rounds)))
     (list :default-max-goal-rounds
           (resolve-max-goal-rounds (if (null value) +default-max-goal-rounds+ value)))))

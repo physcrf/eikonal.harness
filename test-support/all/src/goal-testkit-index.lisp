@@ -42,7 +42,8 @@ drives the instance directly."
                    :projections projections
                    :on (host:listener-capability ctx)
                    :emit (host:emitter-capability ctx)
-                   :configuration config))
+                   :configuration
+                   (eikonal.harness.native.goal:make-goal-config (or config '()))))
          (fiber
            (host:context-mount-bundle ctx (list service) :provide (when provide
                              (list (cons (eikonal.harness.native.service:service-name service)
