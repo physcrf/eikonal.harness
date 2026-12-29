@@ -391,8 +391,8 @@ which is the original's `isAbsentSkillPathError'."
   (%throw-if-aborted signal)
   (handler-case
       (let ((target (resolve-local-target "/" path)))
-        (list :path (local-target-target-key target)
-              :content (read-whole-text target signal)))
+        (make-skill-file-text :path (local-target-target-key target)
+                              :content (read-whole-text target signal)))
     (error (condition)
       (%throw-if-aborted signal)
       (if (%absent-skill-path-error-p condition) nil (error condition)))))
@@ -415,8 +415,9 @@ which is the original's `isAbsentSkillPathError'."
       (when (or (null info) (not (eq (fs-info-type info) :file)))
         (return-from %read-skill-text-from-file-system nil))
       (handler-case
-          (list :path (file-system-process-path filesystem target)
-                :content (file-system-read-text filesystem target signal))
+          (make-skill-file-text
+           :path (file-system-process-path filesystem target)
+           :content (file-system-read-text filesystem target signal))
         (error (condition)
           (%throw-if-aborted signal)
           (cond
@@ -449,7 +450,7 @@ valid siblings nor fails the whole discovery."
   (let ((raw (%read-skill-text provider path signal trusted-host)))
     (%throw-if-aborted signal)
     (when raw
-      (let ((parsed (handler-case (parse-frontmatter (getf raw :content))
+      (let ((parsed (handler-case (parse-frontmatter (skill-file-text-content raw))
                       (frontmatter-error (condition)
                         (signal 'skill-file-skipped
                                 :path path :reason "invalid YAML frontmatter"
@@ -462,7 +463,10 @@ valid siblings nor fails the whole discovery."
            (%warn provider "skill file ~a ignored: missing YAML frontmatter" path)
            nil)
           (t
-           (let* ((data (getf parsed :data))
+           (let* ((document (make-frontmatter-document
+                             :data (getf parsed :data)
+                             :body (getf parsed :body)))
+                  (data (frontmatter-document-data document))
                   (name (%frontmatter-string-field data "name"))
                   (description (%frontmatter-string-field data "description")))
              (cond
@@ -484,13 +488,15 @@ valid siblings nor fails the whole discovery."
                                    path (%error-message condition))
                             nil))))
                   (when invocation
-                    (list :name name
-                          :description description
-                          :when-to-use (%frontmatter-string-field data "whenToUse")
-                          :invocation invocation
-                          :metadata (getf (%optional-metadata data) :metadata)
-                          :path (getf raw :path)
-                          :content (string-trim +yaml-whitespace+ (getf parsed :body))))))))))))))
+                    (make-parsed-skill
+                     :name name
+                     :description description
+                     :when-to-use (%frontmatter-string-field data "whenToUse")
+                     :invocation invocation
+                     :metadata (getf (%optional-metadata data) :metadata)
+                     :path (skill-file-text-path raw)
+                     :content (string-trim +yaml-whitespace+
+                                           (frontmatter-document-body document))))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Listing one root
@@ -522,12 +528,13 @@ followed — the original's `nodeEntryKind'."
 (defun %list-skill-root-entries-from-node (root provider)
   "List ROOT's children through the host mechanics, sorted by name."
   (handler-case
-      (let ((names (directory-entry-names (getf root :path))))
+      (let ((names (directory-entry-names (skill-root-path root))))
         (loop for name in (sort names #'string<)
-              for full = (join-path (getf root :path) name)
-              collect (list :name name
-                            :type (or (%node-entry-kind full provider) :other)
-                            :path full)))
+              for full = (join-path (skill-root-path root) name)
+              collect (make-skill-directory-entry
+                       :name name
+                       :type (or (%node-entry-kind full provider) :other)
+                       :path full)))
     (error (condition)
       (if (%absent-skill-path-error-p condition)
           '()
@@ -538,11 +545,13 @@ followed — the original's `nodeEntryKind'."
   (handler-case
       (map 'list
            (lambda (entry)
-             (list :name (fs-dir-entry-name entry)
-                   :type (fs-dir-entry-type entry)
-                   :path (fs-target-display-path (fs-dir-entry-target entry))))
+             (make-skill-directory-entry
+              :name (fs-dir-entry-name entry)
+              :type (fs-dir-entry-type entry)
+              :path (fs-target-display-path (fs-dir-entry-target entry))))
            (file-system-list-dir filesystem
-                                 (file-system-resolve filesystem (getf root :path))))
+                                 (file-system-resolve filesystem
+                                                      (skill-root-path root))))
     (error (condition)
       (if (%absent-skill-path-error-p condition)
           '()
@@ -551,7 +560,7 @@ followed — the original's `nodeEntryKind'."
 (defun %list-skill-root-entries (root provider)
   "List ROOT's direct entries, preferring the provider's filesystem when supplied."
   (let ((filesystem (provider-filesystem provider)))
-    (if (and filesystem (not (getf root :trusted-host)))
+    (if (and filesystem (not (skill-root-trusted-host root)))
         (%list-skill-root-entries-from-file-system root filesystem)
         (%list-skill-root-entries-from-node root provider))))
 
@@ -561,38 +570,46 @@ followed — the original's `nodeEntryKind'."
 
 (defun %entry-name-less-p (left right)
   "Order two listed entries by name code point."
-  (and (string< (getf left :name) (getf right :name)) t))
+  (and (string< (skill-directory-entry-name left)
+                (skill-directory-entry-name right))
+       t))
 
 (defun %discover-root (root provider provider-name)
   "Every candidate ROOT contributes, sorted by entry name."
   (let ((skills '()))
     (dolist (entry (sort (%list-skill-root-entries root provider) #'%entry-name-less-p))
-      (unless (and (getf root :skip-system) (string= (getf entry :name) ".system"))
-        (let* ((type (getf entry :type))
-               (name (getf entry :name))
-               (path (getf entry :path))
+      (unless (and (skill-root-skip-system root)
+                   (string= (skill-directory-entry-name entry) ".system"))
+        (let* ((type (skill-directory-entry-type entry))
+               (name (skill-directory-entry-name entry))
+               (path (skill-directory-entry-path entry))
                (locator (cond ((eq type :directory)
-                               (list :path (join-path path "SKILL.md")
-                                     :directory path))
+                               (make-skill-locator
+                                :path (join-path path "SKILL.md")
+                                :directory path))
                               ((and (eq type :file) (%ends-with-p name ".md"))
-                               (list :path path :directory (getf root :path)))
+                               (make-skill-locator
+                                :path path
+                                :directory (skill-root-path root)))
                               (t nil))))
           (when locator
-            (let ((parsed (%parse-skill-file (getf locator :path) provider nil
-                                             (getf root :trusted-host))))
+            (let ((parsed (%parse-skill-file (skill-locator-path locator)
+                                             provider nil
+                                             (skill-root-trusted-host root))))
               (when parsed
                 (push (make-skill-candidate
-                       :name (getf parsed :name)
-                       :description (getf parsed :description)
-                       :when-to-use (getf parsed :when-to-use)
-                       :invocation (getf parsed :invocation)
+                       :name (parsed-skill-name parsed)
+                       :description (parsed-skill-description parsed)
+                       :when-to-use (parsed-skill-when-to-use parsed)
+                       :invocation (parsed-skill-invocation parsed)
                        :provider provider-name
-                       :source (getf root :source)
-                       :rank (getf root :rank)
+                       :source (skill-root-source root)
+                       :rank (skill-root-rank root)
                        :locator locator
-                       :resource-base (make-skill-directory-base (getf locator :directory))
-                       :path (getf parsed :path)
-                       :metadata (getf parsed :metadata))
+                       :resource-base (make-skill-directory-base
+                                       (skill-locator-directory locator))
+                       :path (parsed-skill-path parsed)
+                       :metadata (parsed-skill-metadata parsed))
                       skills)))))))
     (nreverse skills)))
 
@@ -648,42 +665,48 @@ service up; both are NIL for a direct construction that wants neither."
              (project (%find-project-root cwd (provider-filesystem provider))))
         (setf roots
               (append roots
-                      (list (list :path (join-path project ".dsh/skills")
-                                  :source "project-dsh"
-                                  :rank +project-dsh-rank+
-                                  :project-root project)
-                            (list :path (join-path project ".agents/skills")
-                                  :source "project-agents"
-                                  :rank +project-agents-rank+
-                                  :project-root project))))))
+                      (list (make-skill-root
+                             :path (join-path project ".dsh/skills")
+                             :source "project-dsh"
+                             :rank +project-dsh-rank+
+                             :project-root project)
+                            (make-skill-root
+                             :path (join-path project ".agents/skills")
+                             :source "project-agents"
+                             :rank +project-agents-rank+
+                             :project-root project))))))
     (dolist (directory (provider-custom-skill-dirs provider))
       (setf roots (append roots
-                          (list (list :path directory
-                                      :source "custom"
-                                      :rank +custom-rank+)))))
+                          (list (make-skill-root
+                                 :path directory
+                                 :source "custom"
+                                 :rank +custom-rank+)))))
     (when (provider-include-default-roots provider)
       (setf roots
             (append roots
-                    (list (list :path (join-path (provider-dsh-home provider) "skills")
-                                :source "user-dsh"
-                                :rank +user-dsh-rank+
-                                :skip-system t)
-                          (list :path (join-path (provider-agents-home provider) "skills")
-                                :source "user-agents"
-                                :rank +user-agents-rank+)))))
+                    (list (make-skill-root
+                           :path (join-path (provider-dsh-home provider) "skills")
+                           :source "user-dsh"
+                           :rank +user-dsh-rank+
+                           :skip-system t)
+                          (make-skill-root
+                           :path (join-path (provider-agents-home provider) "skills")
+                           :source "user-agents"
+                           :rank +user-agents-rank+)))))
     (let ((bundled (provider-bundled-skill-dir provider)))
       (when bundled
         (setf roots (append roots
-                            (list (list :path bundled
-                                        :source "bundled"
-                                        :rank +bundled-skill-rank+
-                                        :trusted-host t))))))
+                            (list (make-skill-root
+                                   :path bundled
+                                   :source "bundled"
+                                   :rank +bundled-skill-rank+
+                                   :trusted-host t))))))
     roots))
 
 (defun %retain-roots (provider roots)
   "Remember ROOTS for the `fs/observed' invalidation path."
   (dolist (root roots)
-    (setf (gethash (getf root :path) (provider-retained-roots provider)) root)))
+    (setf (gethash (skill-root-path root) (provider-retained-roots provider)) root)))
 
 (defmethod skill-provider-list ((provider file-system-skill-provider) options)
   "Discover the roots `:CWD' selects, as an array of candidates.
@@ -705,22 +728,23 @@ whose startup failure could make an observation incomplete."
 Every load re-reads the file, so editing a body needs no versioning or cache
 invalidation."
   (let* ((locator (skill-candidate-locator candidate))
-         (parsed (%parse-skill-file (getf locator :path)
+         (parsed (%parse-skill-file (skill-locator-path locator)
                                     provider
                                     (getf options :signal)
                                     (equal (skill-summary-source candidate) "bundled"))))
     (when parsed
       (make-skill-definition
-       :name (getf parsed :name)
-       :description (getf parsed :description)
-       :when-to-use (getf parsed :when-to-use)
-       :invocation (getf parsed :invocation)
+       :name (parsed-skill-name parsed)
+       :description (parsed-skill-description parsed)
+       :when-to-use (parsed-skill-when-to-use parsed)
+       :invocation (parsed-skill-invocation parsed)
        :source (skill-summary-source candidate)
        :provider (skill-provider-name provider)
-       :resource-base (make-skill-directory-base (getf locator :directory))
-       :path (getf parsed :path)
-       :content (getf parsed :content)
-       :metadata (getf parsed :metadata)))))
+       :resource-base (make-skill-directory-base
+                       (skill-locator-directory locator))
+       :path (parsed-skill-path parsed)
+       :content (parsed-skill-content parsed)
+       :metadata (parsed-skill-metadata parsed)))))
 
 (defgeneric file-system-skill-provider-observe-host-mutation (provider path)
   (:documentation
@@ -763,10 +787,10 @@ readable, which is what the original's own disposal case asserts.")
 
 The original's `isPotentialSkillPath': a top-level `<name>.md', or one
 `<name>/SKILL.md' one level down, and never the skipped `.system' child."
-  (let ((segments (%contained-segments (getf root :path) path)))
+  (let ((segments (%contained-segments (skill-root-path root) path)))
     (when (or (null segments) (zerop (length segments)) (> (length segments) 2))
       (return-from %potential-skill-path-p nil))
-    (when (and (getf root :skip-system) (string= (car segments) ".system"))
+    (when (and (skill-root-skip-system root) (string= (car segments) ".system"))
       (return-from %potential-skill-path-p nil))
     (if (= (length segments) 1)
         (%ends-with-p (car segments) ".md")

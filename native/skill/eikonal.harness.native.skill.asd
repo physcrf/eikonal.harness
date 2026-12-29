@@ -42,6 +42,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                              ;; merged from native/skill-filesystem.
                              (:file "skill-filesystem-package")
                              (:file "skill-filesystem-errors")
+                             (:file "skill-filesystem-records")
                              (:file "skill-filesystem-yaml")
                              (:file "skill-filesystem-index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.skill/tests"))))
