@@ -111,4 +111,6 @@
        (lambda ()
          (make-system-prompt
           :context (make-context)
-          :configuration (list :tool-order (vector "bash")))))))
+          :configuration
+          (make-system-prompt-config
+           (list :tool-order (vector "bash"))))))))

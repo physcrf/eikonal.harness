@@ -153,7 +153,9 @@
   ;; is the path the constructor's own fallbacks serve.  The native instance is
   ;; activated in place because it provides itself only through the adapter.
   (let* ((ctx (make-context))
-         (registry (make-system-prompt :context ctx :configuration '())))
+         (registry (make-system-prompt
+                    :context ctx
+                    :configuration (make-system-prompt-config '()))))
     (eikonal.harness.native.service:activate registry)
     (is (string= +identity+
                  (render-prompt (system-prompt-assemble registry ctx))))))

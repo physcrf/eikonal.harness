@@ -471,42 +471,45 @@ reclaimed."
 ;;; The registry
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list ;; The two switches declare no schema default.  A default is substituted
-         ;; for a MISSING value, and false is spelled NIL here, so a stated false
-         ;; would be substituted away by a default of T.  The constructor reads them
-         ;; by key presence instead — `GETF' with a default is the original's `??' —
-         ;; which tells a stated false from an omitted key, and an omitted key is
-         ;; then dropped from the resolved config.
-         :include-harness-identity (schema-boolean)
-         :include-runtime-context (schema-boolean)
-         :persona-prefix (schema-default (schema-string) "")
-         :persona-suffix (schema-default (schema-string) "")
-         ;; `TOOL-ORDER' is a union rather than a bare array because an omitted
-         ;; order and an explicitly empty one are different configurations — only
-         ;; the latter is missing the rest entry — and an array schema resolves an
-         ;; omitted key to its own empty array, which is the one answer that cannot
-         ;; tell them apart.  A union declares no default, so an omitted key stays
-         ;; NIL and is dropped; a stated NIL reads the same way.
-         :tool-order (schema-union
-                      (list (schema-array (schema-string))
-                            (schema-const nil)))))
-  "The service's configuration schema, for the CONFIGURATION constructor argument.")
+(defun %optional-string-roots-p (value)
+  "Whether VALUE is NIL, or a list or vector of strings."
+  (or (null value)
+      (and (or (listp value) (vectorp value))
+           (every #'stringp value))))
 
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the CONFIGURATION argument."
-  (schema-validate +config-schema+ config))
+(deftype optional-string-roots ()
+  '(satisfies %optional-string-roots-p))
+
+(defconfig system-prompt-config
+  ((include-harness-identity
+    :type :boolean :default t
+    :documentation "Whether the built-in harness identity section is registered.")
+   (include-runtime-context
+    :type :boolean :default t
+    :documentation "Whether the runtime context is included in assembly.")
+   (persona-prefix
+    :type :string :default ""
+    :documentation "The deployment persona prefix text.")
+   (persona-suffix
+    :type :string :default ""
+    :documentation "The deployment persona suffix text.")
+   (tool-order
+    :type optional-string-roots :default nil
+    :documentation
+    "The explicit tool order, or NIL when the composition states none.")))
 
 (defun resolve-configuration (configuration)
-  "Validate CONFIGURATION, signalling the framework's validation condition.
+  "Answer the deployment plist from validated CONFIGURATION.
 
 Construction calls this before any layer exists, so an unusable deployment leaves
 no half-mounted service behind."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    validated))
+  (list :include-harness-identity
+        (system-prompt-config-include-harness-identity configuration)
+        :include-runtime-context
+        (system-prompt-config-include-runtime-context configuration)
+        :persona-prefix (system-prompt-config-persona-prefix configuration)
+        :persona-suffix (system-prompt-config-persona-suffix configuration)
+        :tool-order (system-prompt-config-tool-order configuration)))
 
 (defun %finite-p (value)
   "Return T when VALUE is a finite real number, the original's `Number.isFinite'."
@@ -528,7 +531,7 @@ and runtime-context suppressors accumulate.
 CONTEXT is the registration context that owns the layer effects and the change
 notification; EMIT is the host emitter capability (omitted, the notification is
 emitted through CONTEXT, which is the source's behavior); CONFIGURATION is the
-row's own configuration plist, resolved and validated at construction.  No body
+composition's validated SYSTEM-PROMPT-CONFIG, resolved at construction.  No body
 resolves a service through a context lookup.
 
 ACTIVATE registers the built-ins and keeps every disposer; DEACTIVATE runs them

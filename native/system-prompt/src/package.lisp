@@ -26,15 +26,7 @@
 (defpackage #:eikonal.harness.native.system-prompt
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-array
-    #:schema-boolean
-    #:schema-const
-    #:schema-default
-    #:schema-object
-    #:schema-string
-    #:schema-union
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:host
                 #:context-emit
                 #:context-waterfall)
@@ -66,6 +58,13 @@
    #:system-prompt-service-context
    #:system-prompt-service-emit
    #:system-prompt-service-configuration
+   #:system-prompt-config
+   #:make-system-prompt-config
+   #:system-prompt-config-include-harness-identity
+   #:system-prompt-config-include-runtime-context
+   #:system-prompt-config-persona-prefix
+   #:system-prompt-config-persona-suffix
+   #:system-prompt-config-tool-order
    #:system-prompt-section
    #:system-prompt-context
    #:system-prompt-suppress-runtime-context

@@ -142,7 +142,8 @@
   (eikonal.harness.native.system-prompt:make-system-prompt
    :name eikonal.harness.native.system-prompt:+system-prompt-service-name+
    :context host
-   :configuration config
+   :configuration
+   (eikonal.harness.native.system-prompt:make-system-prompt-config config)
    :emit (eikonal.harness.native.host:emitter-capability host)))
 
 (defun %tool-runtime (host config)

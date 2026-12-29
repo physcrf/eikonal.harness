@@ -407,7 +407,8 @@ degrade."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.system-prompt:system-prompt (host config)
   :context host
-  :configuration config
+  :configuration
+  (eikonal.harness.native.system-prompt:make-system-prompt-config config)
   :emit (eikonal.harness.native.host:emitter-capability host))
 
 (eikonal.harness.native.host:define-hosted-service

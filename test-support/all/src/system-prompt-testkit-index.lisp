@@ -14,9 +14,9 @@
               (provide t))
   "Mount the native system-prompt registry over CTX and answer (VALUES SERVICE FIBER).
 
-CONFIGURATION is the row's own configuration plist; the service resolves and
-validates it while it is constructed, so an unusable value signals here rather
-than at the first registration.  EMIT is the host emitter capability the
+CONFIGURATION is the row's own configuration plist; the testkit builds the
+defconfig object, so an unusable value signals here rather than at the first
+registration.  EMIT is the host emitter capability the
 `system-prompt/change' notification is emitted through, by default CTX's own
 emitter.  AWAIT re-signals a failed load, which is what the source's PLUG did;
 PROVIDE NIL mounts the service without publishing it, for a case that drives the
@@ -28,7 +28,9 @@ by (`:SYSTEM-PROMPT'); the adapter's `:provide' entry maps that name onto
 row provides."
   (let* ((service (eikonal.harness.native.system-prompt:make-system-prompt
                    :context ctx
-                   :configuration configuration
+                   :configuration
+                   (eikonal.harness.native.system-prompt:make-system-prompt-config
+                    configuration)
                    :emit emit))
          (name (eikonal.harness.native.service:service-name service))
          (fiber

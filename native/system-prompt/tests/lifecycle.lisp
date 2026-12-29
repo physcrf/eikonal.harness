@@ -13,7 +13,9 @@
   (let* ((ctx (make-context))
          (service (eikonal.harness.native.system-prompt:make-system-prompt
                    :context ctx
-                   :configuration (list :include-harness-identity nil))))
+                   :configuration
+                   (make-system-prompt-config
+                    (list :include-harness-identity nil)))))
     (eikonal.harness.native.service:activate service)
     (is (equal (list +persona-prefix-section+ +persona-suffix-section+)
                (section-names (system-prompt-assemble service ctx))))
