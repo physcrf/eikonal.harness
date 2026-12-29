@@ -893,7 +893,9 @@ provider."
   :context host
   :store (eikonal.harness.native.host:host-service
           host eikonal.harness.native.session:+sessions-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.session-log-deepseek:make-session-log-deepseek-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-web:tool-web-service (host config)

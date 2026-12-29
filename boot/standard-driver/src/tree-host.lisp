@@ -279,7 +279,9 @@ over them, then the tools and the loop.")
    :store
    (eikonal.harness.native.host:host-service
     host eikonal.harness.native.session:+sessions-service-name+)
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.session-log-deepseek:make-session-log-deepseek-config
+    config)))
 
 (defun %user-question-service (host config)
   (declare (ignore config))

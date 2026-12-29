@@ -69,12 +69,12 @@
 ;;;;     body resolves a service through a context lookup.  ACTIVATE
 ;;;;     registers the field and keeps its disposer; DEACTIVATE withdraws it.
 ;;;;
-;;;;   The configuration is resolved by the service, not by the plugin channel
+;;;;   The configuration is a DEFCONFIG object
 ;;;;     `defplugin-class :config' ran VALIDATE-CONFIG before activation and
 ;;;;     handed the body the schema's output, so an omitted `enabled' arrived as
-;;;;     true.  With no plugin channel here, RESOLVE-SESSION-LOG-DEEPSEEK-CONFIG
-;;;;     is that validation and defaulting, called from ACTIVATE so a malformed
-;;;;     row registers nothing.
+;;;;     true.  The composition now constructs a validated
+;;;;     SESSION-LOG-DEEPSEEK-CONFIG, which ACTIVATE reads; a malformed row is
+;;;;     refused before the service exists.
 ;;;;
 ;;;;   The companion invariant plugin has no counterpart
 ;;;;     `src/invariant.ts' registers `@deepseek-ai/dsh-invariants' validation
@@ -126,30 +126,10 @@ resolves a service by symbol identity, and two packages spelling
 registry package's own symbol, so the row's `:provide' mapping and this list
 must name it.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :enabled (schema-default (schema-boolean) t)))
-  "The module's configuration shape: `enabled', defaulting to true.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the module's schema.
-
-Answers `(VALUES OUTPUT NIL)' or `(VALUES NIL ISSUES)', the shape a Cordis
-configuration channel consumes; RESOLVE-SESSION-LOG-DEEPSEEK-CONFIG is the native
-service's entry point."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-session-log-deepseek-config (config)
-  "Validate CONFIG and answer the deployment policy, `enabled' defaulted to true.
-
-The plugin channel's `:config' validator handed its output to ACTIVATE, so an
-omitted `enabled' arrived as true there.  The native service has no configuration
-channel, so the schema's default is applied here and a malformed row refuses
-before the field is registered."
-  (multiple-value-bind (value issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+(defconfig session-log-deepseek-config
+  ((enabled :type :boolean :default t
+            :documentation
+            "Whether the `dsh_session_log' request field is contributed.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The acceptance fold
@@ -361,14 +341,12 @@ either, because there is no watermark to state."
 CTX is the registration context and STORE the session store the prepared value
 reads.  The field is registered as an effect of CTX's fiber, so disposing it
 withdraws the contribution, and the answer is that effect's disposer — or NIL when
-the configuration disables the contribution.  Configuration is `enabled', which
-defaults to true; the original's `config.enabled !== true' refuses everything but
-a stated true, so NIL and any other value leave the field unregistered."
-  (let ((resolved (resolve-session-log-deepseek-config config)))
-    (when (eq (getf resolved :enabled) t)
-      (api-extension-register
-       ctx +session-log-field-name+
-       (lambda (request) (%prepare-session-log store request))))))
+the configuration disables the contribution.  CONFIG is a validated
+SESSION-LOG-DEEPSEEK-CONFIG whose `enabled' defaults to true."
+  (when (eq t (session-log-deepseek-config-enabled config))
+    (api-extension-register
+     ctx +session-log-field-name+
+     (lambda (request) (%prepare-session-log store request)))))
 
 (define-service session-log-deepseek-service
     (:mixins disposable-service-mixin
@@ -377,18 +355,16 @@ a stated true, so NIL and any other value leave the field unregistered."
 
 CONTEXT is the registration context the field's effect belongs to; STORE is the
 session store the prepared value reads.  CONFIGURATION is the deployment policy,
-`enabled' defaulting to true.  API-EXTENSION-REGISTER reaches the request-field
-registry through CONTEXT, which is why the row still injects the registry.")
+the validated SESSION-LOG-DEEPSEEK-CONFIG.  API-EXTENSION-REGISTER reaches the
+request-field registry through CONTEXT, which is why the row still injects the
+registry.")
   ((context :initarg :context :reader session-log-deepseek-service-context)
    (store :initarg :store :reader session-log-deepseek-service-store)
    (configuration :initarg :configuration :initform nil
                   :reader session-log-deepseek-service-configuration)))
 
 (defmethod activate ((service session-log-deepseek-service))
-  "Register the contribution, resolving the configuration first.
-
-The configuration is resolved before the registration, so a malformed `enabled'
-refuses the service without contributing a field."
+  "Register the contribution when the composition's configuration enables it."
   (let ((disposer
           (apply-session-log-deepseek
            (session-log-deepseek-service-context service)

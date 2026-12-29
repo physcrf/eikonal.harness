@@ -17,17 +17,13 @@
 ;;;; constructor and readers are exported for the composition root that states
 ;;;; the hosted rule.  HOST stays qualified in index.lisp, as
 ;;;; the sibling service packages keep it, so the framework's shadowed names
-;;;; never reach this namespace; the schema operators are imported from
+;;;; never reach this namespace; the DEFCONFIG vocabulary is imported from
 ;;;; EIKONAL.HARNESS.NATIVE.CONFIG.
 
 (defpackage #:eikonal.harness.native.session-log-deepseek
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-boolean
-    #:schema-default
-    #:schema-object
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p)
   (:import-from #:eikonal.harness.native.session
@@ -75,10 +71,10 @@
    ;; the incremental watermark fold
    #:accepted-through
 
-   ;; the configuration and its resolution
-   #:+config-schema+
-   #:validate-config
-   #:resolve-session-log-deepseek-config
+   ;; the configuration
+   #:session-log-deepseek-config
+   #:make-session-log-deepseek-config
+   #:session-log-deepseek-config-enabled
 
    ;; the installer and the native service
    #:apply-session-log-deepseek

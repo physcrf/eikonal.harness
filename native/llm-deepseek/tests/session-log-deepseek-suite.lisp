@@ -74,7 +74,8 @@ is observed."
                         :context ctx
                         :store (host:host-service
                                 ctx +sessions-service-name+)
-                        :configuration config))
+                        :configuration
+                        (make-session-log-deepseek-config config)))
                  :provide nil))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
@@ -466,26 +467,25 @@ the native service, mounted through the bridge under its package's key."
       (is (null (log-field (api-extensions-prepare ctx (request :session-id (session-id session)))))))))
 
 (test validates-and-defaults-the-enabled-flag
-  ;; The plugin channel's validator applied the schema's default before the body
-  ;; ran; the service resolves the same shape itself.
-  (multiple-value-bind (value issues) (validate-config '())
-    (is (null issues))
-    (is (eq t (getf value :enabled))))
-  (multiple-value-bind (value issues) (validate-config '(:enabled nil))
-    (is (null issues))
-    (is (null (getf value :enabled))))
-  (is (not (null (nth-value 1 (validate-config '(:enabled "yes"))))))
-  (is (not (null (nth-value 1 (validate-config '(:enabled 1)))))))
+  (is (eq t (session-log-deepseek-config-enabled
+             (make-session-log-deepseek-config '()))))
+  (is (null (session-log-deepseek-config-enabled
+             (make-session-log-deepseek-config '(:enabled nil)))))
+  (is (typep (signalled
+              (lambda ()
+                (make-session-log-deepseek-config '(:enabled "yes"))))
+             'config-type-error))
+  (is (typep (signalled
+              (lambda ()
+                (make-session-log-deepseek-config '(:enabled 1))))
+             'config-type-error)))
 
-(test refuses-a-malformed-configuration-at-activation
+(test refuses-a-malformed-configuration-before-registering-the-field
   (let ((ctx (dependencies)))
     (let ((condition
             (signalled (lambda ()
                          (mount-session-log-deepseek ctx (list :enabled "yes"))))))
-      ;; The composition wraps the service's refusal, as it does for every
-      ;; activation failure; the cause is the schema's own condition.
-      (is (typep condition 'service-activation-failed))
-      (is (typep (service-activation-failed-cause condition) 'validation-error)))
+      (is (typep condition 'config-type-error)))
     ;; The refusal lands before the registration, so the field is not contributed.
     (is (null (log-field (api-extensions-prepare ctx (request)))))))
 

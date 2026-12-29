@@ -13,16 +13,13 @@
 (defpackage #:eikonal.harness.native.session-log-deepseek/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.session-log-deepseek)
   (:import-from #:eikonal.harness.native.config
-    #:validation-error)
+    #:config-type-error)
   (:import-from #:host
                 #:make-context
                 #:context-get
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:eikonal.harness.native.service
-                #:service-activation-failed
-                #:service-activation-failed-cause)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:+session-format-version+
