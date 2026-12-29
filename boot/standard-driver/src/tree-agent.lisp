@@ -174,11 +174,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                                                                       :provide nil
                                                                       :config (list :prefix (persona-prefix config)))))
                                              (agent-rows config))
-                             'vector)))
-        :inject (let ((names (list eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)))
-                  (dolist (name (agent-face-dependencies config))
-                    (pushnew name names :test #'equal))
-                  names))))
+                             'vector))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native tool registry
@@ -1422,6 +1418,12 @@ configuration object."
 (defun %agent-preset-integration-service (host config)
   (make-instance
    'eikonal.harness.native.agent-preset-integration:agent-preset-integration-service
+   :dependencies
+   (let ((names (list
+                 eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+)))
+     (dolist (name (agent-face-dependencies config))
+       (pushnew name names :test #'equal))
+     names)
    :context host
    :registry
    (eikonal.harness.native.host:host-service

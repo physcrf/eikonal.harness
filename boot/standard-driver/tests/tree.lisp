@@ -128,7 +128,12 @@ whole face from 0.2.1.")
                      dependencies)))
     (is (not (member
               eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+
-              dependencies)))))
+              dependencies))))
+  (let ((preset (find "preset-standard" (tree-rows (test-config))
+                      :key (lambda (row) (getf row :id))
+                      :test #'string=)))
+    (is (not (null preset)))
+    (is (null (getf preset :inject)))))
 
 (test the-declared-faces-are-the-ones-the-upstream-files-state
   ;; The two counts above are the upstream files' own `- id:' counts, so a row
