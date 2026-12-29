@@ -22,6 +22,7 @@
                 #:projection-definition-key
                 #:+session-projections-service-name+)
   (:import-from #:eikonal.harness.native.session
+                #:decode-event
                 #:session-create
                 #:session-append
                 #:session-events

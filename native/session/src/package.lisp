@@ -108,6 +108,14 @@
    #:step-end-event-turn-present-p
    #:step-end-event-step
    #:step-end-event-step-present-p
+   #:make-assistant-attempt-event
+   #:assistant-attempt-event
+   #:assistant-attempt-event-turn
+   #:assistant-attempt-event-turn-present-p
+   #:assistant-attempt-event-step
+   #:assistant-attempt-event-step-present-p
+   #:assistant-attempt-event-stream
+   #:assistant-attempt-event-stream-present-p
    #:make-session-end-seed-event
    #:session-end-seed-event
    #:session-end-seed-event-inherited

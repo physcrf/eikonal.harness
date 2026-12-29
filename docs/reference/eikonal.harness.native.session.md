@@ -18,6 +18,13 @@
 | generic | `agent-preset-selected-event-agent-preset` | (OBJECT) |  |
 | condition | `append-reentered-error` |  | An append was started while another append of the same session was still being |
 | generic | `approval-policy-event-policy` | (OBJECT) |  |
+| class | `assistant-attempt-event` |  |  |
+| generic | `assistant-attempt-event-step` | (OBJECT) |  |
+| generic | `assistant-attempt-event-step-present-p` | (OBJECT) |  |
+| generic | `assistant-attempt-event-stream` | (OBJECT) |  |
+| generic | `assistant-attempt-event-stream-present-p` | (OBJECT) |  |
+| generic | `assistant-attempt-event-turn` | (OBJECT) |  |
+| generic | `assistant-attempt-event-turn-present-p` | (OBJECT) |  |
 | class | `assistant-message-event` |  |  |
 | condition | `assistant-message-source-stream-error` |  | An `assistant/message' cites earlier events, which duplicates the source stream |
 | function | `canonical-header` | (HEADER) | Normalize HEADER to the one canonical form. |
@@ -71,6 +78,7 @@
 | function | `is-replacement-surface-event` | (EVENT) | Whether EVENT shadowed an existing surface range instead of appending. |
 | function | `is-surface-event` | (EVENT) | Whether EVENT is surface-eligible and carries its required marker. |
 | function | `known-session-event-type-p` | (TYPE) | Whether TYPE is one of the event types this build declares. |
+| function | `make-assistant-attempt-event` | (&KEY (TURN NIL TURN-P) (STEP NIL STEP-P) (STREAM NIL STREAM-P) (SURFACE-OP NIL) (SOURCE-EVENT-SEQS NIL) (IGNORABLE NIL)) |  |
 | function | `make-message-envelope-event` | (CLASS TYPE DATA &KEY SURFACE-OP SOURCE-EVENT-SEQS) | Build one message-envelope event of CLASS and TYPE over the wire DATA plist. |
 | function | `make-message-projection` | (TYPE PROJECT) | Build one pure interpreter for the plugin-owned events of TYPE. |
 | function | `make-projection-list` | (&OPTIONAL PROJECTIONS) | Build a projection list holding PROJECTIONS, a plain list of definitions. |

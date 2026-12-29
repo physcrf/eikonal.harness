@@ -13,6 +13,7 @@
   (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
                 #:event-data
+                #:event-seq
                 #:event-type
                 #:session-append
                 #:session-create

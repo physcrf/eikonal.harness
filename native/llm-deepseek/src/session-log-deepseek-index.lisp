@@ -227,7 +227,7 @@ MALFORMED-ACCEPTANCE-WATERMARK-ERROR for a malformed watermark."
          (length (session-next-seq session))
          (start (if previous (getf previous :scanned-events) 0)))
     (loop for index from start below length
-          for event = (session-at session index :decode nil)
+          for event = (session-at session index :decode t)
           do (when (null event)
                (error (make-missing-event-error index length)))
              (when (eq (event-type event) +acceptance-event-type+)
@@ -396,4 +396,3 @@ refuses the service without contributing a field."
            (session-log-deepseek-service-configuration service))))
     (service-add-disposers service (if disposer (list disposer) '()))
     service))
-

@@ -115,7 +115,8 @@ crash tail.  Unmatched tool calls are answered first, then an open `step/end',
 then an `interrupted' `turn/end'; a balanced or empty log answers NIL.  The
 answers are not appended by this function: the caller decides whether to write
 them, which is what keeps a read of a damaged log side-effect free."
-  (let ((open-turn nil)
+  (let ((events (map 'vector #'decode-event events))
+        (open-turn nil)
         (open-step nil)
         (pending '()))
     (loop for event across events

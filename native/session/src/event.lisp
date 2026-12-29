@@ -47,7 +47,8 @@ skip it: this class never changes that decision."))
 ;;; ---------------------------------------------------------------------------
 ;;; SESSION-EVENT is the typed view and the plist is the wire view; both are one
 ;;; domain value, so EVENT is the union rather than a synonym for either.  The
-;;; accessor generics below read whichever representation they are handed.
+;;; envelope accessors below read whichever representation they are handed, as
+;;; a codec boundary needs; typed data readers accept only decoded events.
 
 (deftype event ()
   "One session event: a typed SESSION-EVENT or the wire plist a log carries."
@@ -242,19 +243,6 @@ A required slot is always encoded; an optional one only when it was stated."
                                                     "KEYWORD")
                                    :reader presence))))
 
-       ;; The same readers answer a raw event plist, whose payload still has
-       ;; keyword members.  That fallback is what lets one call site migrate at
-       ;; a time: a decoded event reads the slot, a wire plist reads the member.
-       ,@(loop for (slot reader presence required) in slots
-               for key = (intern (string-upcase (symbol-name slot)) "KEYWORD")
-               append (list
-                       `(defmethod ,reader ((event cons))
-                          (nth-value 0 (%event-data-field (event-data event)
-                                                          ,key)))
-                       `(defmethod ,presence ((event cons))
-                          (nth-value 1 (%event-data-field (event-data event)
-                                                          ,key)))))
-
        (defmethod encode-event-data ((event ,class))
          (or (append
               ,@(loop for (slot reader presence required) in slots
@@ -354,6 +342,11 @@ A required slot is always encoded; an optional one only when it was stated."
   :parameters ((turn integer :required t)
                (step integer :required t)))
 
+(define-event assistant-attempt :type :assistant/attempt
+  :parameters ((turn integer)
+               (step integer)
+               (stream t)))
+
 (define-event session-end-seed :type :session/end-seed
   :parameters ((inherited boolean)))
 
@@ -377,10 +370,6 @@ The envelope's DATA slot still holds the wire message, so every wire-shape
 reader (and the durable log) sees exactly what it saw before; the MESSAGE slot is
 the typed view.  A decoded event keeps the source plist, so ENCODE-EVENT answers it
 unchanged."))
-
-(defmethod user-message-event-message ((event cons))
-  "The typed message a raw `:user/message' event carries."
-  (decode-message (event-data event)))
 
 (defmethod encode-event-data ((event user-message-event))
   (encode-message (user-message-event-message event)))
@@ -454,36 +443,24 @@ TURN, STEP, and STREAM slots are typed views of the same payload.
 USER-MESSAGE-EVENT is separate because its data is the message itself, not an
 envelope around it."))
 
-(defmethod message-event-message ((event cons))
-  "The typed message a raw message-envelope event carries."
-  (decode-message (nth-value 0 (%event-data-field (event-data event) :message))))
-
-(defmethod message-event-turn ((event cons))
-  (nth-value 0 (%event-data-field (event-data event) :turn)))
-
-(defmethod message-event-step ((event cons))
-  (nth-value 0 (%event-data-field (event-data event) :step)))
-
-(defmethod message-event-stream ((event cons))
-  (nth-value 0 (%event-data-field (event-data event) :stream)))
-
 (defclass system-message-event (message-envelope-event) ())
 (defclass assistant-message-event (message-envelope-event) ())
 (defclass tool-result-event (message-envelope-event) ())
+
+(defmethod message-event-turn ((event assistant-attempt-event))
+  (assistant-attempt-event-turn event))
+
+(defmethod message-event-step ((event assistant-attempt-event))
+  (assistant-attempt-event-step event))
+
+(defmethod message-event-stream ((event assistant-attempt-event))
+  (assistant-attempt-event-stream event))
 
 (defmethod event-message ((event user-message-event))
   (user-message-event-message event))
 
 (defmethod event-message ((event message-envelope-event))
   (message-event-message event))
-
-(defmethod event-message ((event cons))
-  "The message a raw wire event carries, decoded on demand."
-  (case (event-type event)
-    (:user/message (user-message-event-message event))
-    ((:system/message :assistant/message :tool/result)
-     (message-event-message event))
-    (t nil)))
 
 (defun %with-encoded-message (data message)
   "DATA with its `:message' entry replaced by MESSAGE's wire plist.

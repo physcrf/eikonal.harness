@@ -155,7 +155,7 @@ below.  A cancellation with no accounting turn therefore resolves through
 `TO-STOP-REASON' of an absent reason, which is `:error' — never an overstated
 success.  The output selection is the seam's own rule, so a partial answer
 survives cancellation and truncation."
-  (let* ((own (session-events (agent-session child) boundary nil :decode nil))
+  (let* ((own (session-events (agent-session child) boundary nil :decode t))
          (work (fold-consumed-work own))
          (end (consumed-work-end work))
          (reason (and end (turn-end-event-reason end)))
@@ -181,4 +181,3 @@ survives cancellation and truncation."
              (make-subagent-result :output output
                                    :stop-reason (if cancelled :aborted :error)))
             (t (make-subagent-result :output output :stop-reason stop-reason)))))))
-

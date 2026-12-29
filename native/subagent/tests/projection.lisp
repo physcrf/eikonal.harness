@@ -29,7 +29,8 @@
 
 (defun probe-event (type seq time &optional data)
   "One synthetic session event carrying the three members the fold reads."
-  (list :type type :seq seq :time time :data (or data +empty-object+)))
+  (decode-event
+   (list :type type :seq seq :time time :data (or data +empty-object+))))
 
 (defun fold-timing (events)
   "Fold EVENTS through the timing unit and answer its client value."

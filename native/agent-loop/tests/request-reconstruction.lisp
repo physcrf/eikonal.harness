@@ -824,7 +824,8 @@ which is what the case that clears a previous capacity turns on."))
                         ;; complete dispatch prefix rebuilds from a fresh session.
                         (rebuilt (session-create (format nil "rebuild-~d" index)
                                                  :seed prefix))
-                        (header (fold-request-header prefix))
+                        (header (fold-request-header
+                                 (map 'vector #'decode-event prefix)))
                         (config (getf header :config)))
                    ;; Messages…
                    (is (same (getf request :messages)

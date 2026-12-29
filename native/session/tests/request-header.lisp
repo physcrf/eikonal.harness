@@ -55,7 +55,9 @@
 
 (test fold-request-header-answers-the-baseline-without-a-snapshot
   (let ((from (list :config +config+ :tools (vector (tool-schema "baseline"))))
-        (unrelated (vector (list :type :turn/start :seq 0 :time 1 :data (list :turn 1)))))
+        (unrelated (vector (decode-event
+                            (list :type :turn/start :seq 0 :time 1
+                                  :data (list :turn 1))))))
     (is (null (fold-request-header unrelated)))
     (is (eq from (fold-request-header unrelated from)))))
 
@@ -70,7 +72,7 @@
                     (list :header (list :config (list :provider "mock" :model "other"))
                           :reason :change))
     (is (equal (list :config (list :provider "mock" :model "other"))
-               (fold-request-header (session-events session 0 nil :decode nil))))))
+               (fold-request-header (session-events session 0 nil :decode t))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Session.requestContext
@@ -157,7 +159,8 @@
                           (list :config +config+ :adapter-defaults +empty-object+))))
   (is (equal (list :config +config+)
              (fold-request-header
-              (vector (list :type :request/header :seq 0 :time 1
-                            :data (list :header (list :config +config+
-                                                      :adapter-defaults +empty-object+)
-                                        :reason :initial)))))))
+              (vector (decode-event
+                       (list :type :request/header :seq 0 :time 1
+                             :data (list :header (list :config +config+
+                                                       :adapter-defaults +empty-object+)
+                                         :reason :initial))))))))

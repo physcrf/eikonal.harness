@@ -19,7 +19,7 @@
 |---|---|---|
 | agent / turn-job | `native/agent`、`native/agent-loop`、`boot/turn` | 一个 agent 由调用方串行化；turn-job 是可等待、可取消的回合句柄 |
 | session | `native/session` | 会话事件是 typed event 对象；JSONL 只是 codec 出口 |
-| event | `native/session` | reader 的 cons 回退只可在 decode 边界保留，不再进入内部表示 |
+| event | `native/session` | typed reader 只读 decode 后的对象；raw plist 只在 decode/encode 边界，不再进入内部表示 |
 | execution | `native/tools` | scheduler、pipeline、tool body 共用的唯一调用形状 |
 | tool / service / config | `native/tools`、`native/service`、`native/config` | 定义面由宏展开；运行时读对象，不读临时 plist |
 | approval / recovery 决策 | `native/user-approval`、各 owner + host handler | 决策记录是会话事件/typed 记录，不是隐式状态位 |

@@ -67,6 +67,7 @@
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:canonical-header
+                #:decode-event
                 #:session-append
                 #:session-store
                 #:session-store-create)

@@ -127,7 +127,7 @@ Answers `(:OPEN-TURN N|NIL :UNMATCHED-COMPACTION-START EVENT|NIL
         (unmatched nil) (compaction-known nil)
         (latest-end-seed nil))
     (loop for seq from (1- (session-next-seq session)) downto 0
-          do (let ((event (session-at session seq :decode nil)))
+          do (let ((event (session-at session seq :decode t)))
                (when (and (null latest-end-seed) (eq (event-type event) :session/end-seed))
                  (setf latest-end-seed seq))
                (unless compaction-known

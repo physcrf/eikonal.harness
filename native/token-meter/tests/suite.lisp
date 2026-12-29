@@ -94,7 +94,8 @@ at the service boundary."))
 
 (defun apply-definition (definition state event)
   "Feed one event to DEFINITION's fold."
-  (funcall (projection-definition-apply definition) state event))
+  (funcall (projection-definition-apply definition)
+           state (decode-event event)))
 
 (defun init-definition (definition)
   (funcall (projection-definition-init definition) nil 0))

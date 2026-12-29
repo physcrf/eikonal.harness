@@ -37,14 +37,15 @@
 
 (defun catalog-event (seq child-id child-created-at mode &optional label)
   "One synthetic `subagent/catalog' event, as a parent's log would carry it."
-  (list :type :subagent/catalog
-        :seq seq
-        :time 0
-        :data (append (list :version +subagent-catalog-version+
-                            :child-id child-id
-                            :child-created-at child-created-at
-                            :mode mode)
-                      (when label (list :label label)))))
+  (decode-event
+   (list :type :subagent/catalog
+         :seq seq
+         :time 0
+         :data (append (list :version +subagent-catalog-version+
+                             :child-id child-id
+                             :child-created-at child-created-at
+                             :mode mode)
+                       (when label (list :label label))))))
 
 (defun catalog-init (&optional (inherited-event-count 0))
   "The catalog unit's initial state with an inherited prefix of INHERITED-EVENT-COUNT."
@@ -185,8 +186,11 @@
 
 (test ignores-unrelated-and-inherited-events-without-changing-state
   (let* ((initial (catalog-init 2))
-         (unrelated (catalog-apply initial (list :type :turn/start :seq 2 :time 0
-                                                 :data (list :turn 1))))
+         (unrelated (catalog-apply
+                     initial
+                     (decode-event
+                      (list :type :turn/start :seq 2 :time 0
+                            :data (list :turn 1)))))
          (inherited (catalog-apply unrelated (catalog-event 1 "inherited" 1 :one-shot))))
     (is (eq initial unrelated))
     (is (eq initial inherited))))

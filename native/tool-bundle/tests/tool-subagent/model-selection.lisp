@@ -157,8 +157,9 @@
 
 (defun policy-event (allowed-models)
   "One `subagent/model-selection-policy' event carrying ALLOWED-MODELS."
-  (list :type :subagent/model-selection-policy
-        :data (list :allowed-models allowed-models)))
+  (decode-event
+   (list :type :subagent/model-selection-policy
+         :data (list :allowed-models allowed-models))))
 
 (test the-policy-fold-takes-the-first-authority-and-keeps-it
   (let* ((definition subagent-model-selection-projection-definition)
@@ -173,7 +174,9 @@
       ;; under, and an unrelated event leaves the state alone.
       (is (eq folded (funcall apply folded
                               (policy-event (vector (make-allowed-model-route "other" "other"))))))
-      (is (eq folded (funcall apply folded (list :type :agent/inbox/spliced :data '())))))))
+      (is (eq folded (funcall apply folded
+                              (decode-event
+                               (list :type :agent/inbox/spliced :data '()))))))))
 
 (test the-policy-fold-refuses-a-policy-it-cannot-honour
   (let* ((definition subagent-model-selection-projection-definition)

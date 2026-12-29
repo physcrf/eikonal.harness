@@ -134,7 +134,7 @@ HOST-SERVICE resolves the same object production code receives."
 ;;; ---------------------------------------------------------------------------
 
 (defun event (type data)
-  (list :type type :seq 0 :time 1 :data data))
+  (decode-event (list :type type :seq 0 :time 1 :data data)))
 
 (test the-projection-seeds-from-the-header-and-folds-its-one-event
   (let* ((definition (agent-preset-projection-definition))

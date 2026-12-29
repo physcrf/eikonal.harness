@@ -36,6 +36,7 @@
                 #:inbox-prepend)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
+                #:decode-event
                 #:event-data
                 #:event-type
                 #:session-id

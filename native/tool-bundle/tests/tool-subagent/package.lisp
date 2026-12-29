@@ -29,6 +29,7 @@
                 #:agent-session)
   (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
+                #:decode-event
                 #:event-data
                 #:event-type
                 #:session-append

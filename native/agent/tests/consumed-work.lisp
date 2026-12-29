@@ -8,7 +8,7 @@
 
 (defun consumed (session)
   "The consumed-work account of SESSION's whole log."
-  (fold-consumed-work (session-events session 0 nil :decode nil)))
+  (fold-consumed-work (session-events session 0 nil :decode t)))
 
 (defun end-turn (work)
   "The turn number of WORK's accounting turn, or NIL when it has none."
@@ -104,7 +104,8 @@
     (cancel-pending session)
     (let ((work (consumed session)))
       ;; No turn opened over it, so only the cancellation says the work was cut short.
-      (is (eq (first (turn-ends session)) (consumed-work-end work)))
+      (is (eql (event-seq (first (turn-ends session)))
+               (event-seq (consumed-work-end work))))
       (is (consumed-work-dropped-unrun work)))))
 
 (test keeps-a-replacement-pending-rather-than-counting-it-as-dropped
@@ -121,5 +122,6 @@
     (cancel-pending session)
     (stepped-turn session 2 '(:kind :completed))
     (let ((work (consumed session)))
-      (is (eq (car (last (turn-ends session))) (consumed-work-end work)))
+      (is (eql (event-seq (car (last (turn-ends session))))
+               (event-seq (consumed-work-end work))))
       (is (not (consumed-work-dropped-unrun work))))))

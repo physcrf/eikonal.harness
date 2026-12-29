@@ -31,6 +31,7 @@
   ;; EIKONAL.HARNESS.CORE.SESSION's own package imports what it reads from its neighbours:
   ;; seven names is not a vocabulary to adopt wholesale.
   (:import-from #:eikonal.harness.native.session
+                #:decode-event
                 #:event-seq
                 #:session-at
                 #:session-events

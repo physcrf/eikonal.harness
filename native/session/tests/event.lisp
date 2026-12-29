@@ -190,42 +190,40 @@
       (is (equal "m2" (message-id (message-event-message decoded)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Typed accessors over a not-yet-decoded log
+;;; Typed accessors over decoded events
 ;;; ---------------------------------------------------------------------------
 
-(test typed-accessors-read-raw-plists-as-well-as-decoded-events
-  "A call site can migrate to the typed accessor before its caller decodes.
-
-A raw event is the ordinary wire plist; the accessor's `cons' method reads the
-same payload member the old `(getf (event-data …))' did.  The decoded event
-answers the same value through its slot method."
-  (let* ((turn-start (envelope-plist :turn/start 0 10 (list :turn 3)))
-         (step-start (envelope-plist :step/start 1 11 (list :turn 3 :step 2)))
-         (turn-end (envelope-plist :turn/end 2 12
-                                   (list :turn 3 :reason (list :kind :completed))))
-         (tool-call (envelope-plist :tool/call 3 13
-                                    (list :turn 3 :step 2 :call-id "c1"
-                                          :name "read" :arguments "{}")))
-         (assistant (envelope-plist :assistant/message 4 14
-                                    (list :turn 3 :step 2
-                                          :message (typed-assistant-message-plist)
-                                          :stream (vector)))))
-    (macrolet ((both (accessor raw value)
-                 `(progn
-                    (is (equal ,value (,accessor ,raw)))
-                    (is (equal ,value (,accessor (decode-event ,raw)))))))
-      (both turn-start-event-turn turn-start 3)
-      (both step-start-event-step step-start 2)
-      (both turn-end-event-turn turn-end 3)
-      (both turn-end-event-reason turn-end (list :kind :completed))
-      (both tool-call-event-call-id tool-call "c1")
-      (both tool-call-event-name tool-call "read")
-      (both tool-call-event-arguments tool-call "{}")
-      (both message-event-turn assistant 3)
-      (both message-event-step assistant 2))
+(test typed-accessors-read-decoded-events
+  "Typed accessors read the objects DECODE-EVENT answers at the wire boundary."
+  (let* ((turn-start (decode-event
+                      (envelope-plist :turn/start 0 10 (list :turn 3))))
+         (step-start (decode-event
+                      (envelope-plist :step/start 1 11
+                                      (list :turn 3 :step 2))))
+         (turn-end (decode-event
+                    (envelope-plist :turn/end 2 12
+                                    (list :turn 3
+                                          :reason (list :kind :completed)))))
+         (tool-call (decode-event
+                     (envelope-plist :tool/call 3 13
+                                     (list :turn 3 :step 2 :call-id "c1"
+                                           :name "read" :arguments "{}"))))
+         (assistant (decode-event
+                     (envelope-plist :assistant/message 4 14
+                                     (list :turn 3 :step 2
+                                           :message (typed-assistant-message-plist)
+                                           :stream (vector))))))
+    (is (equal 3 (turn-start-event-turn turn-start)))
+    (is (equal 2 (step-start-event-step step-start)))
+    (is (equal 3 (turn-end-event-turn turn-end)))
+    (is (equal (list :kind :completed) (turn-end-event-reason turn-end)))
+    (is (equal "c1" (tool-call-event-call-id tool-call)))
+    (is (equal "read" (tool-call-event-name tool-call)))
+    (is (equal "{}" (tool-call-event-arguments tool-call)))
+    (is (equal 3 (message-event-turn assistant)))
+    (is (equal 2 (message-event-step assistant)))
     (is (equal "m2" (message-id (message-event-message assistant))))
-    (is (equal "m2" (message-id (message-event-message (decode-event assistant)))))
-    (is (vectorp (message-event-stream (decode-event assistant))))))
+    (is (vectorp (message-event-stream assistant)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The secondary payload views
@@ -263,7 +261,10 @@ plist, so declaring the member changes no wire byte."
                       (vector (list :id "1")) #'todo-write-event-todos)
                 (list :subagent/model-selection-policy
                       (list :allowed-models (vector)) (vector)
-                      #'model-selection-policy-event-allowed-models))))
+                      #'model-selection-policy-event-allowed-models)
+                (list :assistant/attempt
+                      (list :turn 3 :step 2 :stream (vector)) (vector)
+                      #'assistant-attempt-event-stream))))
     (dolist (case cases)
       (destructuring-bind (type data expected reader) case
         (let* ((plist (envelope-plist type 0 1 data))
@@ -305,7 +306,7 @@ plist, so declaring the member changes no wire byte."
 ;;; The message protocol
 ;;; ---------------------------------------------------------------------------
 
-(test event-message-answers-the-message-a-typed-or-raw-event-carries
+(test event-message-answers-the-message-a-typed-event-carries
   "One generic answers both message-bearing event families and NIL for the rest."
   (let* ((user-data (list :id "m1" :role :user
                           :content (vector (list :type :text :text "hi"))
@@ -318,11 +319,7 @@ plist, so declaring the member changes no wire byte."
          (turn-wire (envelope-plist :turn/start 2 12 (list :turn 1))))
     (is (equal "m1" (message-id (event-message (decode-event user-wire)))))
     (is (equal "m2" (message-id (event-message (decode-event assistant-wire)))))
-    (is (null (event-message (decode-event turn-wire))))
-    ;; The same accessor reads a raw wire plist, which is what a caller holding
-    ;; the undecoded log has.
-    (is (equal "m1" (message-id (event-message user-wire))))
-    (is (null (event-message turn-wire)))))
+    (is (null (event-message (decode-event turn-wire))))))
 
 (test a-malformed-parameter-is-an-expansion-error
   (signals error
