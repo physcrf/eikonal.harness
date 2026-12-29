@@ -9,6 +9,7 @@
   (:import-from #:eikonal.harness.native.tool-subagent
                 #:+subagent-model-selection-service-name+
                 #:make-subagent-model-selection-config
+                #:make-subagent-model-selection-preference-config
                 #:make-tool-subagent-service)
   (:import-from #:eikonal.harness.native.tool-subagent-control
                 #:make-tool-subagent-control-service

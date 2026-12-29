@@ -288,7 +288,9 @@ degrade."
   :context host
   :settings (eikonal.harness.native.host:host-service
              host 'eikonal.harness.native.settings:settings)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-subagent:make-subagent-model-selection-preference-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-subagent-control:tool-subagent-control-service (host config)

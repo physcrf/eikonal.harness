@@ -177,8 +177,10 @@
    ;; model-selection-settings.ts
    #:+subagent-model-selection-namespace+
    #:+subagent-model-selection-service-name+
-   #:+subagent-model-selection-settings-schema+
-   #:+subagent-model-selection-config-schema+
+   #:subagent-model-selection-preference-config
+   #:make-subagent-model-selection-preference-config
+   #:subagent-model-selection-preference-config-enabled
+   #:subagent-model-selection-preference-config-allowed-models
    #:subagent-model-selection-config
    #:subagent-model-selection-current
    #:validate-subagent-model-selection

@@ -37,26 +37,21 @@ A context resolves a name by identity, so a symbol of another package's spelling
 would never reach the registration; see eikonal.harness.native.compaction-basic for the
 same reasoning about the LLM service's name.")
 
-(defun make-subagent-model-selection-schema ()
-  "One schema for the stored preference and its deployment base.
+;;; The fields are a DEFCONFIG object: the settings section and the composition
+;;; entry are the same shape, and its generated native schema serves the settings
+;;; layer.  The route array's element shape stays the shared
+;;; +ALLOWED-MODEL-ROUTE-SCHEMA+.
 
-The original writes the same shape twice, once for the settings clients and once
-for the deployment `Config'; a fresh node per call keeps the two from sharing a
-mutable dictionary."
-  (schema-object
-   (list :enabled (schema-default (schema-boolean) nil)
-         :allowed-models
-         (schema-default
-          (schema-array +allowed-model-route-schema+)
-          (vector)))))
-
-(defparameter +subagent-model-selection-settings-schema+
-  (make-subagent-model-selection-schema)
-  "The preference schema served to settings clients.")
-
-(defparameter +subagent-model-selection-config-schema+
-  (make-subagent-model-selection-schema)
-  "The deployment base for the preference.")
+(defconfig subagent-model-selection-preference-config
+  ((enabled
+    :type :boolean
+    :default nil
+    :documentation "Whether a Session may choose the child route.")
+   (allowed-models
+    :type t
+    :default #()
+    :schema (schema-default (schema-array +allowed-model-route-schema+) #())
+    :documentation "The exact child routes a Session may choose, or the empty array.")))
 
 (defun validate-subagent-model-selection (value)
   "Refuse a preference no delegation definition could honour.
@@ -69,10 +64,6 @@ that accepted it rather than at every delegation."
     (when (and (getf value :enabled) (zerop (length routes)))
       (error "enabled subagent model selection requires at least one allowed model")))
   value)
-
-(defun validate-model-selection-config (config)
-  "Validate CONFIG against the service's schema, for its CONFIG slot."
-  (schema-validate +subagent-model-selection-config-schema+ config))
 
 (define-service subagent-model-selection-config
     (:mixins disposable-service-mixin
@@ -96,9 +87,15 @@ three are constructor arguments, so no body resolves a service out of the tree."
 
 (defun subagent-model-selection-config-entry (service)
   "The base preference SERVICE's row states, schema-defaulted."
-  (let ((config (or (subagent-model-selection-config-configuration service) '())))
-    (list :enabled (and (getf config :enabled) t)
-          :allowed-models (or (getf config :allowed-models) (vector)))))
+  (let ((config (subagent-model-selection-config-configuration service)))
+    (cond
+      ((typep config 'subagent-model-selection-preference-config)
+       (list :enabled (subagent-model-selection-preference-config-enabled config)
+             :allowed-models
+             (subagent-model-selection-preference-config-allowed-models config)))
+      (t (let ((config (or config '())))
+           (list :enabled (and (getf config :enabled) t)
+                 :allowed-models (or (getf config :allowed-models) (vector))))))))
 
 (defmethod initialize-instance :after ((service subagent-model-selection-config)
                                        &key &allow-other-keys)
@@ -124,7 +121,7 @@ three are constructor arguments, so no body resolves a service out of the tree."
           (settings-install-section
            settings (host:fiber-ctx scope)
            +subagent-model-selection-namespace+
-           +subagent-model-selection-settings-schema+ entry
+           subagent-model-selection-preference-config-native-schema entry
            (list :set-source
                  (lambda (source)
                    (setf (subagent-model-selection-config-source service) source))

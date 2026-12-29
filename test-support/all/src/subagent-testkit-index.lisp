@@ -77,7 +77,9 @@ settings plist."
   (let ((service (make-subagent-model-selection-config
                   :context ctx
                   :settings (or settings (optional-host-service ctx 'eikonal.harness.native.settings:settings))
-                  :configuration configuration)))
+                  :configuration
+                  (make-subagent-model-selection-preference-config
+                   (or configuration '())))))
     (values
      service
      (host:context-mount-bundle ctx (list service) :provide (list (cons (eikonal.harness.native.service:service-name service)
