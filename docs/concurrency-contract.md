@@ -14,7 +14,7 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 | 角色 | 拥有什么 | 允许做什么 |
 | --- | --- | --- |
 | boot / driver 线程 | context 树、服务激活、工具注册表、会话日志写 | 所有写操作 |
-| agent 线程（`native/agent-loop` runner） | 一个 agent 的 inbox 与会话日志写、turn 推进 | 处理 call/steer/inject 命令；替其它线程写 inbox |
+| agent 线程（`native/agent-loop` runner） | 一个 agent 的 inbox 与会话日志写、turn 推进 | 处理 call/steer/inject 命令；替其它线程写 inbox；经 `store-lock` 登记/注销 live agent |
 | 工具工作线程（`lparallel`） | 一次工具调用的 body | 只读注册表、返回结果；不激活/卸载服务 |
 | 观察者 / 回调线程 | 无 | 只读快照；要改状态就投递回 driver |
 | eikonal 侧线程（chat） | 自己的 chat session | 通过带锁入口写 |
@@ -24,13 +24,19 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 
 ## 2. 规则
 
-- **R1 单写者**：任何服务实例同一时间只有一个写线程；多写者未定义。
+- **R1 单写者**：任何服务实例同一时间只有一个写线程；多写者未定义。例外是显式叶锁
+  保护的共享注册表：live agent registry 的 store/order（`store-lock`）与
+  continuable activation registry 的元数据（`state-lock`）、subagent inbox close、
+  activation pool、child-lock 深度表；锁内不得调用 agent、监听器或等待。
 - **R2 注册表只增不删地读**：激活期写；运行期条目以不可变值替换，不原地改。
 - **R3 事件总线有锁**：hook 表创建/删除由 mutex 串行化，发布复制的 hook 列表；
   `events-emit` 在快照上遍历。context 服务表不同步，跨线程写由调用方串行化。
 - **R4 叶子锁**：mutex 只在数据结构内部持有；持锁时不得调用回调、服务方法或用户代码。
 - **R5 快照读**：跨线程读共享结构时先取不可变快照再遍历。
 - **R6 取消是轮询信号**：工作线程必须在明确窗口里自查 token。
+- **R7 深度标记不是互斥锁**：subagent 的 `child-lock-run` 记录每个子 agent 操作的
+  递归深度并保护其表；阻塞互斥会与子 runner 上的同步投递/结算互相等待而死锁，
+  因此它不排斥并发的临界区操作，元数据互斥由 R1 的叶锁完成。
 
 ## 3. 已知的不支持
 
@@ -38,8 +44,6 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 - 多线程直接写 host context 的服务表（无锁）；事件总线 hook 表有锁，但监听器
   回调不得阻塞；
 - 在持锁回调里再次进入同一把非递归锁。
-- continuable 子 agent 各自 runner 后，subagent 登记处/inbox/槽位的跨线程共享锁仍
-  在 HN1.5.5 收口；当前单驱动标记与同步等待契约尚未替代这些临界区。
 
 ## 4. 怎么验证
 

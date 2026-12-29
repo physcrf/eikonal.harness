@@ -33,9 +33,13 @@
   "One live continuable Agent's activation-local admission gate.
 
 AGENT is the Agent whose inbox receives accepted deliveries, and CLOSING is the
-memoized close transaction, or NIL while delivery remains open."
+memoized close transaction, or NIL while delivery remains open.  LOCK guards
+the memoization: a settlement on the child's runner and a host teardown may both
+reach the same close."
   (agent nil)
-  (closing nil))
+  (closing nil)
+  (lock (eikonal.harness.threads:make-mutex :name "subagent inbox close")
+        :read-only t))
 
 (defun subagent-inbox-has-pending-p (inbox)
   "Whether INBOX's underlying Agent still has accepted work to claim."
@@ -65,14 +69,21 @@ the original's `ACTIVATION_CLOSING' arm does."
 RELEASE is a function of no arguments answering the job-completion of the one
 release operation to run.  Answers the memoized close transaction: a second call
 returns the first call's completion rather than starting a second release."
-  (or (subagent-inbox-closing inbox)
-      (let ((completion (make-job-completion)))
-        (setf (subagent-inbox-closing inbox) completion)
-        (job-completion-listen
-         (funcall release)
-         (lambda (value error)
-           (declare (ignore value))
-           (if error
-               (job-completion-fail completion error)
-               (job-completion-settle completion nil))))
-        completion)))
+  (let ((existing nil)
+        (completion nil))
+    (eikonal.harness.threads:with-mutex ((subagent-inbox-lock inbox))
+      (setf existing (subagent-inbox-closing inbox))
+      (unless existing
+        (setf completion (make-job-completion)
+              (subagent-inbox-closing inbox) completion)))
+    (if existing
+        existing
+        (progn
+          (job-completion-listen
+           (funcall release)
+           (lambda (value error)
+             (declare (ignore value))
+             (if error
+                 (job-completion-fail completion error)
+                 (job-completion-settle completion nil))))
+          completion))))

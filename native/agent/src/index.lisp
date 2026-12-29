@@ -165,6 +165,9 @@ proof nor an authorization: a subject or owner is always stated explicitly.")
   ;; The percent-marked accessors are the aggregate the plain functions read.
   ((store :initform (make-hash-table :test #'equal) :accessor %store)
    (order :initform '() :accessor %order)
+   (store-lock :initform (eikonal.harness.threads:make-recursive-lock
+                          :name "agent registry")
+               :reader %store-lock)
    (factory :initform nil :accessor %factory)
    (turn-boundary-handle :initform nil :accessor %turn-boundary-handle)
    (initiator-state :initform :active :accessor %initiator-state)
@@ -187,6 +190,15 @@ service built without one could not be stopped on the fiber that provided it."
   (unless (agent-registry-service-context registry)
     (error "native agent registry requires :CONTEXT as a constructor argument"))
   nil)
+
+(defmacro with-agent-store-lock ((registry) &body body)
+  "Hold REGISTRY's store lock while running BODY.
+
+The store and its order list are written by agent runner threads as well as the
+creating thread; the lock is released around every listener dispatch so no user
+code runs under it."
+  `(eikonal.harness.threads:with-recursive-lock ((%store-lock ,registry))
+     ,@body))
 
 (defmethod activate ((registry agent-registry))
   "Register the turn-boundary unit and the initiator lifecycle.
@@ -422,39 +434,54 @@ listener, removal and disposal wait until that dispatch settles."
     (unless (equal id (session-id (agent-session agent)))
       (error 'agent-id-mismatch-error
              :actual id :expected (session-id (agent-session agent))))
-    ;; The authoritative collision boundary: concurrent create operations may
-    ;; both prepare, but only one exact entry can publish.
-    (when (gethash id (%store registry))
-      (error 'agent-already-registered-error :id id))
-    (let ((entry (%make-agent-entry id agent owner
-                                    (agent-carrier (service-ctx registry) agent)))
-          (entered t))
-      (setf (gethash id (%store registry)) entry)
-      (setf (%order registry) (append (%order registry) (list id)))
+    (let* ((carrier (agent-carrier (service-ctx registry) agent))
+           (entry nil)
+           (entered t))
+      (with-agent-store-lock (registry)
+        ;; The authoritative collision boundary: concurrent create operations may
+        ;; both prepare, but only one exact entry can publish.  The check and the
+        ;; insertion are one critical section.
+        (when (gethash id (%store registry))
+          (error 'agent-already-registered-error :id id))
+        (setf entry (%make-agent-entry id agent owner carrier))
+        (setf (gethash id (%store registry)) entry)
+        (setf (%order registry) (append (%order registry) (list id))))
       (lambda ()
-        (when entered
-          (setf entered nil)
-          ;; Every callback reached by this creation dispatch must observe the
-          ;; same live entry, and disposal must follow creation: a listener may
-          ;; own the advanced detach capability, so both are deferred until the
-          ;; announcement's dispatch has settled.
-          (if (agent-entry-announcing entry)
-              (setf (agent-entry-detach-requested entry) t)
-              (%detach-entered registry entry)))))))
+        (let ((first nil))
+          (with-agent-store-lock (registry)
+            (when entered
+              (setf entered nil
+                    first t)))
+          (when first
+            ;; Every callback reached by this creation dispatch must observe the
+            ;; same live entry, and disposal must follow creation: a listener may
+            ;; own the advanced detach capability, so both are deferred until the
+            ;; announcement's dispatch has settled.
+            (let ((detach nil))
+              (with-agent-store-lock (registry)
+                (if (agent-entry-announcing entry)
+                    (setf (agent-entry-detach-requested entry) t)
+                    (setf detach t)))
+              (when detach
+                (%detach-entered registry entry)))))))))
 
 (defun %detach-entered (registry entry)
   "Remove one exact entered agent and emit its paired disposal when announced."
-  (setf (agent-entry-detach-requested entry) nil)
-  ;; A stale capability can never delete a later same-id lifecycle: the captured
-  ;; entry identity is the final boundary.
-  (unless (eq (gethash (agent-entry-id entry) (%store registry)) entry)
-    (return-from %detach-entered nil))
-  (remhash (agent-entry-id entry) (%store registry))
-  (setf (%order registry) (remove (agent-entry-id entry) (%order registry) :test #'equal))
-  ;; An insertion rolled back before the announcement was never externally
-  ;; created, so emitting disposed would invent an impossible lifecycle edge.
-  (when (agent-entry-announced entry)
-    (%emit-disposed entry))
+  (let ((announced nil))
+    (with-agent-store-lock (registry)
+      (setf (agent-entry-detach-requested entry) nil)
+      ;; A stale capability can never delete a later same-id lifecycle: the
+      ;; captured entry identity is the final boundary.
+      (unless (eq (gethash (agent-entry-id entry) (%store registry)) entry)
+        (return-from %detach-entered nil))
+      (remhash (agent-entry-id entry) (%store registry))
+      (setf (%order registry) (remove (agent-entry-id entry) (%order registry)
+                                     :test #'equal))
+      (setf announced (agent-entry-announced entry)))
+    ;; An insertion rolled back before the announcement was never externally
+    ;; created, so emitting disposed would invent an impossible lifecycle edge.
+    (when announced
+      (%emit-disposed entry)))
   nil)
 
 (defun %emit-disposed (entry)
@@ -487,25 +514,31 @@ propagates, which is what fails the creation.
 
 Signals when AGENT is not the exact live entry for its id, or its announcement
 already began — including a reentrant call from a creation listener."
-  (let ((entry (gethash (agent-id agent) (%store registry))))
-    (unless (and entry (eq (agent-entry-agent entry) agent))
-      (error 'agent-not-live-error :id (agent-id agent)))
-    (when (or (agent-entry-announced entry) (agent-entry-announcing entry))
-      (error 'agent-already-announced-error :id (agent-entry-id entry)))
-    ;; Marked before the dispatch so a listener cannot recursively create a
-    ;; second lifecycle edge; a detach still pairs a partially delivered first
-    ;; edge, because the announcement's :finally runs on a listener failure too.
-    (setf (agent-entry-announcing entry) t
-          (agent-entry-announced entry) t)
+  (let ((entry nil))
+    (with-agent-store-lock (registry)
+      (setf entry (gethash (agent-id agent) (%store registry)))
+      (unless (and entry (eq (agent-entry-agent entry) agent))
+        (error 'agent-not-live-error :id (agent-id agent)))
+      (when (or (agent-entry-announced entry) (agent-entry-announcing entry))
+        (error 'agent-already-announced-error :id (agent-entry-id entry)))
+      ;; Marked before the dispatch so a listener cannot recursively create a
+      ;; second lifecycle edge; a detach still pairs a partially delivered first
+      ;; edge, because the announcement's :finally runs on a listener failure too.
+      (setf (agent-entry-announcing entry) t
+            (agent-entry-announced entry) t))
     (unwind-protect
          (context-serial (agent-entry-carrier entry)
                          'agent/created
                          (list* :agent (agent-entry-agent entry)
                                 :source source
                                 (when signal (list :signal signal))))
-      (setf (agent-entry-announcing entry) nil)
-      (when (agent-entry-detach-requested entry)
-        (%detach-entered registry entry))))
+      (let ((detach nil))
+        (with-agent-store-lock (registry)
+          (setf (agent-entry-announcing entry) nil)
+          (when (agent-entry-detach-requested entry)
+            (setf detach t)))
+        (when detach
+          (%detach-entered registry entry)))))
   nil)
 
 ;;; ---------------------------------------------------------------------------
@@ -518,13 +551,15 @@ already began — including a reentrant call from a creation listener."
 The original's `Map' promises insertion order and three things depend on it: the
 order LIST and ROOTS answer in.  A hash table has no order, so the key list is
 kept beside it."
-  (loop for id in (%order registry)
-        for entry = (gethash id (%store registry))
-        when entry collect entry))
+  (with-agent-store-lock (registry)
+    (loop for id in (%order registry)
+          for entry = (gethash id (%store registry))
+          when entry collect entry)))
 
 (defun agent-registry-get (registry id)
   "The live agent named ID, or NIL when no live agent has that id."
-  (let ((entry (gethash id (%store registry))))
+  (let ((entry (with-agent-store-lock (registry)
+                 (gethash id (%store registry)))))
     (and entry (agent-entry-agent entry))))
 
 (defun agent-registry-is-owned-by (registry id owner)
@@ -533,7 +568,8 @@ kept beside it."
 Runtime ownership is independent of durable session lineage and remains
 unambiguous when unrelated providers reuse an id.  Answers T only while the exact
 entry is live under that owner."
-  (let ((entry (gethash id (%store registry))))
+  (let ((entry (with-agent-store-lock (registry)
+                 (gethash id (%store registry)))))
     (and entry (eq (agent-entry-owner entry) owner) t)))
 
 (defun agent-registry-list (registry)

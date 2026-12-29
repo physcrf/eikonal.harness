@@ -1,8 +1,8 @@
 # Agent 线程与命令邮箱（HN1.5）
 
-> 状态：contract + 实现（2026-12-29，HN1.5.4；2026-12-30，HN1.5.5 第二段：
-> one-shot 与 continuable 子 agent 独立 runner、跨线程 steer/interrupt；登记处
-> 并发锁待收口）。目标模型由
+> 状态：contract + 实现（2026-12-29，HN1.5.4；2026-12-30，HN1.5.5 完成：one-shot 与
+> continuable 子 agent 独立 runner、跨线程 steer/interrupt、subagent 与 agent
+> registry 的并发锁；`agent-send` 调用方评估已记录）。目标模型由
 > [`native-contract.md`](native-contract.md) §3 决定：**agent 线程 + 命令邮箱**。
 > 本页写清线程所有权、命令、取消、流式、subagent 与 UI 的跨线程协议；实现进度
 > 见 §7。
@@ -42,6 +42,10 @@
 - **R4 取消是信号 + 邮箱**：取消的即时部分仍走 `cancellation.md` 的一向
   abort-signal；从别的线程调用 `agent-cancel` 会立刻 abort，并把丢弃排队命令、
   清理 inbox 的持久工作排进邮箱，由 agent 线程执行。
+- **R5 注册表叶锁**：live agent registry 的 store/order 由 `store-lock` 保护；
+  continuable activation registry 的 resident/所有权/结算队列由 `state-lock`
+  保护；subagent inbox close、activation pool 与 child-lock 深度表各有一把短临界区锁。
+  锁内不调用 agent、监听器或等待；同一 agent 的 inbox/会话写仍只由 runner 线程执行。
 
 ## 2. 命令与 ticket
 
@@ -103,7 +107,9 @@
   父回合的动态 turn 预算（`*turn-max-*`）随子消息的 turn options 显式传播；
   recovery handler / turn wrapper 不跨线程继承，子回合按自己的 agent loop 恢复
   路径处理。维护期间排队的输入命令在维护结束时逐条应用，唤醒输入先跑完它的回合。
-  continuable 结算的 registry 并发锁是 HN1.5.5 余项。
+  subagent activation registry 与 agent registry 的共享元数据由各自叶锁保护
+  （HN1.5.5）；`child-lock-run` 是递归深度标记而非阻塞互斥，因为阻塞锁会与子
+  runner 上的同步投递/结算互相等待。
 - **条件与恢复**：HN1.2 的 turn wrapper 与 recovery policy 跟着 turn 走，因此运行在
   runner 线程上；`run-turn`/`start-turn` 的 `:turn-wrapper` 让宿主把自己的
   `handler-bind` 装到 agent 线程上（eikonal 的审批重试用它）；`compute-restarts`
@@ -120,7 +126,7 @@
 | HN1.5.2 | `run-turn` 在有 runner 时提交到 agent 线程；`agent-cancel` 从别的线程走邮箱（立即 abort + 丢弃排队命令 + inbox 清理）；`:turn-wrapper` 跨线程；eikonal 流式改 `start-turn` 并在 agent 线程投影 | 完成（2026-12-29） |
 | HN1.5.3 | `run-turn` 对真实 agent 自动建 runner（过渡路径退场）；host handler 用例迁到 `:turn-wrapper`；eikonal 非流式路径随之进入 agent 线程 | 完成（2026-12-29） |
 | HN1.5.4 | 有 runner 的 agent：`agent-send`/`followup`/`steer`/`inject` 与 `agent-run-maintenance` 从别的线程走邮箱；`agent-when-idle` 计入邮箱待处理命令；取消对输入命令的 ticket 语义 | 完成（2026-12-29） |
-| HN1.5.5 | subagent 投递/结算异步化（子 agent 各自 runner 与 parent/子跨线程 steering）；`agent-send` 空闲唤醒同步契约的其余调用方评估 | 进行中：one-shot 与 continuable 子 agent 独立 runner、跨线程 steer/interrupt、维护期输入排空与线程共享测试夹具已完成（2026-12-30）；余 registry/inbox/pool 并发锁、`child-lock-run` 互斥边界与其他 `agent-send` 空闲唤醒调用方评估 |
+| HN1.5.5 | subagent 投递/结算异步化（子 agent 各自 runner 与 parent/子跨线程 steering）；`agent-send` 空闲唤醒同步契约的其余调用方评估 | 完成（2026-12-30）：one-shot 与 continuable 子 agent 独立 runner、跨线程 steer/interrupt、维护期输入排空与线程共享测试夹具；subagent inbox close/activation pool/child-lock 深度表与 activation registry、agent registry 的叶锁；`agent-send` 调用方评估已记录 |
 
 `run-turn` 现在对真实 agent 总是走 agent 线程（没有 runner 时自动创建，与
 `start-turn` 共用同一个 runner/邮箱）。eikonal 的流式路径用 `start-turn`，非流式
@@ -128,5 +134,5 @@
 `agent-send` 在调用线程不是 agent 的 runner 线程时走邮箱：目标忙时排 `:send` 命令
 立即返回，目标空闲且要唤醒时等这一回合结束。one-shot 与 continuable subagent
 子 agent 都有自己的 runner，回合在它上面跑；调用方仍同步等待投递的回合完成。
-维护任务结束时应用排队输入（一次一条），恢复“返回即稳定”。continuable 结算的
-registry 并发锁是 HN1.5.5 余项。
+维护任务结束时应用排队输入（一次一条），恢复“返回即稳定”。共享注册表的并发由
+叶锁保护（HN1.5.5）。

@@ -89,17 +89,19 @@
 
 (defun activation-of (ctx child-id)
   "CTX's live Activation for CHILD-ID, or NIL."
-  (gethash child-id
-           (eikonal.harness.native.subagent::continuable-activation-registry-resident
-            (activations-of ctx))))
+  (eikonal.harness.native.subagent::registry-get (activations-of ctx) child-id))
 
 (defun drop-activation (ctx child-id)
   "Remove only the registry entry for CHILD-ID, leaving its Agent live.
 
 The original's `dropContinuationActivation', which the collision case uses."
-  (remhash child-id
-           (eikonal.harness.native.subagent::continuable-activation-registry-resident
-            (activations-of ctx)))
+  (let ((registry (activations-of ctx)))
+    (eikonal.harness.threads:with-recursive-lock
+        ((eikonal.harness.native.subagent::continuable-activation-registry-state-lock
+          registry))
+      (remhash child-id
+               (eikonal.harness.native.subagent::continuable-activation-registry-resident
+                registry))))
   child-id)
 
 (defun drain-manager (ctx)
@@ -264,11 +266,15 @@ only the children created at those 1-based positions."
 (defun all-activations (ctx)
   "Every live Activation CTX's registry holds, in table order."
   (let ((found '()))
-    (maphash (lambda (child-id activation)
-               (declare (ignore child-id))
-               (push activation found))
-             (eikonal.harness.native.subagent::continuable-activation-registry-resident
-              (activations-of ctx)))
+    (let ((registry (activations-of ctx)))
+      (eikonal.harness.threads:with-recursive-lock
+          ((eikonal.harness.native.subagent::continuable-activation-registry-state-lock
+            registry))
+        (maphash (lambda (child-id activation)
+                   (declare (ignore child-id))
+                   (push activation found))
+                 (eikonal.harness.native.subagent::continuable-activation-registry-resident
+                  registry))))
     (nreverse found)))
 
 (defun %parked-entries (agent)
@@ -4598,5 +4604,82 @@ child back to its host through Agent directly."
                         (turn-end-reasons (stored-events ctx child-id)))))
         (eikonal.harness.threads:signal-semaphore release-gate)
         (eikonal.harness.threads:join-thread interrupter :timeout 5)))))
+
+(test concurrent-children-share-the-activation-registry-safely
+  "Several children materialize and settle from different threads without losing entries or slots."
+  (let* ((count 4)
+         (stack (continuable-stack
+                 :script (loop repeat count collect (text-response "child answer"))))
+         (ctx (stack-ctx stack))
+         (parent (stack-parent stack))
+         (lock (eikonal.harness.threads:make-mutex
+                :name "concurrent continuable results"))
+         (ids '())
+         (failures '())
+         (threads '()))
+    (park-parent ctx parent)
+    ;; A parent runner serializes the settlement notices the children's runners
+    ;; deliver to the common parent.
+    (eikonal.harness.native.agent-loop:ensure-agent-runner parent)
+    (unwind-protect
+         (progn
+           (setf threads
+                 (loop for index below count
+                       collect (eikonal.harness.threads:make-thread
+                                (lambda ()
+                                  (handler-case
+                                      (let ((child-id
+                                              (getf (start-continuable ctx parent)
+                                                    :child-id)))
+                                        (eikonal.harness.threads:with-mutex (lock)
+                                          (push child-id ids)))
+                                    (error (condition)
+                                      (eikonal.harness.threads:with-mutex (lock)
+                                        (push condition failures)))))
+                                :name (format nil "continuable starter ~d" index))))
+           (dolist (thread threads)
+             (eikonal.harness.threads:join-thread thread :timeout 20))
+           (is (null failures))
+           (is (= count (length ids)))
+           (is (= count (length (remove-duplicates ids :test #'equal))))
+           (is (every (lambda (id) (settled-p ctx id)) ids))
+           (is (null (all-activations ctx)))
+           (is (zerop (eikonal.harness.native.subagent::activation-pool-count
+                       (eikonal.harness.native.subagent::root-pool
+                        (activations-of ctx) parent)))))
+      (let ((runner (eikonal.harness.native.agent-loop:find-agent-runner parent)))
+        (when runner
+          (eikonal.harness.native.agent-loop:agent-runner-stop runner :wait nil))))))
+
+(test a-child-closed-from-two-threads-tears-down-once
+  "Concurrent close requests share one memoized teardown."
+  (let* ((stack (continuable-stack :script (list (text-response "child"))))
+         (ctx (stack-ctx stack))
+         (parent (stack-parent stack))
+         (lock (eikonal.harness.threads:make-mutex :name "concurrent close count"))
+         (disposals 0))
+    (park-children-on-idle ctx parent)
+    (park-parent ctx parent)
+    (let* ((started (start-continuable ctx parent))
+           (child-id (getf started :child-id))
+           (activation (activation-of ctx child-id))
+           (handle (eikonal.harness.native.subagent::activation-handle activation))
+           (real (getf handle :dispose)))
+      (setf (getf handle :dispose)
+            (lambda ()
+              (eikonal.harness.threads:with-mutex (lock)
+                (incf disposals))
+              (funcall real)))
+      (let ((threads
+              (loop repeat 2
+                    collect (eikonal.harness.threads:make-thread
+                             (lambda ()
+                               (eikonal.harness.native.subagent::dispose-activation
+                                (activations-of ctx) activation))
+                             :name "continuable closer"))))
+        (dolist (thread threads)
+          (eikonal.harness.threads:join-thread thread :timeout 20))
+        (is (= 1 disposals))
+        (is (eq t (settled-p ctx child-id)))))))
 
 ;;; END-OF-FILE-MARKER

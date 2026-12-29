@@ -525,7 +525,7 @@ dispatched."
       ;; that.  The original leaves `announced' false on its own failure path, so
       ;; the disposal below raises no settlement notice for a message that never
       ;; arrived.
-      (setf (activation-announced activation) nil)
+      (set-activation-announced (%manager-activations manager) activation nil)
       (handler-case
           (let ((failure (%completion-error
                           (dispose-activation (%manager-activations manager) activation))))

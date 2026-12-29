@@ -71,14 +71,19 @@
 
 (defun activation-pool-count (pool)
   "The slots currently reserved in POOL."
-  (length (activation-pool-slots pool)))
+  (eikonal.harness.threads:with-recursive-lock ((activation-pool-lock pool))
+    (length (activation-pool-slots pool))))
 
 (defstruct (activation-pool (:constructor %make-activation-pool ()))
   "Process-local slots shared through uninterrupted continuable parent links.
 
 SLOTS holds one fresh cons per reserved slot, so releasing a slot is idempotent
-and cannot release a slot a different reservation owns."
-  (slots '()))
+and cannot release a slot a different reservation owns.  LOCK guards the slot
+list: siblings' runners reserve and release concurrently."
+  (slots '())
+  (lock (eikonal.harness.threads:make-recursive-lock
+         :name "continuable activation pool")
+        :read-only t))
 
 (defun activation-pool-reserve (pool capacity)
   "Reserve one slot in POOL under CAPACITY, answering its releaser.
@@ -86,17 +91,19 @@ and cannot release a slot a different reservation owns."
 Signals ACTIVATION-LIMIT-REACHED-ERROR when every slot is taken.  The releaser
 tolerates an unpublished rollback: releasing twice, or a slot never published, is
 a no-op."
-  (when (>= (activation-pool-count pool) capacity)
-    (error 'activation-limit-reached-error
-           :message (format nil
-                            "subagent limit reached (active child limit: ~d); wait for an existing child to finish or complete this work with the current agents"
-                            capacity)))
-  (let ((slot (list nil)))
-    (push slot (activation-pool-slots pool))
-    (lambda ()
-      (setf (activation-pool-slots pool)
-            (delete slot (activation-pool-slots pool) :test #'eq))
-      nil)))
+  (eikonal.harness.threads:with-recursive-lock ((activation-pool-lock pool))
+    (when (>= (length (activation-pool-slots pool)) capacity)
+      (error 'activation-limit-reached-error
+             :message (format nil
+                              "subagent limit reached (active child limit: ~d); wait for an existing child to finish or complete this work with the current agents"
+                              capacity)))
+    (let ((slot (list nil)))
+      (push slot (activation-pool-slots pool))
+      (lambda ()
+        (eikonal.harness.threads:with-recursive-lock ((activation-pool-lock pool))
+          (setf (activation-pool-slots pool)
+                (delete slot (activation-pool-slots pool) :test #'eq)))
+        nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The per-child critical-section marker
@@ -105,20 +112,26 @@ a no-op."
 (defstruct (child-lock (:constructor %make-child-lock ()))
   "Serialize each durable child's delivery, release, and disposal.
 
-A synchronous port cannot interleave operations, so the depth table is only a
-marker: it records that the enclosed operation is a critical section for that
-child, which is the one property the original's promise chain expressed that a
-caller can still observe."
-  (depths (make-hash-table :test #'equal)))
+The original's promise chain serialized one child's operations on the event
+loop.  Here the marker records the same critical section around operations that
+may now run on different threads, but it deliberately does not exclude them: a
+blocking mutex held across delivery or disposal would deadlock against a
+settlement requested from the child's own runner while the holder waits for
+that runner.  LOCK guards only the depth table itself."
+  (depths (make-hash-table :test #'equal))
+  (lock (eikonal.harness.threads:make-mutex :name "continuable child-lock")
+        :read-only t))
 
 (defun child-lock-run (lock child-id operation)
   "Run OPERATION as one critical section for CHILD-ID."
-  (incf (gethash child-id (child-lock-depths lock) 0))
+  (eikonal.harness.threads:with-mutex ((child-lock-lock lock))
+    (incf (gethash child-id (child-lock-depths lock) 0)))
   (unwind-protect
        (funcall operation)
-    (let ((remaining (decf (gethash child-id (child-lock-depths lock) 0))))
-      (when (<= remaining 0)
-        (remhash child-id (child-lock-depths lock))))))
+    (eikonal.harness.threads:with-mutex ((child-lock-lock lock))
+      (let ((remaining (decf (gethash child-id (child-lock-depths lock) 0))))
+        (when (<= remaining 0)
+          (remhash child-id (child-lock-depths lock)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One residency epoch
@@ -177,7 +190,9 @@ is the composition's SUBAGENT-SERVICES bundle.  RESIDENT maps a durable child id
 to its live Activation; ROOT-POOLS retains a root's pool by Agent identity;
 CLOSING-SCOPES records each host root whose teardown began; LOCKS is the shared
 per-child marker; BUSY and RECHECK are the settlement re-entrancy guard and its
-deferred requests."
+deferred requests.  STATE-LOCK guards all of that metadata for the agent runner
+threads that now materialize, deliver, and settle children concurrently; it is a
+leaf lock and never spans an Agent call or a wait."
   (ctx nil :read-only t)
   (owner-ctx nil :read-only t)
   (observe-activation nil :read-only t)
@@ -192,7 +207,19 @@ deferred requests."
   (locks (%make-child-lock))
   (draining nil)
   (busy nil)
-  (recheck '()))
+  (recheck '())
+  (state-lock (eikonal.harness.threads:make-recursive-lock
+               :name "continuable activation registry")
+              :read-only t))
+
+(defmacro with-registry-lock ((registry) &body body)
+  "Hold REGISTRY's state lock while running BODY.
+
+A leaf critical section: never call an Agent, a listener, or a waiting operation
+while it is held."
+  `(eikonal.harness.threads:with-recursive-lock
+       ((continuable-activation-registry-state-lock ,registry))
+     ,@body))
 
 (defun registry-agents (registry)
   "The live agent registry REGISTRY works against, or NIL when unmounted."
@@ -226,8 +253,9 @@ child-first ordering."
           (host:context-on
            ctx 'agent/disposed
            (lambda (payload)
-             (remhash (getf payload :agent)
-                      (continuable-activation-registry-closing-scopes registry))
+             (with-registry-lock (registry)
+               (remhash (getf payload :agent)
+                        (continuable-activation-registry-closing-scopes registry)))
              nil)))
     registry))
 
@@ -237,23 +265,28 @@ child-first ordering."
 Idempotent, and safe after a partial construction: an already-disposed registry
 does nothing.  The listener and the scope are released after the drain so no child
 teardown can miss the listener that tracks closing roots."
-  (unless (continuable-activation-registry-disposed-p registry)
-    (setf (continuable-activation-registry-disposed-p registry) t)
-    (handler-case (drain registry)
-      (error (condition)
-        (host:logger-warn
-         (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
-         (format nil "subagent continuations: drain during disposal failed: ~a"
-                 (render-thrown condition)))))
-    (when (continuable-activation-registry-dispose-listener registry)
-      (funcall (continuable-activation-registry-dispose-listener registry)))
-    (when (continuable-activation-registry-scope registry)
-      (host:fiber-dispose (continuable-activation-registry-scope registry))))
+  (let ((dispose nil))
+    (with-registry-lock (registry)
+      (unless (continuable-activation-registry-disposed-p registry)
+        (setf (continuable-activation-registry-disposed-p registry) t
+              dispose t)))
+    (when dispose
+      (handler-case (drain registry)
+        (error (condition)
+          (host:logger-warn
+           (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
+           (format nil "subagent continuations: drain during disposal failed: ~a"
+                   (render-thrown condition)))))
+      (when (continuable-activation-registry-dispose-listener registry)
+        (funcall (continuable-activation-registry-dispose-listener registry)))
+      (when (continuable-activation-registry-scope registry)
+        (host:fiber-dispose (continuable-activation-registry-scope registry)))))
   (values))
 
 (defun registry-get (registry child-id)
   "The live Activation for durable CHILD-ID, or NIL when not resident."
-  (gethash child-id (continuable-activation-registry-resident registry)))
+  (with-registry-lock (registry)
+    (gethash child-id (continuable-activation-registry-resident registry))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Settlement watching
@@ -266,13 +299,15 @@ Marks ACTIVATION, then either runs the settlement drive here or defers it to the
 drive already in progress.  The registry-level guard is what keeps a reentrant
 wake from re-entering the child's critical section before the current operation
 has unwound."
-  (setf (activation-settlement-requested activation) t)
-  (pushnew activation (continuable-activation-registry-recheck registry) :test #'eq)
-  (when (continuable-activation-registry-busy registry)
-    (return-from request-settlement nil))
-  (setf (continuable-activation-registry-busy registry) t)
-  (unwind-protect (%settlement-drive registry)
-    (setf (continuable-activation-registry-busy registry) nil))
+  (let ((drive nil))
+    (with-registry-lock (registry)
+      (setf (activation-settlement-requested activation) t)
+      (pushnew activation (continuable-activation-registry-recheck registry) :test #'eq)
+      (unless (continuable-activation-registry-busy registry)
+        (setf (continuable-activation-registry-busy registry) t
+              drive t)))
+    (when drive
+      (%settlement-drive registry)))
   nil)
 
 (defun %settlement-drive (registry)
@@ -281,29 +316,42 @@ has unwound."
 A check failure is contained and logged: a settlement watcher runs detached from
 whatever wake asked for it, so a teardown diagnostic must not replace the delivery
 or disposal answer the caller is holding."
-  (loop
-    (let ((queue (nreverse (continuable-activation-registry-recheck registry))))
-      (setf (continuable-activation-registry-recheck registry) '())
-      (when (null queue) (return))
-      (dolist (activation queue)
-        (when (activation-settlement-requested activation)
-          (setf (activation-settlement-requested activation) nil)
-          (handler-case
-              (child-lock-run (continuable-activation-registry-locks registry)
-                              (activation-child-id activation)
-                              (lambda () (%settlement-attempt registry activation)))
-            (error (condition)
-              (host:logger-warn
-               (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
-               (format nil "subagent \"~a\" settlement check failed: ~a"
-                       (activation-child-id activation) (render-thrown condition))))))))))
+  (handler-case
+      (loop
+        (let ((work '()))
+          (with-registry-lock (registry)
+            (let ((queue (nreverse (continuable-activation-registry-recheck registry))))
+              (setf (continuable-activation-registry-recheck registry) '())
+              (when (null queue)
+                (setf (continuable-activation-registry-busy registry) nil)
+                (return-from %settlement-drive nil))
+              (dolist (activation queue)
+                (when (activation-settlement-requested activation)
+                  (setf (activation-settlement-requested activation) nil)
+                  (push activation work)))))
+          (dolist (activation (nreverse work))
+            (handler-case
+                (child-lock-run (continuable-activation-registry-locks registry)
+                                (activation-child-id activation)
+                                (lambda () (%settlement-attempt registry activation)))
+              (error (condition)
+                (host:logger-warn
+                 (host:context-logger (continuable-activation-registry-ctx registry)) "~a"
+                 (format nil "subagent \"~a\" settlement check failed: ~a"
+                         (activation-child-id activation) (render-thrown condition))))))))
+    (error (condition)
+      (with-registry-lock (registry)
+        (setf (continuable-activation-registry-busy registry) nil))
+      (error condition))))
 
-(defun %settlement-ready-p (activation child)
+(defun %settlement-ready-p (registry activation child)
   "Whether ACTIVATION is open, idle, unencumbered, and ready to settle."
-  (and (not (activation-closing-p activation))
-       (agent-when-idle child)
-       (not (subagent-inbox-has-pending-p (activation-inbox activation)))
-       (null (activation-owned-children activation))))
+  (let ((owned (with-registry-lock (registry)
+                 (activation-owned-children activation))))
+    (and (not (activation-closing-p activation))
+         (agent-when-idle child)
+         (not (subagent-inbox-has-pending-p (activation-inbox activation)))
+         (null owned))))
 
 (defun %settlement-attempt (registry activation)
   "Classify one Activation and settle it when it is ready.
@@ -316,7 +364,7 @@ the original's `session.seq !== finalSeq' retry — a peer listener may have
 written state the flush exists to publish."
   (let ((child (activation-agent activation)))
     (loop
-      (unless (%settlement-ready-p activation child) (return))
+      (unless (%settlement-ready-p registry activation child) (return))
       (let ((final-seq (session-next-seq (agent-session child))))
         (flush-final-state registry activation)
         ;; Re-check after the flush and start the teardown from the child's own
@@ -324,7 +372,7 @@ written state the flush exists to publish."
         ;; already asked for the next check; only a flush that grew the log
         ;; retries here, because only it left the durable state unpublishable.
         (cond
-          ((not (%settlement-ready-p activation child)) (return))
+          ((not (%settlement-ready-p registry activation child)) (return))
           ((/= (session-next-seq (agent-session child)) final-seq) nil)
           (t (return (%settle-resident registry activation))))))))
 
@@ -382,30 +430,36 @@ ancestor that left the registry ends the walk."
 
 (defun closing-members (registry root)
   "The retained member list for one exact scoped-teardown ROOT."
-  (or (gethash root (continuable-activation-registry-closing-scopes registry))
-      (setf (gethash root (continuable-activation-registry-closing-scopes registry)) '())))
+  (with-registry-lock (registry)
+    (or (gethash root (continuable-activation-registry-closing-scopes registry))
+        (setf (gethash root (continuable-activation-registry-closing-scopes registry)) '()))))
 
 (defun %closing-member-add (registry root agent)
   "Record AGENT as a live lineage member observed under teardown ROOT."
-  (let ((members (closing-members registry root)))
-    (unless (member agent members :test #'eq)
-      (setf (gethash root (continuable-activation-registry-closing-scopes registry))
-            (cons agent members)))))
+  (with-registry-lock (registry)
+    (let ((members (closing-members registry root)))
+      (unless (member agent members :test #'eq)
+        (setf (gethash root (continuable-activation-registry-closing-scopes registry))
+              (cons agent members))))))
 
 (defun closing-teardown-for (registry agent)
   "The teardown that closed continuable admission for AGENT's lineage.
 
 Answers `:MANAGER' once the whole registry began draining, the exact root whose
 scope closed, or NIL."
-  (if (continuable-activation-registry-draining registry)
-      :manager
-      (let ((lineage (live-lineage registry agent)))
-        (block found
-          (maphash (lambda (root members)
-                     (when (or (member agent members :test #'eq)
-                               (member root lineage :test #'eq))
-                       (return-from found root)))
-                   (continuable-activation-registry-closing-scopes registry))
+  (let ((draining nil)
+        (scopes '()))
+    (with-registry-lock (registry)
+      (setf draining (continuable-activation-registry-draining registry))
+      (maphash (lambda (root members) (push (cons root members) scopes))
+               (continuable-activation-registry-closing-scopes registry)))
+    (if draining
+        :manager
+        (let ((lineage (live-lineage registry agent)))
+          (loop for (root . members) in scopes
+                when (or (member agent members :test #'eq)
+                         (member root lineage :test #'eq))
+                  do (return-from closing-teardown-for root))
           nil))))
 
 (defun assert-admitting (registry agent)
@@ -446,55 +500,78 @@ scope closed, or NIL."
 Answers the failure-path releaser, which removes only a hold this call added and
 leaves ownership in place once a live Activation for the child exists.  A no-op
 when PARENT is not itself a resident Activation or adds nothing."
-  (let ((parent-activation (registry-get registry (agent-id parent))))
-    (if (or (null parent-activation)
-            (not (eq (activation-agent parent-activation) parent)))
-        (lambda () nil)
-        (progn
-          (when (activation-closing-p parent-activation)
-            (error 'activation-closing-error
-                   :message (format nil
-                                    "subagent parent \"~a\" is being disposed; the child was not established"
-                                    (agent-id parent))))
-          (if (member child-id (activation-owned-children parent-activation) :test #'equal)
-              (lambda () nil)
-              (progn
-                (push child-id (activation-owned-children parent-activation))
-                (lambda ()
-                  (block release
-                    (let ((live (registry-get registry child-id)))
-                      ;; A live, still-open Activation owns the edge now; keeping
-                      ;; the conservative hold leaves it for the disposal path.
-                      (when (and live (not (activation-closing-p live)))
-                        (return-from release nil)))
-                    (when (member child-id (activation-owned-children parent-activation)
-                                  :test #'equal)
-                      (setf (activation-owned-children parent-activation)
-                            (delete child-id (activation-owned-children parent-activation)
-                                    :test #'equal))
-                      (request-settlement registry parent-activation)))
-                  nil)))))))
+  (let ((parent-activation nil)
+        (added nil))
+    (with-registry-lock (registry)
+      (setf parent-activation (registry-get registry (agent-id parent)))
+      (when (and parent-activation
+                 (eq (activation-agent parent-activation) parent))
+        (when (activation-closing-p parent-activation)
+          (error 'activation-closing-error
+                 :message (format nil
+                                  "subagent parent \"~a\" is being disposed; the child was not established"
+                                  (agent-id parent))))
+        (unless (member child-id (activation-owned-children parent-activation)
+                        :test #'equal)
+          (push child-id (activation-owned-children parent-activation))
+          (setf added t))))
+    (cond
+      ((or (null parent-activation)
+           (not (eq (activation-agent parent-activation) parent)))
+       (lambda () nil))
+      ((not added)
+       (lambda () nil))
+      (t
+       (lambda ()
+         (block release
+           (let ((removed nil))
+             (with-registry-lock (registry)
+               (let ((live (gethash child-id
+                                    (continuable-activation-registry-resident
+                                     registry))))
+                 ;; A live, still-open Activation owns the edge now; keeping
+                 ;; the conservative hold leaves it for the disposal path.
+                 (when (and live (not (activation-closing-p live)))
+                   (return-from release nil)))
+               (when (member child-id (activation-owned-children parent-activation)
+                             :test #'equal)
+                 (setf (activation-owned-children parent-activation)
+                       (delete child-id
+                               (activation-owned-children parent-activation)
+                               :test #'equal))
+                 (setf removed t)))
+             (when removed
+               (request-settlement registry parent-activation)))
+           nil))))))
 
 (defun acquire-ownership (registry parent child-id)
   "Register CHILD-ID in a continuation-managed PARENT's owned set."
-  (let ((parent-activation (registry-get registry (agent-id parent))))
-    (when parent-activation
-      (when (activation-closing-p parent-activation)
-        (error 'activation-closing-error
-               :message (format nil
-                                "subagent parent \"~a\" is being disposed; the child was not established"
-                                (agent-id parent))))
-      (pushnew child-id (activation-owned-children parent-activation) :test #'equal))))
+  (with-registry-lock (registry)
+    (let ((parent-activation (registry-get registry (agent-id parent))))
+      (when parent-activation
+        (when (activation-closing-p parent-activation)
+          (error 'activation-closing-error
+                 :message (format nil
+                                  "subagent parent \"~a\" is being disposed; the child was not established"
+                                  (agent-id parent))))
+        (pushnew child-id (activation-owned-children parent-activation) :test #'equal)))))
 
 (defun release-ownership (registry child-id)
   "Remove CHILD-ID from its live owner's set and let that owner re-check settlement."
-  (maphash (lambda (id candidate)
-             (declare (ignore id))
-             (when (member child-id (activation-owned-children candidate) :test #'equal)
-               (setf (activation-owned-children candidate)
-                     (delete child-id (activation-owned-children candidate) :test #'equal))
-               (request-settlement registry candidate)))
-           (continuable-activation-registry-resident registry)))
+  (let ((parents '()))
+    (with-registry-lock (registry)
+      (maphash (lambda (id candidate)
+                 (declare (ignore id))
+                 (when (member child-id (activation-owned-children candidate)
+                               :test #'equal)
+                   (setf (activation-owned-children candidate)
+                         (delete child-id (activation-owned-children candidate)
+                                 :test #'equal))
+                   (push candidate parents)))
+               (continuable-activation-registry-resident registry)))
+    (dolist (candidate (nreverse parents))
+      (request-settlement registry candidate)))
+  nil)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Interrupt and wake
@@ -555,6 +632,11 @@ authority checks."
 ;;; Delivery
 ;;; ---------------------------------------------------------------------------
 
+(defun set-activation-announced (registry activation value)
+  "Record whether ACTIVATION's epoch is announced, under the registry lock."
+  (with-registry-lock (registry)
+    (setf (activation-announced activation) value)))
+
 (defun submit-admitted (registry activation message delivery parent signal)
   "Cross the final admission cutoff and submit without yielding.
 
@@ -570,7 +652,7 @@ Answers the accepted durable message id."
   ;; that goes idle and settles there must already be announced when its
   ;; settlement notice is raised.  A caller that awaited the delivery would set
   ;; this after it returned; here the turn would have finished first.
-  (setf (activation-announced activation) t)
+  (set-activation-announced registry activation t)
   (unwind-protect
        (subagent-inbox-deliver (activation-inbox activation) message delivery)
     (request-settlement registry activation))
@@ -582,9 +664,10 @@ Answers the accepted durable message id."
 
 (defun root-pool (registry parent)
   "Resolve PARENT's pool once; descendants inherit their resident parent's pool."
-  (or (gethash parent (continuable-activation-registry-root-pools registry))
-      (setf (gethash parent (continuable-activation-registry-root-pools registry))
-            (%make-activation-pool))))
+  (with-registry-lock (registry)
+    (or (gethash parent (continuable-activation-registry-root-pools registry))
+        (setf (gethash parent (continuable-activation-registry-root-pools registry))
+              (%make-activation-pool)))))
 
 (defun materialize (registry inputs)
   "Create or resume one child Agent and publish its Activation.
@@ -668,8 +751,9 @@ Answers the published process-local Activation."
                          :inbox (make-subagent-inbox (getf handle :agent))
                          :ancestry (cons (getf handle :agent) parent-lineage)
                          :observer observer)))
-        (setf (gethash child-id (continuable-activation-registry-resident registry))
-              activation)
+        (with-registry-lock (registry)
+          (setf (gethash child-id (continuable-activation-registry-resident registry))
+                activation))
         (handler-case
             (progn
               (%throw-if-aborted signal)
@@ -713,7 +797,8 @@ Answers the published process-local Activation."
        (unwind-protect
             (handler-case (funcall (getf (activation-handle activation) :dispose))
               (error (condition) (setf thrown condition)))
-         (remhash child-id (continuable-activation-registry-resident registry))
+         (with-registry-lock (registry)
+           (remhash child-id (continuable-activation-registry-resident registry)))
          (funcall (activation-release-slot activation))
          (release-ownership registry child-id))
        (if thrown
@@ -789,7 +874,8 @@ Answers the single teardown failure, or NIL when every boundary clean."
             ;; Child-first release: every owned child settles before this one.
             (let ((children '())
                   (child-failures '()))
-              (dolist (id (activation-owned-children activation))
+              (dolist (id (with-registry-lock (registry)
+                            (copy-list (activation-owned-children activation))))
                 (let ((owned (registry-get registry id)))
                   (when owned (push owned children))))
               (dolist (owned (nreverse children))
@@ -808,7 +894,8 @@ Answers the single teardown failure, or NIL when every boundary clean."
       (handler-case (funcall (getf (activation-handle activation) :dispose))
         (error (condition) (record "activation handle disposal failed" condition))))
     (setf failures (nreverse failures))
-    (remhash child-id (continuable-activation-registry-resident registry))
+    (with-registry-lock (registry)
+      (remhash child-id (continuable-activation-registry-resident registry)))
     (funcall (activation-release-slot activation))
     (notify-settlement registry activation
                        (funcall (activation-observer-terminal observer)
@@ -863,23 +950,25 @@ Answers the single teardown failure, or NIL when every boundary clean."
 
 (defun %owned-child-ids (registry)
   "The union of every resident Activation's owned child ids, as an EQUAL table."
-  (let ((owned (make-hash-table :test #'equal)))
-    (maphash (lambda (id activation)
-               (declare (ignore id))
-               (dolist (child (activation-owned-children activation))
-                 (setf (gethash child owned) t)))
-             (continuable-activation-registry-resident registry))
-    owned))
+  (with-registry-lock (registry)
+    (let ((owned (make-hash-table :test #'equal)))
+      (maphash (lambda (id activation)
+                 (declare (ignore id))
+                 (dolist (child (activation-owned-children activation))
+                   (setf (gethash child owned) t)))
+               (continuable-activation-registry-resident registry))
+      owned)))
 
 (defun drain (registry)
   "Close admission, then dispose the stable live Activation graph child-first."
-  (setf (continuable-activation-registry-draining registry) t)
-  (let ((owned (%owned-child-ids registry))
-        (roots '()))
-    (maphash (lambda (id activation)
-               (unless (gethash id owned)
-                 (push activation roots)))
-             (continuable-activation-registry-resident registry))
+  (let ((roots '()))
+    (with-registry-lock (registry)
+      (setf (continuable-activation-registry-draining registry) t)
+      (let ((owned (%owned-child-ids registry)))
+        (maphash (lambda (id activation)
+                   (unless (gethash id owned)
+                     (push activation roots)))
+                 (continuable-activation-registry-resident registry))))
     (dispose-roots registry (nreverse roots) "activation(s)")))
 
 (defun drain-descendants (registry parents)
@@ -894,8 +983,9 @@ Answers the single teardown failure, or NIL when every boundary clean."
         (%closing-member-add registry root root))
       (let ((targets '())
             (all-resident '()))
-        (maphash (lambda (id activation) (declare (ignore id)) (push activation all-resident))
-                 (continuable-activation-registry-resident registry))
+        (with-registry-lock (registry)
+          (maphash (lambda (id activation) (declare (ignore id)) (push activation all-resident))
+                   (continuable-activation-registry-resident registry)))
         (dolist (activation (nreverse all-resident))
           (let* ((agent (activation-agent activation))
                  (lineage (live-lineage registry agent))

@@ -81,6 +81,93 @@ behind it.  Upstream writes `void lifecycle.push(...)' for exactly this reason."
       (is (not (agent-registry-is-owned-by registry "child" root))))
     (funcall detach-root)))
 
+(test concurrent-entries-publish-one-exact-id
+  "Two creates racing for one id: exactly one entry publishes and the other is refused."
+  (let* ((ctx (booted))
+         (registry (agents ctx))
+         (count 2)
+         (start (eikonal.harness.threads:make-semaphore
+                 :name "agent id race"))
+         (lock (eikonal.harness.threads:make-mutex
+                :name "agent id race results"))
+         (winners '())
+         (errors '())
+         (threads
+           (loop repeat count
+                 collect (eikonal.harness.threads:make-thread
+                          (lambda ()
+                            (eikonal.harness.threads:wait-on-semaphore start)
+                            (handler-case
+                                (let ((detach (agent-registry-enter
+                                               registry (stub-agent "same-id") nil)))
+                                  (eikonal.harness.threads:with-mutex (lock)
+                                    (push detach winners)))
+                              (error (condition)
+                                (eikonal.harness.threads:with-mutex (lock)
+                                  (push condition errors)))))))))
+    (eikonal.harness.threads:signal-semaphore start :count count)
+    (dolist (thread threads)
+      (eikonal.harness.threads:join-thread thread :timeout 10))
+    (is (= 1 (length winners)))
+    (is (= 1 (length errors)))
+    (is (some (lambda (condition)
+                (search "already registered" (princ-to-string condition)))
+              errors))
+    (is (= 1 (length (agent-registry-list registry))))
+    (funcall (first winners))
+    (is (null (agent-registry-list registry)))))
+
+(test concurrent-distinct-entries-keep-every-order-member
+  "Distinct creates and detaches racing across threads lose neither entries nor order members."
+  (let* ((ctx (booted))
+         (registry (agents ctx))
+         (count 24)
+         (ids (loop for index below count
+                    collect (format nil "concurrent-~d" index)))
+         (start (eikonal.harness.threads:make-semaphore
+                 :name "agent enters"))
+         (lock (eikonal.harness.threads:make-mutex
+                :name "agent enters results"))
+         (detaches '())
+         (errors '())
+         (threads
+           (loop for id in ids
+                 collect (let ((id id))
+                           (eikonal.harness.threads:make-thread
+                            (lambda ()
+                              (eikonal.harness.threads:wait-on-semaphore start)
+                              (handler-case
+                                  (let ((detach (agent-registry-enter
+                                                 registry (stub-agent id) nil)))
+                                    (eikonal.harness.threads:with-mutex (lock)
+                                      (push detach detaches)))
+                                (error (condition)
+                                  (eikonal.harness.threads:with-mutex (lock)
+                                    (push condition errors))))))))))
+    (eikonal.harness.threads:signal-semaphore start :count count)
+    (dolist (thread threads)
+      (eikonal.harness.threads:join-thread thread :timeout 10))
+    (is (null errors))
+    (is (= count (length detaches)))
+    (is (= count (length (agent-registry-list registry))))
+    (is (null (set-difference
+               (sort (copy-list ids) #'string<)
+               (mapcar #'agent-id (agent-registry-list registry))
+               :test #'equal)))
+    (let* ((detach-start (eikonal.harness.threads:make-semaphore
+                          :name "agent detaches"))
+           (removers
+            (loop for detach in detaches
+                  collect (let ((detach detach))
+                            (eikonal.harness.threads:make-thread
+                             (lambda ()
+                               (eikonal.harness.threads:wait-on-semaphore detach-start)
+                               (funcall detach)))))))
+      (eikonal.harness.threads:signal-semaphore detach-start :count count)
+      (dolist (thread removers)
+        (eikonal.harness.threads:join-thread thread :timeout 10)))
+    (is (null (agent-registry-list registry)))))
+
 (test rolls-an-entry-back-and-pairs-a-partially-delivered-creation-when-a-listener-throws
   (let* ((ctx (booted))
          (registry (agents ctx))

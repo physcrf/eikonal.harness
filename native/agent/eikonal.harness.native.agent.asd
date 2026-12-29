@@ -24,7 +24,8 @@ MODEL-SELECTION, PROJECTION, INDEX."
                "eikonal.harness.native.llm"
                "eikonal.harness.core.scope"
                "eikonal.harness.native.session"
-               "eikonal.harness.native.session-projection")
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.util.threads")
   :serial t
   :components ((:module "src"
                 :serial t

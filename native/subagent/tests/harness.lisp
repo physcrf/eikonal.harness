@@ -128,7 +128,10 @@ run would then meet the first run's stored sessions."
 
 (defclass scripted-adapter (llm-adapter)
   ((script :initarg :script :accessor scripted-adapter-script)
-   (requests :initform '() :accessor scripted-adapter-requests))
+   (requests :initform '() :accessor scripted-adapter-requests)
+   (lock :initform (eikonal.harness.threads:make-mutex
+                    :name "subagent test scripted adapter")
+         :reader scripted-adapter-lock))
   (:documentation
    "An adapter replaying one written-down script, remembering every call it served.
 
@@ -158,15 +161,19 @@ wrote it."
                               (list :id "max" :name "Max"))))))
 
 (defmethod adapter-stream ((adapter scripted-adapter) options &key on-chunk)
-  (push options (scripted-adapter-requests adapter))
-  (let ((entry (pop (scripted-adapter-script adapter))))
+  (declare (ignore on-chunk))
+  (let ((entry nil))
+    (eikonal.harness.threads:with-mutex ((scripted-adapter-lock adapter))
+      (push options (scripted-adapter-requests adapter))
+      (setf entry (pop (scripted-adapter-script adapter))))
     (unless entry
       (error "scripted adapter: script exhausted"))
     (if (functionp entry) (funcall entry options) entry)))
 
 (defun served-requests (adapter)
   "ADAPTER's served requests, oldest first."
-  (reverse (scripted-adapter-requests adapter)))
+  (eikonal.harness.threads:with-mutex ((scripted-adapter-lock adapter))
+    (reverse (scripted-adapter-requests adapter))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The two peer services
@@ -695,8 +702,9 @@ function of the session)."
 
 (defun adapter-fallback (adapter &rest script)
   "Serve SCRIPT for the calls after ADAPTER's own entropy runs out."
-  (setf (scripted-adapter-script adapter)
-        (append (scripted-adapter-script adapter) (copy-list script)))
+  (eikonal.harness.threads:with-mutex ((scripted-adapter-lock adapter))
+    (setf (scripted-adapter-script adapter)
+          (append (scripted-adapter-script adapter) (copy-list script))))
   adapter)
 
 ;;; ---------------------------------------------------------------------------
