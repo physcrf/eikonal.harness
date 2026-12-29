@@ -500,7 +500,8 @@ degrade."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm-deepseek:llm-deepseek-service (host config)
   :context host
-  :configuration config
+  :configuration
+  (eikonal.harness.native.llm-deepseek:make-llm-deepseek-config config)
   :fetch (getf config :fetch)
   :settings (eikonal.harness.native.host:host-service
              host 'eikonal.harness.native.settings:settings)

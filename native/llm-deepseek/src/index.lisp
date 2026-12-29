@@ -90,21 +90,22 @@ row writes.")
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema.
+(defun %assert-config (configuration)
+  "Refuse CONFIGURATION when its generated schema reports an issue, and answer
+the plist the adapter and settings section read.
 
-The source plugin's CONFIG slot ran this before activation; ACTIVATE calls it
-first, so an unusable composition entry mounts nothing and the refusal keeps the
-framework's VALIDATION-ERROR shape."
-  (schema-validate +config-schema+ config))
-
-(defun %assert-config (config)
-  "Refuse CONFIG when the service's schema reports an issue, and answer it."
-  (multiple-value-bind (validated issues) (validate-config config)
-    (declare (ignore validated))
-    (when issues
-      (error 'validation-error :issues issues)))
-  config)
+CONFIGURATION is the composition entry's LLM-DEEPSEEK-CONFIG; a raw plist is
+accepted for a settings snapshot and a direct caller.  The DEFCONFIG native
+projection carries the bounds, catalog shape, and retry policy the typed fields
+cannot express, so an unusable entry is still refused with the framework's
+VALIDATION-ERROR shape before any registration."
+  (let ((config (%config-plist configuration)))
+    (multiple-value-bind (validated issues)
+        (schema-validate llm-deepseek-config-native-schema config)
+      (declare (ignore validated))
+      (when issues
+        (error 'validation-error :issues issues)))
+    config))
 
 (define-service llm-deepseek-service
     (:mixins disposable-service-mixin
@@ -296,7 +297,8 @@ back."
                            (lambda (settings-ctx settings-config)
                              (declare (ignore settings-config))
                              (eikonal.harness.native.settings:settings-install-section
-                              settings settings-ctx +settings-ns+ +config-schema+ config
+                              settings settings-ctx +settings-ns+
+                              llm-deepseek-config-native-schema config
                               (list :set-source (lambda (source) (setf current source))
                                     :on-change #'ensure-registration-facts)
                               :owner ctx))))))))))))

@@ -134,7 +134,7 @@ command without a reload."
     (when (and settings context)
       (let* ((entry (bash-local-executor-resolved-configuration executor))
              (scope (settings-register
-                     settings context +shell-settings-namespace+ +settings-schema+
+                     settings context +shell-settings-namespace+ bash-local-config-native-schema
                      (list :base entry
                            :validate #'assert-serviceable-bash-config)))
              (source (lambda ()

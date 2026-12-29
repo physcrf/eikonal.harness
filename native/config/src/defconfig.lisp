@@ -9,7 +9,7 @@
 (defun %validate-slot-specs (name body)
   "Refuse a malformed slot spec at macroexpansion time.
 
-A spec is `(SLOT &key type default required documentation)'.  The schema builder
+A spec is `(SLOT &key type default required schema documentation)'.  The schema builder
 would eventually signal on some of these, but only when the file loads; a slot
 with an odd option list can otherwise expand into a class whose schema silently
 drops the trailing value."
@@ -22,7 +22,7 @@ drops the trailing value."
         (error "DEFCONFIG ~s: slot ~s has an odd option list"
                name (first spec)))
       (loop for (key value) on options by #'cddr
-            unless (member key '(:type :default :required :documentation))
+            unless (member key '(:type :default :required :schema :documentation))
               do (error "DEFCONFIG ~s: unknown option ~s for slot ~s"
                         name key (first spec)))
       (when (and (getf options :required) (member :default options))
@@ -31,12 +31,21 @@ drops the trailing value."
   body)
 
 (defmacro defconfig (name &body specs)
-  "Define NAME as a configuration class, its schema, and MAKE-NAME.
+  "Define NAME as a configuration class, its schemas, and MAKE-NAME.
 
-Each SPEC is `(SLOT &key type default required documentation)'.  A slot with no
-DEFAULT and no REQUIRED may be omitted; a REQUIRED slot must be stated; a field
-cannot be both.  MAKE-NAME takes one plist whose keys may be keywords or symbols:
-they are matched by name, so `:max-items' and `'max-items' are the same field.
+Each SPEC is `(SLOT &key type default required schema documentation)'.  A slot
+with no DEFAULT and no REQUIRED may be omitted; a REQUIRED slot must be stated; a
+field cannot be both.
+
+The macro generates NAME-SCHEMA, the typed CONFIG-SCHEMA, and NAME-NATIVE-SCHEMA,
+the native schema projected from the same fields.  The native schema derives each
+field's type, default, and requiredness; a slot with :SCHEMA replaces that
+field's projection with the given native schema form, and :SCHEMA :NONE leaves
+the field out of it.  :SCHEMA does not change typed validation, which still uses
+:TYPE, :DEFAULT, and :REQUIRED.
+
+MAKE-NAME takes one plist whose keys may be keywords or symbols: they are matched
+by name, so `:max-items' and `'max-items' are the same field.
 
     (defconfig todo-config
       ((max-items :type :positive-integer :default 100
@@ -57,6 +66,16 @@ they are matched by name, so `:max-items' and `'max-items' are the same field.
                              package)))
            (maker (intern (format nil "MAKE-~A" class-name) package))
            (schema (intern (format nil "~A-SCHEMA" class-name) package))
+           (native-schema (intern (format nil "~A-NATIVE-SCHEMA" class-name) package))
+           (overrides
+             (loop for spec in body
+                   for options = (rest spec)
+                   for schema-form = (loop for (key value) on options by #'cddr
+                                           when (eq key :schema) return value)
+                   when schema-form
+                     append (list
+                             `(cons ,(intern (symbol-name (first spec)) :keyword)
+                                    ,schema-form))))
            (slots
              (loop for spec in body
                    for slot = (first spec)
@@ -70,6 +89,10 @@ they are matched by name, so `:max-items' and `'max-items' are the same field.
          (defclass ,name () ,slots)
          (defparameter ,schema (make-config-schema ',name ',body)
            ,(format nil "The schema DEFCONFIG generated for ~a." name))
+         (defparameter ,native-schema
+           (config-schema->schema ,schema
+                                   ,@(when overrides `((list ,@overrides))))
+           ,(format nil "The native schema DEFCONFIG projected for ~a." name))
          (defun ,maker (plist)
            ,(format nil "Construct a ~a from PLIST, validated by its schema." name)
            (config-from-plist ,schema ',name plist))

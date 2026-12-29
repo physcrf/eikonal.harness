@@ -19,6 +19,14 @@
          :documentation "One value of a closed set.")
    (label :type :string :documentation "An optional label.")))
 
+(defconfig projected-config
+  ((bounded :type :number :default 5
+            :schema (schema-default (schema-min (schema-number) 1) 5)
+            :documentation "A bounded number.")
+   (private :type t :default nil
+            :schema :none
+            :documentation "A field no native schema consumer sees.")))
+
 (test defaults-fill-an-empty-plist
   (let ((config (make-sample-config '(:label "ops"))))
     (is (= 3 (sample-config-max-items config)))
@@ -115,6 +123,26 @@
     (multiple-value-bind (value issues) (schema-validate schema '(:mode "medium"))
       (declare (ignore value))
       (is (not (null issues))))))
+
+(test defconfig-projects-its-native-schema
+  (is (schema-p sample-config-native-schema))
+  (multiple-value-bind (value issues)
+      (schema-validate sample-config-native-schema '(:label "ops"))
+    (is (null issues))
+    (is (= 3 (getf value :max-items)))
+    (is (string= "todos.json" (getf value :store-path)))))
+
+(test a-slot-schema-overrides-the-derived-projection
+  (let* ((schema projected-config-native-schema)
+         (fields (schema-dict-entries schema)))
+    (is (eq :number (schema-type (getf fields :bounded))))
+    (is (eql 1 (getf (schema-meta (getf fields :bounded)) :min)))
+    (is (not (member :private fields)))
+    ;; The override changes only the native projection; typed validation still
+    ;; reads :TYPE, :DEFAULT, and :REQUIRED.
+    (is (= 5 (projected-config-bounded (make-projected-config '()))))
+    (signals config-type-error
+      (make-projected-config '(:bounded "x")))))
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests config-suite "Typed configuration objects")

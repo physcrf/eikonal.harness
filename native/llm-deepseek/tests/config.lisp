@@ -31,6 +31,45 @@
     (is (null (request-defaults-reasoning-effort (connection-defaults connection))))
     (is (eq :normal (eikonal.harness.native.llm:retry-policy-mode (connection-retry-policy connection))))))
 
+(test the-config-object-materializes-its-defaults
+  (let ((config (make-llm-deepseek-config '())))
+    (is (eq :messages (llm-deepseek-config-protocol config)))
+    (is (string= "DEEPSEEK_API_KEY" (llm-deepseek-config-api-key-env config)))
+    (is (null (llm-deepseek-config-base-url config)))
+    (is (null (llm-deepseek-config-thinking config)))
+    (is (null (llm-deepseek-config-reasoning-effort config)))
+    (is (= +default-max-tokens+ (llm-deepseek-config-max-tokens config)))
+    (is (= +default-context-window+ (llm-deepseek-config-default-context-window config)))
+    (is (null (llm-deepseek-config-models config)))
+    (is (= +default-stream-idle-timeout-ms+
+           (llm-deepseek-config-stream-idle-timeout-ms config)))
+    (is (= +default-max-request-files-bytes+
+           (llm-deepseek-config-max-request-files-bytes config)))
+    (is (= +default-max-inline-request-image-bytes+
+           (llm-deepseek-config-max-inline-request-image-bytes config)))
+    (is (= +default-max-images-per-request+
+           (llm-deepseek-config-max-images-per-request config)))
+    (is (= +default-image-offload-byte-quantum+
+           (llm-deepseek-config-image-offload-byte-quantum config)))
+    (is (= +default-inline-image-offload-byte-quantum+
+           (llm-deepseek-config-inline-image-offload-byte-quantum config)))
+    (is (= +default-image-offload-count-quantum+
+           (llm-deepseek-config-image-offload-count-quantum config)))
+    (is (= +default-files-api-timeout-ms+
+           (llm-deepseek-config-files-api-timeout-ms config)))
+    (is (= +default-file-expiry-seconds+
+           (llm-deepseek-config-file-expires-after-seconds config)))
+    (is (= +default-file-refresh-margin-seconds+
+           (llm-deepseek-config-file-refresh-margin-seconds config)))
+    (is (= +default-file-quota-cleanup-batch+
+           (llm-deepseek-config-file-quota-cleanup-batch config)))
+    (is (null (llm-deepseek-config-retry-policy config)))
+    (is (null (llm-deepseek-config-fetch config))))
+  (is (search "max-tokens"
+              (error-text (lambda () (make-llm-deepseek-config '(:max-tokens "lots"))))))
+  (is (search "nope"
+              (error-text (lambda () (make-llm-deepseek-config '(:nope 1)))))))
+
 (test chat-completions-defaults-to-the-public-root
   (let ((connection (resolve-default :protocol :chat-completions)))
     (is (eq :chat-completions (connection-protocol connection)))

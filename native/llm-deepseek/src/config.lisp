@@ -1,9 +1,10 @@
 ;;;; config.lisp --- plugin configuration and the one explicit resolution step
 ;;;;
-;;;; Port of `config.ts`.  Programmatic construction may bypass the schema, so
-;;;; every default and every bound is judged again here, twice: once for the
-;;;; composition entry at load, where it fails loud, and once for each settings
-;;;; snapshot at its first use.
+;;;; Port of `config.ts`.  The composition entry is a DEFCONFIG object; its
+;;;; native projection is both the settings section and the activation-time
+;;;; check, so the bounds, the nested catalog, and the retry policy are declared
+;;;; once.  The per-request resolver judges every default and bound again,
+;;;; because a settings snapshot can change any of them at its first use.
 ;;;;
 ;;;; Four differences from the original:
 ;;;;
@@ -65,7 +66,7 @@ MAX_TIMER_DELAY_MS upper bound at once; see the file header."
   (and (%finite-real-p value) (plusp value)))
 
 ;;; ---------------------------------------------------------------------------
-;;; The configuration schema
+;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
 (alexandria:define-constant +public-base-url+ "https://api.deepseek.com"
@@ -123,88 +124,192 @@ above stays a keyword, because no other package names it.")
          :system-prompt-update (schema-const :in-history)))
   "One optional model entry advertised by the direct-fetch adapter.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :protocol
-         (schema-default
-          (schema-union (map 'list #'schema-const +protocols+))
-          :messages)
-         :api-key-env
-         (schema-default
-          (schema-role (schema-string) :credential-ref)
-          +default-api-key-env+)
-         :base-url (schema-string)
-         :thinking
-         (schema-union (map 'list #'schema-const +thinking-modes+))
-         :reasoning-effort
-         (schema-union (map 'list #'schema-const +reasoning-efforts+))
-         :max-tokens
-         (schema-default
-          (schema-max
-           (schema-min (schema-step (schema-number) 1) 1)
-           +max-safe-integer+)
-          +default-max-tokens+)
-         :default-context-window
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-context-window+)
-         :models
-         (schema-default (schema-array +catalog-model-schema+) +default-models+)
-         :stream-idle-timeout-ms
-         (schema-default
-          (schema-min (schema-number) 5d-324)
-          +default-stream-idle-timeout-ms+)
-         :max-request-files-bytes
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-max-request-files-bytes+)
-         :max-inline-request-image-bytes
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-max-inline-request-image-bytes+)
-         :max-images-per-request
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-max-images-per-request+)
-         :image-offload-byte-quantum
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-image-offload-byte-quantum+)
-         :inline-image-offload-byte-quantum
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-inline-image-offload-byte-quantum+)
-         :image-offload-count-quantum
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 1)
-          +default-image-offload-count-quantum+)
-         :files-api-timeout-ms
-         (schema-default
-          (schema-min (schema-number) 5d-324)
-          +default-files-api-timeout-ms+)
-         :file-expires-after-seconds
-         (schema-default
-          (schema-max
-           (schema-min (schema-step (schema-number) 1) 3600)
-           2592000)
-          +default-file-expiry-seconds+)
-         :file-refresh-margin-seconds
-         (schema-default
-          (schema-min (schema-step (schema-number) 1) 0)
-          +default-file-refresh-margin-seconds+)
-         :file-quota-cleanup-batch
-         (schema-default
-          (schema-max
-           (schema-min (schema-step (schema-number) 1) 1)
-           1000)
-          +default-file-quota-cleanup-batch+)
-         :retry-policy eikonal.harness.native.llm:+retry-policy-schema+))
-  "Plugin config, validated by this schema and doubling as the settings section.
+;;; The composition entry is a DEFCONFIG object.  Its native projection is the
+;;; settings section and the activation-time check, so the bounds, the nested
+;;; catalog, and the retry policy are declared once beside the typed fields.
+;;; :FETCH is accepted from the composition entry but is not a settings field,
+;;; so :SCHEMA :NONE keeps it out of the native projection.
 
-Every field is optional in a configuration file: a missing API key resolves
-through :API-KEY-ENV at each request rather than at plugin load, an omitted
-thinking mode uses the provider default, and an omitted reasoning effort
-resolves to :HIGH.")
+(defconfig llm-deepseek-config
+  ((protocol
+    :type (:member :chat-completions :messages)
+    :default :messages
+    :documentation "The wire protocol the provider speaks.")
+   (api-key-env
+    :type :string
+    :default "DEEPSEEK_API_KEY"
+    :schema (schema-default
+             (schema-role (schema-string) :credential-ref)
+             +default-api-key-env+)
+    :documentation "The credential reference resolved per request.")
+   (base-url
+    :type :string
+    :documentation "The API root, or NIL for the environment or protocol default.")
+   (thinking
+    :type (:member :enabled :disabled)
+    :documentation "The deployment thinking policy, or NIL for the provider default.")
+   (reasoning-effort
+    :type (:member "off" "low" "high" "max")
+    :documentation "The deployment reasoning effort, or NIL for the provider default.")
+   (max-tokens
+    :type :number
+    :default 256000
+    :schema (schema-default
+             (schema-max
+              (schema-min (schema-step (schema-number) 1) 1)
+              +max-safe-integer+)
+             +default-max-tokens+)
+    :documentation "The per-request output-token cap.")
+   (default-context-window
+    :type :number
+    :default 1000000
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-context-window+)
+    :documentation "The context-window capacity when the model does not state one.")
+   (models
+    :type t
+    :schema (schema-default (schema-array +catalog-model-schema+) +default-models+)
+    :documentation "The advisory model catalog, or NIL for the shipped catalog.")
+   (stream-idle-timeout-ms
+    :type :number
+    :default 300000
+    :schema (schema-default
+             (schema-min (schema-number) 5d-324)
+             +default-stream-idle-timeout-ms+)
+    :documentation "The maximum idle interval of an outstanding stream read.")
+   (max-request-files-bytes
+    :type :number
+    :default 134217728
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-max-request-files-bytes+)
+    :documentation "The request file byte budget.")
+   (max-inline-request-image-bytes
+    :type :number
+    :default 20971520
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-max-inline-request-image-bytes+)
+    :documentation "The inline image byte budget after Files API fallback.")
+   (max-images-per-request
+    :type :number
+    :default 600
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-max-images-per-request+)
+    :documentation "The per-request image count cap.")
+   (image-offload-byte-quantum
+    :type :number
+    :default 67108864
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-image-offload-byte-quantum+)
+    :documentation "The deterministic raw-byte removal step.")
+   (inline-image-offload-byte-quantum
+    :type :number
+    :default 10485760
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-inline-image-offload-byte-quantum+)
+    :documentation "The deterministic base64-byte removal step.")
+   (image-offload-count-quantum
+    :type :number
+    :default 20
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 1)
+             +default-image-offload-count-quantum+)
+    :documentation "The deterministic image-count removal step.")
+   (files-api-timeout-ms
+    :type :number
+    :default 60000
+    :schema (schema-default
+             (schema-min (schema-number) 5d-324)
+             +default-files-api-timeout-ms+)
+    :documentation "The Files API deadline.")
+   (file-expires-after-seconds
+    :type :number
+    :default 604800
+    :schema (schema-default
+             (schema-max
+              (schema-min (schema-step (schema-number) 1) 3600)
+              2592000)
+             +default-file-expiry-seconds+)
+    :documentation "The explicit lifetime of an uploaded image.")
+   (file-refresh-margin-seconds
+    :type :number
+    :default 3600
+    :schema (schema-default
+             (schema-min (schema-step (schema-number) 1) 0)
+             +default-file-refresh-margin-seconds+)
+    :documentation "The proactive refresh window for indexed file ids.")
+   (file-quota-cleanup-batch
+    :type :number
+    :default 100
+    :schema (schema-default
+             (schema-max
+              (schema-min (schema-step (schema-number) 1) 1)
+              1000)
+             +default-file-quota-cleanup-batch+)
+    :documentation "The number of oldest harness-owned files removed on quota recovery.")
+   (retry-policy
+    :type t
+    :schema eikonal.harness.native.llm:+retry-policy-schema+
+    :documentation "The retry policy, or NIL for the normal default.")
+   (fetch
+    :type t
+    :schema :none
+    :documentation "The host-supplied transport seam; not a settings field.")))
+
+(defun %config-plist (configuration)
+  "Answer the plist the adapter and settings section read from CONFIGURATION.
+
+CONFIGURATION is a LLM-DEEPSEEK-CONFIG built by the composition entry; a raw
+plist (a settings snapshot or a direct caller) passes through unchanged.  An
+optional member whose value is NIL is omitted, so an absent endpoint, policy, or
+seam is not read as a stated null."
+  (if (not (typep configuration 'llm-deepseek-config))
+      configuration
+      (let ((base-url (llm-deepseek-config-base-url configuration))
+            (thinking (llm-deepseek-config-thinking configuration))
+            (reasoning-effort (llm-deepseek-config-reasoning-effort configuration))
+            (models (llm-deepseek-config-models configuration))
+            (retry-policy (llm-deepseek-config-retry-policy configuration))
+            (fetch (llm-deepseek-config-fetch configuration)))
+        (append
+         (list :protocol (llm-deepseek-config-protocol configuration)
+               :api-key-env (llm-deepseek-config-api-key-env configuration)
+               :max-tokens (llm-deepseek-config-max-tokens configuration)
+               :default-context-window
+               (llm-deepseek-config-default-context-window configuration)
+               :stream-idle-timeout-ms
+               (llm-deepseek-config-stream-idle-timeout-ms configuration)
+               :max-request-files-bytes
+               (llm-deepseek-config-max-request-files-bytes configuration)
+               :max-inline-request-image-bytes
+               (llm-deepseek-config-max-inline-request-image-bytes configuration)
+               :max-images-per-request
+               (llm-deepseek-config-max-images-per-request configuration)
+               :image-offload-byte-quantum
+               (llm-deepseek-config-image-offload-byte-quantum configuration)
+               :inline-image-offload-byte-quantum
+               (llm-deepseek-config-inline-image-offload-byte-quantum configuration)
+               :image-offload-count-quantum
+               (llm-deepseek-config-image-offload-count-quantum configuration)
+               :files-api-timeout-ms
+               (llm-deepseek-config-files-api-timeout-ms configuration)
+               :file-expires-after-seconds
+               (llm-deepseek-config-file-expires-after-seconds configuration)
+               :file-refresh-margin-seconds
+               (llm-deepseek-config-file-refresh-margin-seconds configuration)
+               :file-quota-cleanup-batch
+               (llm-deepseek-config-file-quota-cleanup-batch configuration))
+         (when base-url (list :base-url base-url))
+         (when thinking (list :thinking thinking))
+         (when reasoning-effort (list :reasoning-effort reasoning-effort))
+         (when models (list :models models))
+         (when retry-policy (list :retry-policy retry-policy))
+         (when fetch (list :fetch fetch))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The catalog

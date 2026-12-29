@@ -92,15 +92,17 @@ signals before any instance exists."
 (defun make-config-schema (name specs)
   "Build the CONFIG-SCHEMA named NAME from SPECS, the DEFCONFIG field forms.
 
-A spec is `(SLOT &key type default required documentation)'."
+A spec is `(SLOT &key type default required schema documentation)'."
   (make-instance
    'config-schema
    :name name
    :fields
    (mapcar (lambda (spec)
              (destructuring-bind (slot &key (type t) (default nil default-p)
-                                       (required nil) (documentation nil))
+                                       (required nil) (schema nil)
+                                       (documentation nil))
                  spec
+               (declare (ignore schema))
                (when (and required default-p)
                  (error "configuration field ~s cannot be both required and defaulted"
                         slot))
@@ -157,15 +159,24 @@ specifiers and classes, not arbitrary functions."
       (setf schema (schema-required schema)))
     schema))
 
-(defun config-schema->schema (schema)
+(defun config-schema->schema (schema &optional overrides)
   "Answer the native schema describing SCHEMA's fields.
 
 SCHEMA is a CONFIG-SCHEMA built by DEFCONFIG.  This is the projection a consumer
 that takes a native schema object needs, such as the settings seam: the fields
 keep their names, types, defaults, and requiredness.  A consumer describes and
 resolves data through the native schema accessors and SCHEMA-RESOLVE, which the
-typed configuration model does not implement."
+typed configuration model does not implement.
+
+OVERRIDES is an alist keyed by field keyword whose values replace the derived
+projection of that field.  A value of :NONE leaves the field out of the native
+schema, for a field a schema consumer must not see."
   (schema-object
    (loop for field in (config-schema-fields schema)
          for key = (intern (symbol-name (config-field-name field)) :keyword)
-         append (list key (%config-field-schema field)))))
+         for override = (assoc key overrides)
+         for projected = (cond ((null override) (%config-field-schema field))
+                               ((eq (cdr override) :none) nil)
+                               (t (cdr override)))
+         when projected
+           append (list key projected))))

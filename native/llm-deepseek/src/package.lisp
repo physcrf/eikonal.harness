@@ -23,6 +23,7 @@
 (defpackage #:eikonal.harness.native.llm-deepseek
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-array
     #:schema-const
     #:schema-default
@@ -63,8 +64,6 @@
    #:llm-deepseek-service-settings-context
    ;; the service's dependency spelling, for a composition row
    #:+llm-deepseek-inject+
-   ;; the composition entry's validation
-   #:validate-config
    ;; the transport seam, which the original takes from the platform
    #:no-http-transport
    #:http-response-status #:http-response-body #:http-response-header
@@ -73,7 +72,29 @@
    #:parse-sse-frames
    #:sse-frame-event #:sse-frame-data
    ;; plugin configuration
-   #:+config-schema+
+   #:llm-deepseek-config
+   #:make-llm-deepseek-config
+   #:llm-deepseek-config-protocol
+   #:llm-deepseek-config-api-key-env
+   #:llm-deepseek-config-base-url
+   #:llm-deepseek-config-thinking
+   #:llm-deepseek-config-reasoning-effort
+   #:llm-deepseek-config-max-tokens
+   #:llm-deepseek-config-default-context-window
+   #:llm-deepseek-config-models
+   #:llm-deepseek-config-stream-idle-timeout-ms
+   #:llm-deepseek-config-max-request-files-bytes
+   #:llm-deepseek-config-max-inline-request-image-bytes
+   #:llm-deepseek-config-max-images-per-request
+   #:llm-deepseek-config-image-offload-byte-quantum
+   #:llm-deepseek-config-inline-image-offload-byte-quantum
+   #:llm-deepseek-config-image-offload-count-quantum
+   #:llm-deepseek-config-files-api-timeout-ms
+   #:llm-deepseek-config-file-expires-after-seconds
+   #:llm-deepseek-config-file-refresh-margin-seconds
+   #:llm-deepseek-config-file-quota-cleanup-batch
+   #:llm-deepseek-config-retry-policy
+   #:llm-deepseek-config-fetch
    #:resolve-adapter-options
    #:+public-base-url+ #:+messages-base-url+
    ;; shared provider limits

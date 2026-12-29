@@ -73,14 +73,6 @@ resolved at run time.")
    (grace-ms :type :number :default 3000
              :documentation "The SIGTERM-to-SIGKILL grace period in milliseconds.")))
 
-(defparameter +settings-schema+
-  (config-schema->schema bash-local-config-schema)
-  "The native schema of the `bash' settings section.
-
-Derived from the same DEFCONFIG declaration the composition entry validates
-against, because SETTINGS-REGISTER and SETTINGS-DESCRIBE take a native schema
-object rather than the typed configuration model.")
-
 ;;; ---------------------------------------------------------------------------
 ;;; The assertions
 ;;; ---------------------------------------------------------------------------

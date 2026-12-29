@@ -126,7 +126,7 @@ which is how a native service receives its dependencies.  Answers the plugin
 fiber, whose disposal stops the service and withdraws the route and the section."
   (host:context-mount-bundle ctx (list (make-llm-deepseek-service
                 :context ctx
-                :configuration configuration
+                :configuration (make-llm-deepseek-config (or configuration '()))
                 :fetch fetch
                 :settings settings
                 :credentials credentials

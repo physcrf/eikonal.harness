@@ -222,7 +222,8 @@
                  :dependencies
                  (list 'eikonal.harness.native.llm:llm)
                  :context host
-                 :configuration config
+                 :configuration
+                 (eikonal.harness.native.llm-deepseek:make-llm-deepseek-config config)
                  :fetch (getf config :fetch)
                  :extensions
                  (eikonal.harness.native.host:host-service
