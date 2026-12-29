@@ -266,7 +266,8 @@ degrade."
     eikonal.harness.native.subagent:subagent-runtime (host config)
   :context host
   :services (host-subagent-services host)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.subagent:make-subagent-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-subagent:tool-subagent-service (host config)

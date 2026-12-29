@@ -260,10 +260,11 @@ reported and, when the suite itself passed, signalled too."
 
 (test reads-a-subagent-config-object
   (let ((config (make-subagent-config (list :max-depth 2 :max-active-subagents 4))))
-    (is (subagent-config-p config))
+    (is (typep config 'subagent-config))
     (is (= 2 (subagent-config-max-depth config)))
     (is (= 4 (subagent-config-max-active-subagents config)))
-    (is (eq config (make-subagent-config config)))))
+    (is (= 1 (subagent-config-max-depth (make-subagent-config '()))))
+    (is (= 8 (subagent-config-max-active-subagents (make-subagent-config '()))))))
 
 (test a-subagent-failure-without-a-code-is-refused-at-expansion
   (fiveam:signals error

@@ -174,17 +174,20 @@
                 #:abort-signal-reason
                 #:abort-signal-abort)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view
+                #:defconfig
                 #:schema-any
                 #:schema-array
                 #:schema-const
+                #:schema-default
                 #:schema-lazy
                 #:schema-max
                 #:schema-min
                 #:schema-natural
+                #:schema-number
                 #:schema-object
                 #:schema-required
                 #:schema-string
+                #:schema-step
                 #:schema-union
                 #:schema-validate
                 #:validation-error)
@@ -508,7 +511,6 @@
    #:subagent-runtime-agents
    #:subagent-runtime-projections
    #:subagent-config
-   #:subagent-config-p
    #:subagent-config-max-depth
    #:subagent-config-max-active-subagents
    #:make-subagent-config

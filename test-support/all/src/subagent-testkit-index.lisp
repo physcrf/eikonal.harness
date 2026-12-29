@@ -66,7 +66,8 @@ settings plist."
   (let ((service (make-subagent-runtime
                   :context ctx
                   :services (or services (collect-subagent-services ctx))
-                  :configuration configuration)))
+                  :configuration
+                  (make-subagent-config (or configuration '())))))
     (values
      service
      (host:context-mount-bundle ctx (list service) :provide (list (cons (eikonal.harness.native.service:service-name service)

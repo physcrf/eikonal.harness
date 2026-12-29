@@ -93,40 +93,45 @@ fixed-offset string a browser would never report.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defconfig-view subagent-config
-    (:documentation
-     "The subagent service's resolved configuration, as an object.
+(defconfig subagent-config
+  ((max-depth
+    :type :number
+    :default 1
+    :schema (schema-default
+             (schema-max (schema-min (schema-step (schema-number) 1) 0)
+                         +max-safe-integer+)
+             1)
+    :documentation
+    "The default delegation depth for tools without an explicit limit.")
+   (max-active-subagents
+    :type :number
+    :default 8
+    :schema (schema-default
+             (schema-max (schema-min (schema-step (schema-number) 1) 1)
+                         +max-safe-integer+)
+             8)
+    :documentation
+    "The number of live children that may share uninterrupted continuable parent links.")))
 
-The composition entry and the settings section are wire plists; this is the view
-the accessors and the validate hook read, so a section field is named rather than
-looked up by keyword."
-     :schema +config-schema+
-     :schema-documentation
-     "Host configuration for continuable subagent capacity.
+(defun resolve-subagent-config (configuration)
+  "Validate and default CONFIGURATION, or refuse it with the schema's issues.
 
-`:MAX-DEPTH' is the default delegation depth for tools without an explicit limit
-and `:MAX-ACTIVE-SUBAGENTS' the number of live children that may share
-uninterrupted continuable parent links.  Both are multiples of one within the
-safe-integer range, which is the original's `.step(1).min(0).max(…)' chain.")
-  (max-depth
-   :type :number :step 1 :min 0 :max +max-safe-integer+ :schema-default 1)
-  (max-active-subagents
-   :type :number :step 1 :min 1 :max +max-safe-integer+ :schema-default 8))
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for its configuration slot."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-subagent-config (config)
-  "Validate and default CONFIG, or refuse it with the schema's issues.
-
-The legacy loader ran the schema before the service saw the row; a native service
-has no such channel, so ACTIVATE resolves the entry once and every reader sees the
-schema defaults (`:max-depth` and `:max-active-subagents`)."
-  (multiple-value-bind (value issues) (validate-config (or config '()))
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+CONFIGURATION is the SUBAGENT-CONFIG the composition built; a raw plist is
+accepted for a settings snapshot and a direct caller.  The DEFCONFIG native
+projection carries the step, bounds, and defaults the typed fields state.  The
+legacy loader ran the schema before the service saw the row; a native service has
+no such channel, so ACTIVATE resolves the entry once and every reader sees those
+defaults."
+  (let ((config (if (typep configuration 'subagent-config)
+                    (list :max-depth (subagent-config-max-depth configuration)
+                          :max-active-subagents
+                          (subagent-config-max-active-subagents configuration))
+                    (or configuration '()))))
+    (multiple-value-bind (value issues)
+        (schema-validate subagent-config-native-schema config)
+      (when issues
+        (error 'validation-error :issues issues))
+      value)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The payload checks' wire projection
@@ -243,7 +248,7 @@ through it."
                   (keep (lambda () (host:fiber-dispose scope)))
                   (settings-install-section
                    settings (host:fiber-ctx scope)
-                   +subagent-settings-namespace+ +config-schema+ config
+                   +subagent-settings-namespace+ subagent-config-native-schema config
                    (list :validate
                          (lambda (value)
                            (assert-subagent-max-depth

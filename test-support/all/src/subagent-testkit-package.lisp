@@ -4,6 +4,7 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.native.subagent
                 #:+subagents-service-name+
+                #:make-subagent-config
                 #:make-subagent-runtime
                 #:make-subagent-services)
   (:import-from #:eikonal.harness.native.tool-subagent
