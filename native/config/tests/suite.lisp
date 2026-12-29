@@ -14,6 +14,11 @@
                :documentation "Where the list is kept.")
    (label :type :string :required t :documentation "A required name.")))
 
+(defconfig member-config
+  ((mode :type (:member "quiet" "loud") :default "quiet"
+         :documentation "One value of a closed set.")
+   (label :type :string :documentation "An optional label.")))
+
 (test defaults-fill-an-empty-plist
   (let ((config (make-sample-config '(:label "ops"))))
     (is (= 3 (sample-config-max-items config)))
@@ -76,6 +81,40 @@
     (is (= 3 (length fields)))
     (is (equal '(max-items store-path label)
                (mapcar #'config-field-name fields)))))
+
+(test the-native-schema-projects-the-typed-fields
+  (let* ((schema (config-schema->schema sample-config-schema))
+         (fields (schema-dict-entries schema)))
+    (is (schema-p schema))
+    (is (eq :object (schema-type schema)))
+    (is (eq :number (schema-type (getf fields :max-items))))
+    (is (eql 1 (getf (schema-meta (getf fields :max-items)) :min)))
+    (is (eql 1 (getf (schema-meta (getf fields :max-items)) :step)))
+    (is (eq :string (schema-type (getf fields :store-path))))
+    (multiple-value-bind (value issues) (schema-validate schema '(:label "ops"))
+      (is (null issues))
+      (is (= 3 (getf value :max-items)))
+      (is (string= "todos.json" (getf value :store-path)))
+      (is (string= "ops" (getf value :label))))
+    ;; The required field stays required, and a default is applied only when
+    ;; the field states one.
+    (multiple-value-bind (value issues) (schema-validate schema '())
+      (declare (ignore value))
+      (is (not (null issues))))))
+
+(test a-member-type-becomes-a-union-of-constants
+  (let* ((schema (config-schema->schema member-config-schema))
+         (mode (getf (schema-dict-entries schema) :mode)))
+    (is (eq :union (schema-type mode)))
+    (multiple-value-bind (value issues) (schema-validate schema '(:mode "loud"))
+      (is (null issues))
+      (is (string= "loud" (getf value :mode))))
+    (multiple-value-bind (value issues) (schema-validate schema '())
+      (is (null issues))
+      (is (string= "quiet" (getf value :mode))))
+    (multiple-value-bind (value issues) (schema-validate schema '(:mode "medium"))
+      (declare (ignore value))
+      (is (not (null issues))))))
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests config-suite "Typed configuration objects")

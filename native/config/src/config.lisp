@@ -18,6 +18,7 @@
   ((name :initarg :name :reader config-field-name)
    (type :initarg :type :initform t :reader config-field-type)
    (default :initarg :default :initform nil :reader config-field-default)
+   (default-p :initarg :default-p :initform nil :reader config-field-default-p)
    (required-p :initarg :required-p :initform nil :reader config-field-required-p)
    (documentation :initarg :documentation :initform nil
                   :reader config-field-documentation))
@@ -107,6 +108,64 @@ A spec is `(SLOT &key type default required documentation)'."
                               :name slot
                               :type type
                               :default default
+                              :default-p (and default-p t)
                               :required-p (and required t)
                               :documentation documentation)))
            specs)))
+
+(defun %config-type-schema (type)
+  "Answer the native schema for TYPE, one typed configuration field's type.
+
+The primitive specifiers map onto the native resolvers, a `(:member ...)' type
+becomes a union of constants, and every other specifier, including a deftype
+such as a `satisfies' predicate, becomes an instance check.  A predicate
+function has no native counterpart: the native schema model checks type
+specifiers and classes, not arbitrary functions."
+  (cond
+    ((eq type t) (schema-any))
+    ((and (consp type) (eq (first type) :member))
+     (let ((members (rest type)))
+       (cond ((null members) (schema-any))
+             ((null (cdr members)) (schema-const (first members)))
+             (t (schema-union (mapcar #'schema-const members))))))
+    ((eq type :boolean) (schema-boolean))
+    ((eq type :string) (schema-string))
+    ((eq type :number) (schema-number))
+    ((eq type :function) (schema-function))
+    ((eq type :positive-integer)
+     (schema-min (schema-step (schema-number) 1) 1))
+    ((eq type :non-negative-integer)
+     (schema-min (schema-step (schema-number) 1) 0))
+    ;; The remaining keyword spellings name CL types whose keyword is not the
+    ;; symbol TYPEP accepts, so the native instance check gets the CL name.
+    ((eq type :keyword) (schema-is 'keyword))
+    ((eq type :list) (schema-is 'list))
+    ((eq type :pathname) (schema-is 'pathname))
+    ((eq type :real) (schema-is 'real))
+    ((functionp type)
+     (error "configuration type ~s is a predicate with no native schema" type))
+    ((keywordp type)
+     (error "configuration type ~s has no native schema" type))
+    (t (schema-is type))))
+
+(defun %config-field-schema (field)
+  "Answer the native schema of one typed configuration FIELD."
+  (let ((schema (%config-type-schema (config-field-type field))))
+    (when (config-field-default-p field)
+      (setf schema (schema-default schema (config-field-default field))))
+    (when (config-field-required-p field)
+      (setf schema (schema-required schema)))
+    schema))
+
+(defun config-schema->schema (schema)
+  "Answer the native schema describing SCHEMA's fields.
+
+SCHEMA is a CONFIG-SCHEMA built by DEFCONFIG.  This is the projection a consumer
+that takes a native schema object needs, such as the settings seam: the fields
+keep their names, types, defaults, and requiredness.  A consumer describes and
+resolves data through the native schema accessors and SCHEMA-RESOLVE, which the
+typed configuration model does not implement."
+  (schema-object
+   (loop for field in (config-schema-fields schema)
+         for key = (intern (symbol-name (config-field-name field)) :keyword)
+         append (list key (%config-field-schema field)))))

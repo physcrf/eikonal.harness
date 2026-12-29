@@ -33,7 +33,7 @@ HOST-SERVICE read meets the instance a consumer would."
   (let ((executor (make-local-bash-executor
                    :subprocess (host:host-service
                                 ctx +subprocess-service-name+)
-                   :configuration config)))
+                   :configuration (make-bash-local-config (or config '())))))
     (eikonal.harness.test-support.shell-testkit:mount-native-shell ctx executor)))
 
 

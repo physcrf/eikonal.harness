@@ -1,4 +1,4 @@
-;;;; config.lisp --- the environment overrides, the schema, and the assertions
+;;;; config.lisp --- the environment overrides, the configuration, and the assertions
 ;;;;
 ;;;; Copied from `shell/bash-local/src/config.lisp'.  The executor's settings are
 ;;;; the same: the model-friendly terminal environment, the five numeric limits,
@@ -6,11 +6,13 @@
 ;;;;
 ;;;; Three differences from the copied file:
 ;;;;
-;;;;   The schema is a plain schema object, not a DEFCONFIG view
-;;;;     The source's config view was a class because it read the same settings
-;;;;     section at every command.  The native service reads a validated plist
-;;;;     instead; the live section is layered over the composition entry by the
-;;;;     settings seam, which answers a plist as well.  Nothing derives a view.
+;;;;   The configuration is a DEFCONFIG object
+;;;;     The composition entry validates through a typed configuration object,
+;;;;     and the executor reads the normalized plist RESOLVE-CONFIGURATION
+;;;;     answers, because the live settings section layers a plist over it.  The
+;;;;     settings seam takes a native schema object, so CONFIG-SCHEMA->SCHEMA
+;;;;     projects the same DEFCONFIG fields for SETTINGS-REGISTER; the two
+;;;;     consumers read one declaration.
 ;;;;   Configuration keys are hyphenated
 ;;;;     `timeoutMs' is `:TIMEOUT-MS' here, `maxSpillBytes' is `:MAX-SPILL-BYTES',
 ;;;;     and so on, which is how this port spells every multi-word key.
@@ -49,37 +51,35 @@ subprocess service applies its credential scrub independently.")
   "The default per-stream spill-file cap.")
 
 ;;; ---------------------------------------------------------------------------
-;;; The configuration schema
+;;; The configuration
 ;;; ---------------------------------------------------------------------------
-;;; `:CWD' has no schema default on purpose: the process working directory is
-;;; resolved in SHELL-RESOLVE, so an omitted cwd stays distinguishable from a
-;;; stated one.  A member with no default is dropped when its key is absent, which
-;;; is the same reading the sandbox-policy schema states for its workspace root.
+;;; `:CWD' has no default on purpose: the process working directory is resolved
+;;; in SHELL-RESOLVE, so an omitted cwd stays distinguishable from a stated one.
 
-(defparameter +config-schema+
-  (schema-object
-   (list :cwd (schema-string)
-         :timeout-ms (schema-default (schema-number) 120000)
-         :max-timeout-ms (schema-default (schema-number) 600000)
-         :max-output-bytes (schema-default (schema-number) 64000)
-         :max-spill-bytes (schema-default (schema-number)
-                                                      +default-max-spill-bytes+)
-         :grace-ms (schema-default (schema-number)
-                                               +default-grace-ms+)))
-  "The executor's configuration shape.
+(defconfig bash-local-config
+  ((cwd
+    :type :string
+    :documentation
+    "The working directory an execution defaults to, or NIL for the process cwd
+resolved at run time.")
+   (timeout-ms :type :number :default 120000
+               :documentation "The default command timeout in milliseconds.")
+   (max-timeout-ms :type :number :default 600000
+                   :documentation "The request-timeout ceiling in milliseconds.")
+   (max-output-bytes :type :number :default 64000
+                     :documentation "The retained-output byte budget.")
+   (max-spill-bytes :type :number :default 67108864
+                    :documentation "The per-stream spill-file byte cap.")
+   (grace-ms :type :number :default 3000
+             :documentation "The SIGTERM-to-SIGKILL grace period in milliseconds.")))
 
-The composition entry states the same limits the source's inherited config
-declared: a 120s default timeout capped at 10 minutes, a 64 KiB retained-output
-budget, a 64 MiB per-stream spill cap, and a 3s SIGTERM→SIGKILL grace period.
-`:CWD' is optional and, when absent, the working directory fills in at resolve
-time.")
+(defparameter +settings-schema+
+  (config-schema->schema bash-local-config-schema)
+  "The native schema of the `bash' settings section.
 
-(defun validate-config (config)
-  "Validate CONFIG against the executor's schema.
-
-Answers the schema's own `(VALUES OUTPUT ISSUES)' pair: OUTPUT is the normalized
-configuration, and ISSUES is NIL on success."
-  (schema-validate +config-schema+ config))
+Derived from the same DEFCONFIG declaration the composition entry validates
+against, because SETTINGS-REGISTER and SETTINGS-DESCRIBE take a native schema
+object rather than the typed configuration model.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The assertions
@@ -114,13 +114,18 @@ used."
   config)
 
 (defun resolve-configuration (configuration)
-  "Validate CONFIGURATION and answer the settings the executor runs with.
+  "Answer the settings the executor runs with from validated CONFIGURATION.
 
-A refused configuration signals before any slot is written, so a failed
-construction leaves no half-configured executor behind.  The answer is a fresh
-plist, so a caller's configuration data is never mutated.  It is also the base
-layer the optional `bash' settings section is resolved over."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    (assert-serviceable-bash-config (copy-list validated))))
+CONFIGURATION is the DEFCONFIG object the composition built.  A refused
+configuration signals before any slot is written, so a failed construction
+leaves no half-configured executor behind.  The answer is a fresh plist, so a
+caller's configuration data is never mutated.  It is also the base layer the
+optional `bash' settings section is resolved over."
+  (let ((cwd (bash-local-config-cwd configuration)))
+    (assert-serviceable-bash-config
+     (append (when cwd (list :cwd cwd))
+             (list :timeout-ms (bash-local-config-timeout-ms configuration)
+                   :max-timeout-ms (bash-local-config-max-timeout-ms configuration)
+                   :max-output-bytes (bash-local-config-max-output-bytes configuration)
+                   :max-spill-bytes (bash-local-config-max-spill-bytes configuration)
+                   :grace-ms (bash-local-config-grace-ms configuration))))))

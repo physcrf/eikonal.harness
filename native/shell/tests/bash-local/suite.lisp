@@ -124,7 +124,7 @@ Answers (VALUES EXECUTOR FIBER), the mounting fiber being the source suite's
 `executor' fiber."
   (let ((executor (make-local-bash-executor
                    :subprocess (subprocess-provider ctx)
-                   :configuration configuration
+                   :configuration (make-bash-local-config (or configuration '()))
                    :settings settings
                    :context context)))
     (mount-native-shell ctx executor)))

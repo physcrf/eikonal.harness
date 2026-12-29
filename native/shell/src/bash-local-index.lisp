@@ -110,7 +110,9 @@ changes."
 A refused entry fails the construction rather than the first execution, and the
 validated plist becomes the executor's base layer and default source."
   (setf (bash-local-executor-resolved-configuration executor)
-        (resolve-configuration (bash-local-executor-configuration executor))
+        (resolve-configuration
+         (or (bash-local-executor-configuration executor)
+             (make-bash-local-config '())))
         (bash-local-executor-source executor)
         (%composition-source executor))
   nil)
@@ -132,7 +134,7 @@ command without a reload."
     (when (and settings context)
       (let* ((entry (bash-local-executor-resolved-configuration executor))
              (scope (settings-register
-                     settings context +shell-settings-namespace+ +config-schema+
+                     settings context +shell-settings-namespace+ +settings-schema+
                      (list :base entry
                            :validate #'assert-serviceable-bash-config)))
              (source (lambda ()

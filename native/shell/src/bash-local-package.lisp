@@ -26,12 +26,8 @@
 (defpackage #:eikonal.harness.native.bash-local
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:config-schema->schema
+    #:defconfig)
   (:import-from #:eikonal.harness.native.shell
                 ;; the protocol this module implements
                 #:shell-resolve
@@ -138,8 +134,14 @@
    #:+env-overrides+
    #:+default-grace-ms+
    #:+default-max-spill-bytes+
-   #:+config-schema+
-   #:validate-config
+   #:bash-local-config
+   #:make-bash-local-config
+   #:bash-local-config-cwd
+   #:bash-local-config-timeout-ms
+   #:bash-local-config-max-timeout-ms
+   #:bash-local-config-max-output-bytes
+   #:bash-local-config-max-spill-bytes
+   #:bash-local-config-grace-ms
    #:resolve-configuration
    #:assert-positive-finite
    #:assert-serviceable-bash-config

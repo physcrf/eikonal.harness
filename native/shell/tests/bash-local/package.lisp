@@ -23,8 +23,7 @@
                 #:+env-overrides+
                 #:+default-grace-ms+
                 #:+default-max-spill-bytes+
-                #:+config-schema+
-                #:validate-config
+                #:make-bash-local-config
                 #:resolve-configuration
                 #:assert-positive-finite
                 #:assert-serviceable-bash-config

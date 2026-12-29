@@ -38,6 +38,7 @@
    #:config-schema #:config-schema-name #:config-schema-fields
    #:config-field #:config-field-name #:config-field-type
    #:config-field-default #:config-field-required-p
+   #:config-schema->schema
    #:config-from-plist
    #:config-error #:config-error-message
    #:config-unknown-field #:config-unknown-field-name
