@@ -361,7 +361,11 @@ def main() -> int:
     raw.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ)
-    env["DSH_HOME"] = str(home)
+    # The subprocess runs with cwd set to the task workspace, so a relative
+    # --dsh-home would resolve against that workspace.  Pass the absolute path
+    # so the home (and its optional cordis.patch.yml) is the one the caller
+    # named.
+    env["DSH_HOME"] = str(home.resolve())
 
     with open(options.out, "w", encoding="utf-8") as sink:
         sink.write(meta_line + "\n")
