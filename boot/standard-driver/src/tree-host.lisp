@@ -232,7 +232,9 @@ over them, then the tools and the loop.")
                  (eikonal.harness.native.host:host-service
                   host
                   eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.bash-sandbox:make-bash-sandbox-executor-config
+                  config)))
 
 (defun %approval-service (host config)
   (make-instance 'eikonal.harness.native.user-approval:approval-service

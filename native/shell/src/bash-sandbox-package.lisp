@@ -29,12 +29,7 @@
 (defpackage #:eikonal.harness.native.bash-sandbox
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.shell
                 ;; the protocol this module implements
                 #:shell-resolve
@@ -121,6 +116,12 @@
    #:matches-signature
 
    ;; the resolved configuration, for a fixture that constructs the service
-   #:+config-schema+
-   #:validate-config
+   #:bash-sandbox-executor-config
+   #:make-bash-sandbox-executor-config
+   #:bash-sandbox-executor-config-cwd
+   #:bash-sandbox-executor-config-timeout-ms
+   #:bash-sandbox-executor-config-max-timeout-ms
+   #:bash-sandbox-executor-config-max-output-bytes
+   #:bash-sandbox-executor-config-max-spill-bytes
+   #:bash-sandbox-executor-config-grace-ms
    #:resolve-configuration))

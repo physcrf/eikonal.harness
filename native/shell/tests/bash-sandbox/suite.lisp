@@ -192,7 +192,9 @@ Answers (VALUES CTX BASH PROVIDER)."
                       :subprocess subprocess
                       :sandbox provider
                       :sandbox-policy policy
-                      :configuration config)))
+                      :configuration
+                      (eikonal.harness.native.bash-sandbox:make-bash-sandbox-executor-config
+                       config))))
       (mount-native-shell ctx executor)
       (values ctx (shell-of ctx) provider))))
 

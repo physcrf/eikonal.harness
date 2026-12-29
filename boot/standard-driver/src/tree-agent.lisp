@@ -527,7 +527,8 @@ provider did."
             host eikonal.harness.native.sandbox:+sandbox-service-name+)
   :sandbox-policy (eikonal.harness.native.host:host-service
                    host eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.bash-sandbox:make-bash-sandbox-executor-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.jobs-local:local-job-registry (host config)

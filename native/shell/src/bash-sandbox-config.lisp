@@ -1,18 +1,11 @@
 ;;;; config.lisp --- the environment overrides, the schema, and the assertions
 ;;;;
 ;;;; Copied from `shell/bash-local/src/config.lisp', because the native executor
-;;;; carries the local spawn mechanics itself.  What the sandbox-consuming source
-;;;; imported from that module — `+config-schema+' and `validate-config' — is here
-;;;; instead, so the native system has no dependency on the Cordis executor class.
+;;;; carries the local spawn mechanics itself.  The row configuration and its
+;;;; resolved bounds live here instead, so the native system has no dependency on
+;;;; the Cordis executor class.
 ;;;;
-;;;; Three differences from the copied file:
-;;;;
-;;;;   The schema is a plain schema object, not a DEFCONFIG view
-;;;;     The source's config view was a class because bash-local read the same
-;;;;     settings section at every command.  This executor's configuration is a
-;;;;     constructor argument, resolved once when the service is constructed, so a
-;;;;     validated plist is all it needs; the write path to a settings document is
-;;;;     not part of the sandbox executor's contract.
+;;;; Two differences from the copied file:
 ;;;;   Configuration keys are hyphenated
 ;;;;     `timeoutMs' is `:TIMEOUT-MS' here, `maxSpillBytes' is `:MAX-SPILL-BYTES',
 ;;;;     and so on, which is how this port spells every multi-word key.
@@ -58,29 +51,29 @@ subprocess service applies its credential scrub independently.")
 ;;; A member with no default is dropped when its key is absent, which is the same
 ;;; reading the sandbox-policy schema states for its workspace root.
 
-(defparameter +config-schema+
-  (schema-object
-   (list :cwd (schema-string)
-         :timeout-ms (schema-default (schema-number) 120000)
-         :max-timeout-ms (schema-default (schema-number) 600000)
-         :max-output-bytes (schema-default (schema-number) 64000)
-         :max-spill-bytes (schema-default (schema-number)
-                                                      +default-max-spill-bytes+)
-         :grace-ms (schema-default (schema-number)
-                                               +default-grace-ms+)))
-  "The executor's configuration shape.
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
 
-The row states the same limits the source's inherited config declared: a 120s
-default timeout capped at 10 minutes, a 64 KiB retained-output budget, a 64 MiB
-per-stream spill cap, and a 3s SIGTERM→SIGKILL grace period.  `:CWD' is optional
-and, when absent, the working directory fills in at resolve time.")
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the executor's schema.
-
-Answers the schema's own `(VALUES OUTPUT ISSUES)' pair: OUTPUT is the normalized
-configuration, and ISSUES is NIL on success."
-  (schema-validate +config-schema+ config))
+(defconfig bash-sandbox-executor-config
+  ((cwd
+    :type optional-string :default nil
+    :documentation
+    "The working directory an execution defaults to, or NIL for the process cwd
+resolved at run time.")
+   (timeout-ms :type :number :default 120000
+               :documentation "The default command timeout in milliseconds.")
+   (max-timeout-ms :type :number :default 600000
+                   :documentation "The request-timeout ceiling in milliseconds.")
+   (max-output-bytes :type :number :default 64000
+                     :documentation "The retained-output byte budget.")
+   (max-spill-bytes :type :number :default 67108864
+                    :documentation "The per-stream spill-file byte cap.")
+   (grace-ms :type :number :default 3000
+             :documentation "The SIGTERM-to-SIGKILL grace period in milliseconds.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The assertions
@@ -113,12 +106,15 @@ INVALID-CONFIG-NUMBER-ERROR naming the field that cannot be used."
   config)
 
 (defun resolve-configuration (configuration)
-  "Validate CONFIGURATION and answer the settings the executor runs with.
+  "Check the numeric bounds of validated CONFIGURATION and answer its settings.
 
 A refused configuration signals before any slot is written, so a failed
 construction leaves no half-configured executor behind.  The answer is a fresh
 plist, so a caller's configuration data is never mutated."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    (assert-serviceable-bash-config (copy-list validated))))
+  (assert-serviceable-bash-config
+   (list :cwd (bash-sandbox-executor-config-cwd configuration)
+         :timeout-ms (bash-sandbox-executor-config-timeout-ms configuration)
+         :max-timeout-ms (bash-sandbox-executor-config-max-timeout-ms configuration)
+         :max-output-bytes (bash-sandbox-executor-config-max-output-bytes configuration)
+         :max-spill-bytes (bash-sandbox-executor-config-max-spill-bytes configuration)
+         :grace-ms (bash-sandbox-executor-config-grace-ms configuration))))
