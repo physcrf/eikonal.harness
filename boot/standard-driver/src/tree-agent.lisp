@@ -545,7 +545,8 @@ provider did."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.credentials-local:credentials-local-service (host config)
   :context host
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.credentials-local:make-credentials-local-config config))
 
 (defmethod eikonal.harness.native.host:instantiate-hosted-service
     ((name (eql :local-sandbox-provider)) host config)

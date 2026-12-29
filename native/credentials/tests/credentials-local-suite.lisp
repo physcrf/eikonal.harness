@@ -147,7 +147,8 @@ is what a test uses when it expects a mount to go wrong."
          (service (make-credentials-local-service
                    :context ctx
                    :environment environment
-                   :configuration config)))
+                   :configuration
+                   (make-credentials-local-config config))))
     (values ctx
             (host:context-mount-bundle ctx (list service) :provide (list (cons :credentials-local-service
                                         +credentials-service-name+))))))

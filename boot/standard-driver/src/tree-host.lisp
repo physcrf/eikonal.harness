@@ -256,7 +256,9 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.credentials-local:credentials-local-service
                  :name eikonal.harness.native.credentials:+credentials-service-name+
                  :context host
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.credentials-local:make-credentials-local-config
+                  config)))
 
 (defun %jsonl-session-persistence (host config)
   (make-instance

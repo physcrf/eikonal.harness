@@ -19,10 +19,7 @@
 (defpackage #:eikonal.harness.native.credentials-local
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.credentials
                 #:+credentials-service-name+
                 #:credential-ref
@@ -99,9 +96,11 @@
    ;; configuration and location
    #:+credentials-document-name+
    #:+document-version+
-   #:+config-schema+
+   #:credentials-local-config
+   #:make-credentials-local-config
+   #:credentials-local-config-path
+   #:credentials-local-config-dsh-home
    #:resolve-spec
-   #:validate-config
    ;; the document
    #:parse-credentials-document
    #:render-flat-layout-migration

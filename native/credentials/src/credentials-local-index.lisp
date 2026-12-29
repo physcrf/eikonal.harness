@@ -26,7 +26,8 @@
 ;;;;     CREDENTIALS-LOCAL-SERVICE, a plain EIKONAL.HARNESS.NATIVE.SERVICE service.
 ;;;;     The registration context, the launch environment, and the row's
 ;;;;     configuration are constructor arguments, so no body resolves a service
-;;;;     through a context lookup; ACTIVATE resolves the configuration and
+;;;;     through a context lookup.  The composition constructs the validated
+;;;;     CREDENTIALS-LOCAL-CONFIG; ACTIVATE reads the document path from it and
 ;;;;     reads the document, and DEACTIVATE marks the provider closed in place of
 ;;;;     the constructor's teardown effect.  The class does not inherit the seam's
 ;;;;     `credentials' class, so the protocol methods below specialize the native
@@ -85,18 +86,23 @@
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :path (schema-string)
-         :dsh-home (schema-string)))
-  "The plugin's configuration shape.
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
 
-`:WATCH' and `:DEBOUNCE-MS' are absent on purpose: this port has no file watcher,
-so a key that only configured one would be a key nothing reads.")
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the service's CONFIGURATION slot."
-  (schema-validate +config-schema+ config))
+(defconfig credentials-local-config
+  ((path
+    :type optional-string :default nil
+    :documentation "An explicit credentials document path, or NIL for the harness home.")
+   (dsh-home
+    :type optional-string :default nil
+    :documentation
+    "The harness home the default document sits under, or NIL for the ambient
+home.  `:WATCH' and `:DEBOUNCE-MS' are absent on purpose: this port has no file
+watcher, so a key that only configured one would be a key nothing reads.")))
 
 (defun resolve-spec (config)
   "Resolve the document path from row CONFIG and return it as an absolute string.
@@ -106,8 +112,9 @@ An explicit `:path' wins; otherwise the document lives at
 `$DSH_HOME' and `~/.dsh' in turn.  The original's ResolvedSpec also carries the
 watcher's switch and settle window; this port has no watcher, so the spec is the
 filename and the extension is only judged."
-  (let* ((path (or (getf config :path)
-                   (join-path (resolve-dsh-home (getf config :dsh-home))
+  (let* ((path (or (credentials-local-config-path config)
+                   (join-path (resolve-dsh-home
+                               (credentials-local-config-dsh-home config))
                               +credentials-document-name+)))
          (filename (normalize-path path))
          (extension (pathname-type filename)))
@@ -175,17 +182,6 @@ inspect, and this port does not target Windows."
 ;;; The provider
 ;;; ---------------------------------------------------------------------------
 
-(defun %resolve-configuration (configuration)
-  "Validate CONFIGURATION and answer the resolved plist ACTIVATE installs.
-
-The upstream plugin's `:config' validator ran before construction; here the schema
-runs at activation, before a document path is resolved, so a row outside the
-shape is refused rather than given a document path the caller never named."
-  (multiple-value-bind (resolved issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    resolved))
-
 (define-service credentials-local-service
     (:mixins disposable-service-mixin
      :documentation
@@ -195,16 +191,16 @@ shape is refused rather than given a document path the caller never named."
 CONTEXT is the registration context the seam's committed-change notification
 fans out through; ENVIRONMENT is the launch environment the reference half layers
 against, defaulting to the context's snapshot when NIL; CONFIGURATION is the row's
-own configuration plist.  All three are constructor arguments, so no body resolves
-a service through a context lookup.
+composition-validated CREDENTIALS-LOCAL-CONFIG.  All three are constructor
+arguments, so no body resolves a service through a context lookup.
 
 The document is JSON at FILENAME, defaulting to `.credentials.json' under the
-harness home.  ACTIVATE validates CONFIGURATION, resolves FILENAME, and reads the
+harness home.  ACTIVATE resolves FILENAME from CONFIGURATION and reads the
 document; DEACTIVATE marks the provider closed, when every write through a
-captured handle starts failing.  TEXT caches the raw text of the last successfully
-parsed or persisted document and is NIL while the file is absent; REFS and RECORDS
-are the parsed snapshots, replaced wholesale on every reload so a deleted entry
-never lingers in memory.")
+captured handle starts failing.  TEXT caches the raw text of the last
+successfully parsed or persisted document and is NIL while the file is absent;
+REFS and RECORDS are the parsed snapshots, replaced wholesale on every reload so
+a deleted entry never lingers in memory.")
   ((context :initarg :context :reader credentials-local-service-context)
    (environment :initarg :environment :initform nil
                 :accessor credentials-local-service-environment)
@@ -272,19 +268,17 @@ credentials document that exists but cannot be trusted must never be treated as
   (values))
 
 (defmethod activate ((provider credentials-local-service))
-  "Validate the configuration, resolve the document, and read it.
+  "Resolve the document from the configuration and read it.
 
-The configuration is validated before a document path is resolved, so an
-unusable extension or field fails the mount rather than leaving a provider that
-would answer from a document the caller never named.  The launch environment is
-not resolved here: the reference half reads the injected snapshot, or the
+An unusable extension fails the mount rather than leaving a provider that would
+answer from a document the caller never named.  The launch environment is not
+resolved here: the reference half reads the injected snapshot, or the
 registration context's snapshot, at each resolution, so a composition that
 refreshes the context's environment is observed the way the source provider
 observed it.  A document that exists but cannot be parsed fails activation here
 rather than serving an empty store."
   (setf (credentials-local-closed provider) nil)
-  (let ((configuration (%resolve-configuration
-                        (credentials-local-service-configuration provider))))
+  (let ((configuration (credentials-local-service-configuration provider)))
     (setf (credentials-local-filename provider) (resolve-spec configuration))
     (%load-initial provider))
   provider)

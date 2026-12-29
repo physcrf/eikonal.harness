@@ -11,14 +11,22 @@
 (test the-document-defaults-to-the-harness-home
   "The name says JSON because that is the format this port reads."
   (is (string= "/custom/home/.credentials.json"
-               (resolve-spec (list :dsh-home "/custom/home")))))
+               (resolve-spec
+                (make-credentials-local-config
+                 (list :dsh-home "/custom/home"))))))
 
 (test an-explicit-path-wins-and-a-yaml-path-is-refused
   (is (string= "/etc/dsh/creds.json"
-               (resolve-spec (list :path "/etc/dsh/creds.json" :dsh-home "/ignored"))))
+               (resolve-spec
+                (make-credentials-local-config
+                 (list :path "/etc/dsh/creds.json" :dsh-home "/ignored")))))
   ;; A refused extension is better than reading a document as a format it is not.
   (is (search "extension \".yaml\" is not supported"
-              (error-text (lambda () (resolve-spec (list :path "/etc/dsh/creds.yaml")))))))
+              (error-text
+               (lambda ()
+                 (resolve-spec
+                  (make-credentials-local-config
+                   (list :path "/etc/dsh/creds.yaml"))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reads
