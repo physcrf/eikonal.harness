@@ -287,3 +287,27 @@ degradation, and a handler that knows better can observe it without changing it.
                      (agent-failure-contained-turn condition)
                      (agent-failure-contained-step condition)
                      (agent-failure-contained-failure condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Budget exhaustion as a recoverable signal (HN1.2)
+;;; ---------------------------------------------------------------------------
+
+(define-condition turn-budget-exhausted (condition)
+  ((agent :initarg :agent :initform nil :reader turn-budget-exhausted-agent)
+   (turn :initarg :turn :initform nil :reader turn-budget-exhausted-turn)
+   (reason :initarg :reason :initform nil :reader turn-budget-exhausted-reason))
+  (:documentation
+   "A turn's step, wall, token, or cost budget is exhausted.
+
+Signalled inside the RESTART-CASE CONTINUE-TURN establishes, before the turn
+ends with REASON (the same `:kind :budget' plist the durable `turn/end' row
+carries).  A plain CONDITION: with no handler the signal returns and the turn
+ends exactly as it did before this condition existed.  A handler may invoke
+CONTINUE-TURN to keep the turn running; the restart's keyword arguments raise
+the corresponding dynamic limit for the rest of that turn.")
+  (:report (lambda (condition stream)
+             (let ((reason (turn-budget-exhausted-reason condition)))
+               (format stream "turn ~a exhausted its ~a budget (limit ~a)"
+                       (turn-budget-exhausted-turn condition)
+                       (getf reason :budget)
+                       (getf reason :limit))))))

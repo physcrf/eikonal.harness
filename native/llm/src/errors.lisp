@@ -544,7 +544,8 @@ and it is reported as this class with CAUSE instead of being folded into the
   ((provider :initarg :provider :initform nil :reader provider-request-failed-provider)
    (model :initarg :model :initform nil :reader provider-request-failed-model)
    (failure :initarg :failure :initform nil :reader provider-request-failed-failure)
-   (cause :initarg :cause :initform nil :reader provider-request-failed-cause))
+   (cause :initarg :cause :initform nil :reader provider-request-failed-cause)
+   (attempt :initarg :attempt :initform 0 :reader provider-request-failed-attempt))
   (:documentation
    "A model request failed at the adapter boundary.
 
@@ -558,7 +559,9 @@ fresh dispatch) or USE-FALLBACK-CHUNKS to substitute a chunk vector it owns.
 
 FAILURE is the provider-neutral snapshot the finish chunk carries, so a handler
 reads the provider's status and code without re-deriving them; CAUSE is the
-original condition.")
+original condition.  ATTEMPT counts the retries already taken for this request
+from its top of the waterfall, zero on the first failure, so a host policy can
+bound RETRY-MODEL-REQUEST without keeping its own per-request state.")
   (:report (lambda (condition stream)
              (format stream "model request for provider ~s blocked: ~a"
                      (provider-request-failed-provider condition)

@@ -180,6 +180,14 @@ Call this from a handler for TOOL-APPROVAL-REFUSED when the host wants the
 canonical denial result rather than the reason the channel gave."
   (invoke-restart (%find-tool-restart 'deny-approval)))
 
+(defun request-approval (&optional (decision :allowed-once))
+  "Answer the refused call with DECISION without asking the channel again.
+
+DECISION is the approval outcome to use; `:ALLOWED-ONCE' is the only grant.
+Call this from a handler for TOOL-APPROVAL-REFUSED when the host already knows
+what the user would answer."
+  (invoke-restart (%find-tool-restart 'request-approval) decision))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The default policy
 ;;; ---------------------------------------------------------------------------

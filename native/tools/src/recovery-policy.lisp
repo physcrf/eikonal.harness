@@ -102,6 +102,58 @@ Same vocabulary as DECIDE-TOOL-RECOVERY; a policy that re-asks the user answers
   (declare (ignore condition))
   :debugger)
 
+(defgeneric decide-model-request-recovery (policy condition &optional attempt)
+  (:documentation
+   "What to do with a signalled PROVIDER-REQUEST-FAILED.
+
+NIL declines (the canonical failure chunk stands), :RETRY invokes
+RETRY-MODEL-REQUEST, :FALLBACK (with the chunks as a second value) invokes
+USE-FALLBACK-CHUNKS and :DEBUGGER calls INVOKE-DEBUGGER.  ATTEMPT, when supplied, is the zero-based
+number of retries already taken for this request; a policy may use it to bound
+the signal loop.")
+  (:method ((policy recovery-policy) condition &optional attempt)
+    (declare (ignore policy condition attempt))
+    nil))
+
+(defgeneric decide-turn-budget-recovery (policy condition &optional attempt)
+  (:documentation
+   "What to do with a signalled TURN-BUDGET-EXHAUSTED.
+
+NIL declines (the turn ends with its budget reason), :CONTINUE invokes
+CONTINUE-TURN, and :DEBUGGER calls INVOKE-DEBUGGER.  A CONTINUE decision may
+answer a second value, a plist of CONTINUE-TURN arguments that raise the
+exhausted limit.")
+  (:method ((policy recovery-policy) condition &optional attempt)
+    (declare (ignore policy condition attempt))
+    nil))
+
+(defun transient-provider-failure-p (condition)
+  "True when the PROVIDER-REQUEST-FAILED's failure snapshot is transient."
+  (let* ((failure (eikonal.harness.native.llm:provider-request-failed-failure condition))
+         (code (getf failure :code)))
+    (and (stringp code)
+         (member code +transient-tool-error-codes+ :test #'string-equal))))
+
+(defmethod decide-model-request-recovery
+    ((policy retry-transient-policy) condition &optional attempt)
+  (let ((attempt (or attempt
+                     (eikonal.harness.native.llm:provider-request-failed-attempt
+                      condition))))
+    (when (and (typep condition 'eikonal.harness.native.llm:provider-request-failed)
+               (< attempt (policy-max-attempts policy))
+               (transient-provider-failure-p condition))
+      :retry)))
+
+(defmethod decide-model-request-recovery
+    ((policy interactive-policy) condition &optional attempt)
+  (declare (ignore condition attempt))
+  :debugger)
+
+(defmethod decide-turn-budget-recovery
+    ((policy interactive-policy) condition &optional attempt)
+  (declare (ignore condition attempt))
+  :debugger)
+
 ;;; ---------------------------------------------------------------------------
 ;;; The turn-level wrapper
 ;;; ---------------------------------------------------------------------------

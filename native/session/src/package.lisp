@@ -112,6 +112,18 @@
    #:session-end-seed-event
    #:session-end-seed-event-inherited
    #:session-end-seed-event-inherited-present-p
+   #:make-recovery-decision-event
+   #:recovery-decision-event
+   #:recovery-decision-event-turn
+   #:recovery-decision-event-turn-present-p
+   #:recovery-decision-event-kind
+   #:recovery-decision-event-kind-present-p
+   #:recovery-decision-event-decision
+   #:recovery-decision-event-decision-present-p
+   #:recovery-decision-event-attempt
+   #:recovery-decision-event-attempt-present-p
+   #:recovery-decision-event-detail
+   #:recovery-decision-event-detail-present-p
    #:user-message-event
    #:user-message-event-message
    #:event-message

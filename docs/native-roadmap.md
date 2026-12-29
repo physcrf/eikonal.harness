@@ -30,7 +30,7 @@
   代码里零 `cordis:` 符号；确认 row 级 `:inject`、preset 内实例注入、规则拿到 row 的
   `:config` 负载等原语。
 - **P4 条件系统收口**：故障注入覆盖 PTY 断连、JSONL 损坏、provider 500、磁盘满、预算
-  耗尽；当前 restart 表 **21 条唯一 restart / 26 个 clause / 11 个 `restart-case`
+  耗尽；当前 restart 表 **22 条唯一 restart / 27 个 clause / 12 个 `restart-case`
   形式**。2026-12-03 那次复核把 `review` 桶清零（历史结论）；2026-12-21 按当前
   生成物复核 `review` 为 **17**（待人工复核的新站点，见
   [`handler-case-inventory.md`](handler-case-inventory.md)）。
@@ -70,7 +70,7 @@
 
 ### P8.1 可恢复失败覆盖
 
-基线是 21 个唯一 restart / 26 个 clause / 11 个 `restart-case`；
+基线是 22 个唯一 restart / 27 个 clause / 12 个 `restart-case`；
 [`recovery-policies.md`](recovery-policies.md) 是人工真源。每个 restart 必须回答
 “谁在生产里调用它”；没有生产用户的标成宿主可选，不新增 shelf-ware。新增 restart
 同时更新恢复策略表、`condition-outcome.md` 的投影表并加 fault-injection 用例。

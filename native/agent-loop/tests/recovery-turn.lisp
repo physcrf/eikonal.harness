@@ -85,3 +85,123 @@ though a retry does not add another model-facing tool/call."
         (is (= (count :step/start types) (count :step/end types)))
         (is (eq :turn/end (car (last types))))
         (is (not (member :tool/call types)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; HN1.2: model-request and budget recovery as a host policy
+;;; ---------------------------------------------------------------------------
+
+(defun recovery-event (session)
+  "The first `:turn/recovery' event in SESSION, decoded, or NIL."
+  (find :turn/recovery (eikonal.harness.native.session:session-events
+                        session 0 nil :decode t)
+        :key #'event-type))
+
+(test no-recovery-policy-keeps-budget-and-model-defaults
+  ;; Without a policy the harness installs no handler: the budget still ends
+  ;; the turn and a provider failure still projects its canonical chunk.
+  (let* ((adapter (make-instance
+                   'mock-adapter
+                   :script (list (tool-call-response "c1" "flaky" +empty-object+)
+                                 (text-response "unused"))))
+         (ctx (plugin-ctx))
+         (agent (recovered-tool-agent ctx "recovery-default-budget" adapter 0)))
+    (multiple-value-bind (session end)
+        (eikonal.harness.boot.turn:run-turn agent "go" :max-steps 1)
+      (is (eq :budget (getf (getf end :reason) :kind)))
+      (is (null (find :turn/recovery (event-types session))))))
+  (let* ((adapter (make-instance
+                   'mock-adapter
+                   :script (list (failed-response "down" "SERVICE_UNAVAILABLE"))))
+         (ctx (plugin-ctx))
+         (agent (plugin-agent ctx "recovery-default-model" adapter)))
+    (multiple-value-bind (session end)
+        (eikonal.harness.boot.turn:run-turn agent "go")
+      (is (eq :error (getf (getf end :reason) :kind)))
+      (is (null (find :turn/recovery (event-types session)))))))
+
+(test a-transient-model-failure-is-retried-and-recorded
+  (let* ((adapter (make-instance
+                   'mock-adapter
+                   :script (list (failed-response "hiccup" "TIMEOUT")
+                                 (text-response "recovered"))))
+         (ctx (plugin-ctx))
+         (agent (plugin-agent ctx "recovery-model-retry" adapter)))
+    (multiple-value-bind (session end)
+        (eikonal.harness.boot.turn:run-turn
+         agent "go"
+         :recovery-policy (make-instance 'eikonal.harness.native.tools:retry-transient-policy))
+      (is (eq :completed (getf (getf end :reason) :kind)))
+      (is (= 2 (length (mock-adapter-requests adapter))))
+      (let ((event (recovery-event session)))
+        (is (not (null event)))
+        (is (equal "model-request" (getf (event-data event) :kind)))
+        (is (equal "RETRY-MODEL-REQUEST" (getf (event-data event) :decision)))
+        (is (eql 0 (getf (event-data event) :attempt)))))))
+
+(test fail-fast-policy-records-its-decline
+  (let* ((adapter (make-instance
+                   'mock-adapter
+                   :script (list (failed-response "down" "SERVICE_UNAVAILABLE"))))
+         (ctx (plugin-ctx))
+         (agent (plugin-agent ctx "recovery-model-fail-fast" adapter)))
+    (multiple-value-bind (session end)
+        (eikonal.harness.boot.turn:run-turn
+         agent "go"
+         :recovery-policy (make-instance 'eikonal.harness.native.tools:fail-fast-policy))
+      (is (eq :error (getf (getf end :reason) :kind)))
+      (let ((event (recovery-event session)))
+        (is (not (null event)))
+        (is (equal "model-request" (getf (event-data event) :kind)))
+        (is (equal "FAIL-FAST" (getf (event-data event) :decision)))))))
+
+(defclass continue-budget-policy (eikonal.harness.native.tools:recovery-policy)
+  ()
+  (:documentation "Raise a max-steps budget by one when the policy is asked."))
+
+(defmethod eikonal.harness.native.tools:decide-turn-budget-recovery
+    ((policy continue-budget-policy) condition &optional attempt)
+  (declare (ignore attempt))
+  (let ((reason (turn-budget-exhausted-reason condition)))
+    (when (eq (getf reason :budget) :max-steps)
+      (values :continue (list :max-steps (1+ (getf reason :limit)))))))
+
+(test a-budget-exhausted-turn-continues-when-the-policy-extends-it
+  (let* ((adapter (make-instance
+                   'mock-adapter
+                   :script (list (tool-call-response "c1" "flaky" +empty-object+)
+                                 (text-response "done"))))
+         (ctx (plugin-ctx))
+         (agent (recovered-tool-agent ctx "recovery-budget-policy" adapter 0)))
+    (multiple-value-bind (session end)
+        (eikonal.harness.boot.turn:run-turn
+         agent "go"
+         :max-steps 1
+         :recovery-policy (make-instance 'continue-budget-policy))
+      (is (eq :completed (getf (getf end :reason) :kind)))
+      (is (= 2 (count :step/start (event-types session))))
+      (let ((event (recovery-event session)))
+        (is (not (null event)))
+        (is (equal "turn-budget" (getf (event-data event) :kind)))
+        (is (equal "CONTINUE-TURN" (getf (event-data event) :decision)))
+        (is (eql 0 (getf (event-data event) :attempt)))))))
+
+(test a-host-handler-can-continue-a-budget-without-a-policy
+  ;; The condition and restart are public harness vocabulary: a host that binds
+  ;; its own handler reaches CONTINUE-TURN with no policy object at all.
+  (let* ((adapter (make-instance
+                   'mock-adapter
+                   :script (list (tool-call-response "c1" "flaky" +empty-object+)
+                                 (text-response "done"))))
+         (ctx (plugin-ctx))
+         (agent (recovered-tool-agent ctx "recovery-budget-handler" adapter 0)))
+    (multiple-value-bind (session end)
+        (handler-bind
+            ((turn-budget-exhausted
+               (lambda (condition)
+                 (declare (ignore condition))
+                 (invoke-restart 'continue-turn :max-steps 2))))
+          (eikonal.harness.boot.turn:run-turn agent "go" :max-steps 1))
+      (is (eq :completed (getf (getf end :reason) :kind)))
+      (is (= 2 (count :step/start (event-types session))))
+      ;; No policy wrapper was installed, so the host owns the audit row.
+      (is (null (find :turn/recovery (event-types session)))))))

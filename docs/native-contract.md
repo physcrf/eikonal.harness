@@ -71,6 +71,13 @@ eikonal 聊天后端只依赖这两个系统（不依赖 boot/native）。API �
 要求调用方知道 boot/native 系统名。内部系统可以重构，公开 API 的调用方不需要跟着改
 依赖。
 
+HN1.2 的恢复控制平面同样经 `api.values` 暴露：`provider-request-failed` /
+`turn-budget-exhausted` 条件及其槽、`retry-model-request` / `use-fallback-chunks` /
+`continue-turn` restart、`recovery-policy` 与 `decide-*-recovery` 泛型，以及
+`:turn/recovery` typed event 的构造器。`boot/turn` 的 turn wrapper 安装
+`handler-bind` 并把决定写成事件，eikonal 只经公开 API 在 `compute-restarts` 上展示
+选项。
+
 ## 6. 保留互操作的格式
 
 | 格式 | 定位 |

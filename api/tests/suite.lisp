@@ -84,7 +84,11 @@
   (dolist (name '("+AGENT-LOOP-SERVICE-NAME+" "+SESSIONS-SERVICE-NAME+"
                   "USER-QUESTIONS/REQUEST" "APPROVAL/REQUEST"
                   "SESSION-ALREADY-OWNED-ERROR"
-                  "COMPACTION-ENGINE-COMPACT-NOW"))
+                  "COMPACTION-ENGINE-COMPACT-NOW"
+                  "PROVIDER-REQUEST-FAILED" "TURN-BUDGET-EXHAUSTED"
+                  "CONTINUE-TURN" "DECIDE-MODEL-REQUEST-RECOVERY"
+                  "DECIDE-TURN-BUDGET-RECOVERY"
+                  "MAKE-RECOVERY-DECISION-EVENT"))
     (multiple-value-bind (symbol status)
         (find-symbol name '#:eikonal.harness.api.values)
       (is (eq status :external))

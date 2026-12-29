@@ -32,7 +32,9 @@
 | function | `continue-tool-call` | (VALUE) | Accept VALUE as the failed tool body's answer. |
 | function | `create-run-code-tool` | (REGISTRY OPTIONS) | Build the `run_code' tool definition. |
 | generic | `decide-approval-recovery` | (POLICY CONDITION) | Answer what to do with a signalled TOOL-APPROVAL-REFUSED. |
+| generic | `decide-model-request-recovery` | (POLICY CONDITION &OPTIONAL ATTEMPT) | What to do with a signalled PROVIDER-REQUEST-FAILED. |
 | generic | `decide-tool-recovery` | (POLICY CONDITION) | Answer what the turn should do with a signalled TOOL-CALL-FAILED. |
+| generic | `decide-turn-budget-recovery` | (POLICY CONDITION &OPTIONAL ATTEMPT) | What to do with a signalled TURN-BUDGET-EXHAUSTED. |
 | function | `define-content-tool-fixture` | (OPTIONS) | Define a test fixture whose content blocks are its canonical JSON value. |
 | macro | `define-tool` | (FIRST &REST REST) | Define one tool, in the typed shape or the legacy plist shape. |
 | condition | `define-tool-retryable-error` |  | `defineTool' was given a `retryable' declaration that is neither T, NIL, nor |
@@ -114,6 +116,7 @@
 | function | `render-tools-sdk` | (SCHEMAS &KEY (PROGRAM-FORMAT FUNCTION-BODY)) | Render the full `tools:sdk' prompt section for the given tool SCHEMAS. |
 | function | `render-tools-sdk-py` | (SCHEMAS &KEY (PROGRAM-FORMAT FUNCTION-BODY)) | Render the full `tools:sdk' section under a Python PTC runtime. |
 | function | `render-value` | (VALUE) | Render one present program completion VALUE for the model-facing result text. |
+| function | `request-approval` | (&OPTIONAL (DECISION ALLOWED-ONCE)) | Answer the refused call with DECISION without asking the channel again. |
 | condition | `reserved-tool-name-error` |  | A plugin names a tool the reserved PTC transport already owns. |
 | generic | `reserved-tool-name-error-name` | (CONDITION) |  |
 | class | `resolved-tool-set` |  | One step's admitted registrations, shared by declarations and dispatch. |
@@ -257,6 +260,7 @@
 | generic | `tool-when-not-callable-error-name` | (CONDITION) |  |
 | condition | `tools-error` |  | Base for every refusal this module authors itself, other than the five |
 | generic | `tools-error-code` | (CONDITION) |  |
+| function | `transient-provider-failure-p` | (CONDITION) | True when the PROVIDER-REQUEST-FAILED's failure snapshot is transient. |
 | function | `transient-tool-failure-p` | (CAUSE) | True when CAUSE looks like a transport/timeout failure rather than a bug. |
 | condition | `uncommitted-tool-calls-error` |  | The scheduler settled fewer calls than it started, with nothing left in |
 | condition | `unprepared-execution-error` |  | A pipeline phase read the deferred contexts of an execution that has none. |

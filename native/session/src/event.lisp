@@ -357,6 +357,13 @@ A required slot is always encoded; an optional one only when it was stated."
 (define-event session-end-seed :type :session/end-seed
   :parameters ((inherited boolean)))
 
+(define-event recovery-decision :type :turn/recovery
+  :parameters ((turn integer)
+               (kind string :required t)
+               (decision string :required t)
+               (attempt integer)
+               (detail string)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Message-bearing events (the typed view starts with the user turn)
 ;;; ---------------------------------------------------------------------------

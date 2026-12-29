@@ -74,6 +74,7 @@
 | function | `make-message-envelope-event` | (CLASS TYPE DATA &KEY SURFACE-OP SOURCE-EVENT-SEQS) | Build one message-envelope event of CLASS and TYPE over the wire DATA plist. |
 | function | `make-message-projection` | (TYPE PROJECT) | Build one pure interpreter for the plugin-owned events of TYPE. |
 | function | `make-projection-list` | (&OPTIONAL PROJECTIONS) | Build a projection list holding PROJECTIONS, a plain list of definitions. |
+| function | `make-recovery-decision-event` | (&KEY (TURN NIL TURN-P) KIND DECISION (ATTEMPT NIL ATTEMPT-P) (DETAIL NIL DETAIL-P) (SURFACE-OP NIL) (SOURCE-EVENT-SEQS NIL) (IGNORABLE NIL)) |  |
 | function | `make-replace-surface-op` | (START-SEQ END-SEQ) | Build the surface operation that shadows a range of current surface nodes. |
 | function | `make-session-end-seed-event` | (&KEY (INHERITED NIL INHERITED-P) (SURFACE-OP NIL) (SOURCE-EVENT-SEQS NIL) (IGNORABLE NIL)) |  |
 | function | `make-session-preparation` | (SESSION &OPTIONAL RELEASE) | Wrap an unpublished SESSION in one preparation lifetime. |
@@ -134,6 +135,17 @@
 | condition | `projection-required-error` |  | A plugin-owned message-producing event reached the fold with no interpreter |
 | generic | `projection-required-error-type` | (CONDITION) |  |
 | class | `raw-session-event` |  | An event whose type this build does not know. |
+| class | `recovery-decision-event` |  |  |
+| generic | `recovery-decision-event-attempt` | (OBJECT) |  |
+| generic | `recovery-decision-event-attempt-present-p` | (OBJECT) |  |
+| generic | `recovery-decision-event-decision` | (OBJECT) |  |
+| generic | `recovery-decision-event-decision-present-p` | (OBJECT) |  |
+| generic | `recovery-decision-event-detail` | (OBJECT) |  |
+| generic | `recovery-decision-event-detail-present-p` | (OBJECT) |  |
+| generic | `recovery-decision-event-kind` | (OBJECT) |  |
+| generic | `recovery-decision-event-kind-present-p` | (OBJECT) |  |
+| generic | `recovery-decision-event-turn` | (OBJECT) |  |
+| generic | `recovery-decision-event-turn-present-p` | (OBJECT) |  |
 | condition | `replace-bounds-not-earlier-error` |  | A replacement names a range that reaches to or past the replacing event. |
 | generic | `replace-bounds-not-earlier-error-seq` | (CONDITION) |  |
 | condition | `replace-range-reversed-error` |  | A replacement's declared start lies after its declared end on the surface. |

@@ -254,6 +254,134 @@ only: no turn means no reason."
                   (eql turn (%turn-number-of event)))
           return (eikonal.harness.native.session:event-data event)))
 
+(defun %open-turn-number (session)
+  "The number of SESSION's currently open turn, or NIL."
+  (let ((open nil))
+    (loop for event across (eikonal.harness.native.session:session-events
+                            session 0 nil :decode t)
+          do (case (eikonal.harness.native.session:event-type event)
+               (:turn/start (setf open (%turn-number-of event)))
+               (:turn/end (setf open nil))))
+    open))
+
+(defun %record-recovery-decision (session kind decision &key turn attempt detail)
+  "Append one `:turn/recovery' event, leaving the recovery itself untouched.
+
+The decision is the durable audit record; a failed append must not replace the
+failure whose recovery it was meant to describe, so it is contained here."
+  (let ((arguments (list :kind kind :decision decision)))
+    (when turn (setf arguments (append arguments (list :turn turn))))
+    (when attempt (setf arguments (append arguments (list :attempt attempt))))
+    (when detail (setf arguments (append arguments (list :detail detail))))
+    (handler-case
+        (eikonal.harness.native.session:session-append
+         session
+         (apply #'eikonal.harness.native.session:make-recovery-decision-event
+                arguments))
+      (error (condition)
+        (declare (ignore condition))
+        nil))))
+
+(defun %provider-failure-detail (condition)
+  "A short audit string for a PROVIDER-REQUEST-FAILED."
+  (let* ((failure (eikonal.harness.native.llm:provider-request-failed-failure condition))
+         (code (getf failure :code)))
+    (format nil "provider=~a model=~a code=~a"
+            (eikonal.harness.native.llm:provider-request-failed-provider condition)
+            (eikonal.harness.native.llm:provider-request-failed-model condition)
+            code)))
+
+(defun %budget-detail (condition)
+  "A short audit string for a TURN-BUDGET-EXHAUSTED."
+  (let ((reason (eikonal.harness.native.agent-loop:turn-budget-exhausted-reason condition)))
+    (format nil "budget=~a limit=~a"
+            (getf reason :budget)
+            (getf reason :limit))))
+
+(defun call-with-turn-condition-recovery (agent policy function)
+  "Install POLICY for model-request and budget failures around FUNCTION.
+
+The restarts are established deeper than this HANDLER-BIND — inside the LLM
+waterfall and the turn loop — so a policy decision must transfer control by
+invoking one.  Every signalled condition is recorded as a `:turn/recovery'
+event before the restart is invoked; declining (fail-fast) is recorded too.
+Return FUNCTION's value unchanged when no handler chooses a restart."
+  (let ((session (agent-session agent))
+        (budget-attempt 0))
+    (handler-bind
+        ((eikonal.harness.native.llm:provider-request-failed
+           (lambda (condition)
+             (let ((attempt
+                     (eikonal.harness.native.llm:provider-request-failed-attempt
+                      condition)))
+               (multiple-value-bind (action value)
+                   (eikonal.harness.native.tools:decide-model-request-recovery
+                    policy condition attempt)
+                 (case action
+                   (:retry
+                    (%record-recovery-decision
+                     session "model-request" "RETRY-MODEL-REQUEST"
+                     :turn (%open-turn-number session)
+                     :attempt attempt
+                     :detail (%provider-failure-detail condition))
+                    (invoke-restart
+                     'eikonal.harness.native.llm:retry-model-request))
+                   (:fallback
+                    (%record-recovery-decision
+                     session "model-request" "USE-FALLBACK-CHUNKS"
+                     :turn (%open-turn-number session)
+                     :attempt attempt
+                     :detail (%provider-failure-detail condition))
+                    (invoke-restart
+                     'eikonal.harness.native.llm:use-fallback-chunks value))
+                   (:debugger
+                    (%record-recovery-decision
+                     session "model-request" "DEBUGGER"
+                     :turn (%open-turn-number session)
+                     :attempt attempt
+                     :detail (%provider-failure-detail condition))
+                    (invoke-debugger condition))
+                   (t
+                    (%record-recovery-decision
+                     session "model-request" "FAIL-FAST"
+                     :turn (%open-turn-number session)
+                     :attempt attempt
+                     :detail (%provider-failure-detail condition))))))))
+         (eikonal.harness.native.agent-loop:turn-budget-exhausted
+           (lambda (condition)
+             (let ((attempt budget-attempt))
+               (incf budget-attempt)
+               (multiple-value-bind (action limits)
+                   (eikonal.harness.native.tools:decide-turn-budget-recovery
+                    policy condition attempt)
+                 (case action
+                   (:continue
+                    (%record-recovery-decision
+                     session "turn-budget" "CONTINUE-TURN"
+                     :turn (eikonal.harness.native.agent-loop:turn-budget-exhausted-turn
+                            condition)
+                     :attempt attempt
+                     :detail (%budget-detail condition))
+                    (apply #'invoke-restart
+                           'eikonal.harness.native.agent-loop:continue-turn
+                           limits))
+                   (:debugger
+                    (%record-recovery-decision
+                     session "turn-budget" "DEBUGGER"
+                     :turn (eikonal.harness.native.agent-loop:turn-budget-exhausted-turn
+                            condition)
+                     :attempt attempt
+                     :detail (%budget-detail condition))
+                    (invoke-debugger condition))
+                   (t
+                    (%record-recovery-decision
+                     session "turn-budget" "FAIL-FAST"
+                     :turn (eikonal.harness.native.agent-loop:turn-budget-exhausted-turn
+                            condition)
+                     :attempt attempt
+                     :detail (%budget-detail condition)))))))))
+      (funcall function))))
+
 (defun %run-one-turn (agent prompt &key max-steps max-wall-ms max-tokens
                                          max-cost prices checkpoint recovery-policy)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
@@ -327,7 +455,9 @@ the transcript."
                   (lambda (thunk)
                     (eikonal.harness.native.tools:with-turn-recovery
                         (recovery-policy)
-                      (funcall thunk))))))
+                      (call-with-turn-condition-recovery
+                       agent recovery-policy
+                       (lambda () (funcall thunk))))))))
       (unwind-protect
            (agent-followup agent message)
         ;; The driver clears the entry when it consumes the message; this covers

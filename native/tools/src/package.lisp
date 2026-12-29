@@ -250,6 +250,9 @@
    #:interactive-policy
    #:decide-tool-recovery
    #:decide-approval-recovery
+   #:decide-model-request-recovery
+   #:decide-turn-budget-recovery
+   #:transient-provider-failure-p
    #:transient-tool-failure-p
    #:call-with-tool-recovery
    #:with-tool-recovery

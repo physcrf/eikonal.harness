@@ -70,7 +70,7 @@
 | 不变量 | 系统 / 文件 | 观察面 |
 |---|---|---|
 | I1 wire | `fixtures/wire/` + 四个 owner 系统 | 冻结 fixture 逐字节回放；plist 只出现在四个 codec |
-| I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；21 条 restart / 26 个 clause / 11 个 `restart-case`；恢复行为用例 |
+| I2 failure | `native/*/src/errors.lisp`、`docs/condition-protocol.md`、`docs/recovery-policies.md` | handler 分桶；22 条 restart / 27 个 clause / 12 个 `restart-case`；恢复行为用例 |
 | I3 services | `native/service`、`native/host` | `define-service` + `:initarg`；`context-get` 剩 2 处（command-goal / session-title） |
 | I4 config | `native/config` | `defconfig`、schema 对象、CLOS 视图 |
 | I5 lifecycle | `native/service` 四泛函、`native/host` | `activate`/`deactivate`/`migrate-state`/`reload-service`；reload smoke |

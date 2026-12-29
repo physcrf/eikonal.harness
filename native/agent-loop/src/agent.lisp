@@ -811,11 +811,36 @@ the turn."
                                                :limit *turn-max-cost*
                                                :used usage-cost)))))
                     (when budget
-                      (setf turn-ends budget)
-                      ;; A budget-exhausted turn stops the driver; it must not
-                      ;; re-enter with the same pending inbox message (the
-                      ;; max-steps=0 case looped forever).
-                      (funcall turn-exit nil)))
+                      ;; HN1.2: the exhaustion is a recoverable signal.  With
+                      ;; no handler the signal returns and the turn ends as it
+                      ;; always did; CONTINUE-TURN sets the corresponding limit
+                      ;; for the rest of the turn and lets this iteration run.
+                      (let ((continued-p
+                              (restart-case
+                                  (progn
+                                    (signal 'turn-budget-exhausted
+                                            :agent agent
+                                            :turn (turn-number turn)
+                                            :reason budget)
+                                    nil)
+                                (continue-turn (&key max-steps max-tokens
+                                                     max-cost max-wall-ms)
+                                  :report "Continue the turn past its exhausted budget."
+                                  (when max-steps
+                                    (setf *turn-max-steps* max-steps))
+                                  (when max-tokens
+                                    (setf *turn-max-tokens* max-tokens))
+                                  (when max-cost
+                                    (setf *turn-max-cost* max-cost))
+                                  (when max-wall-ms
+                                    (setf *turn-max-wall-ms* max-wall-ms))
+                                  t))))
+                        (unless continued-p
+                          (setf turn-ends budget)
+                          ;; A budget-exhausted turn stops the driver; it must not
+                          ;; re-enter with the same pending inbox message (the
+                          ;; max-steps=0 case looped forever).
+                          (funcall turn-exit nil)))))
                   (let* ((step (make-step :turn turn
                                           :number (1+ (phase-step-number phase))))
                          (decision (%pre-step agent target

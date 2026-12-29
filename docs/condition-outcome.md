@@ -21,7 +21,7 @@
   `(:name <类名小写> :code <code>)`；`name` 是字符串，因为它要进 JSON。
 - code 不是散落的字符串：`define-harness-error` 的注册表加 `:default-initargs` 里的
   字面量，2026-12-04 实测去重后 **110 个唯一字符串 code**（`FS_*`、`GOAL_*`、`WEB_*`、`SESSION_*`
-  等族）。生产代码有 **11 个 `restart-case` 形式、26 个 clause / 21 条唯一 restart**；
+  等族）。生产代码有 **12 个 `restart-case` 形式、27 个 clause / 22 条唯一 restart**；
   `tool-call-failed`、`compaction-failed`、`entry-mount-failed` 等用 `signal` 而不是
   `error` 抛出，正是为了让 restart 可见。
 
@@ -63,8 +63,8 @@
 
 recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一张表钉死。
 “生产 handler”与测试证据见 [`recovery-policies.md`](recovery-policies.md)；没有
-handler 时按 fallback 收尾，**不自动重试**。覆盖口径：21 条唯一 restart / 26 个
-clause / 11 个 `restart-case` 形式。
+handler 时按 fallback 收尾，**不自动重试**。覆盖口径：22 条唯一 restart / 27 个
+clause / 12 个 `restart-case` 形式。
 
 | restart（image 内） | recovery | 无 handler 时 fallback |
 |---|---|---|
@@ -85,6 +85,7 @@ clause / 11 个 `restart-case` 形式。
 | `abort-append` | `:cancel` | `jsonl-append-aborted-error`（携带 classified cause），不提交字节 |
 | `retry-model-request` | `:retry` | terminal `:finish` error chunk |
 | `use-fallback-chunks` | `:use-value` | 同上 |
+| `continue-turn` | `:continue` | 回合按 exhausted budget 收尾（`:kind :budget`） |
 | `retry-transport-request` | `:retry` | 继续上抛 typed transport failure，由 `native.llm` 投影成 terminal `:finish` |
 | `use-transport-fallback` | `:use-value` | 同上 |
 | `retry-retention` | `:retry` | 记 warning 并保留 inline content（结果不失败） |
@@ -93,8 +94,9 @@ clause / 11 个 `restart-case` 形式。
 生产 handler 要点：`retry-tool-call` 默认只重试 `:retryable` 工具（预算
 `*max-tool-retry-attempts*`）；`retry-compaction` / `retry-checkpoint` 自动重试一次；
 `retry-approval` 只在 eikonal 侧通道 `:unavailable` 时重问；其余 restart 由宿主/composition
-显式使用。**词表以 eikonal 已实现的那套为准**：`:retry` / `:cancel` / `:allow-once` /
-`:overwrite` / `:save-as`。所以“放弃”在 harness 侧也叫 `:cancel`，不叫 `:abort`。
+显式使用。**词表以 eikonal 已实现的那套为准**：`:retry` / `:continue` / `:cancel` /
+`:allow-once` / `:overwrite` / `:save-as`。所以“放弃”在 harness 侧也叫 `:cancel`，
+不叫 `:abort`。
 新增 restart 必须同时加本表一行；跨仓词表靠人工核对。
 
 ## 6. outcome 形状
@@ -123,8 +125,8 @@ approval / 参数 schema），它不承载 outcome 形状。`status` 的判定�
   必须带 `:code` 或 `:abstract`/`:no-outcome`/`:dynamic-code`；`goal` 套件遍历
   `goal-error` 子类断言每个类都注册且 code 是 SCREAMING_SNAKE。
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外。
-- restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致（人工核对）；当前 21 条唯一
-  restart / 11 个 `restart-case` 形式。新增 restart 必须同时加 §5 一行。
+- restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致（人工核对）；当前 22 条唯一
+  restart / 12 个 `restart-case` 形式。新增 restart 必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试。
 
 ## 8. 两套关键字 code 的归属（D3.4）

@@ -257,6 +257,11 @@
    #:agent-failure-contained-step
    #:agent-failure-contained-boundary
    #:agent-failure-contained-failure
+   #:turn-budget-exhausted
+   #:turn-budget-exhausted-agent
+   #:turn-budget-exhausted-turn
+   #:turn-budget-exhausted-reason
+   #:continue-turn
    #:stream-settlement-error-failure
    #:stream-settlement-error-settlement
    #:duplicate-pending-message-error

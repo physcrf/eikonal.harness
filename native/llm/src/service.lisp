@@ -1142,6 +1142,14 @@ request comes back identical when nothing was stripped."
 ;;; Dispatching a call
 ;;; ---------------------------------------------------------------------------
 
+(defvar *model-request-attempt* -1
+  "Zero-based retry count of the model request currently being dispatched.
+
+%STREAM-WITH-REGISTRATION rebinds it one higher around each dispatch, so the
+first attempt is 0 and every RETRY-MODEL-REQUEST recursion sees the next value.
+PROVIDER-REQUEST-FAILED reports it, which is what lets a host policy count
+retries without holding state of its own.")
+
 (defun %adapter-failure-chunk (error signal)
   "Convert one adapter throw into the stream protocol's terminal outcome.
 
@@ -1240,7 +1248,8 @@ request."
                 :provider (getf options :provider)
                 :model (getf options :model)
                 :failure (getf (getf (aref chunks 0) :reason) :failure)
-                :cause condition)
+                :cause condition
+                :attempt *model-request-attempt*)
         chunks))))
 
 (defun %stream-with-registration (ctx options prepared &key on-chunk)
@@ -1256,20 +1265,21 @@ waterfall, so a handler for PROVIDER-REQUEST-FAILED — which %ADAPTER-STREAM
 signals before projecting the terminal failure chunk — can choose a recovery
 instead of the default.  The retry starts a fresh dispatch, which is why it is
 safe even for a prepared call whose one-shot handle has already dispatched."
-  (restart-case
-      (host:context-waterfall
-       ctx
-       'llm/stream
-       options
-       (lambda (options next)
-         (declare (ignore next))
-         (%adapter-stream ctx options prepared :on-chunk on-chunk)))
-    (retry-model-request ()
-      :report "Retry the model request from the top of the llm/stream waterfall."
-      (%stream-with-registration ctx options nil :on-chunk on-chunk))
-    (use-fallback-chunks (chunks)
-      :report "Use the supplied chunk vector as this request's result."
-      chunks)))
+  (let ((*model-request-attempt* (1+ *model-request-attempt*)))
+    (restart-case
+        (host:context-waterfall
+         ctx
+         'llm/stream
+         options
+         (lambda (options next)
+           (declare (ignore next))
+           (%adapter-stream ctx options prepared :on-chunk on-chunk)))
+      (retry-model-request ()
+        :report "Retry the model request from the top of the llm/stream waterfall."
+        (%stream-with-registration ctx options nil :on-chunk on-chunk))
+      (use-fallback-chunks (chunks)
+        :report "Use the supplied chunk vector as this request's result."
+        chunks))))
 
 (defun %llm-stream (ctx options &key on-chunk)
   "Stream one model call as raw chunks, as a vector, or through ON-CHUNK.

@@ -311,6 +311,7 @@
    #:provider-request-failed-model
    #:provider-request-failed-failure
    #:provider-request-failed-cause
+   #:provider-request-failed-attempt
    ;; the typed LLM error
    #:llm-error
    #:llm-error-status
