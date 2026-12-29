@@ -51,15 +51,18 @@ DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
 [`real-smoke-2026-12-10.txt`](real-smoke-2026-12-10.txt)（2026-12-10 当时的 5 条任务，
 5/5；历史记录，现行脚本为 11 条）。
 
-### 0.4 eikonal vs DSH A/B（2026-12-15）
+### 0.4 eikonal vs DSH A/B（2026-12-30）
 
-[`ab/README.md`](ab/README.md) 与 [`ab/report-2026-12-15.md`](ab/report-2026-12-15.md)：
-62 条同任务、同模型、同权限的对照。eikonal 61/62，DSH 62/62；计费口径 tokens
-83,517 / 80,020，墙钟 187.6 s / 288.4 s（DSH 每任务多一次进程启动）。任务仍是小型
-fixture，样本有天花板；首轮 25 条的结果见 [`ab/report-2026-12-10.md`](ab/report-2026-12-10.md)。
-当前 `tasks.json` 已扩到 67 条并支持 `AB_REPEATS` 重复试验（pass@k/方差/失败分类）；
-最新报告仍是 2026-12-29 的 62 条单次结果，重复试验协议见
-[`ab/README.md`](ab/README.md)。
+[`ab/README.md`](ab/README.md) 与 [`ab/report-2026-12-30.md`](ab/report-2026-12-30.md)：
+67 条同任务、同模型、同权限的对照，每任务 3 次运行。双方均 201/201（pass@1 与
+pass@3 都是 100%，每轮通过率方差 0）；计费口径 tokens 275,972 / 274,130，总步数
+784 / 772，墙钟 676.1 s / 916.4 s（DSH 每次运行多一次进程启动）。报告新增「工具
+使用」「差异较大的任务」两节；两侧工具面不同（eikonal 有 `present`，DSH headless
+有 `apply_patch`），步数/token 差值里有一部分来自工具面。历史：2026-12-29 的 62 条
+单次（双方 62/62）、2026-12-15 的旧预算口径与首轮 25 条见
+[`ab/report-2026-12-29.md`](ab/report-2026-12-29.md)、
+[`ab/report-2026-12-15.md`](ab/report-2026-12-15.md)、
+[`ab/report-2026-12-10.md`](ab/report-2026-12-10.md)。
 
 ## 1. 目标与口径
 

@@ -34,9 +34,9 @@
 
 ## 3. 证据
 
-- 2026-12-29 A/B：[`eval/ab/report-2026-12-29.md`](../eval/ab/report-2026-12-29.md)
-  在 `deepseek-official` / `deepseek-flash` 上跑 62 条任务，双方 62/62；这是当前
-  provider 路线的真实模型证据。
+- 2026-12-30 A/B：[`eval/ab/report-2026-12-30.md`](../eval/ab/report-2026-12-30.md)
+  在 `deepseek-official` / `deepseek-flash` 上跑 67 条任务、每任务 3 次，双方均
+  201/201（pass@3 100%）；2026-12-29 的 62 条单次（双方 62/62）是上一份证据。
 - 真实模型 smoke 的运行方式与历史记录见
   [`eval/README.md`](../eval/README.md) §0.3；本切片没有改变默认 provider/model，
   因此没有重跑它，也没有重跑 A/B。

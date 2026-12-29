@@ -254,12 +254,16 @@ turn ended; a completed turn whose checks failed is `checks'."
     (declare (ignore session-id))
     (unwind-protect
          (let ((start (get-internal-real-time)))
-           (let ((session nil) (reason nil) (metrics nil))
+           (let ((session nil) (reason nil) (metrics nil) (steps 0))
              (dolist (prompt (task-prompts task))
                (multiple-value-setq (session reason metrics)
                  (eikonal.harness.boot.turn:run-turn
                   agent prompt
-                  :max-wall-ms *ab-max-wall-ms*)))
+                  :max-wall-ms *ab-max-wall-ms*))
+               ;; A multi-turn task reports the steps of every prompt, matching
+               ;; the DSH runner's sum; the last turn's metrics alone undercount
+               ;; the task.
+               (incf steps (or (getf metrics :steps) 0)))
              (multiple-value-bind (tools errors)
                  (event-summary session)
                (let* ((answer (eikonal.harness.boot.turn:session-answer session))
@@ -275,7 +279,7 @@ turn ended; a completed turn whose checks failed is `checks'."
                                :false-fixed (if (and (not pass)
                                                      (claims-fixed-p answer))
                                                 t nil)
-                               :steps (getf metrics :steps)
+                               :steps steps
                                :wall-ms (round
                                          (* 1000 (- (get-internal-real-time) start))
                                          internal-time-units-per-second)

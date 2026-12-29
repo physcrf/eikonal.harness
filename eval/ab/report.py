@@ -201,6 +201,14 @@ def failure_counts(rows: list[dict]) -> dict[str, int]:
     return counts
 
 
+def tool_usage(rows: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in rows:
+        for tool in row.get("tools") or []:
+            counts[tool] = counts.get(tool, 0) + 1
+    return counts
+
+
 def run_counts_text(value: dict) -> str:
     return ", ".join(
         f"{run}: {passed}/{total}"
@@ -387,6 +395,76 @@ def main() -> int:
             )
         )
 
+    left_tools = tool_usage(eikonal)
+    right_tools = tool_usage(dsh)
+    tool_names = sorted(
+        set(left_tools) | set(right_tools),
+        key=lambda name: (-(left_tools.get(name, 0) + right_tools.get(name, 0)), name),
+    )
+    lines += ["", "## 工具使用", ""]
+    if not tool_names:
+        lines.append("结果没有记录工具名。")
+    else:
+        lines += [
+            "| 工具 | eikonal（次数） | DSH（次数） |",
+            "| :--- | ---: | ---: |",
+        ]
+        for name in tool_names:
+            lines.append(
+                f"| `{name}` | {left_tools.get(name, 0)} | {right_tools.get(name, 0)} |"
+            )
+        lines += [
+            "| **合计** | {} | {} |".format(
+                sum(left_tools.values()), sum(right_tools.values())
+            ),
+            "",
+            "一侧挂载、另一侧没有（或调用次数差得多）的工具说明两边工具面并不完全"
+            "相同；这部分差异是工具配置与选择，不等同于模型效率差异。",
+        ]
+
+    delta_rows = []
+    for tid in ids:
+        left_rows = e_groups.get(tid, [])
+        right_rows = d_groups.get(tid, [])
+        if not left_rows or not right_rows:
+            continue
+        left_means = task_means(left_rows)
+        right_means = task_means(right_rows)
+        delta_rows.append(
+            (
+                tid,
+                left_means[0] - right_means[0],
+                left_means[1] - right_means[1],
+                left_means[0],
+                right_means[0],
+                left_means[1],
+                right_means[1],
+            )
+        )
+    lines += [
+        "",
+        "## 差异较大的任务",
+        "",
+        "按计费 tokens 差值（eikonal − DSH）的绝对值排序；正数表示 eikonal 更贵。",
+        "",
+        "| 任务 | 步骤差 | 计费 tokens 差 | eikonal/DSH 步骤 | eikonal/DSH tokens |",
+        "| :--- | ---: | ---: | ---: | ---: |",
+    ]
+    for tid, step_delta, token_delta, lsteps, rsteps, ltokens, rtokens in sorted(
+        delta_rows, key=lambda row: -abs(row[2])
+    )[:12]:
+        lines.append(
+            "| {} | {:+.1f} | {:+.0f} | {}/{} | {}/{} |".format(
+                tid,
+                step_delta,
+                token_delta,
+                fmt_mean(lsteps),
+                fmt_mean(rsteps),
+                fmt_mean(ltokens),
+                fmt_mean(rtokens),
+            )
+        )
+
     left_failures = failure_counts(eikonal)
     right_failures = failure_counts(dsh)
     labels = [
@@ -460,6 +538,8 @@ def main() -> int:
     lines += [
         "- 每次运行的通过数、pass@1、pass@k 与方差见上表；`pass@k` 是“至少一次"
         "通过”的概率，k 越大越接近 1，不能单独拿来和 pass@1 比。",
+        "- 两侧挂载的工具集可能不同（见「工具使用」）；工具面差异会计入步骤与"
+        " tokens，不等同于模型效率差异。",
         "- 失败分类见上表；`checks` 表示回合完成但断言失败，其余标签来自回合结束"
         "原因或 runner 超时/异常。",
         "- eikonal 的墙钟更短（一次树构建 vs DSH 每任务一次 Node 进程启动），"

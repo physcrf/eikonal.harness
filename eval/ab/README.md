@@ -1,11 +1,12 @@
 # eikonal.harness vs DSH headless — A/B harness
 
-> 最新结果：2026-12-29 [`report-2026-12-29.md`](report-2026-12-29.md)（当时 62 条
-> 任务、单次运行，eikonal 62/62，DSH 62/62；双方预算已对齐）。历史：2026-12-15
-> [`report-2026-12-15.md`](report-2026-12-15.md)（旧预算口径，eikonal 61/62）；首轮
-> 2026-12-10 [`report-2026-12-10.md`](report-2026-12-10.md)（25 条任务）。
-> 当前 `tasks.json` 已扩展到 67 条并支持重复试验；新增的 5 条任务与多轮
-> pass@k 结果尚未在真实模型上重跑（本环境没有 `DEEPSEEK_API_KEY`）。
+> 最新结果：2026-12-30 [`report-2026-12-30.md`](report-2026-12-30.md)（67 条任务 ×
+> 3 次运行，双方 201/201，pass@3 100%，每轮方差 0；工具面差异见报告「工具使用」）。
+> 历史：2026-12-29 [`report-2026-12-29.md`](report-2026-12-29.md)（62 条单次，双方
+> 62/62）；2026-12-15 [`report-2026-12-15.md`](report-2026-12-15.md)（旧预算口径，
+> eikonal 61/62）；首轮 2026-12-10 [`report-2026-12-10.md`](report-2026-12-10.md)
+> （25 条任务）。当前 `tasks.json` 67 条、支持重复试验；2026-12-30 报告是首次
+> 67 条 × 3 次的真实模型结果。
 
 ## 这是什么
 
@@ -70,9 +71,14 @@ profile 的初始化目录可能不可写；`DSH_PROFILE`/`DSH_PROFILE_DIR` 是 
 - **新任务集（67 条）**：新增 `long-horizon-pipeline`（多步建两个文件并运行）、
   `multi-file-api-rename`、`ambiguous-cli-greeting`、
   `failure-recovery-missing-config`、`hold-out-jsonl-report`。5 条新任务的初始状态
-  与参考解已用 `run-dsh.py` 的 check 函数结构验证（初始失败、参考解通过），但尚未
-  在真实模型上运行；`AB_REPEATS=3` 的结果也未生成。注入任务沿用现有 4 条并纳入同一
-  报告/失败分类；sandbox 可用性仍按上条 caveat 单列。
+  与参考解已用 `run-dsh.py` 的 check 函数结构验证（初始失败、参考解通过）；2026-12-30
+  的 67 条 × 3 次真实重跑里双方全部通过。注入任务沿用现有 4 条并纳入同一报告/失败
+  分类；sandbox 可用性仍按上条 caveat 单列。
+- **工具面不对称**：eikonal 的 standard 树挂载 20 个工具（含 `present`）；DSH headless
+  的 base 树没有 `present`，却有 `apply_patch`。2026-12-30 结果中 eikonal 调
+  `present` 53 次、DSH 0 次；DSH 调 `apply_patch` 15 次、eikonal 0 次。`report.py`
+  的「工具使用」与「差异较大的任务」两节把这点显式列出；步骤/token 差值里有一部分
+  来自工具面，不应直接当作模型效率差异。
 - **预算对齐后的结果**：2026-12-29 重跑双方都 62/62；`no-bash-multi-edit` 双方
   都通过（eikonal 18 步、DSH 31 步）。旧 2026-12-15 报告里 eikonal 写死
   `:max-steps 12` 造成的失败是预算差，不再作为模型能力/工具质量结论。这组任务仍以
