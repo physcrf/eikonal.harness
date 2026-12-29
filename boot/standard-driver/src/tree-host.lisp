@@ -382,7 +382,9 @@ over them, then the tools and the loop.")
    (let ((logger (eikonal.harness.native.host:context-logger host)))
      (lambda (control &rest arguments)
        (apply #'eikonal.harness.native.host:logger-warn logger control arguments)))
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.session-projection-cache:make-session-projection-cache-config
+    config)))
 
 (defun %fs-observation (host config)
   (declare (ignore config))

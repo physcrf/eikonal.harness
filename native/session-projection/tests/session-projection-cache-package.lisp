@@ -8,8 +8,9 @@
 ;;;; fixture is the composition root that states the hosted wiring.
 ;;;;
 ;;;; The module's seeded-record vocabulary is imported rather than used wholesale,
-;;;; as the sibling native suites keep it: the domain identity, the row schemas,
-;;;; and the configuration shape are what the fixture mounts.
+;;;; as the sibling native suites keep it: the domain identity and the row schemas
+;;;; are what the fixture mounts, while the mount helper constructs the throttle
+;;;; policy object from a plain plist.
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
@@ -31,8 +32,6 @@
                 #:+projection-cache-domain-version+
                 #:+projection-cache-domain-spec+
                 #:+checkpoint-record-schema+
-                #:+config-schema+
-                #:resolve-config
                 #:session-projection-cache-service
                 #:make-session-projection-cache-service
                 #:session-projection-cache-cached-snapshot

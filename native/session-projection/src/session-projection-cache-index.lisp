@@ -78,38 +78,27 @@ constant is the row's `:inject' and hosted-rule spelling.")
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defun %positive-integer-schema ()
-  "A required schema accepting integers of one or more."
-  (schema-required
-   (schema-min (schema-step (schema-number) 1) 1)))
+(defconfig session-projection-cache-config
+  ((write-every-events
+    :type :positive-integer :required t
+    :documentation
+    "The count threshold that forces a checkpoint write.")
+   (write-interval-ms
+    :type :positive-integer :required t
+    :documentation
+    "The elapsed-time bound after the first dirty event that writes on the next event.")))
 
-(defparameter +config-schema+
-  (schema-object
-   (list :write-every-events (%positive-integer-schema)
-         :write-interval-ms (%positive-integer-schema)))
-  "The cache's deployment configuration.
+(defun resolve-configuration (configuration)
+  "Answer the throttle policy of validated CONFIGURATION as a fresh plist.
 
 Both throttle triggers are required, because a flush cadence has no universally
 correct value and the composition states it explicitly; the three mandatory write
 points are policy and always fire.  The original spells the fields
-`writeEveryEvents' and `writeIntervalMs'.")
-
-(defun %assert-positive-integer (name value)
-  "Refuse VALUE unless it is an integer of one or more, naming it NAME."
-  (unless (and (integerp value) (plusp value))
-    (error 'session-projection-cache-error
-           :message (format nil "session-projection-cache: ~a must be a positive integer" name)))
-  value)
-
-(defun resolve-config (config)
-  "Validate one deployment CONFIG and answer a detached resolved plist."
-  (unless (consp config)
-    (error 'session-projection-cache-error
-           :message "session-projection-cache: configuration is required"))
+`writeEveryEvents' and `writeIntervalMs'."
   (list :write-every-events
-        (%assert-positive-integer "writeEveryEvents" (getf config :write-every-events))
+        (session-projection-cache-config-write-every-events configuration)
         :write-interval-ms
-        (%assert-positive-integer "writeIntervalMs" (getf config :write-interval-ms))))
+        (session-projection-cache-config-write-interval-ms configuration)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a stored record
@@ -452,7 +441,8 @@ STORE is the session store a live session's events are flushed through before a
 row lands; PROJECTIONS is the registry a checkpoint is taken from and restored
 through; FACILITY is the storage domain facility the `session_projcache' domain is
 opened on.  ON is the host's listener capability, WARN the host's warning sink, and
-CONFIGURATION the deployment policy, both throttle triggers required.
+CONFIGURATION the composition's validated SESSION-PROJECTION-CACHE-CONFIG: both
+throttle triggers are required.
 
 ACTIVATE resolves the configuration before any side effect, opens the domain, and
 keeps every disposer: the three listeners, the dirty-table clear, and the domain
@@ -478,7 +468,7 @@ The configuration is resolved first, so a malformed throttle policy leaves the
 domain unopened and every listener unregistered.  The domain-close disposer is
 kept from the moment the domain opens, so a registration that fails half way still
 closes it through DEACTIVATE."
-  (let ((resolved (resolve-config
+  (let ((resolved (resolve-configuration
                    (session-projection-cache-service-configuration service)))
         (facility (session-projection-cache-service-facility service)))
     (setf (%resolved service) resolved)

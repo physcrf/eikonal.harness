@@ -303,7 +303,9 @@ whose disposal runs the service's DEACTIVATE."
                 :facility (host-service ctx +storage-domain-service-name+)
                 :on (listener-capability ctx)
                 :warn (warn-capability ctx)
-                :configuration config)))
+                :configuration
+                (eikonal.harness.native.session-projection-cache:make-session-projection-cache-config
+                 config))))
     (setf (gethash ctx *caches*) cache)
     (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list cache) :provide nil))))
       (setf (gethash ctx *cache-fibers*) fiber)

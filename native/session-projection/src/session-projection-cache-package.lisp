@@ -20,6 +20,7 @@
 (defpackage #:eikonal.harness.native.session-projection-cache
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-any
     #:schema-boolean
     #:schema-const
@@ -28,7 +29,6 @@
     #:schema-natural
     #:schema-number
     #:schema-object
-    #:schema-required
     #:schema-step
     #:schema-string
     #:schema-union)
@@ -78,8 +78,11 @@
    #:+checkpoint-row-schema+
    #:+checkpoint-identity-schema+
    #:+checkpoint-record-schema+
-   #:+config-schema+
-   #:resolve-config
+   #:session-projection-cache-config
+   #:make-session-projection-cache-config
+   #:session-projection-cache-config-write-every-events
+   #:session-projection-cache-config-write-interval-ms
+   #:resolve-configuration
 
    ;; the native service and its reads
    #:session-projection-cache-service
