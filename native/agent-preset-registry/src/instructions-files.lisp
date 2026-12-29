@@ -12,9 +12,9 @@
 ;;;;     same probes are `PROBE-FILE' and `WITH-OPEN-FILE', and a symlink is
 ;;;;     followed because `PROBE-FILE' resolves one.  An unreadable or vanished
 ;;;;     file answers the same "not present" the original's caught `stat' does.
-;;;;   A discovered/probed/loaded file is a plist
-;;;;     `(:absolute-path … :display-path … [:content …] [:target …] [:version …]
-;;;;     [:size …])', read with GETF.
+;;;;   A discovered/probed/loaded file is a class
+;;;;     `InstructionFile' carries the candidate metadata, `LoadedInstructionFile'
+;;;;     adds the text, and accessors replace the original's property reads.
 ;;;;   `dirname' is a string operation
 ;;;;     `node:path.dirname' has no port helper for a display path; the containing
 ;;;;     component is the text before the last `/`, or `.` when there is none.
@@ -139,17 +139,22 @@ Answers CWD itself when no marker exists."
   "The display path of the user-global instruction under DSH-HOME."
   (format nil "~a/~a" (eikonal.harness.home-display dsh-home) +user-global-file+))
 
-(defun %all-existing-instruction-files (dir root candidates file-system signal)
-  "Every present candidate of CANDIDATES in DIR, as discovered-file plists."
+(defun %all-existing-instruction-files (dir root candidates file-system signal chain)
+  "Every present candidate of CANDIDATES in DIR, as discovered instruction files."
   (let ((found '()))
     (loop for candidate across candidates
           do (let* ((path (join-path dir candidate))
                     (probe (%stat-file path file-system signal)))
                (when (eq (getf probe :kind) :present)
-                 (push (list* :absolute-path path
-                              :display-path (relative-display root path)
-                              (getf probe :info))
-                       found))))
+                 (let ((info (getf probe :info)))
+                   (push (make-instruction-file
+                          :absolute-path path
+                          :display-path (relative-display root path)
+                          :target (getf info :target)
+                          :version (getf info :version)
+                          :size (getf info :size)
+                          :chain chain)
+                         found)))))
     (nreverse found)))
 
 (defun %discover-instruction-files (options file-system)
@@ -161,16 +166,22 @@ Answers CWD itself when no marker exists."
          (files '())
          (seen (make-hash-table :test #'equal))
          (add-file (lambda (file)
-                     (unless (gethash (getf file :absolute-path) seen)
-                       (setf (gethash (getf file :absolute-path) seen) t)
-                       (push file files)))))
+                     (let ((path (instruction-file-absolute-path file)))
+                       (unless (gethash path seen)
+                         (setf (gethash path seen) t)
+                         (push file files))))))
     (let* ((user-global (join-path dsh-home +user-global-file+))
            (probe (%stat-file user-global file-system signal)))
       (when (eq (getf probe :kind) :present)
-        (funcall add-file (list* :chain :user
-                                 :absolute-path user-global
-                                 :display-path (%user-global-display-path dsh-home)
-                                 (getf probe :info)))))
+        (let ((info (getf probe :info)))
+          (funcall add-file
+                   (make-instruction-file
+                    :chain :user
+                    :absolute-path user-global
+                    :display-path (%user-global-display-path dsh-home)
+                    :target (getf info :target)
+                    :version (getf info :version)
+                    :size (getf info :size))))))
     (let* ((cwd (normalize-path (getf options :cwd)))
            (project-root (or (getf options :project-root)
                              (find-project-root cwd markers file-system signal))))
@@ -178,17 +189,18 @@ Answers CWD itself when no marker exists."
         (dolist (candidates (list (getf config :instruction-file-candidates)
                                   (getf config :local-instruction-file-candidates)))
           (dolist (file (%all-existing-instruction-files dir project-root candidates
-                                                         file-system signal))
+                                                         file-system signal :project))
             ;; The chain tag is what makes the budget per chain: everything the
             ;; project walk finds is the project chain, one budget for all of it.
-            (funcall add-file (list* :chain :project file))))))
+            (funcall add-file file)))))
     (nreverse files)))
 
 (defun discover-baseline-instruction-files (options)
   "Discover host-visible user-global and root-to-cwd instruction candidates."
   (mapcar (lambda (file)
-            (list :absolute-path (getf file :absolute-path)
-                  :display-path (getf file :display-path)))
+            (make-instruction-file
+             :absolute-path (instruction-file-absolute-path file)
+             :display-path (instruction-file-display-path file)))
           (%discover-instruction-files options (getf options :file-system))))
 
 ;;; ---------------------------------------------------------------------------
@@ -208,12 +220,14 @@ Answers CWD itself when no marker exists."
   "FILE's content under MAX-SOURCE-BYTES, or NIL when unavailable or too large."
   (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
     (return-from %read-bounded nil))
-  (when (and (getf file :size) (> (getf file :size) max-source-bytes))
+  (when (and (instruction-file-size file)
+             (> (instruction-file-size file) max-source-bytes))
     (return-from %read-bounded nil))
   (handler-case
-      (let ((text (if (and file-system (getf file :target))
+      (let ((text (if (and file-system (instruction-file-target file))
                       (let ((chunks (file-system-stream-text file-system
-                                                             (getf file :target) signal))
+                                                             (instruction-file-target file)
+                                                             signal))
                             (parts '())
                             (bytes 0))
                         (loop for chunk across chunks
@@ -222,7 +236,7 @@ Answers CWD itself when no marker exists."
                                    (return-from %read-bounded nil))
                                  (push chunk parts))
                         (format nil "~{~a~}" (nreverse parts)))
-                      (%read-host-text (getf file :absolute-path)))))
+                      (%read-host-text (instruction-file-absolute-path file)))))
         (when (and text (> (%utf8-byte-length text) max-source-bytes))
           (return-from %read-bounded nil))
         text)
@@ -236,10 +250,11 @@ in discovery order is kept."
   (let ((kept-digests-by-dir (make-hash-table :test #'equal))
         (kept '()))
     (dolist (file files)
-      (let* ((dir (%dirname (getf file :display-path)))
+      (let* ((dir (%dirname (instruction-file-display-path file)))
              (digests (or (gethash dir kept-digests-by-dir)
                           (setf (gethash dir kept-digests-by-dir) (make-hash-table :test #'equal))))
-             (digest (trimmed-instruction-digest (getf file :content))))
+             (digest (trimmed-instruction-digest
+                      (loaded-instruction-file-content file))))
         (unless (gethash digest digests)
           (setf (gethash digest digests) t)
           (push file kept))))
@@ -272,10 +287,11 @@ in discovery order is kept."
       (dolist (file discovered)
         (let ((content (%read-bounded file max-source-bytes file-system signal)))
           (when content
-            (push (list* :absolute-path (getf file :absolute-path)
-                         :display-path (getf file :display-path)
-                         :content content
-                         (when (getf file :version) (list :version (getf file :version))))
+            (push (make-loaded-instruction-file
+                   :absolute-path (instruction-file-absolute-path file)
+                   :display-path (instruction-file-display-path file)
+                   :content content
+                   :version (instruction-file-version file))
                   loaded))))
       (setf loaded (nreverse loaded))
       (let ((deduped (dedup-instruction-files-by-directory loaded)))
@@ -319,19 +335,21 @@ in discovery order is kept."
                      (return-from probe-scope-instruction (list :kind :absent))))
           (error () (return-from probe-scope-instruction (list :kind :unavailable))))
         (list :kind :present
-              :file (list* :absolute-path absolute-path
-                           :display-path (if (string= directory +user-global-directory+)
-                                             (%user-global-display-path dsh-home)
-                                             (relative-display project-root absolute-path))
-                           :target target
-                           :version (fs-info-version info)
-                           (when (fs-info-size info) (list :size (fs-info-size info)))))))))
+              :file (make-instruction-file
+                     :absolute-path absolute-path
+                     :display-path (if (string= directory +user-global-directory+)
+                                       (%user-global-display-path dsh-home)
+                                       (relative-display project-root absolute-path))
+                     :target target
+                     :version (fs-info-version info)
+                     :size (fs-info-size info)))))))
 
 (defun read-scope-instruction (file max-source-bytes file-system signal)
   "Read one already-probed scope candidate under the configured source cap."
   (let ((content (%read-bounded file max-source-bytes file-system signal)))
     (when content
-      (list :absolute-path (getf file :absolute-path)
-            :display-path (getf file :display-path)
-            :content content
-            :version (getf file :version)))))
+      (make-loaded-instruction-file
+       :absolute-path (instruction-file-absolute-path file)
+       :display-path (instruction-file-display-path file)
+       :content content
+       :version (instruction-file-version file)))))

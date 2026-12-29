@@ -28,7 +28,7 @@
   dir)
 
 (defun displays (files)
-  (mapcar (lambda (file) (getf file :display-path)) files))
+  (mapcar #'instruction-file-display-path files))
 
 (test treats-a-non-directory-home-candidate-as-confirmed-absence
   (let* ((root (scratch-dir))
@@ -52,7 +52,7 @@
                        "packages/CLAUDE.md" "packages/app/AGENTS.md")
                  (displays files)))
       (is (member (concatenate 'string root "/CLAUDE.md")
-                  (mapcar (lambda (file) (getf file :absolute-path)) files)
+                  (mapcar #'instruction-file-absolute-path files)
                   :test #'equal)))))
 
 (test loads-a-same-directory-local-overlay-in-addition-to-the-base-file
@@ -160,9 +160,13 @@
   (let ((root (scratch-dir)))
     (mkdirs (concatenate 'string root "/.git"))
     (write-file (concatenate 'string root "/AGENTS.md") "same file")
-    (is (equal (list (list :absolute-path (concatenate 'string root "/AGENTS.md")
-                           :display-path "$DSH_HOME/AGENTS.md"))
-               (discover-baseline-instruction-files (list :cwd root :dsh-home root))))))
+    (is (equal (list (list (concatenate 'string root "/AGENTS.md")
+                           "$DSH_HOME/AGENTS.md"))
+               (mapcar (lambda (file)
+                         (list (instruction-file-absolute-path file)
+                               (instruction-file-display-path file)))
+                       (discover-baseline-instruction-files
+                        (list :cwd root :dsh-home root)))))))
 
 (test uses-cwd-itself-as-root-when-no-project-marker-exists
   (let* ((root (scratch-dir))

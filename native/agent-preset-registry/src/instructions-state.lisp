@@ -116,22 +116,24 @@ with their insertion orders."
         (versions (make-hash-table :test #'equal))
         (version-order '()))
     (dolist (file files)
-      (let* ((digest (instruction-content-sha1 (getf file :content)))
-             (scope (instruction-scope-key (getf file :display-path)))
+      (let* ((digest (instruction-content-sha1
+                      (loaded-instruction-file-content file)))
+             (scope (instruction-scope-key
+                     (instruction-file-display-path file)))
              (change (make-instruction-change
                       :action :set :scope scope
-                      :path (getf file :display-path) :digest digest)))
+                      :path (instruction-file-display-path file) :digest digest)))
         (setf (gethash scope changes) change)
         (setf change-order (append change-order (list scope)))
-        (when (getf file :version)
+        (when (instruction-file-version file)
           (setf version-order (append version-order (list scope)))
           (setf (gethash scope versions)
                 (make-instruction-version-state
-                 :path (getf file :display-path)
-                 :version (getf file :version)
+                 :path (instruction-file-display-path file)
+                 :version (instruction-file-version file)
                  :digest digest
                  :trimmed-digest (trimmed-instruction-digest
-                                  (getf file :content)))))))
+                                  (loaded-instruction-file-content file)))))))
     (make-instruction-baseline-state
      :changes changes
      :changes-order change-order
@@ -269,11 +271,13 @@ unchanged or unavailable."
                  (push-removal (scope path)
                    (let ((change (make-instruction-change
                                   :action :remove :scope scope :path path)))
-                   (setf items (append items
+                     (setf items (append items
                                          (list (list :change change
-                                                     :file (list :absolute-path (format nil "removed:~a" scope)
-                                                                 :display-path path
-                                                                 :content "")))))
+                                                     :file (make-loaded-instruction-file
+                                                            :absolute-path
+                                                            (format nil "removed:~a" scope)
+                                                            :display-path path
+                                                            :content "")))))
                      (setf version-updates
                            (append version-updates
                                    (list (make-instruction-version-update
@@ -324,7 +328,10 @@ unchanged or unavailable."
                             (dolist (absolute-path added-absolute-paths)
                               (remhash absolute-path seen-absolute-paths))
                             (remhash directory kept-trimmed-by-dir)
-                            (return-from directory-scopes-loop nil)))
+                            (return-from directory-scopes-loop nil))
+                          ;; An unavailable probe with no live change is skipped;
+                          ;; nothing is left to remove and no file can be read.
+                          (return-from each-scope nil))
                         (when (eq (getf probe :kind) :absent)
                           (if (or (null previous)
                                   (eq (instruction-change-action previous) :remove))
@@ -332,16 +339,20 @@ unchanged or unavailable."
                               (push-removal scope (instruction-change-path previous)))
                           (return-from each-scope))
                         (let ((probed-file (getf probe :file)))
-                          (when (gethash (getf probed-file :absolute-path) seen-absolute-paths)
+                          (when (gethash (instruction-file-absolute-path probed-file)
+                                         seen-absolute-paths)
                             (return-from each-scope))
-                          (setf (gethash (getf probed-file :absolute-path) seen-absolute-paths) t)
-                          (push (getf probed-file :absolute-path) added-absolute-paths)
+                          (setf (gethash (instruction-file-absolute-path probed-file)
+                                         seen-absolute-paths)
+                                t)
+                          (push (instruction-file-absolute-path probed-file)
+                                added-absolute-paths)
                           (let ((cached (gethash scope versions)))
                             (when (and cached
                                        (equal (instruction-version-state-path cached)
-                                              (getf probed-file :display-path))
+                                              (instruction-file-display-path probed-file))
                                        (equal (instruction-version-state-version cached)
-                                       (getf probed-file :version))
+                                              (instruction-file-version probed-file))
                                        previous
                                        (not (eq (instruction-change-action previous) :remove))
                                        (equal (instruction-change-path previous)
@@ -357,8 +368,12 @@ unchanged or unavailable."
                                                                 (getf resolved :max-source-bytes)
                                                                 file-system signal)))
                               (when (null file) (return-from each-scope))
-                              (let ((current-digest (instruction-content-sha1 (getf file :content)))
-                                    (trimmed-digest (trimmed-instruction-digest (getf file :content))))
+                              (let ((current-digest
+                                      (instruction-content-sha1
+                                       (loaded-instruction-file-content file)))
+                                    (trimmed-digest
+                                      (trimmed-instruction-digest
+                                       (loaded-instruction-file-content file))))
                                 (when (register-kept-trimmed directory trimmed-digest)
                                   (if (and previous
                                            (not (eq (instruction-change-action previous) :remove)))
@@ -367,14 +382,14 @@ unchanged or unavailable."
                                   (return-from each-scope))
                                 (let ((next-version
                                         (make-instruction-version-state
-                                         :path (getf file :display-path)
-                                         :version (getf probed-file :version)
+                                         :path (instruction-file-display-path file)
+                                         :version (instruction-file-version probed-file)
                                          :digest current-digest
                                          :trimmed-digest trimmed-digest)))
                                   (when (and previous
                                              (not (eq (instruction-change-action previous) :remove))
                                              (equal (instruction-change-path previous)
-                                                    (getf file :display-path))
+                                                    (instruction-file-display-path file))
                                              (equal (instruction-change-digest previous)
                                                     current-digest))
                                     (setf (gethash scope versions) next-version)
@@ -385,7 +400,7 @@ unchanged or unavailable."
                                                     :set :replace)))
                                     (let ((change (make-instruction-change
                                                    :action action :scope scope
-                                                   :path (getf file :display-path)
+                                                   :path (instruction-file-display-path file)
                                                    :digest current-digest)))
                                       (setf items (append items (list (list :change change :file file))))
                                       (setf version-updates

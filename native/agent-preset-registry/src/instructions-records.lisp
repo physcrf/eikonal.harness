@@ -1,19 +1,86 @@
 ;;;; records.lisp --- the records the instruction state keeps internally
 ;;;;
-;;;; The upstream port reads and writes plain objects: an instruction change, a
-;;;; version cache entry, a cache transition, and the baseline's two maps.  Here
-;;;; each record is a class, and the wire shapes stay plists at the message and
-;;;; rendering boundaries.
+;;;; The upstream port reads and writes plain objects: an instruction file, an
+;;;; instruction change, a version cache entry, a cache transition, and the
+;;;; baseline's two maps.  Here each record is a class, and the wire shapes stay
+;;;; plists at the message and rendering boundaries.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
 ;;;;   Records are classes, wire shapes are plists
+;;;;     `InstructionFile', `LoadedInstructionFile', and `InstructionTruncation'
+;;;;     are classes; a render result still carries the plist envelope.
 ;;;;     `InstructionChange' is a class; a message source still carries
 ;;;;     `(:ACTION … :SCOPE … :PATH … [:DIGEST …])' plists, encoded and decoded at
 ;;;;     that boundary.  `InstructionVersionState', `InstructionVersionUpdate',
 ;;;;     and `InstructionBaselineState' are classes throughout.
 
 (in-package #:eikonal.harness.native.agent-instructions)
+
+;;; ---------------------------------------------------------------------------
+;;; Instruction files
+;;; ---------------------------------------------------------------------------
+
+(defclass instruction-file ()
+  ((absolute-path :initarg :absolute-path :initform nil
+                  :reader instruction-file-absolute-path)
+   (display-path :initarg :display-path :initform nil
+                 :reader instruction-file-display-path)
+   (target :initarg :target :initform nil :reader instruction-file-target)
+   (version :initarg :version :initform nil :reader instruction-file-version)
+   (size :initarg :size :initform nil :reader instruction-file-size)
+   (chain :initarg :chain :initform nil :reader instruction-file-chain))
+  (:documentation
+   "A discovered or probed instruction candidate.
+
+TARGET is the provider-resolved path, VERSION its metadata version, and SIZE its
+byte length when the probe reported one.  CHAIN groups files into one render
+budget; discovered files carry it, a bare render input need not."))
+
+(defun make-instruction-file (&key absolute-path display-path target version size chain)
+  "Build one discovered or probed instruction candidate."
+  (make-instance 'instruction-file
+                 :absolute-path absolute-path
+                 :display-path display-path
+                 :target target
+                 :version version
+                 :size size
+                 :chain chain))
+
+(defclass loaded-instruction-file (instruction-file)
+  ((content :initarg :content :initform nil
+            :reader loaded-instruction-file-content))
+  (:documentation
+   "An instruction candidate with the text the provider returned for it."))
+
+(defun make-loaded-instruction-file (&key absolute-path display-path content
+                                          target version size chain)
+  "Build one loaded instruction file."
+  (make-instance 'loaded-instruction-file
+                 :absolute-path absolute-path
+                 :display-path display-path
+                 :content content
+                 :target target
+                 :version version
+                 :size size
+                 :chain chain))
+
+(defclass instruction-truncation ()
+  ((display-path :initarg :display-path :initform nil
+                 :reader instruction-truncation-display-path)
+   (original-bytes :initarg :original-bytes :initform nil
+                   :reader instruction-truncation-original-bytes)
+   (included-bytes :initarg :included-bytes :initform nil
+                   :reader instruction-truncation-included-bytes))
+  (:documentation
+   "How much of one file's text the renderer kept after truncation."))
+
+(defun make-instruction-truncation (&key display-path original-bytes included-bytes)
+  "Build one truncation record."
+  (make-instance 'instruction-truncation
+                 :display-path display-path
+                 :original-bytes original-bytes
+                 :included-bytes included-bytes))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Instruction changes

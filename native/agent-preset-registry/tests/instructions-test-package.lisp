@@ -26,6 +26,17 @@
                 #:render-agent-instructions
                 #:render-agent-instruction-set
                 #:render-instruction-changes
+                #:make-instruction-file
+                #:make-loaded-instruction-file
+                #:instruction-file-absolute-path
+                #:instruction-file-display-path
+                #:instruction-file-version
+                #:loaded-instruction-file-content
+                #:instruction-truncation
+                #:make-instruction-truncation
+                #:instruction-truncation-display-path
+                #:instruction-truncation-original-bytes
+                #:instruction-truncation-included-bytes
                 #:discover-baseline-instruction-files
                 #:load-baseline-instructions
                 #:load-baseline-instruction-set

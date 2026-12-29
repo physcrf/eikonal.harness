@@ -259,8 +259,10 @@ Answers (VALUES CTX FS)."
 
 (test builds-persisted-digest-state-without-inventing-a-provider-version
   (let* ((state (baseline-instruction-state
-                 (list (list :absolute-path "/repo/AGENTS.md" :display-path "AGENTS.md"
-                             :content "root rule"))))
+                 (list (make-loaded-instruction-file
+                        :absolute-path "/repo/AGENTS.md"
+                        :display-path "AGENTS.md"
+                        :content "root rule"))))
          (change (gethash (candidate-scope-key "." "AGENTS.md")
                           (instruction-baseline-state-changes state))))
     (is (eq :set (instruction-change-action change)))

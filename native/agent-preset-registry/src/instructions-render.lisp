@@ -4,10 +4,9 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   A loaded file is a plist
-;;;;     `LoadedInstructionFile' is `(:absolute-path … :display-path … :content …
-;;;;     [:version …])', read with GETF; the readers below stand in for the
-;;;;     original's property access.
+;;;;   A loaded file is a class
+;;;;     `LoadedInstructionFile' carries the candidate metadata and the text;
+;;;;     accessors replace the original's property reads.
 ;;;;   A render style is a plist of an intro string and a section function
 ;;;;     `RenderStyle' is `{ intro, section }'; here it is
 ;;;;     `(:intro TEXT :section FN)', and FN is called with the file.
@@ -70,17 +69,9 @@
 ;;; Reading a file
 ;;; ---------------------------------------------------------------------------
 
-(defun instruction-file-absolute-path (file)
-  "The absolute path FILE was discovered at."
-  (getf file :absolute-path))
-
-(defun instruction-file-display-path (file)
-  "The project-relative or user-global path FILE displays as."
-  (getf file :display-path))
-
 (defun submitted-file-content (file)
   "The exact UTF-8 instruction text FILE carries."
-  (getf file :content))
+  (loaded-instruction-file-content file))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Text mechanics
@@ -200,9 +191,9 @@
           (push (format nil "truncated ~{~a~^, ~}"
                         (mapcar (lambda (item)
                                   (format nil "~a from ~a to ~a bytes"
-                                          (getf item :display-path)
-                                          (getf item :original-bytes)
-                                          (getf item :included-bytes)))
+                                          (instruction-truncation-display-path item)
+                                          (instruction-truncation-original-bytes item)
+                                          (instruction-truncation-included-bytes item)))
                                 truncated))
                 parts))
         (format nil "Workspace instruction budget ~a bytes: ~{~a~^; ~}"
@@ -222,24 +213,27 @@
 
 (defun %with-truncated-content (file included-bytes)
   "FILE with its content cut to INCLUDED-BYTES octets."
-  (list* :absolute-path (getf file :absolute-path)
-         :display-path (getf file :display-path)
-         :content (%truncate-utf8 (getf file :content) included-bytes)
-         (when (getf file :version) (list :version (getf file :version)))))
+  (make-loaded-instruction-file
+   :absolute-path (instruction-file-absolute-path file)
+   :display-path (instruction-file-display-path file)
+   :content (%truncate-utf8 (loaded-instruction-file-content file) included-bytes)
+   :version (instruction-file-version file)))
 
 (defun %truncate-to-fit (file included-files max-bytes omitted style)
   "The largest prefix of FILE's content that fits beside INCLUDED-FILES."
-  (let* ((original-bytes (%utf8-byte-length (getf file :content)))
+  (let* ((original-bytes (%utf8-byte-length (loaded-instruction-file-content file)))
          (low 0)
          (high original-bytes)
          (best (%with-truncated-content file 0)))
     (loop while (<= low high)
           do (let* ((mid (floor (+ low high) 2))
                     (candidate (%with-truncated-content file mid))
-                    (truncated (list (list :display-path (getf file :display-path)
-                                           :original-bytes original-bytes
-                                           :included-bytes (%utf8-byte-length
-                                                            (getf candidate :content)))))
+                    (truncated (list (make-instruction-truncation
+                                      :display-path (instruction-file-display-path file)
+                                      :original-bytes original-bytes
+                                      :included-bytes (%utf8-byte-length
+                                                       (loaded-instruction-file-content
+                                                        candidate)))))
                     (text (%build-instruction-text (append included-files (list candidate))
                                                    max-bytes omitted truncated style)))
                (if (<= (%utf8-byte-length text) max-bytes)
@@ -265,8 +259,9 @@
     (loop for start from 1 below (length files)
           do (let* ((included (nthcdr start files))
                     (omitted (mapcar (lambda (file)
-                                       (list :absolute-path (getf file :absolute-path)
-                                             :display-path (getf file :display-path)))
+                                       (make-instruction-file
+                                        :absolute-path (instruction-file-absolute-path file)
+                                        :display-path (instruction-file-display-path file)))
                                      (subseq files 0 start)))
                     (suffix-text (%build-instruction-text included max-bytes omitted '() style)))
                (when (<= (%utf8-byte-length suffix-text) max-bytes)
@@ -278,20 +273,25 @@
         (return-from %render-instruction-context
           (list :text "" :omitted '() :truncated '() :represented '())))
       (let ((omitted (mapcar (lambda (file)
-                               (list :absolute-path (getf file :absolute-path)
-                                     :display-path (getf file :display-path)))
+                               (make-instruction-file
+                                :absolute-path (instruction-file-absolute-path file)
+                                :display-path (instruction-file-display-path file)))
                              (butlast files)))
-            (original-bytes (%utf8-byte-length (getf most-specific :content))))
+            (original-bytes (%utf8-byte-length
+                             (loaded-instruction-file-content most-specific))))
         (dolist (candidate-style (list style
                                        (list* :intro +compact-agent-instructions-intro+
                                               (loop for (key value) on style by #'cddr
                                                     unless (eq key :intro)
                                                       append (list key value)))))
           (let* ((truncated-file (%truncate-to-fit most-specific '() max-bytes omitted candidate-style))
-                 (included-bytes (%utf8-byte-length (getf truncated-file :content)))
-                 (truncated (list (list :display-path (getf most-specific :display-path)
-                                        :original-bytes original-bytes
-                                        :included-bytes included-bytes)))
+                 (included-bytes (%utf8-byte-length
+                                  (loaded-instruction-file-content truncated-file)))
+                 (truncated (list (make-instruction-truncation
+                                   :display-path (instruction-file-display-path
+                                                  most-specific)
+                                   :original-bytes original-bytes
+                                   :included-bytes included-bytes)))
                  (text (%build-instruction-text (list truncated-file) max-bytes omitted
                                                 truncated candidate-style)))
             (when (<= (%utf8-byte-length text) max-bytes)
@@ -300,9 +300,11 @@
                       :represented (if (or (plusp included-bytes) (zerop original-bytes))
                                        (list most-specific)
                                        '()))))))
-        (let* ((truncated (list (list :display-path (getf most-specific :display-path)
-                                      :original-bytes original-bytes
-                                      :included-bytes 0)))
+        (let* ((truncated (list (make-instruction-truncation
+                                 :display-path (instruction-file-display-path
+                                                most-specific)
+                                 :original-bytes original-bytes
+                                 :included-bytes 0)))
                (compact-notice (%escape-frame-body (%marker-text max-bytes omitted truncated)))
                (compact-with-heading
                  (%escape-frame-body
@@ -344,7 +346,7 @@ baseline arrives as a user-global chain followed by a project chain."
   (let ((order '())
         (table (make-hash-table :test #'equal)))
     (dolist (file files)
-      (let ((chain (or (getf file :chain) :default)))
+      (let ((chain (or (instruction-file-chain file) :default)))
         (unless (gethash chain table)
           (setf (gethash chain table) '())
           (push chain order))
@@ -399,11 +401,14 @@ changes back in the wire plist form a message source carries."
                         items))
          (by-absolute-path
            (loop for item in items
-                 collect (cons (getf (getf item :file) :absolute-path) item)))
+                 collect (cons (instruction-file-absolute-path
+                                (getf item :file))
+                               item)))
          (files (mapcar (lambda (item) (getf item :file)) items)))
     (let ((style (list :intro ""
                        :section (lambda (file)
-                                  (let ((item (cdr (assoc (getf file :absolute-path)
+                                  (let ((item (cdr (assoc (instruction-file-absolute-path
+                                                           file)
                                                           by-absolute-path :test #'equal))))
                                     (if item
                                         (%changed-section-text (list :change (getf item :change)
@@ -412,9 +417,10 @@ changes back in the wire plist form a message source carries."
       (let ((context (%render-instruction-context files max-bytes style)))
         (list :text (getf context :text)
               :changes (loop for item in items
-                             when (member (getf (getf item :file) :absolute-path)
+                             when (member (instruction-file-absolute-path
+                                           (getf item :file))
                                           (getf context :represented)
-                                          :key (lambda (file) (getf file :absolute-path))
+                                          :key #'instruction-file-absolute-path
                                           :test #'equal)
                                collect (instruction-change-plist
                                         (getf item :change))))))))

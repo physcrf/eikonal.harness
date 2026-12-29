@@ -13,10 +13,13 @@
 (in-suite agent-instructions-suite)
 
 (test baseline-instruction-state-builds-changes-and-version-entries
-  (let* ((files (list (list :absolute-path "/repo/AGENTS.md" :display-path "AGENTS.md"
-                            :content "root" :version "v1")
-                      (list :absolute-path "/repo/pkg/AGENTS.md" :display-path "pkg/AGENTS.md"
-                            :content "leaf")))
+  (let* ((files (list (make-loaded-instruction-file
+                       :absolute-path "/repo/AGENTS.md" :display-path "AGENTS.md"
+                       :content "root" :version "v1")
+                      (make-loaded-instruction-file
+                       :absolute-path "/repo/pkg/AGENTS.md"
+                       :display-path "pkg/AGENTS.md"
+                       :content "leaf")))
          (state (baseline-instruction-state files)))
     (is (equal (list (candidate-scope-key "." "AGENTS.md")
                      (candidate-scope-key "pkg" "AGENTS.md"))

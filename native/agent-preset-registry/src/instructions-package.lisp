@@ -98,6 +98,20 @@
    ;; discovery, loading, and the on-disk shapes
    #:instruction-file
    #:loaded-instruction-file
+   #:make-instruction-file
+   #:make-loaded-instruction-file
+   #:instruction-file-absolute-path
+   #:instruction-file-display-path
+   #:instruction-file-target
+   #:instruction-file-version
+   #:instruction-file-size
+   #:instruction-file-chain
+   #:loaded-instruction-file-content
+   #:instruction-truncation
+   #:make-instruction-truncation
+   #:instruction-truncation-display-path
+   #:instruction-truncation-original-bytes
+   #:instruction-truncation-included-bytes
    #:discover-baseline-instruction-files
    #:load-baseline-instructions
    #:load-baseline-instruction-set
