@@ -965,7 +965,8 @@ provider."
   :context host
   :prompts (eikonal.harness.native.host:host-service
             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.persona:make-persona-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-present:present-tool-service (host config)
@@ -1278,7 +1279,8 @@ configuration object."
                  (eikonal.harness.native.host:host-service
                   host
                   eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.persona:make-persona-config config)))
 
 (defun %plan-mode-controller (host config)
   (make-instance 'eikonal.harness.native.plan-mode:plan-mode-controller

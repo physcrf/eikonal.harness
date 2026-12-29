@@ -7,8 +7,8 @@
 (defpackage #:eikonal.harness.native.persona/tests
   (:use #:cl #:fiveam #:host)
   (:import-from #:eikonal.harness.native.persona
-                #:+config-schema+
-                #:check-config
+                #:persona-config
+                #:make-persona-config
                 #:register-persona
                 #:persona-service #:make-persona-service
                 #:persona-service-context #:persona-service-prompts

@@ -12,12 +12,7 @@
 (defpackage #:eikonal.harness.native.persona
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-boolean
-    #:schema-default
-    #:schema-object
-    #:schema-required
-    #:schema-string
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:+persona-prefix-section+
@@ -28,8 +23,12 @@
   (:export
    ;; the plugin and its configuration
    #:persona
-   #:+config-schema+
-   #:check-config
+   #:persona-config
+   #:make-persona-config
+   #:persona-config-prefix
+   #:persona-config-suffix
+   #:persona-config-complete
+   #:persona-config-include-runtime-context
    #:register-persona
    #:persona-service #:make-persona-service
    #:persona-service-context #:persona-service-prompts

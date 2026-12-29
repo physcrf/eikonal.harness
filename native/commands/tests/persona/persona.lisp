@@ -141,7 +141,7 @@
         (is (equal (list (list :name "policy" :text "global policy"))
                    (context-records (assembled ctx (list :scope key)))))))))
 
-(test keeps-runtime-context-by-default-when-register-persona-bypasses-schema-defaults
+(test keeps-runtime-context-by-default-when-register-persona-receives-a-prefix-only-config
   (multiple-value-bind (ctx registry) (mount (list :persona-prefix "deployment identity"))
     (declare (ignore registry))
     (let ((key (list :agent "a1")))
@@ -156,6 +156,7 @@
                           (setf scope (create-scope inner key))))
         (register-persona (scope-ctx scope)
                           (context-get (scope-ctx scope) +system-prompt-service-name+)
-                          (list :prefix "Scoped identity.")))
+                          (make-persona-config
+                           (list :prefix "Scoped identity."))))
       (is (equal (list (list :name "policy" :text "global policy"))
                  (context-records (assembled ctx (list :scope key))))))))

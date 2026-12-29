@@ -33,12 +33,10 @@
 ;;;;     The section record states `:COMPLETE' only when the flag is true, which
 ;;;;     is the original's spread: an omitted member leaves the section an
 ;;;;     ordinary one rather than stating a false `complete'.
-;;;;   `includeRuntimeContext ?? true` is a presence test
-;;;;     `!(config.includeRuntimeContext ?? true)' falls back only on `undefined',
-;;;;     and NIL is also this model's `false`, so the fallback asks whether the key
-;;;;     is HELD rather than reading it.  The schema declares the same default the
-;;;;     original declares, so a real load fills the key; the fallback serves the
-;;;;     programmatic `register-persona' path.
+;;;;   The runtime-context default lives in the DEFCONFIG
+;;;;     `!(config.includeRuntimeContext ?? true)' becomes PERSONA-CONFIG's boolean
+;;;;     field with default true.  The composition hands the module a validated
+;;;;     object, so an omitted key has already resolved to true.
 
 (in-package #:eikonal.harness.native.persona)
 
@@ -46,60 +44,48 @@
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :prefix (schema-required (schema-string))
-         :suffix (schema-default (schema-string) "")
-         :complete (schema-default (schema-boolean) nil)
-         :include-runtime-context (schema-default (schema-boolean) t)))
-  "The persona row's configuration shape.
-
-`:PREFIX' is required; `:SUFFIX' defaults to the empty string, `:COMPLETE' to
-false, and `:INCLUDE-RUNTIME-CONTEXT' to true.  The schema default mechanism
-keeps an explicitly stated false, so a deployment can shadow the suffix away or
-opt out of runtime context without the default turning it back on.")
-
-(defun check-config (config)
-  "Validate CONFIG against the row's schema, for the plugin's CONFIG slot."
-  (schema-validate +config-schema+ config))
+(defconfig persona-config
+  ((prefix
+    :type :string :required t
+    :documentation "The persona prefix text.")
+   (suffix
+    :type :string :default ""
+    :documentation "The persona suffix text.")
+   (complete
+    :type :boolean :default nil
+    :documentation "Whether the prefix replaces the whole prompt.")
+   (include-runtime-context
+    :type :boolean :default t
+    :documentation
+    "Whether dynamic runtime-context snapshots are kept; false suppresses them.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The row
 ;;; ---------------------------------------------------------------------------
-
-(defun %runtime-context-suppressed-p (config)
-  "Whether CONFIG opts out of dynamic runtime-context snapshots.
-
-The original's `!(config.includeRuntimeContext ?? true)': a missing key defaults to
-true (do not suppress), and only an explicitly stated false suppresses.  NIL is
-also this model's false, so the default is a presence test."
-  (if (member :include-runtime-context config)
-      (null (getf config :include-runtime-context))
-      nil))
 
 (defun register-persona (ctx prompts config)
   "Register the persona prefix and suffix sections for CTX's scope; answer the disposers.
 
 CTX is an agent scope context; an unscoped context collides with the prompt
 registry's own persona registration and rejects.  PROMPTS is the prompt registry
-instance.  CONFIG carries the prefix, suffix, and complete-prompt policy."
+instance.  CONFIG is the validated PERSONA-CONFIG carrying the prefix, suffix,
+complete-prompt policy, and runtime-context choice."
   (let ((disposers '()))
-    (format *error-output* "~&PERSONA prompts=~s ctx=~s config=~s~%" prompts ctx config)
     (push (system-prompt-section
      prompts ctx
             (list* :name +persona-prefix-section+
                    :order (system-prompt-get-section-order prompts :deployment-persona-prefix)
-                   :text (getf config :prefix)
-                   (when (getf config :complete)
+                   :text (persona-config-prefix config)
+                   (when (persona-config-complete config)
                      (list :complete t))))
           disposers)
     (push (system-prompt-section
            prompts ctx
            (list :name +persona-suffix-section+
                  :order (system-prompt-get-section-order prompts :deployment-persona-suffix)
-                 :text (or (getf config :suffix) "")))
+                 :text (persona-config-suffix config)))
           disposers)
-    (when (%runtime-context-suppressed-p config)
+    (unless (persona-config-include-runtime-context config)
       (push (system-prompt-suppress-runtime-context prompts ctx) disposers))
     (nreverse disposers)))
 
@@ -109,7 +95,8 @@ instance.  CONFIG carries the prefix, suffix, and complete-prompt policy."
      "The persona row: a scope's prefix and suffix prompt sections.
 
 CONTEXT is the agent scope the sections belong to and PROMPTS the registry they
-register with; both are injected by the composition root.")
+register with; both are injected by the composition root.  CONFIGURATION is the
+composition's validated PERSONA-CONFIG.")
   ((context :initarg :context :reader persona-service-context)
    (prompts :initarg :prompts :reader persona-service-prompts)
    (configuration :initarg :configuration :reader persona-service-configuration)))

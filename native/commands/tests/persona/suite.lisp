@@ -21,7 +21,8 @@ Re-signals a failed activation, so a case that expects a refusal sees one."
                         :context ctx
                         :prompts (host:host-service
                                   ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)
-                        :configuration config)) :provide nil)))
+                        :configuration (make-persona-config config)))
+                :provide nil)))
     (when (eq :failed (host:fiber-state fiber))
       (host:fiber-await fiber))
     fiber))
