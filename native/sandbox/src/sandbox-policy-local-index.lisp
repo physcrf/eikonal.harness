@@ -199,28 +199,26 @@ upstream's `status === 0' answers."
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :runner-command
-         (schema-default
-          (schema-array (schema-string))
-          #())
-         :runner-failure-signatures
-         (schema-default
-          (schema-array (schema-string))
-          #())
-         :probe-timeout-ms
-         (schema-default (schema-natural)
-                         +default-probe-timeout-ms+)))
-  "The provider's configuration shape.
+(defun %string-roots-p (value)
+  "Whether VALUE is a list or vector of strings."
+  (and (or (listp value) (vectorp value))
+       (every #'stringp value)))
 
-A custom runner argv and the failure signatures that recognise its own failures
-default to empty, which means the platform chain decides; the probe bound defaults
-to upstream's five seconds.")
+(deftype string-roots ()
+  '(satisfies %string-roots-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the provider's schema, for its configuration slot."
-  (schema-validate +config-schema+ config))
+(defconfig local-sandbox-provider-config
+  ((runner-command
+    :type string-roots :default #()
+    :documentation
+    "A custom runner argv; empty means the platform chain decides.")
+   (runner-failure-signatures
+    :type string-roots :default #()
+    :documentation
+    "The failure signatures that recognise the custom runner's own failures.")
+   (probe-timeout-ms
+    :type :non-negative-integer :default 5000
+    :documentation "The bound on each functional probe.")))
 
 (defun assert-probe-timeout (value)
   "Refuse VALUE unless it is a positive finite number.
@@ -238,34 +236,29 @@ INVALID-PROBE-TIMEOUT-ERROR, whose report names the caller-facing field."
   value)
 
 (defun resolve-configuration (configuration)
-  "Validate CONFIGURATION and answer the settings ACTIVATE applies.
+  "Check the cross-field constraints of validated CONFIGURATION and answer its settings.
 
-The plugin channel's `:config' validator ran VALIDATE-CONFIG before activation;
-here ACTIVATE runs the same schema before the first wrap, then the cross-field
-checks a schema cannot state.  The custom runner and its failure signatures are
-validated together, because each half without the other is unusable: a runner
-whose failures cannot be recognised would let a broken sandbox pass for a denied
-command.  Signals a refusal before any slot is written, so a failed mount leaves
-no half-configured provider behind."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    (let ((runner (getf validated :runner-command))
-          (signatures (getf validated :runner-failure-signatures))
-          (timeout (getf validated :probe-timeout-ms)))
-      (when (and (zerop (length runner)) (plusp (length signatures)))
-        (error 'runner-signatures-without-runner-error))
-      (when (and (plusp (length runner)) (zerop (length signatures)))
-        (error 'runner-without-signatures-error))
-      (dolist (signature (coerce signatures 'list))
-        (when (or (zerop (length (string-trim +whitespace+ signature)))
-                  (find #\Return signature)
-                  (find #\Newline signature))
-          (error 'invalid-runner-signature-error)))
-      (assert-probe-timeout timeout)
-      (list :runner-command (if (plusp (length runner)) runner nil)
-            :runner-failure-signatures signatures
-            :probe-timeout-ms timeout))))
+The custom runner and its failure signatures are validated together, because each
+half without the other is unusable: a runner whose failures cannot be recognised
+would let a broken sandbox pass for a denied command.  Signals a refusal before
+any slot is written, so a failed mount leaves no half-configured provider behind."
+  (let ((runner (local-sandbox-provider-config-runner-command configuration))
+        (signatures
+          (local-sandbox-provider-config-runner-failure-signatures configuration))
+        (timeout (local-sandbox-provider-config-probe-timeout-ms configuration)))
+    (when (and (zerop (length runner)) (plusp (length signatures)))
+      (error 'runner-signatures-without-runner-error))
+    (when (and (plusp (length runner)) (zerop (length signatures)))
+      (error 'runner-without-signatures-error))
+    (dolist (signature (coerce signatures 'list))
+      (when (or (zerop (length (string-trim +whitespace+ signature)))
+                (find #\Return signature)
+                (find #\Newline signature))
+        (error 'invalid-runner-signature-error)))
+    (assert-probe-timeout timeout)
+    (list :runner-command (if (plusp (length runner)) runner nil)
+          :runner-failure-signatures signatures
+          :probe-timeout-ms timeout)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -281,10 +274,11 @@ service's lifetime, as upstream caches it — and wraps every execution under th
 policy it is handed.  A host with no usable runner fails closed with
 SANDBOX_UNAVAILABLE when a wrap is attempted, so a command never runs unconfined.
 
-CONFIGURATION is the row's own configuration plist: `:RUNNER-COMMAND' is a custom
-runner argv, an operator assertion spawned with a bwrap-compatible profile and
-recognised by the configured `:RUNNER-FAILURE-SIGNATURES' rather than by a probe;
-`:PROBE-TIMEOUT-MS' bounds each functional probe.  INTERNALS carries the test seam
+CONFIGURATION is the composition's validated LOCAL-SANDBOX-PROVIDER-CONFIG:
+`:RUNNER-COMMAND' is a custom runner argv, an operator assertion spawned with a
+bwrap-compatible profile and recognised by the configured
+`:RUNNER-FAILURE-SIGNATURES' rather than by a probe; `:PROBE-TIMEOUT-MS' bounds
+each functional probe.  INTERNALS carries the test seam
 (`:PLATFORM', `:CHAIN', `:PROBE-BWRAP'), the counterpart of upstream's `internals'.
 
 ACTIVATE resolves the configuration before any wrap, so an unusable pair fails the

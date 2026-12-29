@@ -129,7 +129,11 @@ fiber withdraws it."
   (let ((ctx (host:make-context)))
     (values
      ctx
-     (host:context-mount-bundle ctx (list (make-local-sandbox-provider :configuration config)) :provide (list (cons :local-sandbox-provider
+     (host:context-mount-bundle ctx (list (make-local-sandbox-provider
+                                           :configuration
+                                           (eikonal.harness.native.sandbox-local:make-local-sandbox-provider-config
+                                            config)))
+                            :provide (list (cons :local-sandbox-provider
                                  +sandbox-service-name+))))))
 
 (defun mount-provider (config)

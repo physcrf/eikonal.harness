@@ -556,7 +556,9 @@ provider did."
 and confines through the seam generic."
   (declare (ignore name))
   (eikonal.harness.native.sandbox-local:make-local-sandbox-provider
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.sandbox-local:make-local-sandbox-provider-config
+    config)))
 
 (defmethod eikonal.harness.native.host:instantiate-hosted-service
     ((name (eql :settings-service)) host config)

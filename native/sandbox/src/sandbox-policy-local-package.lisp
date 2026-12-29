@@ -23,13 +23,7 @@
 (defpackage #:eikonal.harness.native.sandbox-local
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:schema-array
-                #:schema-default
-                #:schema-natural
-                #:schema-object
-                #:schema-string
-                #:schema-validate
-                #:validation-error)
+                #:defconfig)
   (:import-from #:eikonal.harness.native.sandbox
                 #:sandbox-confine
                 #:make-sandbox-unavailable-error
@@ -62,8 +56,11 @@
    #:probe-status
 
    ;; the configuration
-   #:+config-schema+
-   #:validate-config
+   #:local-sandbox-provider-config
+   #:make-local-sandbox-provider-config
+   #:local-sandbox-provider-config-runner-command
+   #:local-sandbox-provider-config-runner-failure-signatures
+   #:local-sandbox-provider-config-probe-timeout-ms
    #:resolve-configuration
 
    ;; the refusals this module authors

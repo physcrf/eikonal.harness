@@ -192,7 +192,9 @@ over them, then the tools and the loop.")
   (declare (ignore host))
   (eikonal.harness.native.sandbox-local:make-local-sandbox-provider
    :name eikonal.harness.native.sandbox:+sandbox-service-name+
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.sandbox-local:make-local-sandbox-provider-config
+    config)))
 
 (defun %sandbox-policy (host config)
   (make-instance 'eikonal.harness.native.sandbox-policy:sandbox-policy
