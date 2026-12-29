@@ -248,8 +248,11 @@ messages."
                                      :ctx ctx :session session :retained retained)))
       (host:context-on ctx 'session/event
                          (lambda (session event)
-                           (%context-projection-follow
-                            projection session (decode-event event))))
+                           (handle-event
+                            event
+                            (lambda (decoded)
+                              (%context-projection-follow
+                               projection session decoded)))))
       projection)))
 
 (defun %context-projection-follow (projection subject event)

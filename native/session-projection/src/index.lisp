@@ -284,7 +284,10 @@ the context's rollback never leaves a handler naming a dead registry."
             registry
             (funcall on 'session/event
                      (lambda (session event)
-                       (%drive registry session (decode-event event)))))
+                       (handle-event
+                        event
+                        (lambda (decoded)
+                          (%drive registry session decoded))))))
            (setf success t)
            registry)
       (unless success

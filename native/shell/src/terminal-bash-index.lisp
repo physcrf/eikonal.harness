@@ -123,20 +123,22 @@ refreshes."
   (unless (string= "SESSION/EVENT" (string name))
     (return-from %fence-dispatch nil))
   (destructuring-bind (session event) args
-    (let ((event (decode-event event)))
-      (unless (and (eq session (agent-session owner))
-                   (eq (event-type event) :sandbox/mode))
-        (return-from %fence-dispatch nil))
-      (let* ((backend (sandbox-mode-fence-state-backend state))
-             (policy (and backend (backend-sandbox-policy backend)))
-             (terminals (and backend (backend-terminals backend)))
-             (folded (and policy (sandbox-policy-override-of policy session)))
-             (current (or folded (and policy (sandbox-policy-default-mode policy))))
-             (next (sandbox-mode-event-mode event)))
-        (when (and (not (eq next current))
-                   terminals
-                   (terminal-has-owner-activity terminals owner))
-          (error 'sandbox-mode-fenced-error :from-mode current :to-mode next)))))
+    (handle-event
+     event
+     (lambda (event)
+       (unless (and (eq session (agent-session owner))
+                    (eq (event-type event) :sandbox/mode))
+         (return-from %fence-dispatch nil))
+       (let* ((backend (sandbox-mode-fence-state-backend state))
+              (policy (and backend (backend-sandbox-policy backend)))
+              (terminals (and backend (backend-terminals backend)))
+              (folded (and policy (sandbox-policy-override-of policy session)))
+              (current (or folded (and policy (sandbox-policy-default-mode policy))))
+              (next (sandbox-mode-event-mode event)))
+         (when (and (not (eq next current))
+                    terminals
+                    (terminal-has-owner-activity terminals owner))
+           (error 'sandbox-mode-fenced-error :from-mode current :to-mode next))))))
   nil)
 
 ;;; ---------------------------------------------------------------------------

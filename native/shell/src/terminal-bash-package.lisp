@@ -90,9 +90,9 @@
                 #:sandbox-policy-resolve
                 #:sandbox-policy-default-mode)
   (:import-from #:eikonal.harness.native.session
-                #:decode-event
                 #:event-type
                 #:event-data
+                #:handle-event
                 #:sandbox-mode-event-mode)
   (:import-from #:eikonal.harness.native.agent
                 #:agent

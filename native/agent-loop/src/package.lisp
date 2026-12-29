@@ -48,6 +48,7 @@
                 #:event-seq
                 #:event-source-event-seqs
                 #:event-type
+                #:handle-event
                 #:header-equals
                 #:inbox-spliced-event-inserted
                 #:interrupted-turn-closers

@@ -582,7 +582,10 @@ agents never inherits hidden automatic authority from an earlier producer."
                (lambda (payload) (driver-on-inbox-discarded driver payload)))
     (%register service 'session/event
                (lambda (session event)
-                 (driver-on-session-event driver session (decode-event event))))
+                 (handle-event
+                  event
+                  (lambda (decoded)
+                    (driver-on-session-event driver session decoded)))))
     (%register service 'agent/pre-step
                (lambda (payload next) (driver-pre-step driver payload next)))
     (service-add-disposer service (lambda () (%shutdown service)))

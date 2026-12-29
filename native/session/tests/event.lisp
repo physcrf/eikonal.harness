@@ -69,6 +69,13 @@
     (handle-event event (lambda (received) (setf seen received)))
     (is (eq event seen))))
 
+(test handle-event-decodes-a-wire-plist-at-the-boundary
+  (let* ((plist (envelope-plist :turn/start 0 1 (list :turn 1)))
+         (seen nil))
+    (handle-event plist (lambda (received) (setf seen received)))
+    (is (typep seen 'turn-start-event))
+    (is (equal 1 (turn-start-event-turn seen)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Appending a typed event
 ;;; ---------------------------------------------------------------------------

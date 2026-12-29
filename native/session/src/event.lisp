@@ -164,9 +164,13 @@ compatibility the `ignorable' marker builds on."
   (:documentation
    "Hand EVENT to HANDLER.
 
-HANDLER is a function of one argument.  The generic is the extension point the
-agent loop's listener migrates onto: a later slice can specialize it per event
-class without changing the call site."))
+HANDLER is a function of one argument and is always called with a typed
+SESSION-EVENT.  EVENT may be a wire plist at a decode boundary; the CONS method
+decodes it first.  DEFINE-EVENT installs a method per event class, and the
+SESSION-EVENT method covers message classes and unknown raw events."))
+
+(defmethod handle-event ((event cons) handler)
+  (handle-event (decode-event event) handler))
 
 (defmethod handle-event ((event session-event) handler)
   (funcall handler event))
@@ -242,6 +246,9 @@ A required slot is always encoded; an optional one only when it was stated."
                                                             (symbol-name slot))
                                                     "KEYWORD")
                                    :reader presence))))
+
+       (defmethod handle-event ((event ,class) handler)
+         (funcall handler event))
 
        (defmethod encode-event-data ((event ,class))
          (or (append
