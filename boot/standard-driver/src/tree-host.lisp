@@ -113,6 +113,8 @@ over them, then the tools and the loop.")
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.agent:agent-registry
                  :name eikonal.harness.native.agent:+agents-service-name+
+                 :dependencies
+                 (list eikonal.harness.native.session-projection:+session-projections-service-name+)
                  :context host
                  :projections
                  (eikonal.harness.native.host:host-service
@@ -186,6 +188,8 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.sandbox-policy:sandbox-policy
                  :name
                  eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
+                 :dependencies
+                 (list eikonal.harness.native.session-projection:+session-projections-service-name+)
                  :context host
                  :projections
                  (eikonal.harness.native.host:host-service
@@ -301,6 +305,9 @@ over them, then the tools and the loop.")
 (defun %llm-retry-service (host config)
   (make-instance 'eikonal.harness.native.llm-retry:llm-retry-service
                  :context host
+                 :dependencies
+                 (list eikonal.harness.native.agent:+agents-service-name+
+                       eikonal.harness.native.session-projection:+session-projections-service-name+)
                  :registry
                  (eikonal.harness.native.host:host-service
                   host
@@ -603,6 +610,12 @@ over them, then the tools and the loop.")
 (defun %tool-runtime-service (host config)
   (make-instance 'eikonal.harness.native.tools:tool-runtime-service
                  :name eikonal.harness.native.tools:+tool-runtime-service-name+
+                 :dependencies
+                 (list eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                       eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+
+                       eikonal.harness.native.user-approval:+approval-service-name+
+                       eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
+                       eikonal.harness.native.working-directory:+working-directory-service-name+)
                  :context host
                  :system-prompt
                  (eikonal.harness.native.host:host-service
@@ -632,6 +645,8 @@ over them, then the tools and the loop.")
 (defun %native-executor (host config)
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.tool-executor:native-executor
+                 :dependencies
+                 (list eikonal.harness.native.tools:+tool-runtime-service-name+)
                  :registry
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.tools:+tool-runtime-service-name+)))
@@ -645,6 +660,8 @@ over them, then the tools and the loop.")
 
 (defun %llm-deepseek-service (host config)
   (make-instance 'eikonal.harness.native.llm-deepseek:llm-deepseek-service
+                 :dependencies
+                 (list 'eikonal.harness.native.llm:llm)
                  :context host
                  :configuration config
                  :fetch (getf config :fetch)
@@ -668,6 +685,12 @@ over them, then the tools and the loop.")
 (defun %agent-loop-service (host config)
   (make-instance 'eikonal.harness.native.agent-loop:agent-loop-service
                  :name eikonal.harness.native.agent-loop:+agent-loop-service-name+
+                 :dependencies
+                 (list eikonal.harness.native.agent:+agents-service-name+
+                       eikonal.harness.native.session:+sessions-service-name+
+                       eikonal.harness.native.tools:+tool-runtime-service-name+
+                       eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                       eikonal.harness.native.session-projection:+session-projections-service-name+)
                  :context host
                  :configuration config
                  :agents
@@ -767,8 +790,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "deepseek-llm-api-extensions" "native-context-plugin"
           (list :services (vector '%deepseek-llm-api-extensions)))
      (row "agent" "native-context-plugin"
-          (list :services (vector '%agent-registry))
-          :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
+          (list :services (vector '%agent-registry)))
      ;; The native session store through the service-bundle row.  The row states
      ;; the native keyword the hosted rule below constructs and maps it to the
      ;; key consumers resolve, +SESSIONS-SERVICE-NAME+.
@@ -806,8 +828,7 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector '%sandbox-policy)
                 :config (append (list :mode mode :workspace-root workspace)
                                 (when (driver-config-extra-roots view)
-                                  (list :extra-roots (driver-config-extra-roots view)))))
-          :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
+                                  (list :extra-roots (driver-config-extra-roots view))))))
      ;; Upstream carries `timeoutMs: 60000' here (bundle/base/cordis.patch.yml);
      ;; without it the executor's own 120000 default applied, which is twice the
      ;; command budget the standard profile states.  log.md §4.7 lists this row
@@ -892,12 +913,10 @@ and route the upstream bundle computes with an expression is read from it here."
           :inject (list eikonal.harness.native.agent:+agents-service-name+))
      ;; Upstream's base tree places this row after `jobs' and before `settings';
      ;; the driver's dependency order puts `settings' earlier, so the row keeps the
-     ;; one neighbour it can.  It injects the agent registry and the projection
-     ;; registry, both of which precede it here.
+     ;; one neighbour it can.  The service instance names the agent registry and
+     ;; the projection registry as its dependencies, so the row states no inject.
      (row "llm-retry" "native-context-plugin"
-          (list :services (vector '%llm-retry-service) :provide nil)
-          :inject (list eikonal.harness.native.agent:+agents-service-name+
-                        eikonal.harness.native.session-projection:+session-projections-service-name+))
+          (list :services (vector '%llm-retry-service) :provide nil))
      (row "session-projection-cache" "native-context-plugin"
           (list :services (vector '%session-projection-cache-service)
                 :config (list :write-every-events 200 :write-interval-ms 5000))
@@ -1000,21 +1019,16 @@ and route the upstream bundle computes with an expression is read from it here."
                 :config (list :default "standard"))
           :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
      ;; The tool registry is the native service now.  Its prompt registry and its
-     ;; four capability seams are constructor arguments the hosted rule resolves,
-     ;; so the row injects each one the composition mounts; the row's `:provide'
-     ;; entry maps the service's own name (`:TOOL-RUNTIME-SERVICE') onto
-     ;; +TOOL-RUNTIME-SERVICE-NAME+, the key every consumer resolves.
+     ;; four capability seams are constructor arguments the hosted rule resolves;
+     ;; the service instance states them as dependencies, so the row states no
+     ;; inject list.  The row's `:provide' entry maps the service's own name
+     ;; (`:TOOL-RUNTIME-SERVICE') onto +TOOL-RUNTIME-SERVICE-NAME+, the key every
+     ;; consumer resolves.
      (row "tools" "native-context-plugin"
-          (list :services (vector '%tool-runtime-service))
-          :inject (list eikonal.harness.native.system-prompt:+system-prompt-service-name+
-                        eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+
-                        eikonal.harness.native.user-approval:+approval-service-name+
-                        eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
-                        eikonal.harness.native.working-directory:+working-directory-service-name+))
+          (list :services (vector '%tool-runtime-service)))
      ;; Execution form as a composition decision, as upstream's bundle states it.
      (row "tool-executor-native" "native-context-plugin"
-          (list :services (vector '%native-executor) :provide nil)
-          :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+))
+          (list :services (vector '%native-executor) :provide nil))
      ;; The persona text travels here rather than on the agent face's `persona'
      ;; row: `persona' registers the `deployment:persona-prefix' prompt section,
      ;; which this row owns, and the preset comment says the row exists to
@@ -1036,16 +1050,10 @@ and route the upstream bundle computes with an expression is read from it here."
                               ;; not a function: the tree is read back from a data
                               ;; file.
                               :fetch 'eikonal.harness.util.http:http-request)
-                        (when base-url (list :base-url base-url))))
-          :inject (list 'eikonal.harness.native.llm:llm))
+                        (when base-url (list :base-url base-url)))))
      (row "agent-loop" "native-context-plugin"
           (list :services (vector '%agent-loop-service)
-                :config (list :agents #()))
-          :inject (list eikonal.harness.native.agent:+agents-service-name+
-                        eikonal.harness.native.session:+sessions-service-name+
-                        eikonal.harness.native.tools:+tool-runtime-service-name+
-                        eikonal.harness.native.system-prompt:+system-prompt-service-name+
-                        eikonal.harness.native.session-projection:+session-projections-service-name+)))))
+                :config (list :agents #()))))))
 
 (defun flatten-rows (rows)
   "ROWS with every container kept beside the rows it holds, in mount order.
@@ -1067,4 +1075,3 @@ so flattening counts the container and its children alike."
                  (if children
                      (cons entry (flatten-rows children))
                      (list entry)))))
-

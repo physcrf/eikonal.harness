@@ -89,6 +89,31 @@ whole face from 0.2.1.")
     (when (getf entry :group)
       (is (listp (getf entry :config))))))
 
+(test some-host-rows-schedule-on-service-dependencies
+  (let ((rows (host-rows (test-config))))
+    (dolist (id '("agent" "sandbox-policy" "llm-retry" "tools"
+                  "tool-executor-native" "llm-deepseek" "agent-loop"))
+      (let ((row (find id rows :key (lambda (entry) (getf entry :id))
+                       :test #'string=)))
+        (is (not (null row)))
+        (is (null (getf row :inject))
+            (format nil "row ~a still declares :inject" id)))))
+  (let* ((config (test-config))
+         (driver (start config)))
+    (unwind-protect
+         (let ((ctx (getf driver :ctx)))
+           (is (member
+                eikonal.harness.native.session-projection:+session-projections-service-name+
+                (eikonal.harness.native.service:service-dependencies
+                 (eikonal.harness.native.host:context-get
+                  ctx eikonal.harness.native.agent:+agents-service-name+))))
+           (is (member
+                eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                (eikonal.harness.native.service:service-dependencies
+                 (eikonal.harness.native.host:context-get
+                  ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))))
+      (funcall (getf driver :stop)))))
+
 (test the-declared-faces-are-the-ones-the-upstream-files-state
   ;; The two counts above are the upstream files' own `- id:' counts, so a row
   ;; added to or dropped from either face fails here before it can silently
