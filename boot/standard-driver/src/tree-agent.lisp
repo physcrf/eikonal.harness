@@ -812,7 +812,8 @@ provider."
                    host eikonal.harness.native.user-approval:+approval-service-name+)
         :llm (eikonal.harness.native.host:host-service
               host 'eikonal.harness.native.llm:llm))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-fs:make-tool-fs-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-title:session-title-service (host config)
@@ -1185,7 +1186,8 @@ configuration object."
                        :llm
                        (eikonal.harness.native.host:host-service
                         host 'eikonal.harness.native.llm:llm))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-fs:make-tool-fs-config config)))
 
 (defun %tool-fs-search-service (host config)
   (make-instance 'eikonal.harness.native.tool-fs-search:tool-fs-search-service

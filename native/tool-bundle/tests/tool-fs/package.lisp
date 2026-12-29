@@ -15,12 +15,11 @@
                 #:tool-fs-service
                 #:+tool-fs-inject+
                 #:resolve-tool-fs-config
+                #:make-tool-fs-config
                 #:plan-patch
                 #:commit-patch
                 #:patch-tool-error
                 #:patch-tool-error-code
-                #:+config-schema+
-                #:check-config
                 #:register-tool-fs
                 #:+read-limit+
                 #:+stream-min-size+

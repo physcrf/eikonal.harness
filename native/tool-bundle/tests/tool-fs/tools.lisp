@@ -116,7 +116,8 @@
                          :prompts prompts
                          :working-directory :stub)))
     (let ((fiber (host:context-mount-bundle ctx (list (make-tool-fs-service
-                               :context ctx :services services :configuration nil)) :provide nil)))
+                               :context ctx :services services
+                               :configuration (make-tool-fs-config nil))) :provide nil)))
       ;; One check, as the plugin's pending-state case had: a failed mount names
       ;; the missing dependency and leaves the registry untouched.
       (is (and (eq :failed (host:fiber-state fiber))

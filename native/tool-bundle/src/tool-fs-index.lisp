@@ -38,47 +38,50 @@
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :read-limit (schema-default (schema-number)
-                                                 +read-limit+)
-         :read-max-line-length
-         (schema-default (schema-number)
-                                     +read-max-line-length+)
-         :read-max-bytes (schema-default (schema-number)
-                                                     +read-max-bytes+)
-         :read-stream-min-size
-         (schema-default (schema-number)
-                                     +stream-min-size+)
-         ;; The four switches: a stated NIL removes the tool, its guidance, and its
-         ;; schema together.
-         :read (schema-default (schema-boolean) t)
-         :read-image (schema-default (schema-boolean) t)
-         :write (schema-default (schema-boolean) t)
-         :edit (schema-default (schema-boolean) t)
-         ;; Opt-in, as the shipped compositions keep it: the tool is present only
-         ;; when a deployment states it.
-         :apply-patch (schema-default (schema-boolean) nil)))
-  "The service's configuration shape.
-
-Every cap declares the default the original declares, so an omitted key resolves
-to the same value and an explicit one stands — including a stated zero, which the
-positive-integer assertion then refuses.")
-
-(defun check-config (config)
-  "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schema-validate +config-schema+ config))
+(defconfig tool-fs-config
+  ((read-limit
+    :type :number :default 2000
+    :documentation
+    "The default and maximum number of lines one `read' call returns.")
+   (read-max-line-length
+    :type :number :default 2000
+    :documentation "The maximum characters one retained line may have.")
+   (read-max-bytes
+    :type :number :default 51200
+    :documentation "The maximum bytes one `read' window may carry.")
+   (read-stream-min-size
+    :type :number :default 10485760
+    :documentation "The file size at or above which a read streams.")
+   ;; The four switches: a stated NIL removes the tool, its guidance, and its
+   ;; schema together.
+   (read :type :boolean :default t
+         :documentation "Whether the `read' tool is registered.")
+   (read-image :type :boolean :default t
+               :documentation "Whether the `read_image' tool is registered.")
+   (write :type :boolean :default t
+          :documentation "Whether the `write' tool is registered.")
+   (edit :type :boolean :default t
+         :documentation "Whether the `edit' tool is registered.")
+   ;; Opt-in, as the shipped compositions keep it: the tool is present only
+   ;; when a deployment states it.
+   (apply-patch :type :boolean :default nil
+                :documentation "Whether the `apply_patch' tool is registered.")))
 
 (defun resolve-tool-fs-config (config)
-  "Validate CONFIG and answer the deployment plist the service registers under.
+  "Answer the deployment plist the service registers under from validated CONFIG.
 
 The original plugin's `CONFIG' channel ran the schema before `apply', so an
 omitted switch took its declared default.  ACTIVATE calls this first, which is
 what makes an unusable cap register nothing at all."
-  (multiple-value-bind (value issues) (check-config (or config '()))
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+  (list :read-limit (tool-fs-config-read-limit config)
+        :read-max-line-length (tool-fs-config-read-max-line-length config)
+        :read-max-bytes (tool-fs-config-read-max-bytes config)
+        :read-stream-min-size (tool-fs-config-read-stream-min-size config)
+        :read (tool-fs-config-read config)
+        :read-image (tool-fs-config-read-image config)
+        :write (tool-fs-config-write config)
+        :edit (tool-fs-config-edit config)
+        :apply-patch (tool-fs-config-apply-patch config)))
 
 (defun %assert-positive-integer (name value)
   "Refuse VALUE unless it is a positive integer, naming the upstream field NAME."

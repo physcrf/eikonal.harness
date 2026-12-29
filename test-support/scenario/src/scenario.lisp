@@ -492,7 +492,7 @@ is the same code path a user hits, not a stub."
                  (eikonal.harness.native.host:host-service
                   ctx eikonal.harness.native.working-directory:+working-directory-service-name+)
                  :sandbox-policy policy)
-       '()))
+       (eikonal.harness.native.tool-fs:make-tool-fs-config '())))
     (setf *fs-root* root)
     root))
 

@@ -30,12 +30,7 @@
 (defpackage #:eikonal.harness.native.tool-fs
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-boolean
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-null-p
@@ -156,8 +151,17 @@
    #:tool-fs-service-services
    #:tool-fs-service-configuration
    #:+tool-fs-inject+
-   #:+config-schema+
-   #:check-config
+   #:tool-fs-config
+   #:make-tool-fs-config
+   #:tool-fs-config-read-limit
+   #:tool-fs-config-read-max-line-length
+   #:tool-fs-config-read-max-bytes
+   #:tool-fs-config-read-stream-min-size
+   #:tool-fs-config-read
+   #:tool-fs-config-read-image
+   #:tool-fs-config-write
+   #:tool-fs-config-edit
+   #:tool-fs-config-apply-patch
    #:resolve-tool-fs-config
    #:register-tool-fs
    #:plan-patch
