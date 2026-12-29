@@ -20,25 +20,34 @@
          (state (baseline-instruction-state files)))
     (is (equal (list (candidate-scope-key "." "AGENTS.md")
                      (candidate-scope-key "pkg" "AGENTS.md"))
-               (getf state :changes-order)))
-    (let ((change (gethash (candidate-scope-key "." "AGENTS.md") (getf state :changes))))
+               (instruction-baseline-state-changes-order state)))
+    (let ((change (gethash (candidate-scope-key "." "AGENTS.md")
+                           (instruction-baseline-state-changes state))))
       (is (eq :set (getf change :action)))
       (is (equal "AGENTS.md" (getf change :path)))
       (is (equal (instruction-content-sha1 "root") (getf change :digest))))
-    (let ((version (gethash (candidate-scope-key "." "AGENTS.md") (getf state :versions))))
-      (is (string= "v1" (getf version :version)))
-      (is (equal (instruction-content-sha1 "root") (getf version :digest)))
-      (is (equal (trimmed-instruction-digest "root") (getf version :trimmed-digest))))
-    (is (null (gethash (candidate-scope-key "pkg" "AGENTS.md") (getf state :versions))))))
+    (let ((version (gethash (candidate-scope-key "." "AGENTS.md")
+                            (instruction-baseline-state-versions state))))
+      (is (string= "v1" (instruction-version-state-version version)))
+      (is (equal (instruction-content-sha1 "root")
+                 (instruction-version-state-digest version)))
+      (is (equal (trimmed-instruction-digest "root")
+                 (instruction-version-state-trimmed-digest version))))
+    (is (null (gethash (candidate-scope-key "pkg" "AGENTS.md")
+                       (instruction-baseline-state-versions state))))))
 
 (test retains-only-cache-updates-a-rendered-change-represents
   (let* ((change-a (list :action :set :scope "a" :path "p" :digest "d"))
          (change-b (list :action :set :scope "b" :path "q" :digest "e"))
-         (updates (list (list :change change-a :state (list :path "p"))
-                        (list :change change-b :state (list :path "q"))))
+         (updates (list (make-instruction-version-update
+                         :change change-a
+                         :state (make-instruction-version-state :path "p"))
+                        (make-instruction-version-update
+                         :change change-b
+                         :state (make-instruction-version-state :path "q"))))
          (retained (retained-instruction-version-updates updates (list change-a))))
     (is (= 1 (length retained)))
-    (is (eq change-a (getf (first retained) :change)))))
+    (is (eq change-a (instruction-version-update-change (first retained))))))
 
 (test apply-instruction-version-updates-sets-then-deletes-and-drops-an-empty-cache
   (let* ((agent (make-agent "/x"))
@@ -46,10 +55,15 @@
          (cache (instruction-version-cache))
          (change (list :action :set :scope "s" :path "p" :digest "d")))
     (apply-instruction-version-updates
-     session (list (list :change change :state (list :path "p"))) cache)
+     session
+     (list (make-instruction-version-update
+            :change change
+            :state (make-instruction-version-state :path "p")))
+     cache)
     (is (hash-table-p (gethash session cache)))
     (is (= 1 (hash-table-count (gethash session cache))))
-    (apply-instruction-version-updates session (list (list :change change)) cache)
+    (apply-instruction-version-updates
+     session (list (make-instruction-version-update :change change)) cache)
     (is (null (gethash session cache)))))
 
 (test a-version-cache-is-session-isolated
@@ -57,6 +71,11 @@
          (second (agent-session (make-agent "/y")))
          (cache (instruction-version-cache))
          (change (list :action :set :scope "s" :path "p" :digest "d")))
-    (apply-instruction-version-updates first (list (list :change change :state (list :path "p"))) cache)
+    (apply-instruction-version-updates
+     first
+     (list (make-instruction-version-update
+            :change change
+            :state (make-instruction-version-state :path "p")))
+     cache)
     (is (hash-table-p (gethash first cache)))
     (is (null (gethash second cache)))))

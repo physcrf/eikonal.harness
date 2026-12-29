@@ -181,19 +181,23 @@ and TOUCHED-PATHS the directories a file touch crossed."
                (observed-baseline (baseline-instruction-state
                                    (getf instructions :observed)))
                (excluded-scopes (make-hash-table :test #'equal)))
-          (dolist (scope (getf observed-baseline :changes-order))
+          (dolist (scope (instruction-baseline-state-changes-order observed-baseline))
             (setf (gethash scope excluded-scopes) t))
-          (dolist (scope (getf baseline :changes-order))
+          (dolist (scope (instruction-baseline-state-changes-order baseline))
             (remhash scope excluded-scopes))
           (setf excluded-baseline-scopes excluded-scopes
                 next-preparation (list :identity identity :excluded-scopes excluded-scopes))
           (let ((version-states (gethash session instruction-versions)))
-            (when (and (null version-states) (plusp (hash-table-count (getf baseline :versions))))
+            (when (and (null version-states)
+                       (plusp (hash-table-count
+                               (instruction-baseline-state-versions baseline))))
               (setf version-states (make-hash-table :test #'equal)
                     (gethash session instruction-versions) version-states))
             (when version-states
-              (dolist (scope (getf baseline :versions-order))
-                (setf (gethash scope version-states) (gethash scope (getf baseline :versions))))))
+              (dolist (scope (instruction-baseline-state-versions-order baseline))
+                (setf (gethash scope version-states)
+                      (gethash scope
+                               (instruction-baseline-state-versions baseline))))))
           (when (and (not keep-visible-baseline)
                      instructions
                      (plusp (length (getf (getf instructions :rendered) :text))))
@@ -202,7 +206,7 @@ and TOUCHED-PATHS the directories a file touch crossed."
                                        (getf (getf instructions :rendered) :text))))
                    (replacement-scopes (make-hash-table :test #'equal))
                    (replacement-removals '()))
-              (dolist (scope (getf baseline :changes-order))
+              (dolist (scope (instruction-baseline-state-changes-order baseline))
                 (setf (gethash scope replacement-scopes) t))
               (when replace-previous-baseline
                 (dolist (change (%workspace-instruction-changes visible-baseline))
@@ -213,8 +217,12 @@ and TOUCHED-PATHS the directories a file touch crossed."
                           replacement-removals))))
               (setf replacement-removals (nreverse replacement-removals))
               (let ((baseline-changes (append replacement-removals
-                                              (loop for scope in (getf baseline :changes-order)
-                                                    collect (gethash scope (getf baseline :changes))))))
+                                              (loop for scope in
+                                                    (instruction-baseline-state-changes-order
+                                                     baseline)
+                                                    collect (gethash scope
+                                                                     (instruction-baseline-state-changes
+                                                                      baseline))))))
                 (loop for block across baseline-content do (push block content))
                 (setf changes (append changes baseline-changes))
                 (setf authority-messages

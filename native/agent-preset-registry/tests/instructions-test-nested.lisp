@@ -261,11 +261,13 @@ Answers (VALUES CTX FS)."
   (let* ((state (baseline-instruction-state
                  (list (list :absolute-path "/repo/AGENTS.md" :display-path "AGENTS.md"
                              :content "root rule"))))
-         (change (gethash (candidate-scope-key "." "AGENTS.md") (getf state :changes))))
+         (change (gethash (candidate-scope-key "." "AGENTS.md")
+                          (instruction-baseline-state-changes state))))
     (is (eq :set (getf change :action)))
     (is (equal "AGENTS.md" (getf change :path)))
     (is (= 40 (length (getf change :digest))))
-    (is (zerop (hash-table-count (getf state :versions))))))
+    (is (zerop (hash-table-count
+                (instruction-baseline-state-versions state))))))
 
 (test creates-and-releases-version-cache-state-only-for-non-empty-updates
   (let* ((ctx (boot-recording (list :max-bytes 65536)))
@@ -278,14 +280,19 @@ Answers (VALUES CTX FS)."
     (is (null (gethash (agent-session agent) cache)))
     (apply-instruction-version-updates
      (agent-session agent)
-     (list (list :change change :state (list :path "AGENTS.md" :version "v1"
-                                             :digest "digest" :trimmed-digest "trimmed")))
+     (list (make-instruction-version-update
+            :change change
+            :state (make-instruction-version-state
+                    :path "AGENTS.md" :version "v1"
+                    :digest "digest" :trimmed-digest "trimmed")))
      cache)
     (is (gethash (candidate-scope-key "." "AGENTS.md") (gethash (agent-session agent) cache)))
     (apply-instruction-version-updates
      (agent-session agent)
-     (list (list :change (list :action :remove :scope (candidate-scope-key "." "AGENTS.md")
-                               :path "AGENTS.md")))
+     (list (make-instruction-version-update
+            :change (list :action :remove
+                          :scope (candidate-scope-key "." "AGENTS.md")
+                          :path "AGENTS.md")))
      cache)
     (is (null (gethash (agent-session agent) cache)))))
 

@@ -127,6 +127,22 @@
    #:reconcile-instruction-context
    #:agent-instructions-message
    #:instruction-version-cache
+   #:instruction-version-state
+   #:make-instruction-version-state
+   #:instruction-version-state-path
+   #:instruction-version-state-version
+   #:instruction-version-state-digest
+   #:instruction-version-state-trimmed-digest
+   #:instruction-version-update
+   #:make-instruction-version-update
+   #:instruction-version-update-change
+   #:instruction-version-update-state
+   #:instruction-baseline-state
+   #:make-instruction-baseline-state
+   #:instruction-baseline-state-changes
+   #:instruction-baseline-state-changes-order
+   #:instruction-baseline-state-versions
+   #:instruction-baseline-state-versions-order
 
    ;; refusals this module authors itself
    #:agent-instructions-error
