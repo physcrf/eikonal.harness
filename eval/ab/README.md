@@ -76,7 +76,7 @@ profile 的初始化目录可能不可写；`DSH_PROFILE`/`DSH_PROFILE_DIR` 是 
   分类；sandbox 可用性仍按上条 caveat 单列。
 - **工具面不对称**：eikonal 的 standard 树挂载 20 个工具（含 `present`）；DSH headless
   的 base 树没有 `present`，却有 `apply_patch`。2026-12-30 结果中 eikonal 调
-  `present` 53 次、DSH 0 次；DSH 调 `apply_patch` 15 次、eikonal 0 次。`report.py`
+  `present` 47 次、DSH 0 次；DSH 调 `apply_patch` 15 次、eikonal 0 次。`report.py`
   的「工具使用」与「差异较大的任务」两节把这点显式列出；步骤/token 差值里有一部分
   来自工具面，不应直接当作模型效率差异。
 - **预算对齐后的结果**：2026-12-29 重跑双方都 62/62；`no-bash-multi-edit` 双方

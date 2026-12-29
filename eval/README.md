@@ -55,8 +55,8 @@ DEEPSEEK_API_KEY=... sbcl --non-interactive --load eval/real-smoke.lisp
 
 [`ab/README.md`](ab/README.md) 与 [`ab/report-2026-12-30.md`](ab/report-2026-12-30.md)：
 67 条同任务、同模型、同权限的对照，每任务 3 次运行。双方均 201/201（pass@1 与
-pass@3 都是 100%，每轮通过率方差 0）；计费口径 tokens 275,972 / 274,130，总步数
-784 / 772，墙钟 676.1 s / 916.4 s（DSH 每次运行多一次进程启动）。报告新增「工具
+pass@3 都是 100%，每轮通过率方差 0）；计费口径 tokens 266,018 / 274,130，总步数
+811 / 772，墙钟 616.5 s / 916.4 s（DSH 每次运行多一次进程启动）。报告新增「工具
 使用」「差异较大的任务」两节；两侧工具面不同（eikonal 有 `present`，DSH headless
 有 `apply_patch`），步数/token 差值里有一部分来自工具面。历史：2026-12-29 的 62 条
 单次（双方 62/62）、2026-12-15 的旧预算口径与首轮 25 条见
