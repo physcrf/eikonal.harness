@@ -1,6 +1,7 @@
 # 会话格式（HN1.6）
 
-> 状态：设计决定（2026-12-29，HN1.6.1）与 v5 落地（HN1.6.2）；实现分片见 §5。上游一致性已冻结
+> 状态：设计决定（2026-12-29，HN1.6.1）、v5 落地（HN1.6.2）与显式 dsh 交换
+> （HN1.6.3）；实现分片见 §5。上游一致性已冻结
 > （[`native-contract.md`](native-contract.md) §6），这里只决定原生会话的格式与
 > dsh JSONL 的进出口。
 
@@ -48,6 +49,20 @@
 - **导出**：dsh v4 导出是显式操作，只在有外部消费者时使用。原生独有的事件（例如
   `:turn/recovery`）导出时要么保留为 ignorable 行、要么明确拒绝并报告，不能静默
   丢失。
+- **显式入口**：`import-dsh-session` 接受 JSONL 文本或 UTF-8 octets，经 catalog 的
+  strict/current restore 返回 v5 artifact 与源版本；本 build 未声明的 dsh 必需事件
+  仍拒绝，不静默降级。dsh v4 认识而本 build 尚未移植的 4 类事件
+  （`action-cards/decision`、`environment/change`、`team/mode`、
+  `workspace-root/change`）因此仍按未知必需事件拒绝，属于功能未移植而非格式缺陷。
+  `export-dsh-session` 把当前 artifact 写成 dsh v4 JSONL；本 build 声明而 dsh v4
+  没有的事件（当前是 `:action-space/selected`、`:turn/checkpoint`、
+  `:turn/recovery`）默认标 `ignorable` 并在报告里列出，`native-events :refuse`
+  改为拒绝并报告；默认沿用持久化写端的凭据脱敏。dsh v4 词表取自
+  `@deepseek-ai/dsh-session` 0.4.0-rc.1 的 `known-event-types.ts`（66 项），只用于
+  导出分类，不校验原生日志。
+  交换函数处理明文 JSONL（文本或 UTF-8 octets）；压缩容器与目录布局由持久化层负责。
+- **迁移探针**：`tools/check-dsh-exchange.lisp` 驱动 dsh v4 导入 → 导出 → 再导入、
+  报告与拒绝路径。
 - **版本策略**：比当前新的版本拒绝（`unsupported`），旧版本只经迁移链读取；结构
   变化（头形状、事件封套、核心事件语义、surface 机制）才升版本号，新增普通事件
   类型只扩词表。
@@ -66,4 +81,4 @@
 | --- | --- | --- |
 | HN1.6.1 | 已知事件词表修复（`:turn/recovery` 可读回）；persistence 与 catalog 的恢复回归测试；本设计 | 完成（2026-12-29） |
 | HN1.6.2 | 原生 v5 codec / v4→v5 migration / catalog；`+session-format-version+` 升到 5；persistence 写 v5；更新测试与 fixture | 完成（2026-12-29） |
-| HN1.6.3 | dsh v4 显式 importer/exporter（含原生独有事件的报告）与迁移探针 | 待续 |
+| HN1.6.3 | dsh v4 显式 importer/exporter（含原生独有事件的报告）与迁移探针 | 完成（2026-12-29） |

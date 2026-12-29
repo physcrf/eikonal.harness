@@ -10,6 +10,7 @@
                 #:+max-safe-integer+)
   (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
+                #:+known-session-event-types+
                 #:session-log-offset)
   (:import-from #:eikonal.harness.session.session-format-catalog
                 #:+session-format-catalog+)

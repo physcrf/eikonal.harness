@@ -49,6 +49,7 @@
                 #:expand-assistant-stream)
   (:import-from #:eikonal.harness.native.session
                 #:+session-format-version+
+                #:+known-session-event-types+
                 #:event
                 #:session-log-offset
                 #:session-id
@@ -68,6 +69,8 @@
                 #:session-format-catalog-read-header
                 #:session-format-catalog-encode-current-header
                 #:session-format-catalog-encode-current-event
+                #:session-format-current-encoder-encode-header
+                #:session-format-current-encoder-encode-event
                 #:session-format-restore-decode-row
                 #:session-format-restore-finish)
   (:import-from #:eikonal.harness.session.session-format-catalog
@@ -76,7 +79,9 @@
   (:import-from #:eikonal.harness.session.session-format-v2-to-v3
                 #:assert-v3-row-admission)
   (:import-from #:eikonal.harness.session.session-format-v3-to-v4
-                #:assert-v4-row-admission)
+                #:assert-v4-row-admission
+                #:released-v4-session-format-encoder
+                #:restore-released-v5-artifact)
   (:import-from #:eikonal.harness.native.session-persistence
                 #:session-handle
                 #:session-handle-id
@@ -142,6 +147,13 @@
    #:session-log-scan-committed-bytes
    #:session-log-scan-issue
    #:scan-log
+
+   ;; explicit dsh JSONL import/export (HN1.6.3)
+   #:import-dsh-session
+   #:export-dsh-session
+   #:+dsh-v4-event-types+
+   #:dsh-session-export-error
+   #:dsh-session-export-error-events
 
    ;; ---------------------------------------------------------------------
    ;; The Zstandard frame primitives (zstd.ts and its two decoders)

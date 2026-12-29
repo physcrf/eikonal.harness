@@ -21,8 +21,15 @@ advisory lock is an exclusive `session.lock' file, the compression layer calls
 libzstd through CFFI and refuses `:zstd' only when the shared library is absent,
 and `win32.ts' is not ported.  Every operation remains synchronous.
 
-The components load in the order PACKAGE, ERRORS, ZSTD, FORMAT, LEASE, STORAGE,
-GENERATION, MIGRATION-VERIFIER, INDEX."
+HN1.6 adds an explicit dsh JSONL exchange layer: IMPORT-DSH-SESSION converts a
+released dsh generation (or a current log) into a validated native v5 artifact,
+and EXPORT-DSH-SESSION writes a current artifact back as dsh v4, reporting and
+marking native-only rows.  The dsh v4 vocabulary is the last upstream
+generation's, captured for classification; the exchange does not widen the
+native reader's own vocabulary.
+
+The components load in the order PACKAGE, ERRORS, ZSTD, FORMAT, DSH-EXCHANGE,
+LEASE, STORAGE, GENERATION, MIGRATION-VERIFIER, INDEX."
   :version "1.0.0"
   :license "MIT"
   :depends-on ("eikonal.harness.util.closed-set" "alexandria"
@@ -50,6 +57,7 @@ GENERATION, MIGRATION-VERIFIER, INDEX."
                              (:file "errors")
                              (:file "zstd")
                              (:file "format")
+                             (:file "dsh-exchange")
                              (:file "lease")
                              (:file "storage")
                              (:file "generation")
@@ -84,6 +92,7 @@ GENERATION, MIGRATION-VERIFIER, INDEX."
                              (:file "generation")
                              (:file "migration")
                              (:file "lease-backend")
-                             (:file "released-migration"))))
+                             (:file "released-migration")
+                             (:file "dsh-exchange"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.session-persistence-jsonl/tests '#:run-tests)))
