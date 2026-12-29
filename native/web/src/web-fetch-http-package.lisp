@@ -23,14 +23,7 @@
 (defpackage #:eikonal.harness.native.web-fetch-http
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:schema-any
-                #:schema-boolean
-                #:schema-default
-                #:schema-number
-                #:schema-object
-                #:schema-string
-                #:schema-validate
-                #:validation-error)
+                #:defconfig)
   (:import-from #:eikonal.harness.native.web
                 #:+web-service-name+
                 #:web-fetch-provider
@@ -74,8 +67,16 @@
    #:+default-max-redirects+
    #:+max-node-timer-delay-ms+
    ;; the service's configuration
-   #:+config-schema+
-   #:validate-config
+   #:web-fetch-http-config
+   #:make-web-fetch-http-config
+   #:web-fetch-http-config-max-response-bytes
+   #:web-fetch-http-config-max-body-chars
+   #:web-fetch-http-config-timeout-ms
+   #:web-fetch-http-config-max-redirects
+   #:web-fetch-http-config-user-agent
+   #:web-fetch-http-config-block-private-addresses
+   #:web-fetch-http-config-resolve-addresses
+   #:web-fetch-http-config-fetch
    ;; the package-private configuration condition
    #:web-fetch-config-error
    #:web-fetch-config-error-message

@@ -500,7 +500,8 @@ plugin fiber, whose disposal stops the service and withdraws the registration."
                   :web (host:host-service
                         ctx +web-service-name+)
                   :fetch fetch
-                  :configuration configuration)))
+                  :configuration
+                  (make-web-fetch-http-config configuration))))
     (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
 
 (test registers-the-provider-into-the-web-seam-hmr-safe

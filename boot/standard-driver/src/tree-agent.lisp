@@ -228,7 +228,8 @@ row, which is what shadows the deployment default inside the preset's scope."
   :context host
   :web (eikonal.harness.native.host:host-service
         host eikonal.harness.native.web:+web-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.web-fetch-http:make-web-fetch-http-config config))
 
 (defun host-subagent-services (host)
   "The SUBAGENT-SERVICES bundle HOST mounts, for the native delegation family.

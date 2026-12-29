@@ -706,7 +706,9 @@ over them, then the tools and the loop.")
                  :web
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.web:+web-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.web-fetch-http:make-web-fetch-http-config
+                  config)))
 
 (defun %tool-runtime-service (host config)
   (make-instance 'eikonal.harness.native.tools:tool-runtime-service

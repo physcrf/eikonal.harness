@@ -72,40 +72,38 @@
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :max-response-bytes
-         (schema-default (schema-number)
-                         +default-max-response-bytes+)
-         :max-body-chars
-         (schema-default (schema-number)
-                         +default-max-body-chars+)
-         :timeout-ms
-         (schema-default (schema-number)
-                         +default-timeout-ms+)
-         :max-redirects
-         (schema-default (schema-number)
-                         +default-max-redirects+)
-         :user-agent
-         (schema-default (schema-string)
-                         +default-user-agent+)
-         ;; The literal and DNS-resolution address checks; see
-         ;; NON-PUBLIC-DESTINATION-P and RESOLVE-HOST-ADDRESSES.
-         :block-private-addresses
-         (schema-default (schema-boolean) t)
-         ;; The DNS-resolution seam; see RESOLVE-HOST-ADDRESSES and
-         ;; %CHECK-RESOLVED-DESTINATION.
-         :resolve-addresses (schema-any)
-         ;; The transport seam, which upstream takes from the platform.  Loose,
-         ;; so a host that states one in the composition entry keeps it; without
-         ;; one the seam's own HTTP-REQUEST stands.
-         :fetch (schema-any)))
-  "The service's configuration shape: the provider's limits, its `User-Agent',
-and the transport seam, all defaulted.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schema-validate +config-schema+ config))
+(defconfig web-fetch-http-config
+  ((max-response-bytes
+    :type :number :default 5000000
+    :documentation "The maximum response body size in bytes.")
+   (max-body-chars
+    :type :number :default 100000
+    :documentation "The maximum decoded body length in characters.")
+   (timeout-ms
+    :type :number :default 30000
+    :documentation "The fetch timeout in milliseconds.")
+   (max-redirects
+    :type :number :default 5
+    :documentation "The maximum same-origin redirect hops to follow.")
+   (user-agent
+    :type :string :default "deepseek-harness/0.0.1 (+https://github.com/deepseek-ai)"
+    :documentation "The default `User-Agent', an explicit product agent.")
+   ;; The literal and DNS-resolution address checks; see
+   ;; NON-PUBLIC-DESTINATION-P and RESOLVE-HOST-ADDRESSES.
+   (block-private-addresses
+    :type :boolean :default t
+    :documentation "Whether private destination addresses are refused.")
+   ;; The DNS-resolution seam; see RESOLVE-HOST-ADDRESSES and
+   ;; %CHECK-RESOLVED-DESTINATION.
+   (resolve-addresses
+    :type t :default nil
+    :documentation "The DNS-resolution seam, or NIL for the platform's resolver.")
+   ;; The transport seam, which upstream takes from the platform.  Loose,
+   ;; so a host that states one in the composition entry keeps it; without
+   ;; one the seam's own HTTP-REQUEST stands.
+   (fetch
+    :type t :default nil
+    :documentation "The transport seam, or NIL for the platform's HTTP transport.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Limit validation
@@ -141,38 +139,31 @@ largest double float."
            :message (format nil "web-fetch-http: ~a must be a non-negative integer" name))))
 
 (defun %resolve-limits (config)
-  "Validate CONFIG and project it into the option plist the provider serves its fetches with.
+  "Project validated CONFIG into the option plist the provider serves its fetches with.
 
-The original's `Config' schema fills every defaulted field and refuses a value of
-the wrong type, which is what the plugin channel did before activation; the five
-numeric fields are then checked by the original's own assertions, so a refused
-limit still carries the source's message.  Every field is defaulted, so a caller
-that skips the schema still gets a complete option plist."
-  (multiple-value-bind (validated issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    (let ((max-response-bytes (or (getf validated :max-response-bytes)
-                                  +default-max-response-bytes+))
-          (max-body-chars (or (getf validated :max-body-chars) +default-max-body-chars+))
-          (timeout-ms (or (getf validated :timeout-ms) +default-timeout-ms+))
-          (max-redirects (or (getf validated :max-redirects) +default-max-redirects+))
-          (user-agent (or (getf validated :user-agent) +default-user-agent+))
-          (block-private-addresses
-           (if (member :block-private-addresses validated)
-               (getf validated :block-private-addresses)
-               t)))
-      (%assert-positive-finite "maxResponseBytes" max-response-bytes)
-      (%assert-positive-finite "maxBodyChars" max-body-chars)
-      (%assert-timeout-ms timeout-ms)
-      (%assert-non-negative-integer "maxRedirects" max-redirects)
-      (list :max-response-bytes max-response-bytes
-            :max-body-chars max-body-chars
-            :timeout-ms timeout-ms
-            :max-redirects max-redirects
-            :user-agent user-agent
-            :block-private-addresses block-private-addresses
-            :resolve-addresses (getf validated :resolve-addresses)
-            :fetch (getf validated :fetch)))))
+The defconfig fills every defaulted field and refuses a value of the wrong type
+before the service exists; the five numeric fields are then checked by the
+original's own assertions, so a refused limit still carries the source's
+message."
+  (let ((max-response-bytes (web-fetch-http-config-max-response-bytes config))
+        (max-body-chars (web-fetch-http-config-max-body-chars config))
+        (timeout-ms (web-fetch-http-config-timeout-ms config))
+        (max-redirects (web-fetch-http-config-max-redirects config))
+        (user-agent (web-fetch-http-config-user-agent config)))
+    (%assert-positive-finite "maxResponseBytes" max-response-bytes)
+    (%assert-positive-finite "maxBodyChars" max-body-chars)
+    (%assert-timeout-ms timeout-ms)
+    (%assert-non-negative-integer "maxRedirects" max-redirects)
+    (list :max-response-bytes max-response-bytes
+          :max-body-chars max-body-chars
+          :timeout-ms timeout-ms
+          :max-redirects max-redirects
+          :user-agent user-agent
+          :block-private-addresses
+          (web-fetch-http-config-block-private-addresses config)
+          :resolve-addresses
+          (web-fetch-http-config-resolve-addresses config)
+          :fetch (web-fetch-http-config-fetch config))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -186,7 +177,7 @@ The native service takes the web seam instance as a constructor argument; this
 constant is the dependency spelling a composition row writes.")
 
 (defun register-web-fetch-http (context web configuration fetch)
-  "Validate CONFIGURATION, build the provider, and register it with WEB.
+  "Project CONFIGURATION, build the provider, and register it with WEB.
 
 CONTEXT is the registration context the seam files the registration's disposer
 on.  FETCH is the HTTP transport capability the composition supplies; when it is
@@ -207,11 +198,11 @@ before the provider is built, so an unusable configuration registers nothing."
 
 CONTEXT is the registration context; WEB is the web seam instance the provider is
 registered into; FETCH is the HTTP transport capability every request goes
-through; CONFIGURATION is the row's own configuration plist.  All four are
-constructor arguments, so the composition wires the dependencies instead of the
-service resolving a service through a context.  ACTIVATE validates the
-configuration, builds the provider, registers it, and keeps the registration's
-disposer; DEACTIVATE withdraws it in reverse order.")
+through; CONFIGURATION is the composition's validated WEB-FETCH-HTTP-CONFIG.
+All four are constructor arguments, so the composition wires the dependencies
+instead of the service resolving a service through a context.  ACTIVATE projects
+the configuration, builds the provider, registers it, and keeps the
+registration's disposer; DEACTIVATE withdraws it in reverse order.")
   ((context :initarg :context :reader web-fetch-http-service-context)
    (web :initarg :web :reader web-fetch-http-service-web)
    (fetch :initarg :fetch :initform nil :reader web-fetch-http-service-fetch)
