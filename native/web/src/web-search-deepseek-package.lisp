@@ -23,15 +23,7 @@
 (defpackage #:eikonal.harness.native.web-search-deepseek
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-any
-    #:schema-default
-    #:schema-min
-    #:schema-number
-    #:schema-object
-    #:schema-role
-    #:schema-step
-    #:schema-string
-    #:schema-validate
+    #:defconfig
     #:validation-error)
   (:import-from #:eikonal.harness.native.web
                 #:web-search-provider
@@ -98,8 +90,17 @@
    #:citation-snippets
    #:map-anthropic-response
    ;; the service's configuration
-   #:+config-schema+
-   #:validate-config
+   #:web-search-deepseek-config
+   #:make-web-search-deepseek-config
+   #:web-search-deepseek-config-api-key
+   #:web-search-deepseek-config-api-key-env
+   #:web-search-deepseek-config-base-url
+   #:web-search-deepseek-config-model
+   #:web-search-deepseek-config-api-version
+   #:web-search-deepseek-config-max-tokens
+   #:web-search-deepseek-config-max-uses
+   #:web-search-deepseek-config-fetch
+   #:resolve-configuration
    #:resolve-options
    #:+settings-namespace+
    #:+search-base-url-env+))

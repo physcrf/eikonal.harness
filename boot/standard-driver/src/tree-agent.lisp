@@ -222,7 +222,9 @@ row, which is what shadows the deployment default inside the preset's scope."
                 host eikonal.harness.native.credentials:+credentials-service-name+)
   :agents (eikonal.harness.native.host:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.web-search-deepseek:make-web-search-deepseek-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.web-fetch-http:web-fetch-http-service (host config)

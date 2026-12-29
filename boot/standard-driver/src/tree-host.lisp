@@ -701,7 +701,9 @@ over them, then the tools and the loop.")
                  :agents
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.agent:+agents-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.web-search-deepseek:make-web-search-deepseek-config
+                  config)))
 
 (defun %web-fetch-http-service (host config)
   (make-instance 'eikonal.harness.native.web-fetch-http:web-fetch-http-service

@@ -572,7 +572,8 @@ stops the service and withdraws the registration."
                   :fetch fetch
                   :credentials credentials
                   :agents agents
-                  :configuration configuration)))
+                  :configuration
+                  (make-web-search-deepseek-config configuration))))
     (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
 
 (defun web-search (web &key (query "q"))

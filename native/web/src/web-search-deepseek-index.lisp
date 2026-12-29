@@ -14,19 +14,19 @@
 ;;;;     seam instance, the HTTP transport capability, the optional credentials
 ;;;;     store and agent registry, and the row's configuration are constructor
 ;;;;     arguments, so no field resolves a service through a context lookup.
-;;;;     ACTIVATE validates the configuration, builds the provider, registers it
-;;;;     with the seam, and keeps the registration's disposer; DEACTIVATE
-;;;;     withdraws it in reverse.
+;;;;     ACTIVATE resolves the configuration, checks its limits, builds the
+;;;;     provider, registers it with the seam, and keeps the registration's
+;;;;     disposer; DEACTIVATE withdraws it in reverse.
 ;;;;   The settings section is not installed
 ;;;;     The source plugin mounts a `settings' injection context and registers
 ;;;;     its namespace with SETTINGS-INSTALL-SECTION.  That call is a context
 ;;;;     effect on the registering fiber — it answers no disposer an ACTIVATE
 ;;;;     could keep and run from DEACTIVATE — so a native service cannot own its
-;;;;     lifetime.  The namespace, schema, and RE-CONFIGURATION contract remain
-;;;;     (the provider still reads its options through a thunk), and a
-;;;;     composition that wants the section mounts a settings widget over
-;;;;     +CONFIG-SCHEMA+ itself; the fallback to the row configuration is what
-;;;;     this port keeps.
+;;;;     lifetime.  The namespace, configuration shape, and RE-CONFIGURATION
+;;;;     contract remain (the provider still reads its options through a thunk),
+;;;;     and a composition that wants the section mounts a settings widget over
+;;;;     this module's configuration defconfig; the fallback to the row
+;;;;     configuration is what this port keeps.
 ;;;;   The optional planes are constructor arguments
 ;;;;     `ctx.get('credentials')' and `ctx.get('agents')' were optional-service
 ;;;;     reads through the reflection store.  Here the credentials store and the
@@ -55,65 +55,76 @@
   :documentation "Settings namespace carrying this provider's endpoint, model, and key reference.
 
 Retained as the module's configuration surface name even though this port does
-not install the section; the schema below is what such a surface renders.")
+not install the section; the defconfig below is the shape such a surface renders.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :api-key (schema-role (schema-string) :secret)
-         :api-key-env
-         (schema-default
-          (schema-role (schema-string) :credential-ref)
-          +default-api-key-env+)
-         ;; Declared here rather than only at the use site: a configuration
-         ;; surface renders the resolved section, so a default the schema does
-         ;; not carry reads there as no value at all.
-         :base-url (schema-string)
-         :model
-         (schema-default (schema-string)
-                                     +deepseek-default-model+)
-         :api-version
-         (schema-default (schema-string)
-                                     +deepseek-default-api-version+)
-         :max-tokens
-         (schema-default
-          (schema-min
-           (schema-step (schema-number) 1)
-           1)
-          +deepseek-default-max-tokens+)
-         :max-uses
-         (schema-default
-          (schema-min
-           (schema-step (schema-number) 1)
-           1)
-          +deepseek-default-max-uses+)
-         ;; The transport seam, which upstream takes from the platform.  Loose,
-         ;; so a host that states one in the composition entry keeps it and the
-         ;; provider calls it; without one the seam's own HTTP-REQUEST stands.
-         :fetch (schema-any)))
-  "The service's configuration shape: every field optional.
+(defconfig web-search-deepseek-config
+  ((api-key
+    :type :string
+    :documentation "The literal API key, or NIL for a credential reference.")
+   (api-key-env
+    :type :string :default "DEEPSEEK_API_KEY"
+    :documentation "The credential reference named when the configuration states none.")
+   (base-url
+    :type :string
+    :documentation "The search endpoint root, or NIL for the environment/default.")
+   (model
+    :type :string :default "deepseek-v4-flash"
+    :documentation "The model name the search request uses.")
+   (api-version
+    :type :string :default "2023-06-01"
+    :documentation "The `anthropic-version' header value.")
+   (max-tokens
+    :type :number :default 4096
+    :documentation "The upper bound on generated tokens for the Messages request.")
+   (max-uses
+    :type :number :default 5
+    :documentation "The maximum `web_search' server-tool uses per request.")
+   ;; The transport seam, which upstream takes from the platform.  Loose,
+   ;; so a host that states one in the composition entry keeps it and the
+   ;; provider calls it; without one the seam's own HTTP-REQUEST stands.
+   (fetch
+    :type t :default nil
+    :documentation "The transport seam, or NIL for the platform's HTTP transport.")))
 
-`apiKey' is a literal secret a configuration surface redacts; `apiKeyEnv' names
-the credential reference.  Endpoint, model, and the two limits all carry the
-constants as defaults.")
+(defun resolve-configuration (configuration)
+  "Answer the deployment plist the search provider reads from CONFIGURATION."
+  (list :api-key (web-search-deepseek-config-api-key configuration)
+        :api-key-env (web-search-deepseek-config-api-key-env configuration)
+        :base-url (web-search-deepseek-config-base-url configuration)
+        :model (web-search-deepseek-config-model configuration)
+        :api-version (web-search-deepseek-config-api-version configuration)
+        :max-tokens (web-search-deepseek-config-max-tokens configuration)
+        :max-uses (web-search-deepseek-config-max-uses configuration)
+        :fetch (web-search-deepseek-config-fetch configuration)))
 
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for the service's configuration slot."
-  (schema-validate +config-schema+ config))
+(defun %assert-number-limit (name value)
+  "Refuse VALUE unless it is a number >= 1 that is a multiple of one, naming NAME."
+  (unless (numberp value)
+    (error 'validation-error
+           :message (format nil "expected number but got ~a" value)
+           :path (list name)))
+  (unless (>= value 1)
+    (error 'validation-error
+           :message (format nil "expected number >= 1 but got ~a" value)
+           :path (list name)))
+  (unless (integerp value)
+    (error 'validation-error
+           :message (format nil "expected number multiple of 1 but got ~a" value)
+           :path (list name)))
+  value)
 
 (defun %assert-config (config)
-  "Refuse CONFIG when the service's schema reports an issue, and answer it unchanged.
+  "Refuse CONFIG when its numeric limits are not positive whole numbers.
 
-The source plugin's `:config' slot ran VALIDATE-CONFIG before activation; calling
-it from REGISTER keeps that failure at the same point — an unusable field mounts
-nothing — and keeps the original's message, which is the field a reader sees."
-  (multiple-value-bind (validated issues) (validate-config config)
-    (declare (ignore validated))
-    (when issues
-      (error 'validation-error :issues issues)))
+The defconfig has already refused wrong types; this restores the schema's `>= 1'
+and `multiple of 1' wording for a value it admitted as a bare number, and answers
+CONFIG unchanged."
+  (%assert-number-limit :max-tokens (json-object-field config :max-tokens))
+  (%assert-number-limit :max-uses (json-object-field config :max-uses))
   config)
 
 ;;; ---------------------------------------------------------------------------
@@ -235,15 +246,17 @@ DEACTIVATE withdraws it in reverse order.")
 (defmethod activate ((service web-search-deepseek-service))
   "Build the provider over the row's configuration and register it with the seam.
 
-The configuration is validated first, so a deployment with an unusable field
-registers nothing at all.  The provider is built once: its options thunk projects
-the configuration per search, so a later settings commit reaches the next search
-without re-registering it."
+The configuration is resolved and its numeric limits checked first, so a
+deployment with an unusable field registers nothing at all.  The provider is
+built once: its options thunk projects the configuration per search, so a later
+settings commit reaches the next search without re-registering it."
   (multiple-value-bind (provider disposers)
       (register-web-search-deepseek
        (web-search-deepseek-service-context service)
        (web-search-deepseek-service-web service)
-       (web-search-deepseek-service-configuration service)
+       (resolve-configuration
+        (or (web-search-deepseek-service-configuration service)
+            (make-web-search-deepseek-config '())))
        (web-search-deepseek-service-fetch service)
        :credentials (web-search-deepseek-service-credentials service)
        :agents (web-search-deepseek-service-agents service))
