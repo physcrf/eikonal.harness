@@ -55,6 +55,7 @@ re-homed in the native package too."
                              (:file "assistant-stream")
                              (:file "tool-calls")
                              (:file "agent")
+                             (:file "runner")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.agent-loop/tests"))))
 
@@ -110,6 +111,7 @@ re-homed in the native package too."
                              (:file "coverage-edges")
                              (:file "agent-initiator")
                              (:file "recovery-turn")
-                             (:file "budget"))))
+                             (:file "budget")
+                             (:file "runner"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.agent-loop/tests '#:run-tests)))

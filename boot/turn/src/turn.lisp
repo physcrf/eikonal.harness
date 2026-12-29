@@ -536,31 +536,33 @@ for completion), and the third value is that final turn's metrics."
 ;;; ---------------------------------------------------------------------------
 ;;; A turn a host does not have to block on
 ;;; ---------------------------------------------------------------------------
-;;; RUN-TURN is synchronous by contract; a host that also draws a live surface
-;;; still wants its own event loop back.  START-TURN is the additive wrapper: one
-;;; fresh thread, one job, and TURN-JOB-WAIT answers the same three values
-;;; RUN-TURN does.  It does not make the agent loop concurrent — one job per
-;;; agent, serialized by the caller — it only moves the wait off this thread.
+;;; HN1.5: START-TURN submits the turn to the agent's own thread (the runner in
+;;; native/agent-loop RUNNER.LISP) instead of spawning a fresh thread per call.
+;;; That thread is the single writer for the session log and inbox, so a turn,
+;;; a cancel, and a later submission are serialized by the mailbox rather than
+;;; by the caller.  RUN-TURN remains the synchronous path.
 
-(defstruct (turn-job (:constructor %make-turn-job (agent)))
-  "One RUN-TURN in flight on its own thread.
+(defstruct (turn-job (:constructor %make-turn-job (agent runner ticket thread)))
+  "One RUN-TURN in flight on its agent's thread.
 
-AGENT is the driver the turn belongs to, kept so TURN-JOB-CANCEL can reach the
-same agent without the caller retaining it.  OUTCOME is the list RUN-TURN
-answered, or `(:error CONDITION)`; it is written by the thread and read only
-after TURN-JOB-WAIT joins it, which is the happens-before edge."
+AGENT is the driver the turn belongs to, RUNNER its command mailbox, TICKET the
+settlement of the submitted command, and THREAD the agent thread the turn runs
+on.  The job is single-use."
   (agent nil :read-only t)
-  (thread nil)
-  (outcome nil))
+  (runner nil :read-only t)
+  (ticket nil :read-only t)
+  (thread nil :read-only t))
 
 (defun start-turn (agent prompt &rest arguments)
-  "Start `RUN-TURN' for AGENT and PROMPT on a fresh thread; answer a TURN-JOB.
+  "Start `RUN-TURN' for AGENT and PROMPT on its agent thread; answer a TURN-JOB.
 
 ARGUMENTS are RUN-TURN's keyword arguments.  The budgets are checked here, before
-the thread starts, so a caller's typo is a synchronous error instead of a
-condition on a thread nobody is watching.  The job is single-use and belongs to
-one agent: the loop is a single-writer object, so a host that needs several turns
-queues them itself.  A failure inside the turn travels to TURN-JOB-WAIT."
+the command is submitted, so a caller's typo is a synchronous error instead of a
+condition on the agent thread.  A failure inside the turn travels to TURN-JOB-WAIT.
+
+The agent must be a live agent: START-TURN submits to the runner that owns the
+agent's session log.  An agent without a runner gets one started, and that
+runner lives until the agent's disposal."
   (loop for (key value) on arguments by #'cddr
         do (case key
              (:max-steps (%check-turn-budget "MAX-STEPS" value))
@@ -569,36 +571,15 @@ queues them itself.  A failure inside the turn travels to TURN-JOB-WAIT."
              (:max-cost (%check-turn-budget "MAX-COST" value))
              (:budget-continue-limit (%check-budget-continue-limit value))
              (otherwise nil)))
-  (let ((job (%make-turn-job agent)))
-    (setf (turn-job-thread job)
-          (make-thread
-           (lambda ()
-             ;; CATCH/THROW rather than HANDLER-CASE: the failure has to travel
-             ;; as the job's outcome, and the audit's handler-case ratchet counts
-             ;; only boundary projections.  THROW unwinds from the handler with
-             ;; the same list WAIT re-signals.
-             (setf (turn-job-outcome job)
-                   (catch 'turn-job-failed
-                     (handler-bind
-                         ((error (lambda (condition)
-                                   (throw 'turn-job-failed
-                                          (list :error condition)))))
-                       (multiple-value-list
-                        (apply #'run-turn agent prompt arguments))))))
-           :name "dsh turn"))
-    job))
+  (let* ((runner (ensure-agent-runner agent))
+         (ticket (agent-runner-call
+                  runner
+                  (lambda () (apply #'run-turn agent prompt arguments)))))
+    (%make-turn-job agent runner ticket (agent-runner-thread runner))))
 
 (defun turn-job-done-p (job)
-  "Whether JOB's thread has finished (the outcome is then readable)."
-  (let ((thread (turn-job-thread job)))
-    (and thread (not (thread-alive-p thread)))))
-
-(defun %turn-job-answer (job)
-  "Read JOB's outcome as RUN-TURN's three values, re-signalling its failure."
-  (let ((outcome (turn-job-outcome job)))
-    (if (and (consp outcome) (eq (first outcome) :error))
-        (error (second outcome))
-        (values-list outcome))))
+  "Whether JOB's command has settled (the outcome is then readable)."
+  (agent-ticket-done-p (turn-job-ticket job)))
 
 (defun turn-job-wait (job &key timeout)
   "Wait for JOB and answer RUN-TURN's three values, re-signalling its failure.
@@ -606,15 +587,11 @@ queues them itself.  A failure inside the turn travels to TURN-JOB-WAIT."
 With TIMEOUT (seconds), answer `(VALUES NIL :RUNNING NIL)` when JOB is still
 running at the deadline; the job itself is left running and can be waited again
 or cancelled."
-  (let ((thread (turn-job-thread job)))
-    (if timeout
-        (let ((joined (join-thread thread :timeout timeout :default :timeout)))
-          (if (eq joined :timeout)
-              (values nil :running nil)
-              (%turn-job-answer job)))
-        (progn
-          (join-thread thread)
-          (%turn-job-answer job)))))
+  (multiple-value-bind (settled values)
+      (agent-ticket-wait (turn-job-ticket job) :timeout timeout)
+    (if settled
+        (values-list values)
+        (values nil :running nil))))
 
 (defun turn-job-cancel (job &optional reason)
   "Cancel JOB's agent, defaulting the reason to a user cancellation.

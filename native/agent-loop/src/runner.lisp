@@ -1,0 +1,319 @@
+;;;; runner.lisp --- the agent thread and its command mailbox
+;;;;
+;;;; HN1.5: the execution model's target is an agent thread plus a command
+;;;; mailbox.  Other threads do not touch an agent's durable inbox or session
+;;;; log directly; they submit a command, and the agent's own thread applies it
+;;;; in order.  A command answers an AGENT-TICKET the submitter can wait on,
+;;;; with an optional timeout.  A rejected command re-signals on the waiting
+;;;; thread, so a failure never dies on a thread nobody watches.
+;;;;
+;;;; Commands:
+;;;;
+;;;;   :call    run a thunk on the agent thread (a turn driver's work)
+;;;;   :steer   submit steering input for the nearest step
+;;;;   :inject  queue model-facing context for the next pre-step
+;;;;
+;;;; Input commands (:steer, :inject) can also be applied by
+;;;; AGENT-PUMP-COMMANDS at a driver's step boundary while a :call is running,
+;;;; so they reach a running turn instead of waiting for it to finish.
+;;;;
+;;;; A runner is created lazily, one per agent, and stopped by that agent's
+;;;; disposal.  Stopping is not preemptive: the commands already queued run,
+;;;; then the thread exits.  An activity a caller needs to stop is aborted with
+;;;; the agent's abort-signal (see docs/cancellation.md), not by killing the
+;;;; thread.
+
+(in-package #:eikonal.harness.native.agent-loop)
+
+;;; ---------------------------------------------------------------------------
+;;; Tickets
+;;; ---------------------------------------------------------------------------
+
+(defstruct (agent-ticket (:constructor %make-agent-ticket)
+                         (:copier nil))
+  "The settlement a submitted command answers.
+
+STATE is :PENDING, :FULFILLED, or :REJECTED.  VALUES is the list of a
+fulfilment's multiple values; ERROR is the rejection.  LOCK guards all of them
+and QUEUE wakes the waiters."
+  (lock (eikonal.harness.threads:make-mutex :name "agent ticket") :read-only t)
+  (queue (eikonal.harness.threads:make-waitqueue :name "agent ticket")
+         :read-only t)
+  (state :pending)
+  (values nil)
+  (error nil))
+
+(defun make-agent-ticket ()
+  "Return one unsettled ticket."
+  (%make-agent-ticket))
+
+(defun agent-ticket-done-p (ticket)
+  "Whether TICKET has settled, either way."
+  (not (eq (agent-ticket-state ticket) :pending)))
+
+(defun %agent-ticket-settle (ticket state values error)
+  "Record the first settlement of TICKET and wake its waiters."
+  (when ticket
+    (eikonal.harness.threads:with-mutex ((agent-ticket-lock ticket))
+      (when (eq (agent-ticket-state ticket) :pending)
+        (setf (agent-ticket-state ticket) state
+              (agent-ticket-values ticket) values
+              (agent-ticket-error ticket) error)
+        (eikonal.harness.threads:condition-broadcast (agent-ticket-queue ticket)))))
+  ticket)
+
+(defun agent-ticket-wait (ticket &key timeout)
+  "Wait for TICKET, answering `(VALUES SETTLED-P VALUES-LIST)'.
+
+SETTLED-P is NIL when TIMEOUT elapsed before settlement; the ticket is left as
+it was and may be waited again.  A :REJECTED ticket re-signals its condition on
+the waiting thread.  A :FULFILLED ticket answers the thunk's multiple values as
+VALUES-LIST."
+  (let ((deadline (and timeout
+                       (+ (get-internal-real-time)
+                          (round (* timeout internal-time-units-per-second)))))
+        (state nil)
+        (values nil)
+        (error nil))
+    (eikonal.harness.threads:with-mutex ((agent-ticket-lock ticket))
+      (loop
+        (unless (eq (agent-ticket-state ticket) :pending)
+          (setf state (agent-ticket-state ticket)
+                values (agent-ticket-values ticket)
+                error (agent-ticket-error ticket))
+          (return))
+        (if deadline
+            (let ((remaining (/ (- deadline (get-internal-real-time))
+                                (float internal-time-units-per-second))))
+              (when (<= remaining 0)
+                (return))
+              (eikonal.harness.threads:condition-wait
+               (agent-ticket-queue ticket) (agent-ticket-lock ticket)
+               :timeout remaining))
+            (eikonal.harness.threads:condition-wait
+             (agent-ticket-queue ticket) (agent-ticket-lock ticket)))))
+    (cond
+      ((null state) (values nil nil))
+      ((eq state :rejected) (error error))
+      (t (values t values)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Commands
+;;; ---------------------------------------------------------------------------
+
+(defstruct (agent-command (:constructor make-agent-command (kind &key payload ticket))
+                          (:copier nil))
+  "One command a submitter places in an agent's mailbox.
+
+KIND is :CALL or one of the input kinds (:STEER, :INJECT).  PAYLOAD is the
+thunk for :CALL or the message for :STEER/:INJECT.  TICKET, when non-NIL,
+receives the settlement."
+  (kind :call :read-only t)
+  (payload nil :read-only t)
+  (ticket nil :read-only t))
+
+(defun %input-command-kind-p (kind)
+  (member kind '(:steer :inject)))
+
+;;; ---------------------------------------------------------------------------
+;;; The runner
+;;; ---------------------------------------------------------------------------
+
+(defstruct (agent-runner (:constructor %make-agent-runner (agent name)))
+  "One agent's thread and command mailbox."
+  (agent nil :read-only t)
+  (name "dsh agent" :read-only t)
+  (lock (eikonal.harness.threads:make-mutex :name "agent runner mail")
+        :read-only t)
+  (queue (eikonal.harness.threads:make-waitqueue :name "agent runner mail")
+         :read-only t)
+  ;; Oldest first.  A mailbox is short, so the append is not a hot path.
+  (commands '())
+  (thread nil)
+  (state :starting))
+
+(defvar *agent-runners* (make-hash-table :test #'eq)
+  "The live runner for each agent, keyed by identity.")
+
+(defvar *agent-runners-lock*
+  (eikonal.harness.threads:make-mutex :name "agent runners")
+  "Guards *AGENT-RUNNERS*; a runner's own lock guards its mailbox only.")
+
+(defun find-agent-runner (agent)
+  "AGENT's runner while it is live, or NIL.
+
+A runner whose thread is stopping is not handed out: the caller gets a fresh
+one instead of commands that would never run."
+  (eikonal.harness.threads:with-mutex (*agent-runners-lock*)
+    (let ((runner (gethash agent *agent-runners*)))
+      (when (and runner (not (eq (agent-runner-state runner) :stopping)))
+        runner))))
+
+(defun %runner-enqueue (runner command)
+  "Put COMMAND in RUNNER's mailbox and wake its thread."
+  (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
+    (setf (agent-runner-commands runner)
+          (append (agent-runner-commands runner) (list command)))
+    (eikonal.harness.threads:condition-broadcast (agent-runner-queue runner)))
+  command)
+
+(defun %runner-dequeue (runner)
+  "Wait for RUNNER's next command, or answer NIL once stopping and drained."
+  (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
+    (loop
+      (when (agent-runner-commands runner)
+        (return (pop (agent-runner-commands runner))))
+      (when (eq (agent-runner-state runner) :stopping)
+        (return nil))
+      (eikonal.harness.threads:condition-wait
+       (agent-runner-queue runner) (agent-runner-lock runner)))))
+
+(defun %runner-take-inputs (runner)
+  "Remove and answer RUNNER's pending input commands, oldest first."
+  (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
+    (let ((inputs '())
+          (others '()))
+      (dolist (command (agent-runner-commands runner))
+        (if (%input-command-kind-p (agent-command-kind command))
+            (push command inputs)
+            (push command others)))
+      (setf (agent-runner-commands runner) (nreverse others))
+      (nreverse inputs))))
+
+(defun %runner-apply-input (runner command)
+  "Apply one input COMMAND on RUNNER's thread."
+  (let ((agent (agent-runner-agent runner))
+        (kind (agent-command-kind command))
+        (payload (agent-command-payload command))
+        (ticket (agent-command-ticket command)))
+    (handler-case
+        (progn
+          (case kind
+            (:steer (agent-steer agent payload))
+            (:inject (agent-inject agent payload)))
+          (%agent-ticket-settle ticket :fulfilled nil nil))
+      (error (condition)
+        (%agent-ticket-settle ticket :rejected nil condition)))))
+
+(defun %runner-call (runner command)
+  "Run one :CALL COMMAND's thunk on RUNNER's thread and settle its ticket."
+  (let ((ticket (agent-command-ticket command))
+        (thunk (agent-command-payload command)))
+    (handler-case
+        (%agent-ticket-settle
+         ticket :fulfilled (multiple-value-list (funcall thunk)) nil)
+      (error (condition)
+        (%agent-ticket-settle ticket :rejected nil condition)))))
+
+(defun %runner-apply (runner command)
+  "Apply COMMAND on RUNNER's thread."
+  (if (eq (agent-command-kind command) :call)
+      (%runner-call runner command)
+      (%runner-apply-input runner command))
+  nil)
+
+(defun %runner-loop (runner)
+  "Drain RUNNER's mailbox until it is stopping and empty."
+  (unwind-protect
+       (loop
+         (let ((command (%runner-dequeue runner)))
+           (when (null command)
+             (return))
+           (%runner-apply runner command)))
+    (setf (agent-runner-state runner) :stopped)
+    (eikonal.harness.threads:with-mutex (*agent-runners-lock*)
+      (when (eq (gethash (agent-runner-agent runner) *agent-runners*) runner)
+        (remhash (agent-runner-agent runner) *agent-runners*)))))
+
+(defun ensure-agent-runner (agent &key name)
+  "Return AGENT's runner, starting its thread when it has none.
+
+AGENT must be an agent: the runner is the only thread that may write its inbox
+and session log.  NAME defaults to a thread name derived from the agent id."
+  (unless (typep agent 'agent)
+    (error 'type-error :datum agent :expected-type 'agent))
+  (eikonal.harness.threads:with-mutex (*agent-runners-lock*)
+    (let ((runner (gethash agent *agent-runners*)))
+      (when (and runner (not (eq (agent-runner-state runner) :stopping)))
+        (return-from ensure-agent-runner runner))
+      (let* ((name (or name
+                       (format nil "dsh agent ~a" (agent-id agent))))
+             (runner (%make-agent-runner agent name)))
+        (setf (agent-runner-thread runner)
+              (eikonal.harness.threads:make-thread
+               (lambda () (%runner-loop runner))
+               :name name))
+        (setf (gethash agent *agent-runners*) runner)
+        runner))))
+
+(defun agent-runner-stop (runner &key (wait t) (timeout 5) drain)
+  "Stop RUNNER after its queued commands run.
+
+Sets :STOPPING and wakes the mailbox.  With DRAIN, commands already queued run
+first; otherwise they are dropped and their tickets are rejected.  When WAIT is
+true and this is not the runner's own thread, wait up to TIMEOUT seconds for the
+thread to exit.  Answer the runner."
+  (let ((dropped '()))
+    (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
+      (unless drain
+        (setf dropped (agent-runner-commands runner)
+              (agent-runner-commands runner) '()))
+      (setf (agent-runner-state runner) :stopping)
+      (eikonal.harness.threads:condition-broadcast (agent-runner-queue runner)))
+    (dolist (command dropped)
+      (%agent-ticket-settle
+       (agent-command-ticket command) :rejected nil
+       (make-condition 'simple-error
+                       :format-control "agent runner ~a was stopped"
+                       :format-arguments (list (agent-runner-name runner))))))
+  (when (and wait
+             (not (eq (eikonal.harness.threads:current-thread)
+                      (agent-runner-thread runner))))
+    (eikonal.harness.threads:join-thread
+     (agent-runner-thread runner)
+     :timeout (or timeout 5)
+     :default :timeout))
+  runner)
+
+(defun stop-agent-runner (agent &key (wait t) (timeout 5))
+  "Stop AGENT's runner, when it has one.  Answers the runner or NIL."
+  (let ((runner (find-agent-runner agent)))
+    (when runner
+      (agent-runner-stop runner :wait wait :timeout timeout))))
+
+;;; ---------------------------------------------------------------------------
+;;; Submission
+;;; ---------------------------------------------------------------------------
+
+(defun agent-runner-call (runner thunk)
+  "Run THUNK on RUNNER's thread and answer its ticket.
+
+The ticket's fulfilment answers the thunk's multiple values; a rejection
+carries the condition it signalled."
+  (let ((ticket (make-agent-ticket)))
+    (%runner-enqueue runner
+                     (make-agent-command :call :payload thunk :ticket ticket))
+    ticket))
+
+(defun agent-runner-steer (runner message)
+  "Submit MESSAGE as steering input on RUNNER's thread; answer its ticket."
+  (let ((ticket (make-agent-ticket)))
+    (%runner-enqueue runner
+                     (make-agent-command :steer :payload message :ticket ticket))
+    ticket))
+
+(defun agent-runner-inject (runner message)
+  "Queue MESSAGE as model-facing context on RUNNER's thread; answer its ticket."
+  (let ((ticket (make-agent-ticket)))
+    (%runner-enqueue runner
+                     (make-agent-command :inject :payload message :ticket ticket))
+    ticket))
+
+(defmethod agent-pump-commands ((agent react-loop-agent))
+  (let ((runner (find-agent-runner agent)))
+    (when (and runner
+               (eq (eikonal.harness.threads:current-thread)
+                   (agent-runner-thread runner)))
+      (dolist (command (%runner-take-inputs runner))
+        (%runner-apply-input runner command))))
+  nil)

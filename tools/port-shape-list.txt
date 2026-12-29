@@ -49,6 +49,7 @@ native/agent-loop/tests/interception.lisp
 native/agent-loop/tests/plugin.lisp
 native/agent-loop/tests/properties.lisp
 native/agent-loop/tests/recovery-turn.lisp
+native/agent-loop/tests/runner.lisp
 native/agent-loop/tests/request-error.lisp
 native/agent-loop/tests/runtime-context.lisp
 native/agent-loop/tests/settings.lisp

@@ -50,14 +50,11 @@
   (signals error
     (eikonal.harness.boot.turn:start-turn nil "x" :max-steps 0)))
 
-(test a-turn-job-carries-a-turn-failure-back-through-wait
-  (let ((job (eikonal.harness.boot.turn:start-turn :not-an-agent "x")))
-    (is (eikonal.harness.boot.turn:turn-job-p job))
-    (is (eq :not-an-agent (eikonal.harness.boot.turn:turn-job-agent job)))
-    ;; NIL is not an agent: RUN-TURN signals, and WAIT re-signals on the caller's
-    ;; thread instead of leaving the failure on the worker.
-    (signals error (eikonal.harness.boot.turn:turn-job-wait job))
-    (is (eikonal.harness.boot.turn:turn-job-done-p job))))
+(test a-turn-job-requires-a-live-agent
+  ;; HN1.5: START-TURN submits to the agent's own runner, so a value that is not
+  ;; an agent is the caller's synchronous error before any command is queued.
+  ;; Failure propagation through TURN-JOB-WAIT is covered by the runner suite.
+  (signals error (eikonal.harness.boot.turn:start-turn :not-an-agent "x")))
 
 (test zero-budgets-are-refused-before-the-agent-is-touched
   ;; RF1.7 ②：max-steps 0 不再是「跑一个 0 步的回合、把 prompt 留在 inbox」，

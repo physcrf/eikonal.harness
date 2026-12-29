@@ -30,12 +30,14 @@
                 #:agent-cancel
                 #:agent-followup
                 #:agent-session)
-  (:import-from #:eikonal.harness.util.threads
-                #:join-thread
-                #:make-thread
-                #:thread-alive-p)
   (:import-from #:eikonal.harness.native.agent-loop
-                #:+agent-loop-service-name+)
+                #:+agent-loop-service-name+
+                #:agent-runner
+                #:agent-runner-thread
+                #:agent-ticket-done-p
+                #:agent-ticket-wait
+                #:agent-runner-call
+                #:ensure-agent-runner)
   (:export
    ;; preset validation
    #:normalize-agent-preset

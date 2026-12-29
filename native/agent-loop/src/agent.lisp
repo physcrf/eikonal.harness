@@ -749,6 +749,18 @@ the turn."
            :limit *turn-max-wall-ms* :elapsed (%turn-elapsed-ms start)))
     (t nil)))
 
+(defgeneric agent-pump-commands (agent)
+  (:documentation
+   "Apply AGENT's pending input commands on the thread that owns it.
+
+The driver calls this at a step boundary while a turn is running, so a steer,
+inject, or cancel reaches the turn in progress instead of waiting for it to
+finish.  A call from any thread other than the runner's is a no-op: the mailbox
+stays for its own thread (the method lives in RUNNER.LISP)."))
+
+(defmethod agent-pump-commands ((agent agent))
+  nil)
+
 (defun %turn (agent)
   "Open one turn, run its steps, and answer whether queued work remains."
   (unless (eq (phase-kind (%agent-phase agent)) :running)
@@ -790,6 +802,9 @@ the turn."
           (unwind-protect
             (handler-case
                 (loop
+                  ;; HN1.5: let the agent's own thread apply queued input before
+                  ;; this step is decided, so steering reaches a running turn.
+                  (agent-pump-commands agent)
                   (%throw-if-aborted signal)
                   (multiple-value-bind (tokens cost next)
                       (%turn-usage-since session (turn-number turn) usage-cursor)
@@ -900,6 +915,10 @@ the turn."
                         (session-append session :step/end
                                         (list :turn (turn-number turn)
                                               :step (step-number step)))))
+                    ;; HN1.5: a command that arrived while the step ran (a steer
+                    ;; queued in the mailbox) must be visible to the decision
+                    ;; below, or the turn would close before the pump saw it.
+                    (agent-pump-commands agent)
                     (%throw-if-aborted signal)
                     (when (and turn-ends
                                (zerop (length (inbox-next-step (agent-inbox agent)))))

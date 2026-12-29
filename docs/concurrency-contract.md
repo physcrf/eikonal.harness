@@ -14,6 +14,7 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 | 角色 | 拥有什么 | 允许做什么 |
 | --- | --- | --- |
 | boot / driver 线程 | context 树、服务激活、工具注册表、会话日志写 | 所有写操作 |
+| agent 线程（`native/agent-loop` runner） | 一个 agent 的 inbox 与会话日志写、turn 推进 | 处理 call/steer/inject 命令；替其它线程写 inbox |
 | 工具工作线程（`lparallel`） | 一次工具调用的 body | 只读注册表、返回结果；不激活/卸载服务 |
 | 观察者 / 回调线程 | 无 | 只读快照；要改状态就投递回 driver |
 | eikonal 侧线程（chat） | 自己的 chat session | 通过带锁入口写 |

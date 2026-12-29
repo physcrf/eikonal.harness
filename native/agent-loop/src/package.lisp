@@ -356,6 +356,25 @@
    ;; tool-calls.lisp --- one assistant step's scheduler
    #:execute-tool-calls
 
+   ;; runner.lisp --- the agent thread and its command mailbox
+   #:agent-ticket
+   #:agent-ticket-p
+   #:agent-ticket-done-p
+   #:agent-ticket-wait
+   #:agent-runner
+   #:agent-runner-p
+   #:agent-runner-agent
+   #:agent-runner-thread
+   #:agent-runner-state
+   #:find-agent-runner
+   #:ensure-agent-runner
+   #:agent-runner-stop
+   #:stop-agent-runner
+   #:agent-runner-call
+   #:agent-runner-steer
+   #:agent-runner-inject
+   #:agent-pump-commands
+
    ;; agent.lisp --- the default driver over queued turns and boundaries
    #:make-react-loop-agent
    #:react-loop-agent))

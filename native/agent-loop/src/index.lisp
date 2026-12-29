@@ -798,6 +798,11 @@ on the agent and runs when the phase returns to idle."
              (agent-cancel (lifecycle-machine lifecycle) (list :kind :disposed))
              (scope-dispose (%agent-scope (lifecycle-machine lifecycle))))
          (error (condition) (push condition failures)))
+       ;; HN1.5: the agent's command thread stops after the command in flight
+       ;; unwinds; work still queued is dropped.  Waiting is left to the parked
+       ;; teardown below, so disposal never blocks on a running turn.
+       (when (lifecycle-machine lifecycle)
+         (stop-agent-runner (lifecycle-machine lifecycle) :wait nil))
        ;; A disposal that lands while the turn is still unwinding cannot close
        ;; the session yet: the turn's closing events are still to come.  The
        ;; teardown parks on the agent and runs when the phase returns to idle.
