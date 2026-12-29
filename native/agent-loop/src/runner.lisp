@@ -12,8 +12,9 @@
 ;;;;   :call    run a thunk on the agent thread (a turn driver's work)
 ;;;;   :steer   submit steering input for the nearest step
 ;;;;   :inject  queue model-facing context for the next pre-step
+;;;;   :cancel  clear queued work and abort the active activity
 ;;;;
-;;;; Input commands (:steer, :inject) can also be applied by
+;;;; Input commands (:steer, :inject, :cancel) can also be applied by
 ;;;; AGENT-PUMP-COMMANDS at a driver's step boundary while a :call is running,
 ;;;; so they reach a running turn instead of waiting for it to finish.
 ;;;;
@@ -105,15 +106,15 @@ VALUES-LIST."
                           (:copier nil))
   "One command a submitter places in an agent's mailbox.
 
-KIND is :CALL or one of the input kinds (:STEER, :INJECT).  PAYLOAD is the
-thunk for :CALL or the message for :STEER/:INJECT.  TICKET, when non-NIL,
-receives the settlement."
+KIND is :CALL or one of the input kinds (:STEER, :INJECT, :CANCEL).  PAYLOAD is
+the thunk for :CALL, the message for :STEER/:INJECT, or the `(cause options)'
+list for :CANCEL.  TICKET, when non-NIL, receives the settlement."
   (kind :call :read-only t)
   (payload nil :read-only t)
   (ticket nil :read-only t))
 
 (defun %input-command-kind-p (kind)
-  (member kind '(:steer :inject)))
+  (member kind '(:steer :inject :cancel)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The runner
@@ -148,6 +149,11 @@ one instead of commands that would never run."
     (let ((runner (gethash agent *agent-runners*)))
       (when (and runner (not (eq (agent-runner-state runner) :stopping)))
         runner))))
+
+(defun registered-agent-runner (agent)
+  "The runner registered for AGENT, even one already stopping, or NIL."
+  (eikonal.harness.threads:with-mutex (*agent-runners-lock*)
+    (gethash agent *agent-runners*)))
 
 (defun %runner-enqueue (runner command)
   "Put COMMAND in RUNNER's mailbox and wake its thread."
@@ -190,7 +196,8 @@ one instead of commands that would never run."
         (progn
           (case kind
             (:steer (agent-steer agent payload))
-            (:inject (agent-inject agent payload)))
+            (:inject (agent-inject agent payload))
+            (:cancel (%agent-cancel-direct agent (first payload) (second payload))))
           (%agent-ticket-settle ticket :fulfilled nil nil))
       (error (condition)
         (%agent-ticket-settle ticket :rejected nil condition)))))
@@ -280,6 +287,55 @@ thread to exit.  Answer the runner."
   (let ((runner (find-agent-runner agent)))
     (when runner
       (agent-runner-stop runner :wait wait :timeout timeout))))
+
+;;; ---------------------------------------------------------------------------
+;;; Cancellation
+;;; ---------------------------------------------------------------------------
+
+(defun agent-runner-cancel (runner cause &optional options)
+  "Cancel RUNNER's agent without leaving its thread.
+
+Aborts the active activity immediately — a cancellation arrives from a UI or a
+supervisor thread and must not wait for a step boundary — then drops the
+commands already queued unless OPTIONS says :KEEP-INBOX, and queues the durable
+inbox clear for the agent thread.  Dropped commands' tickets are rejected, so a
+  waiter never blocks on work that will not run.  Answer NIL."
+  (let ((dropped '()))
+    (unless (%cancel-keeps-inbox-p options)
+      (eikonal.harness.threads:with-mutex ((agent-runner-lock runner))
+        (setf dropped (agent-runner-commands runner)
+              (agent-runner-commands runner) '())))
+    (let* ((agent (agent-runner-agent runner))
+           (phase (%agent-phase agent)))
+      (unless (eq (phase-kind phase) :idle)
+        (abort-signal-abort (phase-signal phase) cause)))
+    (dolist (command dropped)
+      (%agent-ticket-settle
+       (agent-command-ticket command) :rejected nil
+       (make-condition 'simple-error
+                       :format-control "agent command ~s was cancelled"
+                       :format-arguments (list (agent-command-kind command)))))
+    (when (member (agent-runner-state runner) '(:stopping :stopped))
+      (return-from agent-runner-cancel nil))
+    (%runner-enqueue
+     runner
+     (make-agent-command :cancel :payload (list cause options)))
+    nil))
+
+(defmethod agent-cancel ((agent react-loop-agent) cause &optional options)
+  "Clear queued work and abort the active activity.
+
+HN1.5.2: when AGENT has a runner and the caller is not its thread, the abort is
+immediate and the durable work (dropping queued commands and clearing the inbox)
+is serialized through the agent thread; the caller's thread never writes the
+session log.  On the runner thread, or for an agent without a runner, it runs
+inline as before."
+  (let ((runner (registered-agent-runner agent)))
+    (if (and runner
+             (not (eq (eikonal.harness.threads:current-thread)
+                      (agent-runner-thread runner))))
+        (agent-runner-cancel runner cause options)
+        (%agent-cancel-direct agent cause options))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Submission

@@ -15,7 +15,7 @@
 | function | `normalize-agent-preset` | (PRESET CONFIG) | PRESET validated and merged over CONFIG, answering `(:options … :meta … :id …)'. |
 | function | `resume-agent` | (CTX CONFIG ID &KEY PRESET) | Resume one persisted agent under CTX for CONFIG and answer (VALUES AGENT ID DISPOSE). |
 | function | `rollback-to-checkpoint` | (STORE CTX SESSION CHECKPOINT-SEQ &OPTIONAL CHILD-ID) | Fork SESSION at CHECKPOINT-SEQ (inclusive) and answer the child session. |
-| function | `run-turn` | (AGENT PROMPT &KEY MAX-STEPS MAX-WALL-MS MAX-TOKENS MAX-COST PRICES CHECKPOINT RECOVERY-POLICY BUDGET-CONTINUE-LIMIT BUDGET-CONTINUE-PROMPT) | Send PROMPT to AGENT as one user message and drive its turn(s). |
+| function | `run-turn` | (AGENT PROMPT &KEY MAX-STEPS MAX-WALL-MS MAX-TOKENS MAX-COST PRICES CHECKPOINT RECOVERY-POLICY BUDGET-CONTINUE-LIMIT BUDGET-CONTINUE-PROMPT TURN-WRAPPER) | Send PROMPT to AGENT as one user message and drive its turn(s). |
 | function | `session-answer` | (SESSION) | The final assistant message's text, read out of SESSION's derived history. |
 | function | `start-turn` | (AGENT PROMPT &REST ARGUMENTS) | Start `RUN-TURN' for AGENT and PROMPT on its agent thread; answer a TURN-JOB. |
 | class | `turn-job` |  | One RUN-TURN in flight on its agent's thread. |

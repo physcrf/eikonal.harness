@@ -373,6 +373,7 @@
    #:agent-runner-call
    #:agent-runner-steer
    #:agent-runner-inject
+   #:agent-runner-cancel
    #:agent-pump-commands
 
    ;; agent.lisp --- the default driver over queued turns and boundaries

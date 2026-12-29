@@ -382,8 +382,33 @@ Return FUNCTION's value unchanged when no handler chooses a restart."
                      :detail (%budget-detail condition)))))))))
       (funcall function))))
 
+(defun %compose-turn-wrapper (agent recovery-policy turn-wrapper)
+  "The wrapper the driver applies around one turn, or NIL.
+
+RECOVERY-POLICY's tool and turn-condition recovery is the inner layer.
+TURN-WRAPPER, when stated, runs outermost so a host can install its own
+`handler-bind' on the thread that drives the turn (the agent thread once the
+runner is in use) instead of relying on a binding around RUN-TURN, which does
+not cross threads."
+  (let ((recovery
+          (and recovery-policy
+               (lambda (thunk)
+                 (eikonal.harness.native.tools:with-turn-recovery
+                     (recovery-policy)
+                   (call-with-turn-condition-recovery
+                    agent recovery-policy
+                    (lambda () (funcall thunk))))))))
+    (cond
+      ((and recovery turn-wrapper)
+       (lambda (thunk)
+         (funcall turn-wrapper (lambda () (funcall recovery thunk)))))
+      (turn-wrapper
+       (lambda (thunk) (funcall turn-wrapper thunk)))
+      (t recovery))))
+
 (defun %run-one-turn (agent prompt &key max-steps max-wall-ms max-tokens
-                                         max-cost prices checkpoint recovery-policy)
+                                         max-cost prices checkpoint recovery-policy
+                                         turn-wrapper)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
 
 MAX-STEPS / MAX-WALL-MS / MAX-TOKENS / MAX-COST, when non-NIL, bound the turn's
@@ -450,14 +475,8 @@ the transcript."
              ;; object and the driver invokes it around that turn.  Agent-loop
              ;; only calls the opaque wrapper, so it does not need to know the
              ;; tools package (which would close a dependency cycle).
-             :turn-wrapper
-             (and recovery-policy
-                  (lambda (thunk)
-                    (eikonal.harness.native.tools:with-turn-recovery
-                        (recovery-policy)
-                      (call-with-turn-condition-recovery
-                       agent recovery-policy
-                       (lambda () (funcall thunk))))))))
+             :turn-wrapper (%compose-turn-wrapper agent recovery-policy
+                                                  turn-wrapper)))
       (unwind-protect
            (agent-followup agent message)
         ;; The driver clears the entry when it consumes the message; this covers
@@ -495,9 +514,10 @@ maximum, and REASON the `:reason` member of this turn's `turn/end` data.  Only a
        (eq (getf reason :kind) :budget)
        t))
 
-(defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
-                                    max-cost prices checkpoint recovery-policy
-                                    budget-continue-limit budget-continue-prompt)
+(defun %run-turn-inline (agent prompt &key max-steps max-wall-ms max-tokens
+                                       max-cost prices checkpoint recovery-policy
+                                       budget-continue-limit budget-continue-prompt
+                                       turn-wrapper)
   "Send PROMPT to AGENT as one user message and drive its turn(s).
 
 The budget keywords have the same meaning as before, and answer this call's
@@ -524,7 +544,8 @@ for completion), and the third value is that final turn's metrics."
                          :max-cost max-cost
                          :prices prices
                          :checkpoint checkpoint
-                         :recovery-policy recovery-policy)
+                         :recovery-policy recovery-policy
+                         :turn-wrapper turn-wrapper)
         (if (budget-continue-p rounds budget-continue-limit
                                (getf reason :reason))
             (progn
@@ -532,6 +553,76 @@ for completion), and the third value is that final turn's metrics."
               (setf current (or budget-continue-prompt
                                 +budget-continue-prompt+)))
             (return (values session reason metrics)))))))
+
+(defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
+                                    max-cost prices checkpoint recovery-policy
+                                    budget-continue-limit budget-continue-prompt
+                                    turn-wrapper)
+  "Send PROMPT to AGENT as one user message and drive its turn(s).
+
+The budget keywords have the same meaning as before, and answer this call's
+final `turn/end' reason together with its metrics.
+
+BUDGET-CONTINUE-LIMIT, when a non-negative integer, permits up to that many
+additional turns after a turn whose reason is `:budget'.  Each continuation is a
+normal new turn with a user message built from BUDGET-CONTINUE-PROMPT (or
+`+BUDGET-CONTINUE-PROMPT+' when that is NIL), so the model sees it and the
+durable session records it.  A caller that wants automatic continuation owns the
+decision to ask for it; the default (NIL or 0) preserves single-turn behaviour.
+
+RECOVERY-POLICY and TURN-WRAPPER travel with the message into the driver; see
+%COMPOSE-TURN-WRAPPER.  TURN-WRAPPER is how a host installs its own
+`handler-bind' on the thread that actually drives the turn: a binding around this
+call does not cross threads once the agent's runner is in use.
+
+HN1.5.2: when AGENT already has a runner and this is not its thread, the turn is
+submitted there and this call waits for the answer, so the agent's session log
+and inbox have one writer.  On the runner's own thread, or for an agent without
+a runner (the transition path), it runs here.
+
+The second value is the final turn's `turn/end' data (the reason a host inspects
+for completion), and the third value is that final turn's metrics."
+  (%check-turn-budget "MAX-STEPS" max-steps)
+  (%check-turn-budget "MAX-WALL-MS" max-wall-ms)
+  (%check-turn-budget "MAX-TOKENS" max-tokens)
+  (%check-turn-budget "MAX-COST" max-cost)
+  (%check-budget-continue-limit budget-continue-limit)
+  (let ((runner (find-agent-runner agent)))
+    (if (and runner
+             (not (eq (eikonal.harness.util.threads:current-thread)
+                      (agent-runner-thread runner))))
+        (let ((ticket
+                (agent-runner-call
+                 runner
+                 (lambda ()
+                   (%run-turn-inline
+                    agent prompt
+                    :max-steps max-steps
+                    :max-wall-ms max-wall-ms
+                    :max-tokens max-tokens
+                    :max-cost max-cost
+                    :prices prices
+                    :checkpoint checkpoint
+                    :recovery-policy recovery-policy
+                    :budget-continue-limit budget-continue-limit
+                    :budget-continue-prompt budget-continue-prompt
+                    :turn-wrapper turn-wrapper)))))
+          (multiple-value-bind (settled values)
+              (agent-ticket-wait ticket)
+            (if settled
+                (values-list values)
+                (values nil nil nil))))
+        (%run-turn-inline agent prompt
+                          :max-steps max-steps
+                          :max-wall-ms max-wall-ms
+                          :max-tokens max-tokens
+                          :max-cost max-cost
+                          :prices prices
+                          :checkpoint checkpoint
+                          :recovery-policy recovery-policy
+                          :budget-continue-limit budget-continue-limit
+                          :budget-continue-prompt budget-continue-prompt
+                          :turn-wrapper turn-wrapper))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; A turn a host does not have to block on

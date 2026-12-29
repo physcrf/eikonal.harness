@@ -424,9 +424,17 @@ A NIL OPTIONS or MESSAGE is a no-op, so callers that do not budget pay nothing."
   "Queue model-facing context for the next pre-step without waking the driver."
   (agent-send agent message :next-step nil))
 
-(defmethod agent-cancel ((agent react-loop-agent) cause &optional options)
-  "Clear queued work and abort the active activity."
-  (unless (getf options :keep-inbox)
+(defun %cancel-keeps-inbox-p (options)
+  "Whether agent-cancel's OPTIONS keep the durable inbox instead of clearing it."
+  (getf options :keep-inbox))
+
+(defun %agent-cancel-direct (agent cause &optional options)
+  "Clear queued work and abort the active activity on this thread.
+
+The inline half of AGENT-CANCEL.  RUNNER.LISP defines the method that routes a
+call from another thread through the mailbox; this is what the runner thread
+itself runs."
+  (unless (%cancel-keeps-inbox-p options)
     (inbox-clear (agent-inbox agent))
     (let ((phase (%agent-phase agent)))
       (unless (eq (phase-kind phase) :idle)

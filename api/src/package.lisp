@@ -5,9 +5,25 @@
   ;; expand it; value accessors, service names and conditions live in
   ;; EIKONAL.HARNESS.API.VALUES.
   (:import-from #:eikonal.harness.native.tools #:define-tool)
+  (:import-from #:eikonal.harness.boot.turn
+                #:turn-job
+                #:turn-job-p
+                #:turn-job-agent
+                #:turn-job-thread
+                #:turn-job-done-p
+                #:turn-job-wait
+                #:turn-job-cancel)
   (:export
    #:open-session
    #:run-turn
+   #:start-turn
+   #:turn-job
+   #:turn-job-p
+   #:turn-job-agent
+   #:turn-job-thread
+   #:turn-job-done-p
+   #:turn-job-wait
+   #:turn-job-cancel
    #:register-tool
    #:on-event
    #:set-approval-policy

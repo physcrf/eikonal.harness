@@ -11,19 +11,23 @@
                                 (:max-tokens t) (:max-cost t) (:prices t)
                                 (:checkpoint t) (:recovery-policy t)
                                 (:budget-continue-limit t)
-                                (:budget-continue-prompt t))
+                                (:budget-continue-prompt t)
+                                (:turn-wrapper t))
                           (values t t t))
                 run-turn))
 
 (defun run-turn (agent prompt &key max-steps max-wall-ms max-tokens
                                 max-cost prices checkpoint recovery-policy
-                                budget-continue-limit budget-continue-prompt)
+                                budget-continue-limit budget-continue-prompt
+                                turn-wrapper)
   "Drive one synchronous turn (or a budget-continuation chain) with explicit
 keywords (no &REST pass-through).
 
 The explicit lambda list is what makes the FTYPE above checkable: a misspelled
 keyword is a compile-time warning at the caller, not a silently ignored argument
-the old APPLY shape would have passed through."
+the old APPLY shape would have passed through.  TURN-WRAPPER, when stated, runs
+around each turn on the thread that drives it; it is how a host installs its own
+handler-bind across the agent-thread boundary."
   (eikonal.harness.boot.turn:run-turn
    agent prompt
    :max-steps max-steps
@@ -34,7 +38,41 @@ the old APPLY shape would have passed through."
    :checkpoint checkpoint
    :recovery-policy recovery-policy
    :budget-continue-limit budget-continue-limit
-   :budget-continue-prompt budget-continue-prompt))
+   :budget-continue-prompt budget-continue-prompt
+   :turn-wrapper turn-wrapper))
+
+(declaim (ftype (function (t t
+                           &key (:max-steps t) (:max-wall-ms t)
+                                (:max-tokens t) (:max-cost t) (:prices t)
+                                (:checkpoint t) (:recovery-policy t)
+                                (:budget-continue-limit t)
+                                (:budget-continue-prompt t)
+                                (:turn-wrapper t))
+                          t)
+                start-turn))
+
+(defun start-turn (agent prompt &key max-steps max-wall-ms max-tokens
+                                  max-cost prices checkpoint recovery-policy
+                                  budget-continue-limit budget-continue-prompt
+                                  turn-wrapper)
+  "Start RUN-TURN on the agent's own thread and answer a turn job.
+
+The explicit keyword list mirrors RUN-TURN, so a misspelled keyword is the same
+compile-time warning.  The job answers the same three values through
+TURN-JOB-WAIT; TURN-JOB-DONE-P reports whether it has settled and TURN-JOB-CANCEL
+cancels its agent."
+  (eikonal.harness.boot.turn:start-turn
+   agent prompt
+   :max-steps max-steps
+   :max-wall-ms max-wall-ms
+   :max-tokens max-tokens
+   :max-cost max-cost
+   :prices prices
+   :checkpoint checkpoint
+   :recovery-policy recovery-policy
+   :budget-continue-limit budget-continue-limit
+   :budget-continue-prompt budget-continue-prompt
+   :turn-wrapper turn-wrapper))
 
 (defun resolve-config (profile options)
   "Resolve OPTIONS for PROFILE (:MINIMAL or :STANDARD).

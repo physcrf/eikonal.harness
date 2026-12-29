@@ -165,3 +165,99 @@
            (is (= 2 (length (served-requests adapter))))
            (is (contains "steered from the mailbox" (messages-json adapter 1))))
       (agent-runner-stop runner))))
+
+(test run-turn-uses-an-existing-runner
+  ;; HN1.5.2: a synchronous RUN-TURN on an agent that already has a runner is
+  ;; submitted there, so the session log still has one writer.  The adapter runs
+  ;; on the agent thread, not on the caller's.
+  (let* ((ctx (plugin-ctx))
+         (observed nil)
+         (adapter
+           (make-instance
+            'mock-adapter
+            :script
+            (list (lambda (options)
+                    (declare (ignore options))
+                    (setf observed
+                          (eikonal.harness.threads:current-thread))
+                    (text-response "done")))))
+         (agent (plugin-agent ctx "run-turn-runner" adapter))
+         (runner (ensure-agent-runner agent)))
+    (unwind-protect
+         (multiple-value-bind (session end metrics)
+             (eikonal.harness.boot.turn:run-turn agent "go")
+           (is (not (null session)))
+           (is (eq :completed (getf (getf end :reason) :kind)))
+           (is (not (null metrics)))
+           (is (eq (agent-runner-thread runner) observed)))
+      (agent-runner-stop runner))))
+
+(test a-turn-wrapper-runs-on-the-agent-thread
+  ;; A host handler bound around RUN-TURN no longer reaches a turn submitted to
+  ;; the runner; TURN-WRAPPER travels with the turn and installs it there.  The
+  ;; handler continues an exhausted budget, which only works on that thread.
+  (let* ((ctx (plugin-ctx))
+         (adapter
+           (make-instance
+            'mock-adapter
+            :script
+            (list (tool-call-response "c1" "flaky" +empty-object+)
+                  (text-response "done"))))
+         (agent (recovered-tool-agent ctx "turn-wrapper-thread" adapter 0))
+         (runner (ensure-agent-runner agent)))
+    (unwind-protect
+         (multiple-value-bind (session end)
+             (eikonal.harness.boot.turn:run-turn
+              agent "go"
+              :max-steps 1
+              :turn-wrapper
+              (lambda (thunk)
+                (handler-bind
+                    ((turn-budget-exhausted
+                       (lambda (condition)
+                         (declare (ignore condition))
+                         (invoke-restart 'continue-turn :max-steps 2))))
+                  (funcall thunk))))
+           (is (eq :completed (getf (getf end :reason) :kind)))
+           (is (= 2 (count :step/start (event-types session)))))
+      (agent-runner-stop runner))))
+
+(test cancelling-through-the-mailbox-drops-queued-commands
+  ;; AGENT-CANCEL from another thread aborts the active turn at once and queues
+  ;; the durable work; commands already in the mailbox are dropped and their
+  ;; tickets rejected, so no later turn starts after the cancel.
+  (let* ((ctx (plugin-ctx))
+         (started (eikonal.harness.threads:make-semaphore :name "cancel started"))
+         (gate (eikonal.harness.threads:make-semaphore :name "cancel gate"))
+         (adapter
+           (make-instance
+            'mock-adapter
+            :script
+            (list (lambda (options)
+                    (declare (ignore options))
+                    (eikonal.harness.threads:signal-semaphore started)
+                    (eikonal.harness.threads:wait-on-semaphore gate :timeout 5)
+                    (text-response "done")))))
+         (agent (plugin-agent ctx "runner-cancel" adapter))
+         (runner (ensure-agent-runner agent)))
+    (unwind-protect
+         (let ((active
+                 (agent-runner-call
+                  runner
+                  (lambda () (agent-followup agent (user-text "first")))))
+               (queued nil))
+           (is (eikonal.harness.threads:wait-on-semaphore started :timeout 5))
+           (setf queued (agent-runner-call runner (lambda () :queued)))
+           (agent-cancel agent (list :kind :user))
+           ;; The queued command never runs; its waiter gets the rejection.
+           (signals error (agent-ticket-wait queued))
+           ;; Let the in-flight step finish; the aborted turn closes as :aborted.
+           (eikonal.harness.threads:signal-semaphore gate)
+           (multiple-value-bind (settled values)
+               (agent-ticket-wait active :timeout 5)
+             (declare (ignore values))
+             (is (not (null settled))))
+           (is (eq :aborted
+                   (getf (car (last (turn-end-reasons (agent-session agent))))
+                         :kind))))
+      (agent-runner-stop runner))))

@@ -37,7 +37,8 @@
                 #:agent-ticket-done-p
                 #:agent-ticket-wait
                 #:agent-runner-call
-                #:ensure-agent-runner)
+                #:ensure-agent-runner
+                #:find-agent-runner)
   (:export
    ;; preset validation
    #:normalize-agent-preset

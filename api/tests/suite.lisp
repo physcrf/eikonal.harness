@@ -12,7 +12,10 @@
       (error "api tests failed."))))
 
 (defparameter +expected-exports+
-  '("OPEN-SESSION" "RUN-TURN" "REGISTER-TOOL" "ON-EVENT"
+  '("OPEN-SESSION" "RUN-TURN" "START-TURN"
+    "TURN-JOB" "TURN-JOB-P" "TURN-JOB-AGENT" "TURN-JOB-THREAD"
+    "TURN-JOB-DONE-P" "TURN-JOB-WAIT" "TURN-JOB-CANCEL"
+    "REGISTER-TOOL" "ON-EVENT"
     "SET-APPROVAL-POLICY" "FLUSH-SESSION-STORE"
     "DEFINE-CONTEXT-PROVIDER" "CONTEXT-SECTIONS" "CONTEXT-PROMPT"
     "DEFINE-TOOL"
@@ -51,7 +54,9 @@
       (is (eq status :external)))))
 
 (test hn1-driver-and-session-entries-are-functions
-  (dolist (name '("RESOLVE-CONFIG" "CONFIGURATION-OPTION" "BOOT-TREE" "DISPOSE-TREE"
+  (dolist (name '("START-TURN" "TURN-JOB-P" "TURN-JOB-DONE-P" "TURN-JOB-WAIT"
+                  "TURN-JOB-CANCEL" "RESOLVE-CONFIG" "CONFIGURATION-OPTION"
+                  "BOOT-TREE" "DISPOSE-TREE"
                   "RESUME-AGENT" "TURN-TRANSCRIPT"
                   "DEFAULT-RECOVERY-POLICY"))
     (multiple-value-bind (symbol status)
