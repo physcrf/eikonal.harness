@@ -52,26 +52,20 @@ constructor arguments; this constant is the row's dependency spelling.")
 ;;; Configuration
 ;;;;
 
-(defparameter +config-schema+
-  (schema-object
-   (list :tool-name (schema-default (schema-string) "workflow")
-         :max-result-chars
-         (schema-default
-          (schema-min (schema-number) 1) 50000)))
-  "The model-facing tool name and the rendered-result ceiling.")
+(defun %min-one-number-p (value)
+  "Whether VALUE is a number at or above one."
+  (and (numberp value) (>= value 1)))
 
-(defun resolve-tool-workflow-config (config)
-  "Validate CONFIG and answer the deployment plist the service registers under.
+(deftype min-one-number ()
+  '(satisfies %min-one-number-p))
 
-A missing `tool-name' or `max-result-chars' takes the schema's default, and a cap
-below one is refused before any registration, so a bad deployment leaves the
-registries untouched."
-  (multiple-value-bind (resolved issues)
-      (schema-validate +config-schema+ config)
-    (when issues
-      (error 'validation-error :issues issues))
-    (list :tool-name (getf resolved :tool-name)
-          :max-result-chars (getf resolved :max-result-chars))))
+(defconfig tool-workflow-config
+  ((tool-name
+    :type :string :default "workflow"
+    :documentation "The model-facing tool name.")
+   (max-result-chars
+    :type min-one-number :default 50000
+    :documentation "The rendered-result ceiling.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; What the model reads
@@ -156,7 +150,7 @@ wrong surface."
       (eikonal.harness.native.workflow:workflow-meta-name meta)
       (eikonal.harness.native.workflow:workflow-run-agents-started run)
       (eikonal.harness.native.workflow:workflow-run-value run)
-      (getf config :max-result-chars)
+      (tool-workflow-config-max-result-chars config)
       (%run-value-p run))))
   (:cancelled
    (%workflow-failure-text status
@@ -171,9 +165,9 @@ wrong surface."
                             run config))
 
 (defun workflow-tool-definition (engine config)
-  "The `workflow' tool definition over ENGINE, the seam's workflow engine."
+  "The `workflow' tool definition over ENGINE and validated CONFIG."
   (eikonal.harness.native.tools:define-tool
-   (list :name (getf config :tool-name)
+   (list :name (tool-workflow-config-tool-name config)
          :description +workflow-description+
          :parameters (workflow-parameters)
          :output (list :schema (list "type" "string")
@@ -210,13 +204,11 @@ prompt registry, and the workflow engine instances the tool reads, so the
 composition wires the dependencies instead of the tool looking them up.  Answers
 the disposers, in registration order, that withdraw everything this call started.
 
-The configuration is resolved first, so a deployment with an unusable tool name or
-result cap registers nothing at all."
+CONFIG is the composition's validated TOOL-WORKFLOW-CONFIG."
   (dolist (key '(:tools :prompts :engine))
     (unless (getf services key)
       (error "tool-workflow: the ~a service was not supplied" key)))
-  (let ((resolved (resolve-tool-workflow-config config))
-        (tools (getf services :tools))
+  (let ((tools (getf services :tools))
         (prompts (getf services :prompts))
         (engine (getf services :engine))
         (disposers '()))
@@ -228,10 +220,11 @@ result cap registers nothing at all."
         prompts ctx
         (list :name "tool:workflow"
               :order (system-prompt-get-section-order prompts :tool-workflow)
-              :text (workflow-guidance (getf resolved :tool-name)))))
+              :text (workflow-guidance
+                     (tool-workflow-config-tool-name config)))))
       (remember
        (tool-runtime-register tools ctx
-                              (workflow-tool-definition engine resolved))))
+                              (workflow-tool-definition engine config))))
     (nreverse disposers)))
 
 ;;; ---------------------------------------------------------------------------
@@ -245,9 +238,10 @@ result cap registers nothing at all."
 
 CONTEXT is the registration context; SERVICES is the plist of the tool registry,
 the prompt registry, and the workflow engine instances the tool reads, so the
-composition wires the dependencies instead of the tool looking them up.  ACTIVATE
-resolves the configuration and keeps every registration's disposer; DEACTIVATE
-withdraws them in reverse order.")
+composition wires the dependencies instead of the tool looking them up.
+CONFIGURATION is the composition's validated TOOL-WORKFLOW-CONFIG.  ACTIVATE
+registers the tool and guidance and keeps every disposer; DEACTIVATE withdraws
+them in reverse order.")
   ((context :initarg :context :reader tool-workflow-service-context)
    (services :initarg :services :reader tool-workflow-service-services)
    (configuration :initarg :configuration :initform nil
@@ -256,8 +250,7 @@ withdraws them in reverse order.")
 (defmethod activate ((service tool-workflow-service))
   "Register the `workflow' tool and its usage guidance.
 
-The configuration is resolved first, so a deployment with an unusable tool name or
-result cap registers nothing at all."
+CONFIGURATION is the validated TOOL-WORKFLOW-CONFIG the composition built."
   (service-add-disposers
    service
    (register-tool-workflow (tool-workflow-service-context service)

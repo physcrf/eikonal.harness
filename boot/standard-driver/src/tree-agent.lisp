@@ -709,7 +709,8 @@ provider."
              ;; The seam's own key constant, authored by the native workflow package.
              :engine (eikonal.harness.native.host:host-service
                       host eikonal.harness.native.workflow:+workflow-engine-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-workflow:make-tool-workflow-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-service

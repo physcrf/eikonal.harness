@@ -79,7 +79,8 @@ plugin's fiber, whose disposal stops the service and withdraws the registrations
   (host:context-mount-bundle ctx (list (make-tool-workflow-service
                 :context ctx
                 :services (tool-workflow-services ctx)
-                :configuration config)) :provide nil))
+                :configuration (make-tool-workflow-config config)))
+        :provide nil))
 
 (defun mount-native-executor (ctx)
   "Select native execution through the native service, as the tree's row does.
@@ -141,15 +142,18 @@ child runner."
     (is (null (eikonal.harness.native.tools:tool-runtime-get tools "workflow")))
     (is (not (member "tool:workflow" (prompt-section-names ctx) :test #'equal)))))
 
-(test the-service-resolves-the-schema-defaults-and-refuses-a-zero-cap
-  (is (equal (list :tool-name "workflow" :max-result-chars 50000)
-             (resolve-tool-workflow-config '())))
-  (is (equal (list :tool-name "flow" :max-result-chars 10)
-             (resolve-tool-workflow-config
-              (list :tool-name "flow" :max-result-chars 10))))
+(test the-config-defaults-and-refuses-a-zero-cap
+  (let ((config (make-tool-workflow-config '())))
+    (is (equal "workflow" (tool-workflow-config-tool-name config)))
+    (is (= 50000 (tool-workflow-config-max-result-chars config))))
+  (let ((config (make-tool-workflow-config
+                 (list :tool-name "flow" :max-result-chars 10))))
+    (is (equal "flow" (tool-workflow-config-tool-name config)))
+    (is (= 10 (tool-workflow-config-max-result-chars config))))
   (is (signalled-with "max-result-chars"
                       (lambda ()
-                        (resolve-tool-workflow-config (list :max-result-chars 0))))))
+                        (make-tool-workflow-config
+                         (list :max-result-chars 0))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The tool

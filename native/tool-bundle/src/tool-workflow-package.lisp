@@ -19,13 +19,7 @@
 (defpackage #:eikonal.harness.native.tool-workflow
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-min
-    #:schema-number
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:import-from #:eikonal.harness.native.tools
@@ -52,8 +46,10 @@
    #:tool-workflow-service-configuration
 
    ;; configuration
-   #:+config-schema+
-   #:resolve-tool-workflow-config
+   #:tool-workflow-config
+   #:make-tool-workflow-config
+   #:tool-workflow-config-tool-name
+   #:tool-workflow-config-max-result-chars
 
    ;; what the model reads
    #:+workflow-description+
