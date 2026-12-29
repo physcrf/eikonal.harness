@@ -136,17 +136,10 @@ always carries one and a children row never does."
                                  (json-object-field entry "reason")
                                  at))))))))
 
-(defparameter +list-agents-config-schema+
-  (schema-object
-   (list :tool-name
-         (schema-default (schema-string) +list-agents-tool-name+)))
-  "A deployment's name for the discovery tool; the default is the original's.")
-
-(defun resolve-list-agents-tool-name (config)
-  "CONFIG's tool name, validated and defaulted, as a plist."
-  (list :tool-name (getf (schema-validate +list-agents-config-schema+
-                                                      (or config '()))
-                         :tool-name)))
+(defconfig tool-subagent-list-agents-config
+  ((tool-name
+    :type :string :default "list_agents"
+    :documentation "The name to register the discovery tool under.")))
 
 (define-tool list-agents
     (:name "list_agents"
@@ -224,12 +217,14 @@ always carries one and a children row never does."
   "Register the discovery tool on CTX under CONFIG's name.
 
 TOOLS, SUBAGENTS, and AGENTS are the composition's instances; answers the
-registration's disposer, which the service's ACTIVATE owns."
-  (tool-runtime-register
-   tools ctx
-   (list-agents-tool-definition
-    ctx subagents agents
-    (getf (resolve-list-agents-tool-name config) :tool-name))))
+registration's disposer, which the service's ACTIVATE owns.  CONFIG is the
+validated TOOL-SUBAGENT-LIST-AGENTS-CONFIG, or NIL for the default name."
+  (let* ((config (or config (make-tool-subagent-list-agents-config '()))))
+    (tool-runtime-register
+     tools ctx
+     (list-agents-tool-definition
+      ctx subagents agents
+      (tool-subagent-list-agents-config-tool-name config)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -242,8 +237,9 @@ registration's disposer, which the service's ACTIVATE owns."
 
 CONTEXT owns the registration, TOOLS is the tool registry, SUBAGENTS the subagent
 runtime, AGENTS the live Agent registry that turns a durable row into a status,
-and CONFIGURATION the deployment's tool name.  ACTIVATE registers the definition
-and keeps its disposer; DEACTIVATE runs it.")
+and CONFIGURATION the deployment's tool name as a validated
+TOOL-SUBAGENT-LIST-AGENTS-CONFIG.  ACTIVATE registers the definition and keeps its
+disposer; DEACTIVATE runs it.")
   ((context :initarg :context :reader tool-subagent-list-agents-service-context)
    (tools :initarg :tools :reader tool-subagent-list-agents-service-tools)
    (subagents :initarg :subagents :reader tool-subagent-list-agents-service-subagents)

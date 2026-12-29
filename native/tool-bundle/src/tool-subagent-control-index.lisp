@@ -69,23 +69,13 @@ so a non-agent caller is refused rather than guessed at."
   (or (execution-agent exec)
       (error "~a requires a calling agent (exec.agent was undefined)" operation)))
 
-(defparameter +config-schema+
-  (schema-object
-   (list :send-message-tool-name
-         (schema-default (schema-string) +send-message-tool-name+)
-         :interrupt-agent-tool-name
-         (schema-default (schema-string) +interrupt-agent-tool-name+)))
-  "A deployment's names for the two control tools.
-
-The defaults are the original's names; a deployment that spells its tools another way
-(a Lisp-style kebab-case composition, say) states them here rather than registering
-wrappers of its own.")
-
-(defun resolve-control-tool-names (config)
-  "CONFIG's tool names, validated and defaulted, as a plist."
-  (let ((resolved (schema-validate +config-schema+ (or config '()))))
-    (list :send-message-tool-name (getf resolved :send-message-tool-name)
-          :interrupt-agent-tool-name (getf resolved :interrupt-agent-tool-name))))
+(defconfig tool-subagent-control-config
+  ((send-message-tool-name
+    :type :string :default "send_message"
+    :documentation "The name to register the adjacent-agent messaging tool under.")
+   (interrupt-agent-tool-name
+    :type :string :default "interrupt_agent"
+    :documentation "The name to register the ancestor-authorized interrupt tool under.")))
 
 (define-tool send-message
     (:name "send_message"
@@ -186,16 +176,19 @@ lineage; this tool adds no authority of its own."
   "Register the control tools on CTX under CONFIG's names.
 
 TOOLS and SUBAGENTS are the composition's instances; answers the two
-registrations' disposers, which the service's ACTIVATE owns."
-  (let* ((names (resolve-control-tool-names config)))
+registrations' disposers, which the service's ACTIVATE owns.  CONFIG is the
+validated TOOL-SUBAGENT-CONTROL-CONFIG, or NIL for the default names."
+  (let* ((config (or config (make-tool-subagent-control-config '()))))
     (list (tool-runtime-register
            tools ctx
            (send-message-tool-definition
-            ctx subagents (getf names :send-message-tool-name)))
+            ctx subagents
+            (tool-subagent-control-config-send-message-tool-name config)))
           (tool-runtime-register
            tools ctx
            (interrupt-agent-tool-definition
-            ctx subagents (getf names :interrupt-agent-tool-name))))))
+            ctx subagents
+            (tool-subagent-control-config-interrupt-agent-tool-name config))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -208,8 +201,8 @@ registrations' disposers, which the service's ACTIVATE owns."
 
 CONTEXT is the registration context the tools register on, TOOLS the tool
 registry, SUBAGENTS the subagent runtime, and CONFIGURATION the deployment's tool
-names.  ACTIVATE registers both definitions and keeps their disposers;
-DEACTIVATE runs them in reverse.")
+names as a validated TOOL-SUBAGENT-CONTROL-CONFIG.  ACTIVATE registers both
+definitions and keeps their disposers; DEACTIVATE runs them in reverse.")
   ((context :initarg :context :reader tool-subagent-control-service-context)
    (tools :initarg :tools :reader tool-subagent-control-service-tools)
    (subagents :initarg :subagents :reader tool-subagent-control-service-subagents)

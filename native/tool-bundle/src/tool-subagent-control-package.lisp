@@ -10,10 +10,7 @@
 (defpackage #:eikonal.harness.native.tool-subagent-control
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:schema-object
-                #:schema-default
-                #:schema-string
-                #:schema-validate)
+                #:defconfig)
   (:import-from #:eikonal.harness.native.agent
                 #:+agents-service-name+
                 #:agent-id
@@ -49,10 +46,13 @@
    #:tool-subagent-list-agents-service-subagents
    #:tool-subagent-list-agents-service-agents
    #:tool-subagent-list-agents-service-configuration
-   #:+config-schema+
-   #:+list-agents-config-schema+
-   #:resolve-control-tool-names
-   #:resolve-list-agents-tool-name
+   #:tool-subagent-control-config
+   #:make-tool-subagent-control-config
+   #:tool-subagent-control-config-send-message-tool-name
+   #:tool-subagent-control-config-interrupt-agent-tool-name
+   #:tool-subagent-list-agents-config
+   #:make-tool-subagent-list-agents-config
+   #:tool-subagent-list-agents-config-tool-name
    #:+send-message-tool-name+
    #:+interrupt-agent-tool-name+
    #:+list-agents-tool-name+

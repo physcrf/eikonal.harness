@@ -110,7 +110,9 @@ settings plist."
                    :tools (or tools (eikonal.harness.native.subagent:subagent-services-tool-runtime services))
                    :subagents (or subagents
                                    (optional-host-service ctx +subagents-service-name+))
-                   :configuration configuration)))
+                   :configuration
+                   (eikonal.harness.native.tool-subagent-control:make-tool-subagent-control-config
+                    configuration))))
     (values
      service
      (host:context-mount-bundle ctx (list service) :provide nil))))
@@ -126,7 +128,9 @@ settings plist."
                                    (optional-host-service ctx +subagents-service-name+))
                    :agents (or agents
                                (eikonal.harness.native.subagent:subagent-services-agents services))
-                   :configuration configuration)))
+                   :configuration
+                   (eikonal.harness.native.tool-subagent-control:make-tool-subagent-list-agents-config
+                    configuration))))
     (values
      service
      (host:context-mount-bundle ctx (list service) :provide nil))))
