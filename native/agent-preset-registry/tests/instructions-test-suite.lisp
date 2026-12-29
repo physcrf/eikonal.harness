@@ -120,7 +120,8 @@ plugin load."
                    :filesystem (optional-host-service ctx +fs-service-name+)
                    :on (listener-capability ctx)
                    :warn (warn-sink ctx)
-                   :configuration config))
+                   :configuration
+                   (make-agent-instructions-config config)))
          (fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))

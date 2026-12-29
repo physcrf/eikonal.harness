@@ -48,38 +48,39 @@
   :documentation "Directory spellings a same-directory candidate may not be.")
 
 ;;; ---------------------------------------------------------------------------
-;;; The schema
+;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :dsh-home (schema-string)
-         :project-root-markers
-         (schema-default
-          (schema-array (schema-string))
-          (vector ".git"))
-         :max-bytes (schema-required (schema-number))
-         :max-source-bytes
-         (schema-default
-          (schema-step (schema-min (schema-number) 1) 1)
-          +default-max-source-bytes+)
-         :instruction-file-candidates
-         (schema-default
-          (schema-array (schema-string))
-          (vector "AGENTS.md" "CLAUDE.md"))
-         :local-instruction-file-candidates
-         (schema-default
-          (schema-array (schema-string))
-          (vector "AGENTS.local.md" "CLAUDE.local.md"))))
-  "The plugin's configuration shape, for the plugin's CONFIG slot.
+(defun %string-roots-p (value)
+  "Whether VALUE is a list or vector of strings."
+  (and (or (listp value) (vectorp value))
+       (every #'stringp value)))
 
-`:MAX-BYTES' is required; `:MAX-SOURCE-BYTES' declares the 1 MiB default, is an
-integer step of one and at least one; the three lists declare the same defaults
-the original declares, and a stated empty array stays empty.")
+(deftype string-roots ()
+  '(satisfies %string-roots-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
-  (schema-validate +config-schema+ config))
+(defconfig agent-instructions-config
+  ((dsh-home
+    :type :string
+    :documentation
+    "The harness home the user-global instruction file sits under, or NIL.")
+   (project-root-markers
+    :type string-roots :default #(".git")
+    :documentation "Directory entries that identify a project root.")
+   (max-bytes
+    :type :number :required t
+    :documentation "The UTF-8 byte cap for one rendered instruction set.")
+   (max-source-bytes
+    :type :positive-integer :default 1048576
+    :documentation "The UTF-8 byte cap for one instruction file.")
+   (instruction-file-candidates
+    :type string-roots :default #("AGENTS.md" "CLAUDE.md")
+    :documentation
+    "The default same-directory project candidates, in load order.")
+   (local-instruction-file-candidates
+    :type string-roots :default #("AGENTS.local.md" "CLAUDE.local.md")
+    :documentation
+    "The default same-directory local-overlay candidates.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Paths
@@ -138,15 +139,22 @@ the original declares, and a stated empty array stays empty.")
          (resolve-discovery-config config)))
 
 (defun resolve-service-config (config)
-  "Validate CONFIG through the row's schema and answer its resolved plist.
+  "Answer the resolved plist from validated CONFIG.
 
 This is the native service's entry point, the counterpart of the plugin's `CONFIG'
-channel: the schema fills the declared defaults, and an issue set (a missing
-required `MAX-BYTES' above all) refuses before ACTIVATE registers anything."
-  (multiple-value-bind (value issues) (validate-config (or config '()))
-    (when issues
-      (error 'validation-error :issues issues))
-    (resolve-config value)))
+channel: the defconfig already filled the declared defaults, and an omitted
+required `MAX-BYTES' was refused at the composition boundary."
+  (resolve-config
+   (list :dsh-home (agent-instructions-config-dsh-home config)
+         :project-root-markers
+         (agent-instructions-config-project-root-markers config)
+         :max-bytes (agent-instructions-config-max-bytes config)
+         :max-source-bytes
+         (agent-instructions-config-max-source-bytes config)
+         :instruction-file-candidates
+         (agent-instructions-config-instruction-file-candidates config)
+         :local-instruction-file-candidates
+         (agent-instructions-config-local-instruction-file-candidates config))))
 
 (defun workspace-baseline-identity (config cwd project-root)
   "Identify the discovery, precedence, and budget semantics of one baseline.

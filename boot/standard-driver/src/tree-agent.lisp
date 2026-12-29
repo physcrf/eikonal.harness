@@ -594,7 +594,8 @@ provider."
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'eikonal.harness.native.host:logger-warn logger control arguments)))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.agent-instructions:make-agent-instructions-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.mcp-resources:mcp-resource-runtime-service (host config)
@@ -1134,7 +1135,9 @@ configuration object."
                    (lambda (control &rest arguments)
                      (apply #'eikonal.harness.native.host:logger-warn
                             logger control arguments)))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.agent-instructions:make-agent-instructions-config
+                  config)))
 
 (defun %tool-bash-service (host config)
   (make-instance 'eikonal.harness.native.tool-bash:tool-bash-service

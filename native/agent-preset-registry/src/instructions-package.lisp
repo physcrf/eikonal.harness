@@ -15,22 +15,13 @@
 ;;;; whose ACTIVATE/DEACTIVATE are specializations.  The plugin's two injected
 ;;;; service names are not imported: the agent registry is a constructor
 ;;;; argument, and the projection registry the original injected but never read
-;;;; is gone.  The `validation-error' the configuration seam signals is imported
-;;;; from EIKONAL.HARNESS.NATIVE.CONFIG, as the sibling native packages do.
+;;;; is gone.  The `defconfig' configuration seam is imported from
+;;;; EIKONAL.HARNESS.NATIVE.CONFIG, as the sibling native packages do.
 
 (defpackage #:eikonal.harness.native.agent-instructions
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-array
-    #:schema-default
-    #:schema-min
-    #:schema-number
-    #:schema-object
-    #:schema-required
-    #:schema-step
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:eikonal.harness.home-display
@@ -88,8 +79,14 @@
    #:agent-instructions-service-configuration
    #:agent-instructions-service-resolved
    #:+injects+
-   #:+config-schema+
-   #:validate-config
+   #:agent-instructions-config
+   #:make-agent-instructions-config
+   #:agent-instructions-config-dsh-home
+   #:agent-instructions-config-project-root-markers
+   #:agent-instructions-config-max-bytes
+   #:agent-instructions-config-max-source-bytes
+   #:agent-instructions-config-instruction-file-candidates
+   #:agent-instructions-config-local-instruction-file-candidates
    #:resolve-config
    #:resolve-service-config
    #:resolve-discovery-config

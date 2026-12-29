@@ -11,8 +11,12 @@
                 #:agent-instructions-service-warn
                 #:agent-instructions-service-configuration
                 #:agent-instructions-service-resolved
-                #:+config-schema+
-                #:validate-config
+                #:make-agent-instructions-config
+                #:agent-instructions-config-max-bytes
+                #:agent-instructions-config-max-source-bytes
+                #:agent-instructions-config-project-root-markers
+                #:agent-instructions-config-instruction-file-candidates
+                #:agent-instructions-config-local-instruction-file-candidates
                 #:resolve-discovery-config
                 #:workspace-baseline-identity
                 #:instruction-content-sha1

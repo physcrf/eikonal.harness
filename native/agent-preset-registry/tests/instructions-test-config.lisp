@@ -4,15 +4,17 @@
 
 (in-suite agent-instructions-suite)
 
-(test the-schema-fills-every-declared-default
-  (let ((resolved (validate-config (list :max-bytes 100))))
-    (is (eql 100 (getf resolved :max-bytes)))
-    (is (eql 1048576 (getf resolved :max-source-bytes)))
-    (is (equalp (vector ".git") (getf resolved :project-root-markers)))
+(test the-defconfig-fills-every-declared-default
+  (let ((config (make-agent-instructions-config (list :max-bytes 100))))
+    (is (eql 100 (agent-instructions-config-max-bytes config)))
+    (is (eql 1048576 (agent-instructions-config-max-source-bytes config)))
+    (is (equalp (vector ".git")
+                (agent-instructions-config-project-root-markers config)))
     (is (equalp (vector "AGENTS.md" "CLAUDE.md")
-                (getf resolved :instruction-file-candidates)))
+                (agent-instructions-config-instruction-file-candidates config)))
     (is (equalp (vector "AGENTS.local.md" "CLAUDE.local.md")
-                (getf resolved :local-instruction-file-candidates)))))
+                (agent-instructions-config-local-instruction-file-candidates
+                 config)))))
 
 (test resolve-config-defaults-the-source-cap-and-resolves-the-home
   (let ((resolved (eikonal.harness.native.agent-instructions:resolve-config (list :max-bytes 100 :dsh-home "/tmp/dsh-home"))))
