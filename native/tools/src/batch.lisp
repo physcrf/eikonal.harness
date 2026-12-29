@@ -155,8 +155,13 @@ that result still owes the post-execute stage, which is the original's
         :result (tool-stage-result outcome)
         :needs-post (eq (tool-stage-kind outcome) :post-result)))
 
+(defun %body-elapsed-ms (start)
+  "Milliseconds since START on the internal real-time clock."
+  (round (* 1000 (- (get-internal-real-time) start))
+         internal-time-units-per-second))
+
 (defun %commit-settled (session turn step group slots committed call-seqs
-                        finalize finish accept-context concluded)
+                        durations finalize finish accept-context concluded)
   "Commit every settled call from COMMITTED onward, in model order.
 
 Answers the new committed count and whether any committed result concluded the
@@ -173,7 +178,15 @@ bodies finish out of order still write its results in model order."
                       (funcall finish (getf slot :exec) (getf slot :result))))
              ;; One typed view per settled call: every read below names a field
              ;; instead of repeating the wire key.
-             (result (tool-result-from-plist raw)))
+             (result (tool-result-from-plist raw))
+             (duration (and durations (aref durations committed))))
+        (when duration
+          (let ((block (getf call :block)))
+            (session-append session :tool/timing
+                            (list :turn turn :step step
+                                  :call-id (content-block-id block)
+                                  :name (content-block-name block)
+                                  :duration-ms duration))))
         (%append-tool-result session turn step (getf call :block) result
                              (aref call-seqs committed))
         ;; A result with no contexts is the common case; NIL coerces to the
@@ -212,6 +225,9 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
          ;; dispatch can be folded into the call it belongs to.
          (stages (make-array count :initial-element nil))
          (call-seqs (make-array count :initial-element nil))
+         ;; The measured body duration of each dispatched call, written by the
+         ;; body that ran it and read back when the result commits.
+         (durations (make-array count :initial-element nil))
          ;; The cap is read once, when the group starts, which is what the
          ;; original's `runGroup' does; a channel exists only when the cap leaves
          ;; room for a second body to overlap the first.
@@ -237,7 +253,7 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
     (labels ((commit-ready ()
                (multiple-value-setq (committed concluded)
                  (%commit-settled session turn step group slots committed call-seqs
-                                  finalize finish accept-context concluded)))
+                                  durations finalize finish accept-context concluded)))
              (start-call (index)
                "Append INDEX's call row, prepare it, and start its dispatch."
                (let* ((call (nth index group))
@@ -260,11 +276,19 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
                         (progn
                           (incf in-flight)
                           (dispatch-pool-submit pool channel index
-                                                (lambda () (funcall dispatch exec))
+                                                (lambda ()
+                                                  (let ((started (get-internal-real-time)))
+                                                    (unwind-protect
+                                                         (funcall dispatch exec)
+                                                      (setf (aref durations index)
+                                                            (%body-elapsed-ms started)))))
                                                 :category category))
                         ;; No pool, or no room in the cap: this thread is the lane.
-                        (setf (aref slots index)
-                              (%slot-dispatched stage (funcall dispatch exec)))))
+                        (let ((started (get-internal-real-time)))
+                          (setf (aref slots index)
+                                (%slot-dispatched stage (funcall dispatch exec)))
+                          (setf (aref durations index)
+                                (%body-elapsed-ms started)))))
                    (t (setf (aref slots index) stage)))))
              (fill-pool ()
                "Start model-order calls while the cap allows and nothing forbids it."

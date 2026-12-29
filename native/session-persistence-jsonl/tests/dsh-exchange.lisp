@@ -117,8 +117,8 @@
                (unless (gethash type +dsh-v4-event-types+)
                  (push type native-only)))
              +known-session-event-types+)
-    (is (equal '(:action-space/selected :request/versions :turn/checkpoint
-                 :turn/recovery)
+    (is (equal '(:action-space/selected :request/versions :tool/timing
+                 :turn/checkpoint :turn/recovery)
                (sort native-only #'string< :key #'symbol-name)))))
 
 (test exports-native-only-events-as-ignorable-and-reports-them

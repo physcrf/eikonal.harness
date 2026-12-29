@@ -79,6 +79,18 @@
       (is (string= "E_TOOL" (getf failed :failure-code)))
       (is (string= "ToolError" (getf failed :failure-name))))))
 
+(test tool-records-carry-the-measured-body-duration
+  (let ((record (first (collect-records
+                        (list (tool-call 1 1000 "c1" "read")
+                              (wire :tool/timing 2 1050
+                                    (list :turn 1 :step 1
+                                          :call-id "c1" :name "read"
+                                          :duration-ms 37))
+                              (tool-result 3 1100 "c1"))))))
+    ;; The durable row difference is still reported, beside the measured body.
+    (is (= 100 (getf record :duration-ms)))
+    (is (= 37 (getf record :body-duration-ms)))))
+
 (test token-records-carry-usage-and-model
   (let ((token (find :tokens
                      (collect-records

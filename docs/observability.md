@@ -1,9 +1,9 @@
 # 可观测性（HA1.6）
 
-> 状态：第三段（2026-12-29）。host logger 的可插拔 sink 与文本脱敏（第一段）、
-> `native.metrics` 的派生指标（第二段）之上，新增 `:request/versions` 事件记录
-> prompt/tool/model 版本标签，metrics 会把它带进版本记录与随后的 token 记录。
-> 工具体自身计时与 OTel 等服务化后端留待后续。
+> 状态：第四段（2026-12-29）。host logger 的可插拔 sink 与文本脱敏（第一段）、
+> `native.metrics` 的派生指标（第二段）、`:request/versions` 版本标签（第三段）
+> 之上，新增 `:tool/timing` 事件记录工具体 dispatch→settle 的真实墙钟；metrics
+> 把它合并为 `:body-duration-ms`。OTel 等服务化后端留待后续。
 
 ## 0. 一句话
 
@@ -49,15 +49,17 @@
     普通 listener 会被 scope filter 拦掉。
 - 记录是 plist，`:kind` 取值：
   - `:tool`：`session-id`、`turn`、`step`、`tool`、`call-id`、`duration-ms`、`error`；
-    失败时还有 `failure-code` / `failure-name`。
+    日志带 `:tool/timing` 时还有 `body-duration-ms`；失败时还有 `failure-code` /
+    `failure-name`。
   - `:tokens`：四个 usage 计数、`total-tokens`、`provider`、`model`。
   - `:turn`：闭合 turn 的 `duration-ms` 与 `reason-kind`。
   - `:retry`：`provider`、`mode`、`retry` / `max-retries`、`delay-ms` 与失败类别。
   - `:versions`：`prompt-version`、`tools-version`、`model-version`；随后的
     `:tokens` 记录会带上当前的 `prompt-version` / `tools-version`。
-- `duration-ms` 是 durable `tool/call` 行到 `tool/result` 行的时间差，不是工具体
-  自身的执行时间：并行组的 call 行先于 body 写入、result 行按模型顺序提交，所以
-  它包含调度与队头等待，是上界。工具体自身的 wall-clock 另见余项。
+- `duration-ms` 是 durable `tool/call` 行到 `tool/result` 行的时间差：并行组的
+  call 行先于 body 写入、result 行按模型顺序提交，所以它包含调度与队头等待，是
+  上界。`body-duration-ms` 来自 `:tool/timing`：batch 在 dispatch 前开始、settle
+  后停止，测的是工具体自身的墙钟（队列等待与 post-result 阶段不计入）。
 - 记录只含派生字段，不带工具参数、工具输出、消息正文或 system prompt，因此 sink
   无法经由 metric 拿到原始凭据或内容。
 - Driver 配置：standard/minimal 的 `:config-overrides` 接受 `:metrics-sink`（函数
@@ -86,11 +88,13 @@
 - `:request/versions`：prompt（渲染后 system prompt 的 SHA-256 前 16 位）、工具
   （规范工具声明的 JSON 摘要前 16 位）与模型（`provider/model`）标签；标签变化时
   才追加。它是原生独有事件，dsh 导出时标 `ignorable`。
+- `:tool/timing`：工具体 dispatch→settle 的实测毫秒数，随 `:tool/result` 之前的
+  提交写入（字段为 `turn`、`step`、`call-id`、`name`、`duration-ms`）。它也是
+  原生独有事件，dsh 导出时标 `ignorable`；没有经过 dispatch 的调用（如
+  post-result 阶段）不写该事件。
 
 ## 4. HA1.6 余项
 
-- **工具体自身计时**：当前按 durable 行时间派生；要区分 dispatch/settle 的真实
-  wall-clock，需要在 batch 的调度点显式计时。
 - **指标导出**：先保持本机 pluggable sink；OpenTelemetry 等服务化后端以后单独
   决定，不绑进标准树。
 - **脱敏**：日志文本与派生 metric 已覆盖；新增 metric 字段必须继续保持只含派生
@@ -104,4 +108,5 @@
 - `native.metrics` 套件覆盖 tool 延迟与失败类别、token 用量、turn 时长/原因、
   retry 失败类别、版本记录与 token 版本标签、非法 sink 与 live attach/dispose。
 - agent-loop 的请求重建套件覆盖 `:request/versions` 的首次写入、未变化去重与
-  prompt 变化后的新标签。具体数量以当前套件输出为准。
+  prompt 变化后的新标签；batch 套件覆盖内联与 worker 派发的 `:tool/timing` 记录。
+  具体数量以当前套件输出为准。

@@ -30,7 +30,9 @@
   ;; (SESSION-ID . TURN) -> the durable turn/start time.
   (turns (make-hash-table :test #'equal))
   ;; SESSION-ID -> the latest (:prompt-version :tools-version :model-version).
-  (versions (make-hash-table :test #'equal)))
+  (versions (make-hash-table :test #'equal))
+  ;; (SESSION-ID . CALL-ID) -> the measured tool-body duration in milliseconds.
+  (timings (make-hash-table :test #'equal)))
 
 (defun %function-designator-p (value)
   "Whether VALUE can be FUNCALLed as a function."
@@ -85,10 +87,12 @@ SINK is a function designator, or NIL to collect nothing."
          (call-id (and source (message-source-call-id source)))
          (key (%call-key session-id call-id))
          (pending (gethash key (session-metrics-calls metrics)))
+         (timing (gethash key (session-metrics-timings metrics)))
          (error-info (getf data :error))
          (error-p (or (not (null error-info))
                       (eq t (message-is-error message)))))
     (remhash key (session-metrics-calls metrics))
+    (remhash key (session-metrics-timings metrics))
     (%emit metrics
            (append (list :kind :tool
                          :session-id session-id
@@ -99,10 +103,19 @@ SINK is a function designator, or NIL to collect nothing."
                          :duration-ms (%elapsed-ms (getf pending :time)
                                                    (event-time event))
                          :error error-p)
+                   (when timing
+                     (list :body-duration-ms timing))
                    (when error-info
                      (append (list :failure-code (getf error-info :code))
                              (when (getf error-info :name)
                                (list :failure-name (getf error-info :name)))))))))
+
+(defun %observe-tool-timing (metrics session-id event)
+  "Remember the measured tool-body duration until its result record is built."
+  (let ((data (event-data event)))
+    (setf (gethash (%call-key session-id (getf data :call-id))
+                   (session-metrics-timings metrics))
+          (getf data :duration-ms))))
 
 (defun %observe-assistant-message (metrics session-id event)
   "Emit one token record when the assistant message states usage."
@@ -199,6 +212,7 @@ EVENT may be a typed event or its wire plist.  Returns METRICS."
    (lambda (typed)
      (case (event-type typed)
        (:tool/call (%observe-tool-call metrics session-id typed))
+       (:tool/timing (%observe-tool-timing metrics session-id typed))
        (:tool/result (%observe-tool-result metrics session-id typed))
        (:assistant/message (%observe-assistant-message metrics session-id typed))
        (:request/versions (%observe-request-versions metrics session-id typed))

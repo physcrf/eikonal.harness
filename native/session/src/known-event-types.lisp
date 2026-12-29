@@ -79,6 +79,7 @@
                     :tool/ptc-dispatch
                     :tool/ptc-dispatch-start
                     :tool/result
+                    :tool/timing
                     :turn/checkpoint
                     :turn/end
                     :turn/recovery

@@ -394,3 +394,42 @@ failure leaves — so the session stays replayable."
           for id = (format nil "c~d" index)
           do (is (equal (format nil "p-~d" index) (result-text session id)))
              (is (null (result-error-p session id))))))
+
+(test logs-the-measured-tool-body-duration
+  (let* ((ctx (loop-ctx))
+         (journal (make-journal))
+         (session (create-session ctx "scheduler-timing")))
+    (tool-runtime-register (tools-of ctx) ctx
+                           (note-tool "r" :journal journal))
+    (run-scheduled ctx session
+                   (vector (call-block "c1" "r" (list :id "A1"))))
+    (let ((timing (find :tool/timing
+                        (session-events session 0 nil :decode nil)
+                        :key #'event-type)))
+      (is (not (null timing)))
+      (let ((data (event-data timing)))
+        (is (equal "c1" (getf data :call-id)))
+        (is (equal "r" (getf data :name)))
+        (is (integerp (getf data :duration-ms)))
+        (is (>= (getf data :duration-ms) 0))))))
+
+(test logs-measured-tool-body-durations-from-pool-workers
+  (let* ((ctx (loop-ctx))
+         (journal (make-journal))
+         (session (create-session ctx "scheduler-timing-pool")))
+    (tool-runtime-register (tools-of ctx) ctx
+                           (note-tool "p" :journal journal :parallel t))
+    (run-scheduled ctx session
+                   (vector (call-block "c1" "p" (list :id "1"))
+                           (call-block "c2" "p" (list :id "2")))
+                   :cap 2)
+    (let ((timings (loop for event across (session-events session 0 nil :decode nil)
+                         when (eq (event-type event) :tool/timing)
+                           collect (event-data event))))
+      (is (= 2 (length timings)))
+      (is (equal '("c1" "c2")
+                 (mapcar (lambda (data) (getf data :call-id)) timings)))
+      (is (every (lambda (data)
+                   (and (integerp (getf data :duration-ms))
+                        (>= (getf data :duration-ms) 0)))
+                 timings)))))
