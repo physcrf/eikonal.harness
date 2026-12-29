@@ -68,25 +68,40 @@
 
 (test resolves-detached-immutable-defaults-and-partial-overrides
   (let* ((raw (list :threshold-chars 100 :head-chars 20 :tail-chars 10))
-         (resolved (resolve-config raw)))
+         (resolved (resolve-config (make-tool-result-pruner-config raw))))
     (setf (getf raw :head-chars) 1)
     (is (equal (list :threshold-chars 100 :head-chars 20 :tail-chars 10) resolved))
     (is (equal (list :threshold-chars 8192 :head-chars 4096 :tail-chars 1024) +defaults+))
-    (is (equal +defaults+ (resolve-config '())))))
+    (is (equal +defaults+
+               (resolve-config (make-tool-result-pruner-config '()))))))
 
 (test rejects-stale-keys-invalid-scalars-and-an-output-budget-above-threshold
   (is (signalled-with "thresholdChars (0) must be a positive integer"
-                      (lambda () (resolve-config (list :threshold-chars 0)))))
+                      (lambda ()
+                        (resolve-config
+                         (make-tool-result-pruner-config
+                          (list :threshold-chars 0))))))
   (is (signalled-with "headChars (-1) must be a non-negative integer"
-                      (lambda () (resolve-config (list :head-chars -1)))))
+                      (lambda ()
+                        (resolve-config
+                         (make-tool-result-pruner-config
+                          (list :head-chars -1))))))
   (is (signalled-with "tailChars (1.5) must be a non-negative integer"
-                      (lambda () (resolve-config (list :tail-chars 1.5)))))
+                      (lambda ()
+                        (resolve-config
+                         (make-tool-result-pruner-config
+                          (list :tail-chars 1.5))))))
   (is (signalled-with "headChars + marker + tailChars"
-                      (lambda () (resolve-config (list :threshold-chars 50
-                                                       :head-chars 20
-                                                       :tail-chars 20)))))
-  (is (signalled-with "unknown key"
-                      (lambda () (resolve-config (list :threshold 10))))))
+                      (lambda ()
+                        (resolve-config
+                         (make-tool-result-pruner-config
+                          (list :threshold-chars 50
+                                :head-chars 20
+                                :tail-chars 20))))))
+  (is (signalled-with "unknown configuration field threshold"
+                      (lambda ()
+                        (make-tool-result-pruner-config
+                         (list :threshold 10))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The content transform

@@ -59,10 +59,6 @@ A parameter rather than a constant because SBCL compares a constant's new value
 with the old one by EQL when it reloads a fasl, and this plist is a fresh cons each
 time.")
 
-(alexandria:define-constant +config-keys+ '(:threshold-chars :head-chars :tail-chars)
-  :test #'equalp
-  :documentation "The complete public configuration key set, as this port spells it.")
-
 ;;; ---------------------------------------------------------------------------
 ;;; The measure
 ;;; ---------------------------------------------------------------------------
@@ -95,47 +91,32 @@ can exist in one, which is what the original's `Array.from' is for."
 ;;; Resolution
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :threshold-chars
-         (schema-default (schema-min (schema-number) 1)
-                                     (config-threshold-chars +defaults+))
-         :head-chars
-         (schema-default (schema-min (schema-number) 0)
-                                     (config-head-chars +defaults+))
-         :tail-chars
-         (schema-default (schema-min (schema-number) 0)
-                                     (config-tail-chars +defaults+))))
-  "The plugin's configuration shape, the counterpart of the original's `Config'.
-
-The native service does not route its configuration through Cordis, so this
-schema is kept as the declaration a composition can validate a row with; ACTIVATE
-calls the hand-written RESOLVE-CONFIG below, which is where integrality and the
-head + marker + tail budget are refused by name.")
+(defconfig tool-result-pruner-config
+  ((threshold-chars
+    :type :number :default 8192
+    :documentation "The prune threshold in Unicode code points.")
+   (head-chars
+    :type :number :default 4096
+    :documentation "The maximum retained leading Unicode code points.")
+   (tail-chars
+    :type :number :default 1024
+    :documentation "The maximum retained trailing Unicode code points.")))
 
 (defun %config-error (message)
   "Signal a configuration refusal carrying MESSAGE, the original's text."
   (error 'tool-result-pruner-config-error :message message))
 
 (defun resolve-config (config)
-  "Resolve and validate the pruning budgets, answering a detached plist.
+  "Resolve and validate the pruning budgets from validated CONFIG, answering a detached plist.
 
-CONFIG is a keyword-keyed plist.  The key set is checked first, so a stale key
-fails loudly; unstated fields take +DEFAULTS+; each scalar must be the integer the
-budgets need; and the emitted head + marker + tail must fit the threshold, which
-is what makes one pruning pass converge.  Signals TOOL-RESULT-PRUNER-CONFIG-ERROR
-for every refusal, carrying the text the original threw."
-  (loop for tail = config then (cddr tail)
-        while (consp tail)
-        unless (member (car tail) +config-keys+)
-          do (%config-error
-              (format nil
-                      "ToolResultPruneConfig: unknown key ~(~s~) (allowed: thresholdChars, headChars, tailChars)"
-                      (car tail))))
-  (let* ((threshold (or (getf config :threshold-chars)
-                        (config-threshold-chars +defaults+)))
-         (head (or (getf config :head-chars) (config-head-chars +defaults+)))
-         (tail (or (getf config :tail-chars) (config-tail-chars +defaults+))))
+The defconfig already refused stale keys and non-numbers; each scalar must still
+be the integer the budgets need, and the emitted head + marker + tail must fit the
+threshold, which is what makes one pruning pass converge.  Signals
+TOOL-RESULT-PRUNER-CONFIG-ERROR for every refusal, carrying the text the original
+threw."
+  (let* ((threshold (tool-result-pruner-config-threshold-chars config))
+         (head (tool-result-pruner-config-head-chars config))
+         (tail (tool-result-pruner-config-tail-chars config)))
     (unless (and (integerp threshold) (plusp threshold))
       (%config-error
        (format nil "ToolResultPruneConfig: thresholdChars (~a) must be a positive integer"
@@ -153,14 +134,3 @@ for every refusal, carrying the text the original threw."
                  "ToolResultPruneConfig: headChars + marker + tailChars (~a) must be at most thresholdChars (~a)"
                  emitted threshold))))
     (list :threshold-chars threshold :head-chars head :tail-chars tail)))
-
-(defun %resolve-config (config)
-  "Validate CONFIG, re-signalling every issue as VALIDATION-ERROR.
-
-The native service calls RESOLVE-CONFIG in ACTIVATE; this function is kept as the
-wrapper between the declared schema and the native condition, so a caller that
-validates through the schema reports the same way."
-  (multiple-value-bind (value issues) (schema-validate +config-schema+ config)
-    (when issues
-      (error 'validation-error :issues issues))
-    value))

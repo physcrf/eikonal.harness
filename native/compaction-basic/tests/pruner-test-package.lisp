@@ -53,6 +53,7 @@
   (:import-from #:eikonal.harness.native.compaction-tool-result-pruner
                 #:+prune-marker+
                 #:+defaults+
+                #:make-tool-result-pruner-config
                 #:code-point-length
                 #:resolve-config
                 #:config-threshold-chars

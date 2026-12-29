@@ -103,7 +103,7 @@ the fixture keeps the instance instead of reading it from a context key.  Mounti
 it through the bridge is what runs ACTIVATE and resolves the budgets."
   (mount-service
    (make-tool-result-pruner
-    :configuration config
+    :configuration (make-tool-result-pruner-config config)
     :estimate-message (or estimator #'stub-estimate))))
 
 ;;; ---------------------------------------------------------------------------

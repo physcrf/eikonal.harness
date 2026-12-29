@@ -850,7 +850,9 @@ provider."
     (lambda (message)
       (eikonal.harness.native.compaction-basic:token-meter-estimate-message
        meter message)))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.compaction-tool-result-pruner:make-tool-result-pruner-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-projection:session-projection-registry (host config)
@@ -1398,7 +1400,9 @@ configuration object."
      (lambda (message)
        (eikonal.harness.native.compaction-basic:token-meter-estimate-message
         meter message)))
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.compaction-tool-result-pruner:make-tool-result-pruner-config
+    config)))
 
 (defun %ask-user-tool-service (host config)
   (declare (ignore config))

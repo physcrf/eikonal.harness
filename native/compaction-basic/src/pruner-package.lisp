@@ -15,12 +15,7 @@
 (defpackage #:eikonal.harness.native.compaction-tool-result-pruner
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-min
-    #:schema-number
-    #:schema-object
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.session
                 #:session
                 #:session-at
@@ -38,8 +33,12 @@
    ;; config.ts: the fixed marker, the defaults, and the measure
    #:+prune-marker+
    #:+defaults+
-   #:+config-keys+
    #:code-point-length
+   #:tool-result-pruner-config
+   #:make-tool-result-pruner-config
+   #:tool-result-pruner-config-threshold-chars
+   #:tool-result-pruner-config-head-chars
+   #:tool-result-pruner-config-tail-chars
    #:resolve-config
 
    ;; config.ts readers
