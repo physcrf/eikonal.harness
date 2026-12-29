@@ -33,6 +33,7 @@
    #:host-rows
    #:agent-rows
    #:preset-rows
+   #:defpreset
    #:tree-rows
    #:flatten-rows
    #:tree-row-count

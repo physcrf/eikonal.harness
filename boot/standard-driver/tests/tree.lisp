@@ -340,3 +340,78 @@ rule is silent until the mount, so this pins the ones no harness row exercises."
            (is (= 39 (length names))
                (format nil "service table: ~s" names)))
       (stop driver))))
+
+(test preset-row-wraps-the-agent-face
+  (let* ((config (test-config))
+         (preset (find "preset-standard" (preset-rows config)
+                       :key (lambda (row) (getf row :id))
+                       :test #'string=))
+         (bundle (getf preset :config))
+         (services (getf bundle :services))
+         (definition (getf bundle :config))
+         (plugins (getf definition :plugins)))
+    (is (equal "preset-standard" (getf preset :id)))
+    (is (equal "native-context-plugin" (getf preset :name)))
+    (is (vectorp services))
+    (is (= 1 (length services)))
+    (is (eq (aref services 0)
+            'eikonal.harness.boot.standard-driver::%agent-preset-integration-service))
+    (is (loop for (key) on bundle by #'cddr thereis (eq key :provide)))
+    (is (null (getf bundle :provide)))
+    (is (equal "standard" (getf definition :id)))
+    (is (= 1 (getf definition :order)))
+    (is (vectorp plugins))
+    (is (= (1+ (length (agent-rows config))) (length plugins)))
+    (let* ((persona (aref plugins 0))
+           (persona-bundle (getf persona :config)))
+      (is (equal "persona" (getf persona :id)))
+      (is (equal "native-context-plugin" (getf persona :name)))
+      (is (loop for (key) on persona-bundle by #'cddr
+                thereis (eq key :provide)))
+      (is (null (getf persona-bundle :provide)))
+      (is (equal (list :prefix
+                       (eikonal.harness.boot.standard-driver::persona-prefix config))
+                 (getf persona-bundle :config))))
+    (is (equal (mapcar (lambda (row) (getf row :id)) (agent-rows config))
+               (mapcar (lambda (row) (getf row :id))
+                       (coerce (subseq plugins 1) 'list))))))
+
+(test a-malformed-preset-definition-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(defpreset 42 (config)
+                     :id "x" :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok config
+                     :id "x" :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config))))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "x" :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "x" :plugins nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id x :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "" :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "x" :row-id 42 :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "x" :bogus 1 :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "x" :id "y" :plugins nil :persona-config nil)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "x" :plugins nil :persona-config)))
+  (signals error
+    (macroexpand-1 '(defpreset ok (config)
+                     :id "x" :plugins nil :persona-config nil bogus 1))))

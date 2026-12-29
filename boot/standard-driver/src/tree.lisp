@@ -23,20 +23,8 @@
 (in-package #:eikonal.harness.boot.standard-driver)
 
 ;;; ---------------------------------------------------------------------------
-;;; Row construction
+;;; Shared face helpers
 ;;; ---------------------------------------------------------------------------
-
-(defun row (id name &optional config &key inject publishes)
-  "One loader entry option plist.
-
-CONFIG is omitted when absent, so a row without configuration is exactly what the
-upstream bundle's bare `- id:' line is.  INJECT names the services the row's
-activation must wait for; a native service reads host services from its rule, so
-it states them here the way a plugin stated its own inject list."
-  (append (list :id id :name name)
-          (when config (list :config config))
-          (when inject (list :inject inject))
-          (when publishes (list :publishes publishes))))
 
 (alexandria:define-constant +default-persona-prefix+ "You are a coding agent powered by the {{model}} model."
   :test #'equalp
@@ -52,4 +40,4 @@ cannot drift apart."
       +default-persona-prefix+))
 
 ;;; The faces live in TREE-HOST.LISP and TREE-AGENT.LISP (RH2.6 split); this file
-;;; keeps the row constructors both faces use.
+;;; keeps the persona text both faces use.

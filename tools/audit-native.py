@@ -221,9 +221,11 @@ def main() -> int:
 
     # How many service-bundle rows ("native-context-plugin") the two drivers
     # declare.  A row is written either through the ROW helper or through the
-    # source-level DEFHARNESS composition macro; group containers are not
-    # service-bundle rows and are not counted.  The seven invariants are the
-    # judgement; this count keeps the composition migration visible.
+    # source-level DEFHARNESS composition macro; each DEFPRESET contributes its
+    # preset row and the generated persona row (two service-bundle rows).  Group
+    # containers are not service-bundle rows and are not counted.  The seven
+    # invariants are the judgement; this count keeps the composition migration
+    # visible.
     native_systems = sorted(p.parent.name
                             for p in ROOT.glob("native/*/eikonal.harness.native.*.asd"))
     native_rows = 0
@@ -235,6 +237,7 @@ def main() -> int:
             text = tree.read_text(encoding="utf-8")
             native_rows += len(re.findall(r'\(row\s+"', text))
             native_rows += len(re.findall(r'\(:row\s+"', text))
+            native_rows += 2 * len(re.findall(r'^\s*\(defpreset\s+', text, re.M))
 
     fixtures = list((ROOT / "fixtures" / "wire").glob("*.json"))
     image_entry = count_code(texts, QUALIFIED + r"save-lisp-and-die\b")

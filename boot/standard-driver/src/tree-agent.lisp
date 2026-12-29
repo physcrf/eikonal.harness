@@ -112,26 +112,106 @@ row wait on itself."
       (scan (agent-rows config)))
     (set-difference (nreverse names) provided :test #'equal)))
 
-(defun preset-rows (config)
+(defmacro defpreset (name lambda-list &body body)
+  "Define NAME as a preset declaration row over LAMBDA-LIST's configuration.
+
+LAMBDA-LIST must be a one-variable list.  BODY starts with an optional docstring
+followed by keyword options:
+
+    :id STRING
+    :plugins FORM
+    :persona-config FORM
+    [:row-id STRING] [:name FORM] [:description FORM] [:order FORM]
+
+ID and ROW-ID (which defaults to `preset-<id>') must be non-empty string literals.
+PLUGINS must evaluate to a list of agent-face rows; they are placed after the
+generated persona row in the preset's plugin vector.  PERSONA-CONFIG is the
+persona row's service config.  The expansion returns a function that answers the
+preset's loader row, mounting AGENT-PRESET-INTEGRATION-SERVICE with the preset
+definition as its config."
+  (unless (and (symbolp name) (not (keywordp name)))
+    (error "DEFPRESET: NAME must be a non-keyword symbol; got ~s" name))
+  (unless (and (listp lambda-list)
+               (= 1 (length lambda-list))
+               (symbolp (first lambda-list)))
+    (error "DEFPRESET: expected a one-variable lambda list; got ~s" lambda-list))
+  (let ((docstring nil)
+        (options '()))
+    (when (and body (stringp (first body)))
+      (setf docstring (pop body)))
+    (unless (and (listp body) (evenp (length body)))
+      (error "DEFPRESET: ~s options must be keyword/value pairs; got ~s" name body))
+    (loop for (key value) on body by #'cddr
+          do (unless (keywordp key)
+               (error "DEFPRESET: ~s option name must be a keyword; got ~s" name key))
+             (when (assoc key options)
+               (error "DEFPRESET: ~s repeats option ~s" name key))
+             (unless (member key '(:id :plugins :persona-config :row-id
+                                   :name :description :order))
+               (error "DEFPRESET: ~s has unknown option ~s" name key))
+             (push (cons key value) options))
+    (let* ((id (cdr (assoc :id options)))
+           (plugins (cdr (assoc :plugins options)))
+           (persona-config (cdr (assoc :persona-config options)))
+           (row-id (cdr (assoc :row-id options)))
+           (display-name (cdr (assoc :name options)))
+           (description (cdr (assoc :description options)))
+           (order (cdr (assoc :order options))))
+      (unless (and (stringp id) (plusp (length id)))
+        (error "DEFPRESET: ~s :ID must be a non-empty string literal; got ~s"
+               name id))
+      (unless (assoc :plugins options)
+        (error "DEFPRESET: ~s requires :PLUGINS" name))
+      (unless (assoc :persona-config options)
+        (error "DEFPRESET: ~s requires :PERSONA-CONFIG" name))
+      (when (and (assoc :row-id options)
+                 (not (and (stringp row-id) (plusp (length row-id)))))
+        (error "DEFPRESET: ~s :ROW-ID must be a non-empty string literal; got ~s"
+               name row-id))
+      (let ((resolved-row-id (if (assoc :row-id options)
+                                 row-id
+                                 (format nil "preset-~a" id))))
+        `(defun ,name ,lambda-list
+           ,@(when docstring (list docstring))
+           (list
+            (list
+             :id ,resolved-row-id
+             :name "native-context-plugin"
+             :config
+             (list
+              :services (vector '%agent-preset-integration-service)
+              :provide nil
+              :config
+              (list
+               :id ,id
+               ,@(when (assoc :name options) `(:name ,display-name))
+               ,@(when (assoc :description options) `(:description ,description))
+               ,@(when (assoc :order options) `(:order ,order))
+               :plugins
+               (coerce
+                (append
+                 (list
+                  (list :id "persona"
+                        :name "native-context-plugin"
+                        :config
+                        (list :services (vector '%persona-service)
+                              :provide nil
+                              :config ,persona-config)))
+                 ,plugins)
+                'vector))))))))))
+
+(defpreset preset-rows (config)
   "The standard preset's declaration row.
 
 0.2.1 folds the agent face into one `agent-preset' row: the face's rows become the
 row's `config.plugins', and the persona text returns to the preset's own `persona'
 row, which is what shadows the deployment default inside the preset's scope."
-  (list
-   ;; The plugin registers under its own symbol name, which is what the loader's
-   ;; table lookup hyphenates.
-   (row "preset-standard" "native-context-plugin"
-        (list :services (vector '%agent-preset-integration-service)
-              :provide nil
-              :config (list :id "standard"
-                            :order 1
-                            :plugins (coerce (append (list (row "persona" "native-context-plugin"
-                                                                (list :services (vector '%persona-service)
-                                                                      :provide nil
-                                                                      :config (list :prefix (persona-prefix config)))))
-                                             (agent-rows config))
-                             'vector))))))
+  ;; The plugin registers under its own symbol name, which is what the loader's
+  ;; table lookup hyphenates.
+  :id "standard"
+  :order 1
+  :persona-config (list :prefix (persona-prefix config))
+  :plugins (agent-rows config))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native tool registry
