@@ -107,7 +107,12 @@ python3 eval/ab/report.py --eikonal .ab/eikonal-results-matched.txt \
   的 base 树没有 `present`，却有 `apply_patch`。2026-12-30 结果中 eikonal 调
   `present` 47 次、DSH 0 次；DSH 调 `apply_patch` 15 次、eikonal 0 次。`report.py`
   的「工具使用」与「差异较大的任务」两节把这点显式列出；步骤/token 差值里有一部分
-  来自工具面，不应直接当作模型效率差异。
+  来自工具面，不应直接当作模型效率差异。2026-12-30 的匹配实验（eikonal 关
+  `present`、DSH 关 `apply_patch`）见
+  [`report-2026-12-30-tool-matched.md`](report-2026-12-30-tool-matched.md)：双方
+  201/201；eikonal 746 步 / 260,218 tokens，DSH 782 步 / 290,505 tokens；匹配后
+  两侧实际使用的工具集合一致。分析见
+  [`efficiency-2026-12-30.md`](efficiency-2026-12-30.md)。
 - **预算对齐后的结果**：2026-12-29 重跑双方都 62/62；`no-bash-multi-edit` 双方
   都通过（eikonal 18 步、DSH 31 步）。旧 2026-12-15 报告里 eikonal 写死
   `:max-steps 12` 造成的失败是预算差，不再作为模型能力/工具质量结论。这组任务仍以

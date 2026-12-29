@@ -63,6 +63,11 @@ pass@3 都是 100%，每轮通过率方差 0）；计费口径 tokens 266,018 / 
 [`ab/report-2026-12-29.md`](ab/report-2026-12-29.md)、
 [`ab/report-2026-12-15.md`](ab/report-2026-12-15.md)、
 [`ab/report-2026-12-10.md`](ab/report-2026-12-10.md)。
+工具面匹配实验（eikonal 关 `present`、DSH 关 `apply_patch`）见
+[`ab/report-2026-12-30-tool-matched.md`](ab/report-2026-12-30-tool-matched.md)：
+双方 201/201，eikonal 746 步 / 260,218 tokens，DSH 782 步 / 290,505 tokens；基线里
+eikonal 的步数增加主要来自工具面差异。逐任务分析与统计见
+[`ab/efficiency-2026-12-30.md`](ab/efficiency-2026-12-30.md)。
 
 ## 1. 目标与口径
 

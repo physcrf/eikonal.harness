@@ -427,9 +427,23 @@ def main() -> int:
                 sum(left_tools.values()), sum(right_tools.values())
             ),
             "",
-            "一侧挂载、另一侧没有（或调用次数差得多）的工具说明两边工具面并不完全"
-            "相同；这部分差异是工具配置与选择，不等同于模型效率差异。",
         ]
+        one_sided = [
+            name for name in tool_names
+            if (left_tools.get(name, 0) > 0) != (right_tools.get(name, 0) > 0)
+        ]
+        if one_sided:
+            lines.append(
+                "一侧调用、另一侧没有的工具：{}。两侧挂载的工具面并不完全相同；"
+                "这部分差异是工具配置与选择，不等同于模型效率差异。".format(
+                    "、".join("`{}`".format(name) for name in one_sided)
+                )
+            )
+        else:
+            lines.append(
+                "本次两侧实际使用的工具集合一致；挂载的完整工具集仍可能不同，"
+                "见上方的 A/B 配置与工具面说明。"
+            )
 
     delta_rows = []
     for tid in ids:
