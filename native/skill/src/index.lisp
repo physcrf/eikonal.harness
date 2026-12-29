@@ -33,12 +33,11 @@
 ;;;;     The logging and event facilities themselves are still the host's, so
 ;;;;     HOST:CONTEXT-LOGGER and HOST:CONTEXT-PARALLEL remain at those two sites.
 ;;;;
-;;;;   The configuration is resolved by the service
-;;;;     The source got its one bound from the Cordis configuration channel.  Here
-;;;;     the constructor takes CONFIGURATION and INITIALIZE-INSTANCE resolves and
-;;;;     validates it, so a direct construction and a row mount refuse the same
-;;;;     value.  The schema is kept for a composition that validates before
-;;;;     constructing.
+;;;;   The configuration is a DEFCONFIG object
+;;;;     The source got its one bound from the Cordis configuration channel.  The
+;;;;     composition constructs a validated SKILL-REGISTRY-CONFIG, and the
+;;;;     service checks the positive-integer bound in INITIALIZE-INSTANCE, so a
+;;;;     direct construction and a row mount refuse the same value.
 ;;;;
 ;;;; The rest — synchronous providers, the structure-typed observation and
 ;;;; invocation policy, the weak scope table, the revision/retry cache, and the
@@ -640,19 +639,12 @@ registration that produced the entry is still live."
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :collect-cache-max-entries
-         (schema-default (schema-number)
-                                     +default-collect-cache-entries+)))
-  "The service's configuration shape: one completed-catalog cache bound.
-
-No schema default beyond the schema's own bound, so a deployment that names
-nothing gets the same 128 the direct-construction path resolves.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for a composition that asks first."
-  (schema-validate +config-schema+ config))
+(defconfig skill-registry-config
+  ((collect-cache-max-entries
+    :type :number :default 128
+    :documentation
+    "The completed-catalog cache bound.  The service's initializer refuses any
+value that is not a positive integer, including a stated zero.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -670,8 +662,8 @@ rank decides duplicates only within one layer.
 
 CONTEXT is the registration context: it supplies the logger a warning is reported
 through and the event bus `skills/change' is dispatched on.  CONFIGURATION is the
-row's own configuration; INITIALIZE-INSTANCE resolves its cache bound so a direct
-construction and a row mount refuse the same value.
+composition's validated SKILL-REGISTRY-CONFIG; INITIALIZE-INSTANCE checks its
+cache bound so a direct construction and a row mount refuse the same value.
 
 The class is a plain native service, not a framework service: the native host
 provides the instance under the imported +SKILLS-SERVICE-NAME+ key, which is why
@@ -698,11 +690,10 @@ to roll back.")
                                        &key &allow-other-keys)
   "Resolve the cache bound and build the layer store.
 
-The bound is resolved here as well as by VALIDATE-CONFIG, because a direct
-construction never passes through a composition's validator."
+The bound's numeric shape is the DEFCONFIG's; the positive-integer check stays
+here because a direct construction and a composition both have to refuse it."
   (let* ((config (skill-registry-configuration registry))
-         (entries (or (getf config :collect-cache-max-entries)
-                      +default-collect-cache-entries+)))
+         (entries (skill-registry-config-collect-cache-max-entries config)))
     (setf (%collect-cache-max-entries registry) entries)
     (%assert-positive-integer "collectCacheMaxEntries" entries 1)
     (setf (%collect-cache registry) (make-hash-table :test #'equal)

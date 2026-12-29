@@ -445,7 +445,9 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.skill:skill-registry
                  :name eikonal.harness.native.skill:+skills-service-name+
                  :context host
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.skill:make-skill-registry-config
+                  config)))
 
 (defun %command-runtime-service (host config)
   (make-instance 'eikonal.harness.native.commands:command-runtime-service

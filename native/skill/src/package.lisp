@@ -17,10 +17,7 @@
 (defpackage #:eikonal.harness.native.skill
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.core.scope
                 #:make-named-entries
                 #:named-entries-insert
@@ -122,6 +119,9 @@
    #:make-skill-registry
    #:skill-registry-context
    #:skill-registry-configuration
+   #:skill-registry-config
+   #:make-skill-registry-config
+   #:skill-registry-config-collect-cache-max-entries
    #:skill-registry-list
    #:skill-registry-snapshot
    #:skill-registry-get

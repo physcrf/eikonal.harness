@@ -351,7 +351,9 @@ the retry bound is reached and how the uncached result is observed."))
        "collectCacheMaxEntries"
        (lambda () (make-skill-registry
                    :context (make-context)
-                   :configuration (list :collect-cache-max-entries 1.5)))))
+                   :configuration
+                   (make-skill-registry-config
+                    (list :collect-cache-max-entries 1.5))))))
   (is (= 128 (eikonal.harness.native.skill::%collect-cache-max-entries (nth-value 1 (mounted))))))
 
 ;;; ---------------------------------------------------------------------------

@@ -466,7 +466,8 @@ degrade."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.skill:skill-registry (host config)
   :context host
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.skill:make-skill-registry-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm:llm-runtime (host config)
