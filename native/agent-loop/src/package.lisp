@@ -13,7 +13,8 @@
 (defpackage #:eikonal.harness.native.agent-loop
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
-                #:json-object-field)
+                #:json-object-field
+                #:json-stringify)
   (:import-from #:eikonal.harness.native.llm
                 #:content-block-arguments
                 #:content-block-id
@@ -163,7 +164,8 @@
                 #:system-prompt-assemble
                 #:system-prompt-variable)
   (:import-from #:eikonal.harness.util.crypto
-                #:random-uuid)
+                #:random-uuid
+                #:sha256-hex)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:abort-signal-aborted-p

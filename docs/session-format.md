@@ -55,8 +55,8 @@
   （`action-cards/decision`、`environment/change`、`team/mode`、
   `workspace-root/change`）因此仍按未知必需事件拒绝，属于功能未移植而非格式缺陷。
   `export-dsh-session` 把当前 artifact 写成 dsh v4 JSONL；本 build 声明而 dsh v4
-  没有的事件（当前是 `:action-space/selected`、`:turn/checkpoint`、
-  `:turn/recovery`）默认标 `ignorable` 并在报告里列出，`native-events :refuse`
+  没有的事件（当前是 `:action-space/selected`、`:request/versions`、
+  `:turn/checkpoint`、`:turn/recovery`）默认标 `ignorable` 并在报告里列出，`native-events :refuse`
   改为拒绝并报告；默认沿用持久化写端的凭据脱敏。dsh v4 词表取自
   `@deepseek-ai/dsh-session` 0.4.0-rc.1 的 `known-event-types.ts`（66 项），只用于
   导出分类，不校验原生日志。

@@ -1,9 +1,9 @@
 # 可观测性（HA1.6）
 
-> 状态：第二段（2026-12-29）。host logger 的可插拔 sink 与文本脱敏（第一段）之上，
-> 新增 `native.metrics`：从 durable session 事件派生 tool 延迟、token、失败类别与
-> retry 记录，交给可插拔 metrics sink；standard/minimal driver 可用 `:metrics-sink`
-> 接线。prompt/tool/model 版本标签与 OTel 等服务化后端留待后续。
+> 状态：第三段（2026-12-29）。host logger 的可插拔 sink 与文本脱敏（第一段）、
+> `native.metrics` 的派生指标（第二段）之上，新增 `:request/versions` 事件记录
+> prompt/tool/model 版本标签，metrics 会把它带进版本记录与随后的 token 记录。
+> 工具体自身计时与 OTel 等服务化后端留待后续。
 
 ## 0. 一句话
 
@@ -53,6 +53,8 @@
   - `:tokens`：四个 usage 计数、`total-tokens`、`provider`、`model`。
   - `:turn`：闭合 turn 的 `duration-ms` 与 `reason-kind`。
   - `:retry`：`provider`、`mode`、`retry` / `max-retries`、`delay-ms` 与失败类别。
+  - `:versions`：`prompt-version`、`tools-version`、`model-version`；随后的
+    `:tokens` 记录会带上当前的 `prompt-version` / `tools-version`。
 - `duration-ms` 是 durable `tool/call` 行到 `tool/result` 行的时间差，不是工具体
   自身的执行时间：并行组的 call 行先于 body 写入、result 行按模型顺序提交，所以
   它包含调度与队头等待，是上界。工具体自身的 wall-clock 另见余项。
@@ -81,11 +83,12 @@
 - `:assistant/message`：`usage`（input/output/cache read/write）。
 - `:tool/call` / `:tool/result`：工具名、参数、结果与错误。
 - `:turn/start` / `:turn/end` 与 `:llm/retry`：回合时间、结束原因与重试失败类别。
+- `:request/versions`：prompt（渲染后 system prompt 的 SHA-256 前 16 位）、工具
+  （规范工具声明的 JSON 摘要前 16 位）与模型（`provider/model`）标签；标签变化时
+  才追加。它是原生独有事件，dsh 导出时标 `ignorable`。
 
 ## 4. HA1.6 余项
 
-- **prompt/tool/model 版本标签**：现有 header/tools/context 足以重建请求形态，
-  但还没有独立、可跨版本比较的版本号；若要长期聚合，需要定义标签。
 - **工具体自身计时**：当前按 durable 行时间派生；要区分 dispatch/settle 的真实
   wall-clock，需要在 batch 的调度点显式计时。
 - **指标导出**：先保持本机 pluggable sink；OpenTelemetry 等服务化后端以后单独
@@ -99,4 +102,6 @@
 - standard/minimal driver 测试覆盖 sink 配置、threshold 过滤、脱敏文本、非法配置
   拒绝，以及 `:metrics-sink` 接线与拒绝。
 - `native.metrics` 套件覆盖 tool 延迟与失败类别、token 用量、turn 时长/原因、
-  retry 失败类别、非法 sink 与 live attach/dispose。具体数量以当前套件输出为准。
+  retry 失败类别、版本记录与 token 版本标签、非法 sink 与 live attach/dispose。
+- agent-loop 的请求重建套件覆盖 `:request/versions` 的首次写入、未变化去重与
+  prompt 变化后的新标签。具体数量以当前套件输出为准。

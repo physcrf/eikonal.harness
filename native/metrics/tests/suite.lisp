@@ -106,6 +106,26 @@
     (is (= 150 (getf turn :duration-ms)))
     (is (eq :completed (getf turn :reason-kind)))))
 
+(test version-records-label-prompt-tools-and-model-and-reach-tokens
+  (let ((records
+          (collect-records
+           (list (wire :request/versions 1 100
+                       (list :prompt-version "ppp" :tools-version "ttt"
+                             :model-version "deepseek-official/deepseek-flash"))
+                 (assistant-message
+                  2 120 :usage (list :input-tokens 1 :output-tokens 1))))))
+    (let ((versions (find :versions records
+                          :key (lambda (record) (getf record :kind)))))
+      (is (not (null versions)))
+      (is (string= "ppp" (getf versions :prompt-version)))
+      (is (string= "ttt" (getf versions :tools-version)))
+      (is (string= "deepseek-official/deepseek-flash"
+                   (getf versions :model-version))))
+    (let ((tokens (find :tokens records
+                        :key (lambda (record) (getf record :kind)))))
+      (is (string= "ppp" (getf tokens :prompt-version)))
+      (is (string= "ttt" (getf tokens :tools-version))))))
+
 (test retry-records-carry-provider-budget-and-failure
   (let ((record (first
                  (collect-records

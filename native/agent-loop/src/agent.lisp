@@ -247,6 +247,9 @@ structural type."
                   :accessor %agent-system-prompt)
    ;; Whether this loop instance has appended its initial/resume request anchor.
    (request-header-logged :initform nil :accessor %agent-request-header-logged)
+   ;; The last prompt/tool/model version labels this loop logged, so an unchanged
+   ;; request does not repeat the event.
+   (request-versions :initform nil :accessor %agent-request-versions)
    ;; A teardown that lands during an active turn cannot close the session yet:
    ;; the turn's closing events are still to come.  It parks here and runs when
    ;; the phase returns to idle.
@@ -1028,7 +1031,8 @@ stays for its own thread (the method lives in RUNNER.LISP)."))
             (setf first-attempt nil)
             (let* ((request (%build-request agent config prepared-call
                                             (getf (getf decision :assembly) :tools)
-                                            starts-request-series signal))
+                                            starts-request-series signal
+                                            rendered-prompt))
                    (live (make-assistant-stream-attempt
                           (session-id session)
                           (incf (%agent-attempt-counter agent))
@@ -1242,8 +1246,29 @@ owned by that exact model; later steps re-resolve marked defaults."
           (list :config config :prepared-call prepared-call)
           (list :config config)))))
 
-(defun %build-request (agent config prepared-call tools starts-request-series signal)
-  "Log the resolved envelope and derive a frozen request from the admitted surface."
+(defun %version-label (text)
+  "A short stable label for TEXT: the first 16 hex digits of its SHA-256."
+  (subseq (sha256-hex text) 0 16))
+
+(defun %request-versions (config header rendered-prompt)
+  "The prompt, tool, and model labels of one resolved request.
+
+The prompt label digests RENDERED-PROMPT, the tool label digests the canonical
+tool declarations the header carries, and the model label names the route."
+  (list :prompt-version (%version-label (or rendered-prompt ""))
+        :tools-version
+        (%version-label
+         (json-stringify (or (getf header :tools) (vector))))
+        :model-version (format nil "~a/~a"
+                               (getf config :provider)
+                               (getf config :model))))
+
+(defun %build-request (agent config prepared-call tools starts-request-series signal
+                       rendered-prompt)
+  "Log the resolved envelope and derive a frozen request from the admitted surface.
+
+RENDERED-PROMPT is the prompt this step resolved; its label is recorded beside
+the tool and model labels when any of the three changed."
   (let* ((session (agent-session agent))
          (surface-generation (surface-manager-content-generation (session-surface session)))
          (header (canonical-header
@@ -1286,6 +1311,10 @@ owned by that exact model; later steps re-resolve marked defaults."
                 (not (equal (getf previous :system-prompt-update)
                             (getf request-context :system-prompt-update))))
         (session-append session :request/context request-context)))
+    (let ((versions (%request-versions config header rendered-prompt)))
+      (unless (equal versions (%agent-request-versions agent))
+        (session-append session :request/versions versions)
+        (setf (%agent-request-versions agent) versions)))
     (%throw-if-aborted signal)
     (mark-agent-loop-request
      (append (copy-list (getf header :config))

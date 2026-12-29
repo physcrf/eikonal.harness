@@ -903,3 +903,40 @@ which is what the case that clears a previous capacity turns on."))
     (is (same (list (list :provider "mock" :model "known" :context-window 64000)
                     (list :provider "mock" :model "unknown"))
               (mapcar #'event-data (context-records (agent-session agent)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Request version labels
+;;; ---------------------------------------------------------------------------
+
+(defun version-records (session)
+  "SESSION's request/versions events, oldest first."
+  (loop for event across (session-events session 0 nil :decode nil)
+        when (eq (event-type event) :request/versions) collect event))
+
+(test records-prompt-tool-and-model-versions-and-dedups-unchanged-requests
+  (let* ((adapter (route-adapter (list (text-response "one")
+                                       (text-response "two")
+                                       (text-response "three"))))
+         (ctx (reconstruction-harness adapter))
+         (agent (create-agent ctx "request-versions")))
+    (agent-followup agent (user-text "first"))
+    (let* ((records (version-records (agent-session agent)))
+           (labels (event-data (first records))))
+      (is (= 1 (length records)))
+      (is (= 16 (length (getf labels :prompt-version))))
+      (is (= 16 (length (getf labels :tools-version))))
+      (is (string= "mock/mock" (getf labels :model-version))))
+    ;; An unchanged prompt, tool set, and model logs no second version event.
+    (agent-followup agent (user-text "second"))
+    (is (= 1 (length (version-records (agent-session agent)))))
+    ;; A changed prompt section is a new prompt version.
+    (add-prompt-section ctx "extra" "new guidance")
+    (agent-followup agent (user-text "third"))
+    (let* ((records (version-records (agent-session agent)))
+           (before (event-data (first records)))
+           (after (event-data (second records))))
+      (is (= 2 (length records)))
+      (is (not (string= (getf before :prompt-version)
+                        (getf after :prompt-version))))
+      (is (string= (getf before :tools-version)
+                   (getf after :tools-version))))))

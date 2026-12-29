@@ -28,7 +28,9 @@
   ;; (SESSION-ID . CALL-ID) -> (:name :turn :step :time) of the open call.
   (calls (make-hash-table :test #'equal))
   ;; (SESSION-ID . TURN) -> the durable turn/start time.
-  (turns (make-hash-table :test #'equal)))
+  (turns (make-hash-table :test #'equal))
+  ;; SESSION-ID -> the latest (:prompt-version :tools-version :model-version).
+  (versions (make-hash-table :test #'equal)))
 
 (defun %function-designator-p (value)
   "Whether VALUE can be FUNCALLed as a function."
@@ -107,24 +109,40 @@ SINK is a function designator, or NIL to collect nothing."
   (let* ((data (event-data event))
          (usage (getf data :usage))
          (message (event-message event))
-         (source (and message (message-source message))))
+         (source (and message (message-source message)))
+         (versions (gethash session-id (session-metrics-versions metrics))))
     (when usage
       (let ((input (or (getf usage :input-tokens) 0))
             (output (or (getf usage :output-tokens) 0))
             (cache-read (or (getf usage :cache-read-tokens) 0))
             (cache-write (or (getf usage :cache-write-tokens) 0)))
         (%emit metrics
-               (list :kind :tokens
-                     :session-id session-id
-                     :turn (getf data :turn)
-                     :step (getf data :step)
-                     :provider (and source (message-source-provider source))
-                     :model (and source (message-source-model source))
-                     :input-tokens input
-                     :output-tokens output
-                     :cache-read-tokens cache-read
-                     :cache-write-tokens cache-write
-                     :total-tokens (+ input output cache-read cache-write)))))))
+               (append (list :kind :tokens
+                             :session-id session-id
+                             :turn (getf data :turn)
+                             :step (getf data :step)
+                             :provider (and source (message-source-provider source))
+                             :model (and source (message-source-model source))
+                             :input-tokens input
+                             :output-tokens output
+                             :cache-read-tokens cache-read
+                             :cache-write-tokens cache-write
+                             :total-tokens (+ input output cache-read cache-write))
+                       (when versions
+                         (list :prompt-version
+                               (getf versions :prompt-version)
+                               :tools-version
+                               (getf versions :tools-version)))))))))
+
+(defun %observe-request-versions (metrics session-id event)
+  "Remember and emit the prompt, tools, and model labels of one request."
+  (let* ((data (event-data event))
+         (labels (list :prompt-version (getf data :prompt-version)
+                       :tools-version (getf data :tools-version)
+                       :model-version (getf data :model-version))))
+    (setf (gethash session-id (session-metrics-versions metrics)) labels)
+    (%emit metrics
+           (append (list :kind :versions :session-id session-id) labels))))
 
 (defun %observe-turn-start (metrics session-id event)
   "Remember the turn's durable start time."
@@ -183,6 +201,7 @@ EVENT may be a typed event or its wire plist.  Returns METRICS."
        (:tool/call (%observe-tool-call metrics session-id typed))
        (:tool/result (%observe-tool-result metrics session-id typed))
        (:assistant/message (%observe-assistant-message metrics session-id typed))
+       (:request/versions (%observe-request-versions metrics session-id typed))
        (:turn/start (%observe-turn-start metrics session-id typed))
        (:turn/end (%observe-turn-end metrics session-id typed))
        (:llm/retry (%observe-retry metrics session-id typed))

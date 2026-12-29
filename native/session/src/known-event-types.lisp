@@ -53,6 +53,7 @@
                     :plan/mode
                     :request/context
                     :request/header
+                    :request/versions
                     :sandbox/mode
                     :schedule/change
                     :session-log-deepseek/delivery-accepted
