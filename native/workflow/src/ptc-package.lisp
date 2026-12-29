@@ -16,12 +16,7 @@
 (defpackage #:eikonal.harness.native.workflow-ptc
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-min
-    #:schema-number
-    #:schema-object
-    #:schema-string
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-stringify)
@@ -89,8 +84,11 @@
    #:plan-call-from-json
    #:plan-from-json
    #:execute-plan
-   #:resolve-engine-config
-   #:+config-schema+
+   #:workflow-ptc-config
+   #:make-workflow-ptc-config
+   #:workflow-ptc-config-provider
+   #:workflow-ptc-config-max-total-agents
+   #:workflow-ptc-config-max-items-per-call
    #:+workflow-engine-service-name+
    #:subagent-child-runner
    #:workflow-ptc

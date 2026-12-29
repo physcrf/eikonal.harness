@@ -687,7 +687,8 @@ provider."
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.workflow-ptc:workflow-ptc (host config)
-  :configuration config
+  :configuration
+  (eikonal.harness.native.workflow-ptc:make-workflow-ptc-config config)
   ;; The delegation family is optional: an engine with no subagent runtime still
   ;; mounts, and a deployment that supplies one gets the default child runner.
   :subagents (eikonal.harness.native.host:host-service

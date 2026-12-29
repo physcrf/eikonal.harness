@@ -20,7 +20,7 @@ CONFIG is the row configuration passed to the service constructor.  Answers
 last; CTX is NIL because a native engine needs no context."
   (let* ((events '())
          (engine (make-workflow-ptc
-                  :configuration config
+                  :configuration (make-workflow-ptc-config config)
                   :emitter (lambda (name &rest arguments)
                              (push (cons name arguments) events)))))
     (eikonal.harness.native.service:activate engine)

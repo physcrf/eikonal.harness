@@ -45,7 +45,11 @@ The engine is a plain native service: the fixture constructs it, mounts it throu
 the native host with a `:provide' alist mapping its own native service name onto
 the workflow seam's key, and swaps its child runner after the adapter's start has
 activated it.  Answers the adapter's fiber, whose disposal stops the engine."
-  (let ((engine (eikonal.harness.native.workflow-ptc:make-workflow-ptc)))
+  (let ((engine
+          (eikonal.harness.native.workflow-ptc:make-workflow-ptc
+           :configuration
+           (eikonal.harness.native.workflow-ptc:make-workflow-ptc-config
+            '()))))
     (let ((fiber (host:context-mount-bundle ctx (list engine) :provide (list (cons (eikonal.harness.native.service:service-name engine)
                                              eikonal.harness.native.workflow:+workflow-engine-service-name+)))))
       (when runner

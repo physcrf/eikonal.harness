@@ -31,24 +31,23 @@
 ;;; Configuration
 ;;;;
 
-(defparameter +config-schema+
-  (schema-object
-   (list :provider
-         (schema-default (schema-string) "spawn")
-         :max-total-agents
-         (schema-default
-          (schema-min (schema-number) 1) 1000)
-         :max-items-per-call
-         (schema-default
-          (schema-min (schema-number) 1) 4096)))
-  "The engine's configuration: the child provider and the two runaway backstops.")
+(defun %min-one-number-p (value)
+  "Whether VALUE is a number at or above one."
+  (and (numberp value) (>= value 1)))
 
-(defun resolve-engine-config (config)
-  "CONFIG validated and defaulted, as a plist."
-  (let ((resolved (schema-validate +config-schema+ (or config '()))))
-    (list :provider (getf resolved :provider)
-          :max-total-agents (getf resolved :max-total-agents)
-          :max-items-per-call (getf resolved :max-items-per-call))))
+(deftype min-one-number ()
+  '(satisfies %min-one-number-p))
+
+(defconfig workflow-ptc-config
+  ((provider
+    :type :string :default "spawn"
+    :documentation "The child provider the default runner starts through.")
+   (max-total-agents
+    :type min-one-number :default 1000
+    :documentation "The runaway cap on agents started by one plan.")
+   (max-items-per-call
+    :type min-one-number :default 4096
+    :documentation "The runaway cap on items one call may carry.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The default child runner
@@ -66,7 +65,9 @@ the run rather than to the item."
       (unless runtime
         (workflow-fail "AGENT_START"
                        "no subagent runtime is mounted; supply one to the workflow engine"))
-      (let* ((provider (or (getf request :provider) (getf (engine-config engine) :provider)))
+      (let* ((provider
+               (or (getf request :provider)
+                   (workflow-ptc-config-provider (engine-config engine))))
              (run (handler-case
                       (subagent-runtime-start
                        runtime provider
@@ -104,10 +105,11 @@ the run rather than to the item."
 as `workflow-engine'.
 
 The service is the seam's abstract engine: `start' validates the request, publishes
-the six `workflow/*' events, and answers a settled run.  CONFIGURATION is the row's
-configuration, SUBAGENTS the subagent runtime a default child runner starts
-through, and EMITTER/WARN are the inherited event capabilities.  ACTIVATE resolves
-the configuration; DEACTIVATE runs every inherited disposer in reverse.
+the six `workflow/*' events, and answers a settled run.  CONFIGURATION is the
+composition's validated WORKFLOW-PTC-CONFIG, SUBAGENTS the subagent runtime a
+default child runner starts through, and EMITTER/WARN are the inherited event
+capabilities.  ACTIVATE stores the configuration; DEACTIVATE runs every inherited
+disposer in reverse.
 
 Mounting it is the composition's choice; the standard profile cuts the workflow
 family, and a deployment that wants it adds the row."))
@@ -121,10 +123,9 @@ family, and a deployment that wants it adds the row."))
   (eikonal.harness.native.service:service-disposers engine))
 
 (defmethod activate ((engine workflow-ptc))
-  "Resolve ENGINE's configuration before it can start a run."
+  "Store ENGINE's validated configuration before it can start a run."
   (call-next-method)
-  (setf (engine-config engine)
-        (resolve-engine-config (workflow-ptc-configuration engine)))
+  (setf (engine-config engine) (workflow-ptc-configuration engine))
   engine)
 
 (defun %workflow-aborted-p (signal)
@@ -150,8 +151,8 @@ family, and a deployment that wants it adds the row."))
 
 A fatal workflow failure propagates; a cancelled signal ends the walk with CANCELLED."
   (let* ((config (engine-config engine))
-         (max-agents (getf config :max-total-agents))
-         (max-items (getf config :max-items-per-call))
+         (max-agents (workflow-ptc-config-max-total-agents config))
+         (max-items (workflow-ptc-config-max-items-per-call config))
          (started 0)
          (results '()))
     (labels ((call-one (call)
