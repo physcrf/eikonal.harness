@@ -12,24 +12,24 @@
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :tool-name (schema-default (schema-min (schema-string) 1) "workflow")
-         :provider (schema-default (schema-min (schema-string) 1) "spawn")))
-  "The model-facing name and the subagent provider the tool delegates to.")
+(defun %non-empty-string-p (value)
+  "Whether VALUE is a string with at least one character."
+  (and (stringp value) (plusp (length value))))
+
+(deftype non-empty-string ()
+  '(satisfies %non-empty-string-p))
+
+(defconfig tool-workflow-sequential-config
+  ((tool-name
+    :type non-empty-string :default "workflow"
+    :documentation "The model-facing tool name.")
+   (provider
+    :type non-empty-string :default "spawn"
+    :documentation "The subagent provider the tool delegates to.")))
 
 (alexandria:define-constant +workflow-max-steps+ 8
   :test #'equalp
   :documentation "The largest number of steps one workflow call accepts.")
-
-(defun resolve-config (config)
-  "Validate CONFIG and answer the deployment plist the service registers under."
-  (multiple-value-bind (resolved issues)
-      (schema-validate +config-schema+ config)
-    (when issues
-      (error 'validation-error :issues issues))
-    (list :tool-name (getf resolved :tool-name)
-          :provider (getf resolved :provider))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Execution
@@ -119,9 +119,9 @@ previous step's text is appended to the next prompt unless the step sets
 ;;; ---------------------------------------------------------------------------
 
 (defun workflow-tool-definition (subagents provider config)
-  "The `workflow' tool definition over SUBAGENTS and PROVIDER."
+  "The `workflow' tool definition over SUBAGENTS, PROVIDER, and validated CONFIG."
   (define-tool
-   (list :name (getf config :tool-name)
+   (list :name (tool-workflow-sequential-config-tool-name config)
          :description
          (concatenate
           'string
@@ -170,11 +170,13 @@ previous step's text is appended to the next prompt unless the step sets
                     (list "text" (run-workflow arguments exec subagents provider))))))
 
 (defun register-tool-workflow-sequential (ctx tools subagents config)
-  "Register the sequential workflow tool, answering its disposer."
-  (let ((resolved (resolve-config config)))
-    (tool-runtime-register
-     tools ctx
-     (workflow-tool-definition subagents (getf resolved :provider) resolved))))
+  "Register the sequential workflow tool for the validated CONFIG, answering its disposer."
+  (tool-runtime-register
+   tools ctx
+   (workflow-tool-definition
+    subagents
+    (tool-workflow-sequential-config-provider config)
+    config)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service
@@ -186,8 +188,8 @@ previous step's text is appended to the next prompt unless the step sets
      "The model-facing sequential workflow tool.
 
 CONTEXT is the registration context, TOOLS the tool runtime, SUBAGENTS the
-subagent runtime, and CONFIGURATION the tool-name/provider pair ACTIVATE
-validates before registering anything.")
+subagent runtime, and CONFIGURATION the composition's validated
+TOOL-WORKFLOW-SEQUENTIAL-CONFIG.")
   ((context :initarg :context :reader tool-workflow-sequential-service-context)
    (tools :initarg :tools :reader tool-workflow-sequential-service-tools)
    (subagents :initarg :subagents

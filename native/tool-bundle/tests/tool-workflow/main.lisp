@@ -155,6 +155,36 @@ child runner."
                         (make-tool-workflow-config
                          (list :max-result-chars 0))))))
 
+(test the-sequential-workflow-config-defaults-and-refuses-empty-names
+  (let ((config
+          (eikonal.harness.native.tool-workflow-sequential:make-tool-workflow-sequential-config
+           '())))
+    (is (equal "workflow"
+               (eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-config-tool-name
+                config)))
+    (is (equal "spawn"
+               (eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-config-provider
+                config))))
+  (let ((config
+          (eikonal.harness.native.tool-workflow-sequential:make-tool-workflow-sequential-config
+           (list :tool-name "flow" :provider "fork"))))
+    (is (equal "flow"
+               (eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-config-tool-name
+                config)))
+    (is (equal "fork"
+               (eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-config-provider
+                config))))
+  (is (signalled-with
+       "tool-name"
+       (lambda ()
+         (eikonal.harness.native.tool-workflow-sequential:make-tool-workflow-sequential-config
+          (list :tool-name "")))))
+  (is (signalled-with
+       "provider"
+       (lambda ()
+         (eikonal.harness.native.tool-workflow-sequential:make-tool-workflow-sequential-config
+          (list :provider ""))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The tool
 ;;; ---------------------------------------------------------------------------

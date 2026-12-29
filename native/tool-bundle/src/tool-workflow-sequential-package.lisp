@@ -8,12 +8,7 @@
 (defpackage #:eikonal.harness.native.tool-workflow-sequential
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:schema-default
-                #:schema-min
-                #:schema-object
-                #:schema-string
-                #:schema-validate
-                #:validation-error)
+                #:defconfig)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:import-from #:eikonal.harness.native.tools
@@ -28,9 +23,11 @@
   (:import-from #:eikonal.harness.native.tool-subagent
                 #:settle-foreground-run)
   (:export
-   #:+config-schema+
+   #:tool-workflow-sequential-config
+   #:make-tool-workflow-sequential-config
+   #:tool-workflow-sequential-config-tool-name
+   #:tool-workflow-sequential-config-provider
    #:+workflow-max-steps+
-   #:resolve-config
    #:run-workflow
    #:workflow-tool-definition
    #:register-tool-workflow-sequential

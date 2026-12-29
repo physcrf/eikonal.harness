@@ -409,7 +409,10 @@ registers no tool, which is a silent no-op this helper avoids."
       ctx
       (list (make-instance
              'eikonal.harness.native.tool-workflow-sequential:tool-workflow-sequential-service
-             :context ctx :tools tools :subagents subagents :configuration nil))
+             :context ctx :tools tools :subagents subagents
+             :configuration
+             (eikonal.harness.native.tool-workflow-sequential:make-tool-workflow-sequential-config
+              nil)))
       :provide nil))))
 
 (defun %mount-goal (ctx)

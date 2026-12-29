@@ -723,7 +723,9 @@ provider."
           host eikonal.harness.native.tools:+tool-runtime-service-name+)
   :subagents (eikonal.harness.native.host:host-service
               host eikonal.harness.native.subagent:+subagents-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-workflow-sequential:make-tool-workflow-sequential-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.storage-json:storage-json-service (host config)
