@@ -170,7 +170,9 @@ over them, then the tools and the loop.")
                  (eikonal.harness.native.host:host-service
                   host
                   eikonal.harness.native.storage-protocol:+storage-service-name+)
-                 :configuration config
+                 :configuration
+                 (eikonal.harness.native.storage-domain:make-storage-domain-config
+                  config)
                  :provide
                  (lambda (key value)
                    (eikonal.harness.native.host:context-provide host key value))

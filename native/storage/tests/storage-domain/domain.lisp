@@ -89,7 +89,8 @@ while the adapter publishes nothing extra."
 
 (defun build-facility (ctx config)
   "A domain facility over CTX's hub, for a case that mounts a second one directly."
-  (make-domain-facility (host-service ctx 'storage) config
+  (make-domain-facility (host-service ctx 'storage)
+                        (make-storage-domain-config config)
                         :emit (emitter-capability ctx)
                         :warn (warn-capability ctx)
                         :log-error (log-error-capability ctx)))
@@ -98,7 +99,7 @@ while the adapter publishes nothing extra."
   "Construct and mount the native domain service over CTX; answer (VALUES SERVICE FIBER)."
   (let* ((service (make-storage-domain-service
                    :hub (host-service ctx 'storage)
-                   :configuration config
+                   :configuration (make-storage-domain-config config)
                    :provide (provide-capability ctx)
                    :emit (emitter-capability ctx)
                    :warn (warn-capability ctx)
@@ -112,8 +113,8 @@ while the adapter publishes nothing extra."
 The JSON backend is mounted over ROOT so every case runs the composition a
 deployment uses; a memory backend is registered on the hub for the cases that
 inject a write failure or serve no facet, and it is the default route.  An
-explicit `:BACKEND' or `:ROUTES' in CONFIG wins over the appended defaults,
-because GETF reads the first occurrence.
+explicit `:BACKEND' or `:ROUTES' in CONFIG wins over the defaults, which are
+prepended: the configuration constructor reads the last occurrence of a key.
 
 The domain service is mounted through the native host with `:provide nil',
 exactly as the sibling native suites mount theirs; its own provide capability
@@ -129,8 +130,8 @@ HOST-SERVICE resolves it by."
     (let ((hub (host-service ctx 'storage)))
       (backend-registry-register (storage-backend-registry hub) "memory" backend)
       (multiple-value-bind (service fiber)
-          (mount-domain-service ctx (append config
-                                            (list :backend "memory" :routes '())))
+          (mount-domain-service ctx (append (list :backend "memory" :routes '())
+                                            config))
         (host:context-on ctx 'domain/changed
                            (lambda (change) (record-change recorder change)))
         (make-domain-harness ctx root backend service fiber
@@ -404,7 +405,8 @@ HOST-SERVICE resolves it by."
     (mount-native-hub ctx)
     (let* ((service (make-storage-domain-service
                      :hub (host-service ctx 'storage)
-                     :configuration (list :backend "json")
+                     :configuration
+                     (make-storage-domain-config (list :backend "json"))
                      :provide (provide-capability ctx)
                      :emit (emitter-capability ctx)
                      :warn (warn-capability ctx)

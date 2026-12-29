@@ -78,33 +78,27 @@ route symbol and every consumer imports this constant to reach it.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :backend (schema-required (schema-string))
-         :routes (schema-default
-                  (schema-dict (schema-string)
-                                           (schema-string))
-                  '())))
-  "The service's configuration shape: a default backend, plus per-domain routes.
+(defun %string-dict-p (value)
+  "Whether VALUE is a plist of string keys to string values."
+  (and (listp value)
+       (evenp (length value))
+       (loop for (key entry) on value by #'cddr
+             always (and (stringp key) (stringp entry)))))
 
-`:BACKEND' has no default on purpose — there is no universally correct medium, so
-a deployment states the one every unrouted domain opens over.  `:ROUTES' maps a
-domain name to a backend name and is read as an empty table when omitted.")
+(deftype string-dict ()
+  '(satisfies %string-dict-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the service's schema, for its configuration slot."
-  (schema-validate +config-schema+ config))
-
-(defun resolve-config (configuration)
-  "Validate CONFIGURATION and answer its resolved plist.
-
-ACTIVATE runs this before a facility exists, so a row that omits the default
-backend is refused rather than mounting a form that could not open a domain."
-  (multiple-value-bind (resolved issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error
-             :message (format nil "invalid storage-domain configuration: ~s" issues)))
-    resolved))
+(defconfig storage-domain-config
+  ((backend
+    :type :string :required t
+    :documentation
+    "The default backend every unrouted domain opens over.  It has no default:
+there is no universally correct medium.")
+   (routes
+    :type string-dict :default nil
+    :documentation
+    "A plist mapping a domain name to a backend name; NIL means no per-domain
+routes.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The facility
@@ -141,11 +135,8 @@ diagnostic capabilities, `(CONTROL &REST ARGS)'."))
 (defun make-domain-facility (hub config &key emit warn log-error)
   "A facility serving CONFIG over the backends registered on HUB.
 
-CONFIG is a validated service config — a plist with `:backend' and an optional
-`:routes' table — or a raw one with the same shape, which is what a caller
-building a facility directly rather than through the service passes.  EMIT is
-required; WARN and LOG-ERROR default to no-ops, which is the composition's choice
-to make."
+CONFIG is the validated STORAGE-DOMAIN-CONFIG.  EMIT is required; WARN and
+LOG-ERROR default to no-ops, which is the composition's choice to make."
   (make-instance 'domain-facility
                  :hub hub
                  :config config
@@ -162,9 +153,9 @@ to make."
 
 The per-domain table wins over the default; an unrouted name falls back to it."
   (let* ((config (%facility-config facility))
-         (routes (getf config :routes)))
+         (routes (storage-domain-config-routes config)))
     (or (and routes (cosmokit:plist-value routes name))
-        (getf config :backend))))
+        (storage-domain-config-backend config))))
 
 (defun %parse-stored-value (domain table key parse)
   "Run PARSE and answer its value, or signal DOMAIN-INVALID-RECORD-ERROR.
@@ -306,20 +297,20 @@ first because each close removes its own entry from it."
      "The storage domain data form as a native service.
 
 HUB is the storage hub instance the facility mounts on and resolves every route
-through.  CONFIGURATION is the row's own configuration plist, whose `:BACKEND' is
-the default route and whose `:ROUTES' overrides it per domain name.  PROVIDE is
-the host's provide capability — a function of `(KEY VALUE)' answering the
-disposer that withdraws KEY — and is how the mounted facility reaches a consumer
-that resolves +STORAGE-DOMAIN-SERVICE-NAME+.  EMIT is the host's event
+through.  CONFIGURATION is the composition's validated STORAGE-DOMAIN-CONFIG,
+whose `:BACKEND' is the default route and whose `:ROUTES' overrides it per domain
+name.  PROVIDE is the host's provide capability — a function of `(KEY VALUE)'
+answering the disposer that withdraws KEY — and is how the mounted facility
+reaches a consumer that resolves +STORAGE-DOMAIN-SERVICE-NAME+.  EMIT is the host's event
 capability, `(NAME PAYLOAD)', through which `domain/changed' is dispatched; WARN
 and LOG-ERROR are the host's diagnostic capabilities.
 
-ACTIVATE validates the configuration first, constructs the facility, mounts it on
-the hub as the `domain' form, and provides it under the service key, keeping every
-disposer.  DEACTIVATE runs them in reverse: the key is withdrawn first, then the
-domains a consumer left open are closed, then the form is unmounted.  Closing
-before unmounting matters because closing drains writes that still emit
-`domain/changed' and those emissions are resolved through the hub.")
+ACTIVATE constructs the facility, mounts it on the hub as the `domain' form, and
+provides it under the service key, keeping every disposer.  DEACTIVATE runs them
+in reverse: the key is withdrawn first, then the domains a consumer left open are
+closed, then the form is unmounted.  Closing before unmounting matters because
+closing drains writes that still emit `domain/changed' and those emissions are
+resolved through the hub.")
   ((hub :initarg :hub :reader storage-domain-service-hub)
    (configuration :initarg :configuration :initform nil
                   :reader storage-domain-service-configuration)
@@ -340,13 +331,11 @@ before unmounting matters because closing drains writes that still emit
 (defmethod activate ((service storage-domain-service))
   "Mount the domain form on the hub and provide the facility under its key.
 
-The configuration is resolved before a facility exists, so a malformed route
-policy leaves the hub untouched.  Every disposer is kept in registration order
-and DEACTIVATE reverses it, which is what runs the close before the unmount.  A
-failure after a partial mount rolls back through DEACTIVATE, so a failed start
-never leaves a half-mounted form or a stale key."
-  (let* ((config (resolve-config
-                  (storage-domain-service-configuration service)))
+Every disposer is kept in registration order and DEACTIVATE reverses it, which is
+what runs the close before the unmount.  A failure after a partial mount rolls
+back through DEACTIVATE, so a failed start never leaves a half-mounted form or a
+stale key."
+  (let* ((config (storage-domain-service-configuration service))
          (facility (make-domain-facility
                     (storage-domain-service-hub service)
                     config

@@ -22,14 +22,9 @@
         #:eikonal.harness.native.storage-protocol
         #:eikonal.harness.native.service)
         (:import-from #:eikonal.harness.native.config
-          #:schema-default
-          #:schema-dict
-          #:schema-object
-          #:schema-required
+          #:defconfig
           #:schema-resolve
-          #:schema-string
-          #:schema-validate
-          #:validation-error)
+          #:schema-validate)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p)
   (:export
@@ -45,9 +40,10 @@
    #:storage-domain-service-facility
    #:+storage-domain-service-name+
    ;; the configuration shape
-   #:+config-schema+
-   #:validate-config
-   #:resolve-config
+   #:storage-domain-config
+   #:make-storage-domain-config
+   #:storage-domain-config-backend
+   #:storage-domain-config-routes
    ;; declaring a domain
    #:make-domain-table
    #:domain-table-schema

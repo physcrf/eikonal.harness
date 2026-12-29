@@ -613,7 +613,8 @@ provider."
     eikonal.harness.native.storage-domain:storage-domain-service (host config)
   :hub (eikonal.harness.native.host:host-service
         host eikonal.harness.native.storage-protocol:+storage-service-name+)
-  :configuration config
+  :configuration
+  (eikonal.harness.native.storage-domain:make-storage-domain-config config)
   :provide (lambda (key value) (eikonal.harness.native.host:context-provide host key value))
   :emit (eikonal.harness.native.host:emitter-capability host)
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
