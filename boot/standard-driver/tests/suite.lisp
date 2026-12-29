@@ -76,7 +76,14 @@
     (resolve-config (list :workspace "" :home "/tmp")))
   (signals eikonal.harness.native.config:config-type-error
     (resolve-config (list :workspace "/tmp" :home "/tmp"
-                          :extra-roots (list "relative")))))
+                          :extra-roots (list "relative"))))
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "/tmp" :home "/tmp"
+                          :extra-roots (vector "relative"))))
+  (let ((config (resolve-config
+                 (list :workspace "/tmp" :home "/tmp"
+                       :extra-roots (vector "/one" "/two")))))
+    (is (equalp #("/one" "/two") (getf config :extra-roots)))))
 
 (defun run-tests ()
   "Run the whole suite and report.

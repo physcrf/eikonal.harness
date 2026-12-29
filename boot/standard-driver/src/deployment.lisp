@@ -43,8 +43,8 @@ validates it.")
   '(satisfies %optional-string-p))
 
 (defun %absolute-root-list-p (value)
-  "Whether VALUE is a list of non-empty absolute path strings."
-  (and (listp value)
+  "Whether VALUE is a list or vector of non-empty absolute path strings."
+  (and (or (listp value) (vectorp value))
        (every (lambda (root)
                 (and (stringp root)
                      (plusp (length root))
