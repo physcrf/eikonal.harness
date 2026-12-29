@@ -16,6 +16,8 @@
                 #:config-schema-fields
                 #:config-field-name
                 #:config-option)
+  (:import-from #:eikonal.harness.native.host
+                #:defharness)
   ;; The isolate map names services by their registered symbols, not by the
   ;; strings the YAML writes: `(context-isolate-label ctx name)' matches by
   ;; EQ on the symbol the provider used.  Importing the constants is what makes

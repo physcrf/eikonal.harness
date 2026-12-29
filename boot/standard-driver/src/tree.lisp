@@ -38,17 +38,6 @@ it states them here the way a plugin stated its own inject list."
           (when inject (list :inject inject))
           (when publishes (list :publishes publishes))))
 
-(defun group (id children &optional isolate)
-  "One nested group entry holding CHILDREN, with ISOLATE as its realm map.
-
-`group' is the name the port's loader registers its container plugin under; a
-group's `:config' is the entry list it mounts rather than a plugin's settings.
-ISOLATE is the alist of service name to T (or a label) the group's rows publish
-into, which is what keeps two mounted presets from colliding on those names."
-  (append (list :id id :name "group" :group t)
-          (when isolate (list :isolate isolate))
-          (list :config children)))
-
 (alexandria:define-constant +default-persona-prefix+ "You are a coding agent powered by the {{model}} model."
   :test #'equalp
   :documentation "The persona text a tree states when its configuration names none.")

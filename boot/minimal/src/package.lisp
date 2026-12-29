@@ -23,7 +23,8 @@
                 #:mount-tree
                 #:audit-startup-entries
                 #:+required-startup-entry-ids+
-                #:dispose-context)
+                #:dispose-context
+                #:defharness)
   (:export
    ;; config.lisp
    #:+bin-name+

@@ -1071,21 +1071,6 @@ provider."
   :context host
   :configuration (eikonal.harness.native.tool-todo:make-todo-config config))
 
-(defun native-todo-row ()
-  "The `tool-todo' row: the native service mounted as a service bundle.
-
-The row's config is the bundle payload: SERVICES names the native keyword the
-hosted rule above constructs, and CONFIG is what that rule hands the service's
-configuration object."
-  (row "tool-todo" "native-context-plugin"
-       (list :services (vector '%todo-tool)
-             ;; The tool registers itself with the registries; nothing needs the
-             ;; service object from the surrounding tree, and a preset refuses
-             ;; services that are not in an isolate realm.
-             :provide nil
-             :config (list :max-items 100
-                           :allow-parallel-in-progress t))))
-
 ;;; ---------------------------------------------------------------------------
 ;;; The agent face's object graph (RH3.1)
 ;;; ---------------------------------------------------------------------------
@@ -1494,7 +1479,7 @@ configuration object."
    (eikonal.harness.native.agent-preset-integration:make-agent-preset-config
     config)))
 
-(defun agent-rows (config)
+(defharness agent-rows (config)
   "The agent face's rows for CONFIG.
 
 CONFIG is the resolved driver configuration.  The rows read exactly two deployment
@@ -1503,63 +1488,54 @@ pass each to its service as that row's `:config'; a deployment that states
 neither gets the services' own defaults, exactly as upstream.  Those two are the only per-deployment values in the face today; any new
 one belongs here rather than in a host patch, because the face is a separate
 preset tree and id-patches do not reach into it."
-  (declare (ignorable config))
-  (list
-   (row "agent-instructions" "native-context-plugin"
-        (list :services (vector '%agent-instructions-service)
-              :provide nil
-              :config (list :max-bytes 65536)))
-   (row "tool-bash" "native-context-plugin"
-        (list :services (vector '%tool-bash-service) :provide nil))
-   (row "tool-fs" "native-context-plugin"
-        (list :services (vector '%tool-fs-service) :provide nil))
-   (row "tool-fs-search" "native-context-plugin"
-        (list :services (vector '%tool-fs-search-service) :provide nil
-              :config (list :sample-over-cap-glob-results nil)))
-   (row "tool-jobs" "native-context-plugin"
-        (list :services (vector '%tool-jobs-service) :provide nil))
-   (row "skill-filesystem" "native-context-plugin"
-        (list :services (vector '%skill-filesystem-service) :provide nil))
-   (row "tool-skill" "native-context-plugin"
-        (list :services (vector '%tool-skill-service) :provide nil))
-   (row "command-goal" "native-context-plugin"
-        (list :services (vector '%command-goal-service) :provide nil))
-   (row "tool-goal" "native-context-plugin"
-        (list :services (vector '%goal-tool-service) :provide nil))
-   (group "planning"
-          (list (row "plan-mode" "native-context-plugin"
-                     (list :services (vector '%plan-mode-controller)
-                           :config (list :section +plan-mode-section+))
-                     :publishes (list eikonal.harness.native.plan-mode:+plan-mode-service-name+)))
-          (list (cons +plan-mode-service-name+ t)))
-   ;; The preset isolates compaction's services one realm per preset.  The
-   ;; standard tree mounts one preset, but it lives under the host tree's root
-   ;; realm alongside the agent face's scope, so the realms are what keep a
-   ;; second mounted preset (or a host row) from colliding on these names.
-   (group "compaction"
-          (list (row "compaction-basic" "native-context-plugin"
-                     (list :services (vector '%basic-compaction-engine)
-                           ;; Deployment policy, absent by default: a host that
-                           ;; needs a tighter budget states it in the resolved
-                           ;; driver configuration (`:compaction-policy'), and the row
-                           ;; passes it to the engine.  Without the key the row
-                           ;; keeps the service's own defaults, exactly as upstream
-                           ;; does.
-                           :config (config-option config :compaction-policy))
-                     :publishes (list eikonal.harness.native.compaction:+compaction-service-name+))
-                (row "command-compact" "native-context-plugin"
-                     (list :services (vector '%command-compact-service) :provide nil))
-                (row "tool-result-pruner" "native-context-plugin"
-                     (list :services (vector '%tool-result-pruner)
-                           :config (config-option config :tool-result-pruner-policy))
-                     :publishes (list eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
-          (list (cons +compaction-service-name+ t)
-                (cons +tool-result-pruner-service-name+ t)))
-   (row "tool-ask-user" "native-context-plugin"
-        (list :services (vector '%ask-user-tool-service) :provide nil))
-   (native-todo-row)
-   (row "tool-web" "native-context-plugin"
-        (list :services (vector '%tool-web-service) :provide nil
-              :config (list :fetch t :search-timeout-ms 60000)))
-   (row "present" "native-context-plugin"
-        (list :services (vector '%present-tool-service) :provide nil))))
+  (:row "agent-instructions" %agent-instructions-service
+        :provide nil
+        :service-config (list :max-bytes 65536))
+  (:row "tool-bash" %tool-bash-service :provide nil)
+  (:row "tool-fs" %tool-fs-service :provide nil)
+  (:row "tool-fs-search" %tool-fs-search-service
+        :provide nil
+        :service-config (list :sample-over-cap-glob-results nil))
+  (:row "tool-jobs" %tool-jobs-service :provide nil)
+  (:row "skill-filesystem" %skill-filesystem-service :provide nil)
+  (:row "tool-skill" %tool-skill-service :provide nil)
+  (:row "command-goal" %command-goal-service :provide nil)
+  (:row "tool-goal" %goal-tool-service :provide nil)
+  (:group "planning"
+          (:isolate (list (cons +plan-mode-service-name+ t)))
+          (:row "plan-mode" %plan-mode-controller
+                :service-config (list :section +plan-mode-section+)
+                :publishes (list eikonal.harness.native.plan-mode:+plan-mode-service-name+)))
+  ;; The preset isolates compaction's services one realm per preset.  The
+  ;; standard tree mounts one preset, but it lives under the host tree's root
+  ;; realm alongside the agent face's scope, so the realms are what keep a
+  ;; second mounted preset (or a host row) from colliding on these names.
+  (:group "compaction"
+          (:isolate (list (cons +compaction-service-name+ t)
+                          (cons +tool-result-pruner-service-name+ t)))
+          (:row "compaction-basic" %basic-compaction-engine
+                ;; Deployment policy, absent by default: a host that
+                ;; needs a tighter budget states it in the resolved
+                ;; driver configuration (`:compaction-policy'), and the row
+                ;; passes it to the engine.  Without the key the row
+                ;; keeps the service's own defaults, exactly as upstream
+                ;; does.
+                :service-config (config-option config :compaction-policy)
+                :publishes (list eikonal.harness.native.compaction:+compaction-service-name+))
+          (:row "command-compact" %command-compact-service :provide nil)
+          (:row "tool-result-pruner" %tool-result-pruner
+                :service-config (config-option config :tool-result-pruner-policy)
+                :publishes (list eikonal.harness.native.compaction-tool-result-pruner:+tool-result-pruner-service-name+)))
+  (:row "tool-ask-user" %ask-user-tool-service :provide nil)
+  ;; The `tool-todo' row: the native service mounted as a service bundle.
+  ;; The tool registers itself with the registries; nothing needs the service
+  ;; object from the surrounding tree, and a preset refuses services that are
+  ;; not in an isolate realm.
+  (:row "tool-todo" %todo-tool
+        :provide nil
+        :service-config (list :max-items 100
+                              :allow-parallel-in-progress t))
+  (:row "tool-web" %tool-web-service
+        :provide nil
+        :service-config (list :fetch t :search-timeout-ms 60000))
+  (:row "present" %present-tool-service :provide nil))

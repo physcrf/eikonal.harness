@@ -219,17 +219,22 @@ def main() -> int:
             r'|jsonl-encode|tool-call-conversion|message-conversion|event-decode)',
             bench_native.read_text(encoding="utf-8")))
 
-    # How many rows the two drivers mount through the native host's service-bundle
-    # row ("native-context-plugin" is the row *kind* the loader still accepts; it
-    # no longer names a Cordis adapter).  The seven invariants are the judgement;
-    # this is a count that makes the completed migration visible.
+    # How many service-bundle rows ("native-context-plugin") the two drivers
+    # declare.  A row is written either through the ROW helper or through the
+    # source-level DEFHARNESS composition macro; group containers are not
+    # service-bundle rows and are not counted.  The seven invariants are the
+    # judgement; this count keeps the composition migration visible.
     native_systems = sorted(p.parent.name
                             for p in ROOT.glob("native/*/eikonal.harness.native.*.asd"))
     native_rows = 0
     for tree in (ROOT / "boot" / "standard-driver" / "src" / "tree.lisp",
+                 ROOT / "boot" / "standard-driver" / "src" / "tree-host.lisp",
+                 ROOT / "boot" / "standard-driver" / "src" / "tree-agent.lisp",
                  ROOT / "boot" / "minimal" / "src" / "tree.lisp"):
         if tree.exists():
-            native_rows += tree.read_text(encoding="utf-8").count('"native-context-plugin"')
+            text = tree.read_text(encoding="utf-8")
+            native_rows += len(re.findall(r'\(row\s+"', text))
+            native_rows += len(re.findall(r'\(:row\s+"', text))
 
     fixtures = list((ROOT / "fixtures" / "wire").glob("*.json"))
     image_entry = count_code(texts, QUALIFIED + r"save-lisp-and-die\b")

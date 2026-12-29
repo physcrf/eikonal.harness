@@ -340,3 +340,111 @@
     (macroexpand-1 '(define-hosted-service weird (host config) :value)))
   (signals error
     (macroexpand-1 '(define-hosted-service weird (host config) "value" 1))))
+
+;;; ---------------------------------------------------------------------------
+;;; DEFHARNESS
+;;; ---------------------------------------------------------------------------
+
+(defun defharness-provider-node (host config)
+  (declare (ignore host))
+  (make-provider :value (getf config :value)))
+
+(defharness defharness-test-harness (config)
+  "A harness composition built by DEFHARNESS."
+  (:bind ((value (getf config :value))))
+  (:row "consumer" consumer-node)
+  (:row "provider" defharness-provider-node
+        :service-config (list :value value)))
+
+(test defharness-builds-a-mountable-composition
+  (let* ((host (make-host-context :name "defharness-test"))
+         (rows (defharness-test-harness (list :value 42)))
+         (tree (mount-tree host rows)))
+    (unwind-protect
+         (progn
+           (is (= 2 (length rows)))
+           (is (equal '("consumer" "provider")
+                      (mapcar (lambda (row) (getf row :id)) rows)))
+           (is (eq :active (entry-state-of tree "consumer")))
+           (is (eq :active (entry-state-of tree "provider")))
+           (is (= 42 (provider-value (context-service host :provider))))
+           (is (eq (context-service host :provider)
+                   (consumer-provider (context-service host :consumer)))))
+      (dispose-tree tree))))
+
+(test a-malformed-defharness-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(defharness 42 (config) (:row "x" y))))
+  (signals error
+    (macroexpand-1 '(defharness ok config (:row "x" y))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" y) (:row "x" z))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row 42 y))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" 42))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" y :bogus 1))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" y :provide))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:bind ((a))) (:row "x" y))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:bind ((a 1))) (:bind ((b 2)))
+                     (:row "x" y))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config) (:row "x" y) (:nope)))))
+
+(defharness defharness-group-harness (config)
+  "A harness composition with a group."
+  (:group "inner"
+          (:isolate (list (cons :provider t)))
+          (:row "provider" defharness-provider-node
+                :service-config (list :value (getf config :value)))
+          (:row "consumer" consumer-node)))
+
+(test defharness-builds-a-group-row
+  (let* ((rows (defharness-group-harness (list :value 9)))
+         (group (first rows))
+         (children (getf group :config)))
+    (is (= 1 (length rows)))
+    (is (equal "inner" (getf group :id)))
+    (is (equal "group" (getf group :name)))
+    (is (eq t (getf group :group)))
+    (is (equal '((:provider . t)) (getf group :isolate)))
+    (is (equal '("provider" "consumer")
+               (mapcar (lambda (row) (getf row :id)) children)))))
+
+(test a-malformed-harness-group-is-an-expansion-error
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group "g")
+                     (:row "r" y))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group 42 (:row "r" y)))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group "g" (:isolate))
+                     (:row "r" y))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group "g" (:isolate t) (:isolate nil)
+                             (:row "r" y)))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group "g" (:row "a" y) (:row "a" z)))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group "g" (:row "g" y)))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group "g" (:nope))
+                     (:row "r" y))))
+  (signals error
+    (macroexpand-1 '(defharness ok (config)
+                     (:group "g" (:row "a" y) (:row "b" z))
+                     (:row "a" w)))))

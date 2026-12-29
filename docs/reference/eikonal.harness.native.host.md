@@ -55,6 +55,7 @@
 | function | `context-unmount-service` | (CONTEXT SERVICE) | Deactivate SERVICE and withdraw its registration. |
 | function | `context-waterfall` | (CONTEXT NAME &REST ARGUMENTS) | Compose listeners for NAME around the innermost continuation. |
 | generic | `deactivate` | (SERVICE) | Stop SERVICE. The context calls this in reverse dependency order. |
+| macro | `defharness` | (NAME LAMBDA-LIST &BODY BODY) | Define NAME as a harness composition tree over LAMBDA-LIST's configuration. |
 | macro | `define-hosted-service` | (CLASS (HOST CONFIG) &BODY INITARGS) | State how CLASS is constructed against HOST from a row's CONFIG. |
 | macro | `define-service` | (NAME (&KEY (DEPENDENCIES 'NIL) REQUIRES DOCUMENTATION (MIXINS 'NIL)) &BODY SLOTS) | Define NAME as a SERVICE subclass, plus a MAKE-NAME constructor. |
 | condition | `dependency-cycle` |  |  |

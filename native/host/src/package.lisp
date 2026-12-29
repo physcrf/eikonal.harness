@@ -143,6 +143,7 @@
    #:entry-children #:entry-inject #:entry-injections #:entry-missing
    #:entry-error #:entry-phase #:entry-enabled-p #:entry-tree
    #:define-hosted-service #:instantiate-hosted-service
+   #:defharness
    #:host-service #:injected
    #:apply-entry-patches
 

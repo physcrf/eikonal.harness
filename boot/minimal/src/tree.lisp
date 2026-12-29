@@ -312,7 +312,7 @@ danger-full-access.")
 ;;; The rows
 ;;; ---------------------------------------------------------------------------
 
-(defun %tree-rows (config)
+(defharness %tree-rows (config)
   "The minimal tree's rows, in mount order, for CONFIG.
 
 Each row is the deployment manifest of one node: the id a diagnostic names, the
@@ -323,104 +323,86 @@ object the constructor answers; the row no longer names a keyword rule or maps
 its service onto a consumer key, because %AGENT-REGISTRY and friends construct
 under the public service name directly.
 
-CONFIG is a driver configuration plist carrying at least :WORKSPACE, and may
+CONFIG is a resolved driver configuration carrying at least :WORKSPACE, and may
 carry :BASE-URL, :API-KEY-ENV, and :PROTOCOL.
 
 The row order is only a stable presentation order: a row whose service names a
 dependency that is not mounted yet goes pending and is retried after the
 dependency appears."
-  (let* ((view (ensure-minimal-config config))
-         (workspace (minimal-config-workspace view))
-         (base-url (minimal-config-base-url view))
-         (api-key-env (minimal-config-api-key-env view))
-         (protocol (minimal-config-protocol view)))
-    (list
-     (list :id "agent-registry" :name "native-context-plugin"
-           :config (list :services (vector '%agent-registry)))
-     (list :id "session-store" :name "native-context-plugin"
-           :config (list :services (vector '%session-store)))
-     (list :id "session-projection" :name "native-context-plugin"
-           :config (list :services (vector '%session-projections)))
-     ;; Upstream's `sdk-minimal' row for @deepseek-ai/dsh-llm-retry.  It is
-     ;; placed after the projection registry it injects rather than at upstream's
-     ;; own position, which is after `agent' and before a `jobs-local' row this
-     ;; tree does not carry; see the file header.
-     (list :id "llm-retry" :name "native-context-plugin"
-           :config (list :services (vector '%llm-retry) :provide nil))
-     (list :id "sandbox-policy" :name "native-context-plugin"
-           :config (list :services (vector '%sandbox-policy)
-                         :config (list :mode :danger-full-access
-                                       :workspace-root workspace)))
-     (list :id "subprocess-local" :name "native-context-plugin"
-           :config (list :services (vector '%local-subprocess-runtime)))
-     (list :id "terminal" :name "native-context-plugin"
-           :config (list :services (vector '%terminal-session-service)))
-     ;; Upstream's `sdk-minimal' row states `timeoutMs: 300000' (ten times this
-     ;; provider's own 30000 default); the backend type is left at its default
-     ;; spelling here because the port states it explicitly.  The row provides no
-     ;; key of its own: the backend registers in the `terminals' service the row
-     ;; above mounts, and the injection list is the services it reads.
-     (list :id "terminal-bash" :name "native-context-plugin"
-           :config (list :services (vector '%terminal-bash-service)
-                         :provide nil
-                         :config (list :backend-type "shell" :timeout-ms 300000)))
-     ;; Upstream's `timer' row (`@deepseek-ai/cordis-plugin-timer').  Part of the
-     ;; minimal bundle and this port has the plugin, so it is carried; nothing in
-     ;; this tree injects the service, so the row adds a provider no other row
-     ;; reads rather than a dependency.
-     (list :id "timer" :name "native-context-plugin"
-           :config (list :services (vector '%timer-service)))
-     ;; Upstream's `sdk-minimal' row states all three: no harness identity, no
-     ;; runtime context, and the deployment persona from `DSH_SYSTEM_PROMPT' or
-     ;; its own sentence.  Without the config the row activated with every one of
-     ;; them reversed.
-     (list :id "system-prompt" :name "native-context-plugin"
-           :config (list :services (vector '%system-prompt)
-                         :config (list :include-harness-identity nil
-                                       :include-runtime-context nil
-                                       :persona-prefix (or (minimal-config-system-prompt view)
-                                                           +default-persona-prefix+))))
-     ;; The tool registry's prompt registry and optional capability seams are
-     ;; constructor arguments the node resolves; this profile mounts the prompt
-     ;; and sandbox-policy rows only, so the others degrade to NIL.
-     (list :id "tool-runtime" :name "native-context-plugin"
-           :config (list :services (vector '%tool-runtime)))
-     (list :id "tool-executor-native" :name "native-context-plugin"
-           :config (list :services (vector '%native-executor) :provide nil))
-     ;; Upstream's `persistent-bash' row (`@deepseek-ai/dsh-tool-bash-persistent'),
-     ;; carried here because the one turn a driver runs reaches the shell through
-     ;; the `bash' tool; it consumes the `tools' and `terminals' services above.
-     (list :id "persistent-bash" :name "native-context-plugin"
-           :config (list :services (vector '%tool-bash-persistent-service)
-                         :provide nil))
-     (list :id "llm-runtime" :name "native-context-plugin"
-           :config (list :services (vector '%llm-runtime)))
-     ;; Upstream's `deepseek-llm-api-extensions' row.  Carried because
-     ;; llm-deepseek reads the registry when it is present, as upstream's adapter
-     ;; does; with no provider registered it answers the same empty field set the
-     ;; adapter falls back to when the service is absent.
-     (list :id "deepseek-llm-api-extensions" :name "native-context-plugin"
-           :config (list :services (vector '%deepseek-llm-api-extensions)))
-     (list :id "llm-deepseek" :name "native-context-plugin"
-           :config (list :services (vector '%llm-deepseek)
-                         :provide nil
-                         :config
-                         (append (list :api-key-env api-key-env
-                                       ;; The transport seam.  A package-qualified
-                                       ;; symbol is kept for the manifest/diff; the
-                                       ;; constructor receives a function designator
-                                       ;; and FUNCALL resolves it.
-                                       :fetch 'eikonal.harness.util.http:http-request)
-                                 (when protocol (list :protocol protocol))
-                                 (when base-url (list :base-url base-url))
-                                 ;; Upstream's `defaultContextWindow: Number(env
-                                 ;; .DSH_CONTEXT_WINDOW ?? 1000000)'.
-                                 (list :default-context-window
-                                       (or (minimal-config-context-window view)
-                                           +default-context-window+)))))
-     (list :id "agent-loop" :name "native-context-plugin"
-           :config (list :services (vector '%agent-loop-service)
-                         :config (list :agents #()))))))
+  (:bind ((view (ensure-minimal-config config))
+          (workspace (minimal-config-workspace view))
+          (base-url (minimal-config-base-url view))
+          (api-key-env (minimal-config-api-key-env view))
+          (protocol (minimal-config-protocol view))))
+  (:row "agent-registry" %agent-registry)
+  (:row "session-store" %session-store)
+  (:row "session-projection" %session-projections)
+  ;; Upstream's `sdk-minimal' row for @deepseek-ai/dsh-llm-retry.  It is
+  ;; placed after the projection registry it injects rather than at upstream's
+  ;; own position, which is after `agent' and before a `jobs-local' row this
+  ;; tree does not carry; see the file header.
+  (:row "llm-retry" %llm-retry :provide nil)
+  (:row "sandbox-policy" %sandbox-policy
+        :service-config (list :mode :danger-full-access
+                              :workspace-root workspace))
+  (:row "subprocess-local" %local-subprocess-runtime)
+  (:row "terminal" %terminal-session-service)
+  ;; Upstream's `sdk-minimal' row states `timeoutMs: 300000' (ten times this
+  ;; provider's own 30000 default); the backend type is left at its default
+  ;; spelling here because the port states it explicitly.  The row provides no
+  ;; key of its own: the backend registers in the `terminals' service the row
+  ;; above mounts, and the injection list is the services it reads.
+  (:row "terminal-bash" %terminal-bash-service
+        :provide nil
+        :service-config (list :backend-type "shell" :timeout-ms 300000))
+  ;; Upstream's `timer' row (`@deepseek-ai/cordis-plugin-timer').  Part of the
+  ;; minimal bundle and this port has the plugin, so it is carried; nothing in
+  ;; this tree injects the service, so the row adds a provider no other row
+  ;; reads rather than a dependency.
+  (:row "timer" %timer-service)
+  ;; Upstream's `sdk-minimal' row states all three: no harness identity, no
+  ;; runtime context, and the deployment persona from `DSH_SYSTEM_PROMPT' or
+  ;; its own sentence.  Without the config the row activated with every one of
+  ;; them reversed.
+  (:row "system-prompt" %system-prompt
+        :service-config (list :include-harness-identity nil
+                              :include-runtime-context nil
+                              :persona-prefix (or (minimal-config-system-prompt view)
+                                                  +default-persona-prefix+)))
+  ;; The tool registry's prompt registry and optional capability seams are
+  ;; constructor arguments the node resolves; this profile mounts the prompt
+  ;; and sandbox-policy rows only, so the others degrade to NIL.
+  (:row "tool-runtime" %tool-runtime)
+  (:row "tool-executor-native" %native-executor :provide nil)
+  ;; Upstream's `persistent-bash' row (`@deepseek-ai/dsh-tool-bash-persistent'),
+  ;; carried here because the one turn a driver runs reaches the shell through
+  ;; the `bash' tool; it consumes the `tools' and `terminals' services above.
+  (:row "persistent-bash" %tool-bash-persistent-service :provide nil)
+  (:row "llm-runtime" %llm-runtime)
+  ;; Upstream's `deepseek-llm-api-extensions' row.  Carried because
+  ;; llm-deepseek reads the registry when it is present, as upstream's adapter
+  ;; does; with no provider registered it answers the same empty field set the
+  ;; adapter falls back to when the service is absent.
+  (:row "deepseek-llm-api-extensions" %deepseek-llm-api-extensions)
+  (:row "llm-deepseek" %llm-deepseek
+        :provide nil
+        :service-config
+        (append (list :api-key-env api-key-env
+                      ;; The transport seam.  A package-qualified
+                      ;; symbol is kept for the manifest/diff; the
+                      ;; constructor receives a function designator
+                      ;; and FUNCALL resolves it.
+                      :fetch 'eikonal.harness.util.http:http-request)
+                (when protocol (list :protocol protocol))
+                (when base-url (list :base-url base-url))
+                ;; Upstream's `defaultContextWindow: Number(env
+                ;; .DSH_CONTEXT_WINDOW ?? 1000000)'.
+                (list :default-context-window
+                      (or (minimal-config-context-window view)
+                          +default-context-window+))))
+  (:row "agent-loop" %agent-loop-service
+        :service-config (list :agents #())))
+
 
 (defun tree-rows (config)
   "The minimal tree's rows; with :DISABLE-TOOLS, the tool rows are removed.

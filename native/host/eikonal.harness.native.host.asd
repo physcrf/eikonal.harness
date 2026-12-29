@@ -33,6 +33,7 @@ No dependency on an external container or schema framework."
                              (:file "context")
                              (:file "lifecycle")
                              (:file "loader")
+                             (:file "composition")
                              (:file "diagnostics")
                              ;; merged from native/timer.
                              (:file "timer-package")
