@@ -44,6 +44,8 @@
                 ;; recovery restart names the protocol pins
                 #:retry-service #:skip-service #:abort-start
                 #:unknown-service #:unknown-service-name)
+  (:import-from #:eikonal.harness.util.redaction
+                #:redact-text)
   (:export
    ;; ------------------------------------------------------------------
    ;; the native service protocol this host mounts

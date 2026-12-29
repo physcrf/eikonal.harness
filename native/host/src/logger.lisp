@@ -9,6 +9,11 @@
 ;;;; supply one that collects messages instead.  The service keeps the last
 ;;;; BUFFER-SIZE messages regardless, which is what makes a failed boot
 ;;;; diagnosable after the sink has been torn down.
+;;;;
+;;;; The rendered message TEXT is redacted with the same credential rules the
+;;;; session writer uses before it enters the buffer or the sink.  ARGS keeps
+;;;; the raw format inputs for in-process facades, so a sink that needs a
+;;;; structured record should derive labels from TEXT or redact its own copy.
 
 (in-package #:eikonal.harness.native.host)
 
@@ -131,7 +136,7 @@ Answers the MESSAGE, or NIL when THRESHOLD (default: the service's) drops it."
                           :name (if (stringp name) name (princ-to-string name))
                           :type (level-type level)
                           :level level
-                          :text (%render-log control arguments)
+                          :text (redact-text (%render-log control arguments))
                           :args (cons control arguments)
                           :fiber fiber))
       (%push-message service message))

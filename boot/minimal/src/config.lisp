@@ -166,6 +166,31 @@ whole string has to be the number, which is what makes `1000000x' a refusal."
         (error 'driver-config-error :name :context-window))
       value)))
 
+(defun %log-options (config)
+  "Validate and answer the host logger options CONFIG's composition states."
+  (let ((sink (config-option config :log-sink))
+        (threshold (config-option config :log-threshold))
+        (buffer-size (config-option config :log-buffer-size)))
+    (when (and sink
+               (not (or (functionp sink)
+                        (and (symbolp sink)
+                             (fboundp sink)
+                             (null (macro-function sink))))))
+      (error 'config-type-error :field :log-sink :value sink
+               :expected "a function designator or NIL"))
+    (when (and threshold
+               (not (member threshold
+                            (list +log-error+ +log-info+ +log-warn+ +log-debug+))))
+      (error 'config-type-error :field :log-threshold :value threshold
+               :expected "one of the host logger levels"))
+    (when (and buffer-size
+               (not (and (integerp buffer-size) (plusp buffer-size))))
+      (error 'config-type-error :field :log-buffer-size :value buffer-size
+               :expected "a positive integer or NIL"))
+    (list :log-sink sink
+          :log-threshold threshold
+          :log-buffer-size buffer-size)))
+
 (defun resolve-config (options)
   "The resolved driver configuration for OPTIONS, as a MINIMAL-CONFIG object.
 
@@ -190,7 +215,9 @@ slot and are read with CONFIG-OPTION."
          (config (%config-merge config (getf options :config-overrides))))
     ;; The DEFCONFIG-generated view validates the declared fields; undeclared
     ;; composition options stay in the instance's COMPOSITION slot.
-    (ensure-minimal-config config)))
+    (let ((resolved (ensure-minimal-config config)))
+      (%log-options resolved)
+      resolved)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Booting and disposing the tree
@@ -236,11 +263,18 @@ signalling, so a failed boot leaves no half-started host behind."
   ;; failure itself reaches the debugger; a production boot (`DSH_DEBUG` unset)
   ;; installs the same hook but it delegates to the previous one.
   (install-debug-policy)
-  (let ((rows (append (tree-rows config) (copy-list extra-rows)))
-        (host nil))
+  (let* ((rows (append (tree-rows config) (copy-list extra-rows)))
+         (log-options (%log-options config))
+         (host nil))
     (handler-case
         (progn
-          (setf host (make-host-context :name +bin-name+))
+          (setf host (make-host-context
+                      :name +bin-name+
+                      :log-sink (getf log-options :log-sink)
+                      :log-threshold (or (getf log-options :log-threshold)
+                                         +log-debug+)
+                      :log-buffer-size (or (getf log-options :log-buffer-size)
+                                           1000)))
           (mount-tree host rows :patches patches)
           (audit-startup-entries host +bin-name+
                                  :required +required-startup-entry-ids+)

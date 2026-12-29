@@ -167,5 +167,38 @@
     (resolve-config (list :port -1)))
   (is (not (listp (resolve-config (list :workspace "/tmp"))))))
 
+(test log-options-are-validated-and-the-sink-is-wired
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "/tmp" :home "/tmp"
+                          :config-overrides (list :log-sink 42))))
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "/tmp" :home "/tmp"
+                          :config-overrides (list :log-threshold 99))))
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "/tmp" :home "/tmp"
+                          :config-overrides (list :log-buffer-size 0))))
+  (let ((messages '())
+        (root (make-scratch-dir)))
+    (ensure-directories-exist (merge-pathnames "skills/" root))
+    (let ((config
+            (resolve-config
+             (list :workspace root :home root
+                   :config-overrides
+                   (list :log-sink (lambda (message) (push message messages))
+                         :log-threshold
+                         eikonal.harness.native.host:+log-warn+)))))
+      (multiple-value-bind (host path) (boot-tree config)
+        (unwind-protect
+             (let ((logger (eikonal.harness.native.host:context-logger host)))
+               (eikonal.harness.native.host:logger-info logger "info dropped")
+               (eikonal.harness.native.host:logger-warn
+                logger "token ~a" "sk-live-0123456789abcdef")
+               (let ((texts (mapcar #'eikonal.harness.native.host:message-text
+                                    messages)))
+                 (is (not (member "info dropped" texts :test #'string=)))
+                 (is (not (null (find "token [REDACTED]" texts
+                                      :test #'string=))))))
+          (dispose-tree host path))))))
+
 (define-test-runner run-tests minimal-suite "Harness minimal profile"
   :cleanup #'cleanup-scratch)

@@ -72,3 +72,12 @@
     (logger-debug logger "kept")
     (is (= 1 (length *log-messages*)))
     (is (string= "kept" (last-log-text)))))
+
+(test logger-redacts-credential-text-at-the-sink
+  ;; HA1.6: the pluggable logger sink must not receive a rendered credential.
+  (setf *log-messages* '())
+  (let ((host (make-host-context :log-sink #'collecting-sink)))
+    (logger-warn (context-logger host) "token ~a" "sk-live-0123456789abcdef")
+    (is (search eikonal.harness.util.redaction:+redacted-text+
+                (last-log-text)))
+    (is (not (search "sk-live-0123456789abcdef" (last-log-text))))))

@@ -15,6 +15,7 @@
                 #:install-debug-policy)
   (:import-from #:eikonal.harness.native.config
                 #:defconfig
+                #:config-type-error
                 #:config-schema-fields
                 #:config-field-name
                 #:config-option)
@@ -24,7 +25,11 @@
                 #:audit-startup-entries
                 #:+required-startup-entry-ids+
                 #:dispose-context
-                #:defharness)
+                #:defharness
+                #:+log-error+
+                #:+log-info+
+                #:+log-warn+
+                #:+log-debug+)
   (:export
    ;; config.lisp
    #:+bin-name+

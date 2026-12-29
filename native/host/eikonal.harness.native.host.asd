@@ -21,7 +21,8 @@ No dependency on an external container or schema framework."
   :depends-on ("eikonal.harness.native.service" "uiop"
                ;; merged from native/timer (RH3.4): the host owns the timer
                ;; facility its rows mount.
-               "alexandria" "eikonal.harness.util.timeout")
+               "alexandria" "eikonal.harness.util.timeout"
+               "eikonal.harness.util.redaction")
   :serial t
   :components ((:module "src"
                 :serial t

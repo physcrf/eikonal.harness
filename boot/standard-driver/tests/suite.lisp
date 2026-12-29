@@ -103,6 +103,37 @@
                (eikonal.harness.native.config:config-option
                 config :workspace)))))
 
+(test the-log-sink-is-configurable-and-redacted
+  (let* ((messages '())
+         (sink (lambda (message) (push message messages))))
+    (let* ((config (append (test-config)
+                           (list :config-overrides
+                                 (list :log-sink sink
+                                       :log-threshold
+                                       eikonal.harness.native.host:+log-warn+))))
+           (driver (start config)))
+      (unwind-protect
+           (let ((logger (eikonal.harness.native.host:context-logger
+                          (getf driver :ctx))))
+             (eikonal.harness.native.host:logger-info logger "info dropped")
+             (eikonal.harness.native.host:logger-warn
+              logger "token ~a" "sk-live-0123456789abcdef")
+             (let ((texts (mapcar #'eikonal.harness.native.host:message-text
+                                  messages)))
+               (is (not (member "info dropped" texts :test #'string=)))
+               (is (not (null (find "token [REDACTED]" texts
+                                    :test #'string=))))))
+        (funcall (getf driver :stop))))))
+
+(test log-option-refusals-name-the-field
+  (flet ((refuses (key value)
+           (signals eikonal.harness.native.config:config-type-error
+             (start (append (test-config)
+                            (list :config-overrides (list key value)))))))
+    (refuses :log-sink 42)
+    (refuses :log-threshold 99)
+    (refuses :log-buffer-size 0)))
+
 (defun run-tests ()
   "Run the whole suite and report.
 

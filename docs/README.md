@@ -50,6 +50,7 @@
 |---|---|
 | [`image-deployment.md`](image-deployment.md) | prod/dev image 的构建、CLI、配置、启动预算与热更新 |
 | [`debug-policy.md`](debug-policy.md) | dev image 的 `DSH_DEBUG` 策略与可选 Slynk |
+| [`observability.md`](observability.md) | HA1.6：host logger sink 配置、文本脱敏、现有会话遥测面与余项 |
 | [`bench-baseline.md`](bench-baseline.md) | 行为基线与 `bench-native` 热路径预算 |
 
 生成物（可重新生成的数据快照，不是叙述文档）：`handler-case-inventory.md` / `.tsv`、
