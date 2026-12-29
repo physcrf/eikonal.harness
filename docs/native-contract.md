@@ -45,12 +45,13 @@ plist 只允许出现在四个 wire 出口：工具结果、会话日志、LLM p
 
 **目标模型：agent 线程 + 命令邮箱。** eikonal 的聊天支持回合中打断、流式重绘和
 多个会话，需要回合在后台推进且能接收取消/steering 命令。因此 HN1.5 按 agent 线程 +
-命令邮箱收敛；`start-turn` 提交到 agent 线程，`run-turn` 在 agent 已有 runner 时也
-提交到那里（没有 runner 时留在调用线程，作为过渡路径），不再以“等待移植补偿”作为
-生命周期设计前提。同一 agent 的回合经邮箱串行化；跨线程 `agent-cancel` 立即 abort，
-并把丢弃排队命令与 inbox 清理排给 agent 线程（取消仍是协作式边界，见
-[`cancellation.md`](cancellation.md)）。宿主自己的 `handler-bind` 通过 `:turn-wrapper`
-带进 agent 线程。
+命令邮箱收敛；`start-turn` 与 `run-turn` 都提交到 agent 线程（`run-turn` 对真实
+agent 没有 runner 时自动建一个；非 agent 参数仍在调用线程失败），不再以“等待移植
+补偿”作为生命周期设计前提。同一 agent 的回合经邮箱串行化；跨线程 `agent-cancel`
+立即 abort，并把丢弃排队命令与 inbox 清理排给 agent 线程（取消仍是协作式边界，见
+[`cancellation.md`](cancellation.md)）。宿主自己的 `handler-bind` 通过
+`:turn-wrapper` 带进 agent 线程。subagent 子 agent 仍由 run 线程同步驱动，独立
+runner 是 HN1.5.4。
 
 线程所有权、命令、ticket 与跨线程协议见 [`agent-thread.md`](agent-thread.md)。
 

@@ -195,12 +195,19 @@ though a retry does not add another model-facing tool/call."
          (ctx (plugin-ctx))
          (agent (recovered-tool-agent ctx "recovery-budget-handler" adapter 0)))
     (multiple-value-bind (session end)
-        (handler-bind
-            ((turn-budget-exhausted
-               (lambda (condition)
-                 (declare (ignore condition))
-                 (invoke-restart 'continue-turn :max-steps 2))))
-          (eikonal.harness.boot.turn:run-turn agent "go" :max-steps 1))
+        (eikonal.harness.boot.turn:run-turn
+         agent "go"
+         :max-steps 1
+         ;; HN1.5.3: the turn runs on the agent thread, so a host handler travels
+         ;; with the turn through :turn-wrapper instead of binding around the call.
+         :turn-wrapper
+         (lambda (thunk)
+           (handler-bind
+               ((turn-budget-exhausted
+                  (lambda (condition)
+                    (declare (ignore condition))
+                    (invoke-restart 'continue-turn :max-steps 2))))
+             (funcall thunk))))
       (is (eq :completed (getf (getf end :reason) :kind)))
       (is (= 2 (count :step/start (event-types session))))
       ;; No policy wrapper was installed, so the host owns the audit row.

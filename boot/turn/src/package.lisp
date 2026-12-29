@@ -27,6 +27,7 @@
   (:import-from #:eikonal.harness.native.session
                 #:session-derive-messages)
   (:import-from #:eikonal.harness.native.agent
+                #:agent
                 #:agent-cancel
                 #:agent-followup
                 #:agent-session)
@@ -37,8 +38,7 @@
                 #:agent-ticket-done-p
                 #:agent-ticket-wait
                 #:agent-runner-call
-                #:ensure-agent-runner
-                #:find-agent-runner)
+                #:ensure-agent-runner)
   (:export
    ;; preset validation
    #:normalize-agent-preset

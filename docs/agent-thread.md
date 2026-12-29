@@ -1,6 +1,6 @@
 # Agent 线程与命令邮箱（HN1.5）
 
-> 状态：contract + 部分实现（2026-12-29，HN1.5.2）。目标模型由
+> 状态：contract + 部分实现（2026-12-29，HN1.5.3）。目标模型由
 > [`native-contract.md`](native-contract.md) §3 决定：**agent 线程 + 命令邮箱**。
 > 本页写清线程所有权、命令、取消、流式、subagent 与 UI 的跨线程协议；实现进度
 > 见 §7。
@@ -11,8 +11,9 @@
 与 inbox；其它线程提交命令（`RUNNER.LISP` 的 `ensure-agent-runner`、
 `agent-runner-call`、`agent-runner-steer`、`agent-runner-inject`、
 `agent-runner-cancel`），并用 ticket 等待结果。命令按提交顺序执行；等待可带超时，
-失败在等待线程上重新抛出。`start-turn` 提交到 agent 线程；`run-turn` 在有 runner
-时也提交到那里，否则留在调用线程（过渡路径）。
+失败在等待线程上重新抛出。`start-turn` 与 `run-turn` 都提交到 agent 线程；
+`run-turn` 对真实 agent 没有 runner 时自动建一个。只有非 agent 参数（参数校验探针
+传入的 `nil`）仍在调用线程执行并按原样失败。
 
 ## 1. 线程与所有权
 
@@ -87,8 +88,10 @@
 
 ## 6. subagent、条件与关闭
 
-- **subagent**：每个子 agent 有自己的 runner 线程；父子取消通过现有的 fused
-  abort-signal 传播（`cancellation.md` §2），不依赖共享邮箱。
+- **subagent**：子 agent 目前由它的 run 线程同步驱动，没有独立 runner；一个子
+  agent 同时只有一个驱动线程（父线程在子 run 期间是暂停的）。父子取消通过现有的
+  fused abort-signal 传播（`cancellation.md` §2），不依赖共享邮箱。把子 agent 也
+  接入各自 runner（以及 parent/子跨线程 steering）是 HN1.5.4。
 - **条件与恢复**：HN1.2 的 turn wrapper 与 recovery policy 跟着 turn 走，因此运行在
   runner 线程上；`run-turn`/`start-turn` 的 `:turn-wrapper` 让宿主把自己的
   `handler-bind` 装到 agent 线程上（eikonal 的审批重试用它）；`compute-restarts`
@@ -103,9 +106,9 @@
 | --- | --- | --- |
 | HN1.5.1 | `runner.lisp`：命令邮箱、ticket、runner 线程、`agent-pump-commands`；`start-turn` 提交到 agent 线程；disposal 停止 runner；runner 测试 | 完成（2026-12-29） |
 | HN1.5.2 | `run-turn` 在有 runner 时提交到 agent 线程；`agent-cancel` 从别的线程走邮箱（立即 abort + 丢弃排队命令 + inbox 清理）；`:turn-wrapper` 跨线程；eikonal 流式改 `start-turn` 并在 agent 线程投影 | 完成（2026-12-29） |
-| HN1.5.3 | `run-turn` 对所有 agent 自动建 runner（过渡路径退场）；eikonal 非流式路径与多会话继续收口；跨线程恢复选择 | 待续 |
+| HN1.5.3 | `run-turn` 对真实 agent 自动建 runner（过渡路径退场）；host handler 用例迁到 `:turn-wrapper`；eikonal 非流式路径随之进入 agent 线程 | 完成（2026-12-29） |
+| HN1.5.4 | subagent 子树：子 agent 接入各自 runner、parent/子跨线程 steering；`agent-followup`/`steer`/`inject` 的跨线程路由评估 | 待续 |
 
-过渡期约定：`run-turn` 只在 agent 已有 runner 时才提交，否则留在调用线程；它仍与
-同一 agent 的 `start-turn` 共用邮箱/调用方的串行化。eikonal 的流式路径已用
-`start-turn`（因此 agent 有 runner），非流式路径沿用 `run-turn`，会复用已存在的
-runner，否则 inline。
+`run-turn` 现在对真实 agent 总是走 agent 线程（没有 runner 时自动创建，与
+`start-turn` 共用同一个 runner/邮箱）。eikonal 的流式路径用 `start-turn`，非流式
+路径用 `run-turn`；两者都经 agent 线程，宿主 handler 通过 `:turn-wrapper` 随回合走。

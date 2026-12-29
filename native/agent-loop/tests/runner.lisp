@@ -192,6 +192,32 @@
            (is (eq (agent-runner-thread runner) observed)))
       (agent-runner-stop runner))))
 
+(test run-turn-starts-a-runner-when-missing
+  ;; HN1.5.3: the sync entry no longer leaves the turn on the caller's thread.
+  ;; RUN-TURN starts the agent's runner when it has none and runs the turn there.
+  (let* ((ctx (plugin-ctx))
+         (observed nil)
+         (adapter
+           (make-instance
+            'mock-adapter
+            :script
+            (list (lambda (options)
+                    (declare (ignore options))
+                    (setf observed
+                          (eikonal.harness.threads:current-thread))
+                    (text-response "done")))))
+         (agent (plugin-agent ctx "run-turn-auto-runner" adapter)))
+    (unwind-protect
+         (multiple-value-bind (session end)
+             (eikonal.harness.boot.turn:run-turn agent "go")
+           (is (not (null session)))
+           (is (eq :completed (getf (getf end :reason) :kind)))
+           (let ((runner (find-agent-runner agent)))
+             (is (not (null runner)))
+             (is (eq (agent-runner-thread runner) observed))))
+      (let ((runner (find-agent-runner agent)))
+        (when runner (agent-runner-stop runner))))))
+
 (test a-turn-wrapper-runs-on-the-agent-thread
   ;; A host handler bound around RUN-TURN no longer reaches a turn submitted to
   ;; the runner; TURN-WRAPPER travels with the turn and installs it there.  The

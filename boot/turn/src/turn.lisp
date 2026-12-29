@@ -575,10 +575,10 @@ RECOVERY-POLICY and TURN-WRAPPER travel with the message into the driver; see
 `handler-bind' on the thread that actually drives the turn: a binding around this
 call does not cross threads once the agent's runner is in use.
 
-HN1.5.2: when AGENT already has a runner and this is not its thread, the turn is
-submitted there and this call waits for the answer, so the agent's session log
-and inbox have one writer.  On the runner's own thread, or for an agent without
-a runner (the transition path), it runs here.
+HN1.5.3: AGENT's own thread runs the turn; a runner is started when the agent has
+none.  This call waits for the answer unless it is already on that thread, so the
+agent's session log and inbox have one writer.  A non-agent argument (the NIL a
+caller uses to probe argument validation) still runs here and fails as before.
 
 The second value is the final turn's `turn/end' data (the reason a host inspects
 for completion), and the third value is that final turn's metrics."
@@ -587,7 +587,8 @@ for completion), and the third value is that final turn's metrics."
   (%check-turn-budget "MAX-TOKENS" max-tokens)
   (%check-turn-budget "MAX-COST" max-cost)
   (%check-budget-continue-limit budget-continue-limit)
-  (let ((runner (find-agent-runner agent)))
+  (let ((runner (and (typep agent 'agent)
+                     (ensure-agent-runner agent))))
     (if (and runner
              (not (eq (eikonal.harness.util.threads:current-thread)
                       (agent-runner-thread runner))))
