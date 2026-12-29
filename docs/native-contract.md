@@ -91,7 +91,7 @@ HN1.2 的恢复控制平面同样经 `api.values` 暴露：`provider-request-fai
 | 格式 | 定位 |
 |---|---|
 | dsh JSONL | importer/exporter，不是原生会话真相；旧 v3→v4 codec 只服务导入 |
-| 原生会话格式 | HN1.6 定义版本化格式；记录 typed event、restart/审批决策，供 resume 与 roundtrip |
+| 原生会话格式 | HN1.6 定义版本化 JSONL（v5）；记录 typed event、restart/审批决策，供 resume 与 roundtrip；见 [`session-format.md`](session-format.md) |
 | LLM provider wire | 保留 JSON 请求/响应 codec；模型/provider 策略按 HA1 决定 |
 | 工具参数 JSON Schema | 为 LLM 工具层保留；harness 自身配置改用 CLOS/`defconfig` 校验 |
 | 配置 | HN1.4 定配置协议；不使用 JavaScript schema 组合器，不执行不可信配置 |

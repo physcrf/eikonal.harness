@@ -278,6 +278,23 @@ is the resolved seam object."
                         (lambda () (read-events-of backend "legacy-header-delta"))))
     (fixture-dispose f)))
 
+(test accepts-a-stored-log-containing-a-recovery-decision-event
+  ;; HN1.6: a recovery decision is a known first-party event, so a persisted
+  ;; session that recorded one must still read back.
+  (let* ((f (mount-jsonl)) (root (backend-fixture-root f)) (backend (backend-fixture-backend f))
+         (m (meta-header "recovery-decision" "/legacy")))
+    (write-text (raw-path root "/legacy" "recovery-decision")
+                (json-seq (list (to-header-line m)
+                                (turn-start 0)
+                                (list :type :turn/recovery :seq 1 :time 2
+                                      :data (list :kind "model-request"
+                                                  :decision "RETRY-MODEL-REQUEST"))
+                                (turn-end 2))))
+    (let ((events (read-events-of backend "recovery-decision")))
+      (is (= 3 (length events)))
+      (is (eq :turn/recovery (getf (aref events 1) :type))))
+    (fixture-dispose f)))
+
 (test rejects-a-stored-request-header-with-the-legacy-fallback-reason
   (let* ((f (mount-jsonl)) (root (backend-fixture-root f)) (backend (backend-fixture-backend f))
          (m (meta-header "legacy-header-fallback" "/legacy")))

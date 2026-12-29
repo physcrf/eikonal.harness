@@ -26,6 +26,19 @@
       (is (eql (getf plist :time) (event-time event)))
       (is (equal plist (encode-event event))))))
 
+(test every-decoded-event-type-is-in-the-known-vocabulary
+  ;; HN1.6: the durable reader refuses an event type outside the known set
+  ;; unless it is ignorable.  A first-party type with a decoder must therefore
+  ;; always be listed; :turn/recovery was defined without being in the set, so
+  ;; a session that recorded a recovery decision could not be restored.
+  (let ((missing '()))
+    (maphash (lambda (type decoder)
+               (declare (ignore decoder))
+               (unless (known-session-event-type-p type)
+                 (push type missing)))
+             eikonal.harness.native.session::*event-decoders*)
+    (is (null missing) (format nil "missing from known vocabulary: ~s" missing))))
+
 (test typed-accessors-read-the-data-slots
   (let ((event (decode-event
                 (envelope-plist :turn/end 7 200

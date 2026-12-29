@@ -25,6 +25,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [`native-contract.md`](native-contract.md) | HN1 原生契约：域对象、失败归属、执行模型、信任边界、公开 API 与保留的互操作格式 |
+| [`session-format.md`](session-format.md) | HN1.6 会话格式：原生版本化 JSONL、事件词表、dsh JSONL 导入/导出与迁移分片 |
 | [`agent-thread.md`](agent-thread.md) | HN1.5 执行模型：agent 线程、命令邮箱、ticket、取消与跨线程协议 |
 | [`condition-outcome.md`](condition-outcome.md) | condition / tool-result / outcome 三层与投影表 |
 | [`condition-protocol.md`](condition-protocol.md) | `handler-case` 的合法边界与 restart 约定 |

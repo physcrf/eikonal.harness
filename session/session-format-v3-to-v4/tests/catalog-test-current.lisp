@@ -53,3 +53,19 @@
             (lambda () (validate-installed-current-session-artifact
                         (request-header-artifact
                          (request-header-event :series t t))))))))
+
+(test restores-a-recovery-decision-event
+  ;; HN1.6: :turn/recovery is a first-party typed event; the installed
+  ;; vocabulary must restore it instead of refusing the whole session.
+  (let* ((header (list :type :session :version 4 :id "recovery-event"
+                       :created-at 1 :is-seeded nil :delegation-depth 0))
+         (restore (restore-of header)))
+    (feed restore
+          (list (event :turn/start 0 1 (list :turn 1))
+                (event :turn/recovery 1 2
+                       (list :kind "model-request"
+                             :decision "RETRY-MODEL-REQUEST"))
+                (event :turn/end 2 3
+                       (list :turn 1 :reason (list :kind :completed)))))
+    (let ((result (session-format-restore-finish restore)))
+      (is (= 3 (length (getf result :events)))))))

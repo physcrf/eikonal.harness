@@ -80,6 +80,7 @@
                     :tool/result
                     :turn/checkpoint
                     :turn/end
+                    :turn/recovery
                     :turn/start
                     :user/message
                     :web/deepseek-search-llm-request
