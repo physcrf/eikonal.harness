@@ -71,12 +71,12 @@
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(test the-driver-required-keys-are-closed
-  (fiveam:signals error
-    (macroexpand-1
-     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-key
-          (key view) eikonal.harness.boot.standard-driver::+driver-required-keys+
-        (:provider nil)))))
+(test config-validation-comes-from-defconfig
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "" :home "/tmp")))
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "/tmp" :home "/tmp"
+                          :extra-roots (list "relative")))))
 
 (defun run-tests ()
   "Run the whole suite and report.

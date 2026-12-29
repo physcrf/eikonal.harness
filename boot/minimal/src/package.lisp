@@ -13,6 +13,10 @@
   ;; disposes the result.
   (:import-from #:eikonal.harness.util.debug-policy
                 #:install-debug-policy)
+  (:import-from #:eikonal.harness.native.config
+                #:defconfig
+                #:config-schema-fields
+                #:config-field-name)
   (:import-from #:eikonal.harness.native.host
                 #:make-host-context
                 #:mount-tree

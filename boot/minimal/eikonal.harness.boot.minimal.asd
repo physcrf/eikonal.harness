@@ -24,7 +24,7 @@ profile's); an editor in the same image depends on this system and on BOOT/TURN
 only."
   :version "1.0.0"
   :license "MIT"
-  :depends-on ("alexandria" "eikonal.harness.util.closed-set"
+  :depends-on ("alexandria" "eikonal.harness.native.config"
                "eikonal.harness.native.host"
                "eikonal.harness.native.service"
                "eikonal.harness.native.agent"

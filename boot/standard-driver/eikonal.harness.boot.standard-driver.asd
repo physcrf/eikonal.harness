@@ -21,7 +21,7 @@ composition: MAIN mounts the tree, reports every row that did not activate, and
 stops."
   :version "1.0.0"
   :license "MIT"
-  :depends-on ("alexandria" "eikonal.harness.util.closed-set"
+  :depends-on ("alexandria" "eikonal.harness.native.config"
                ;; The native host is the container this tree mounts into: the
                ;; deployment creates the root, mounts the written tree, audits it,
                ;; and disposes the result.

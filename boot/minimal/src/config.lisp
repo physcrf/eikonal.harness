@@ -19,39 +19,75 @@
 ;;; The driver configuration
 ;;; ---------------------------------------------------------------------------
 
-(defstruct (minimal-config
-             (:constructor make-minimal-config
-                 (&key workspace (port 0) provider model api-key-env base-url
-                       system-prompt context-window protocol disable-tools)))
-  "One resolved minimal-profile configuration, read as an object by its tree."
-  (workspace "")
-  (port 0)
-  (provider "")
-  (model "")
-  (api-key-env "")
-  (base-url nil)
-  (system-prompt nil)
-  (context-window nil)
-  (protocol nil)
-  (disable-tools nil))
+(defun %non-empty-string-p (value)
+  "Whether VALUE is a string with at least one character."
+  (and (stringp value) (plusp (length value))))
+
+(deftype non-empty-string ()
+  '(and string (satisfies %non-empty-string-p)))
+
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
+
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
+
+(defun %optional-positive-integer-p (value)
+  "Whether VALUE is a positive integer or states nothing."
+  (or (null value) (and (integerp value) (plusp value))))
+
+(deftype optional-positive-integer ()
+  '(satisfies %optional-positive-integer-p))
+
+(defun %optional-protocol-p (value)
+  "Whether VALUE is a supported protocol or states nothing."
+  (or (null value) (member value '(:messages :chat-completions))))
+
+(deftype optional-protocol ()
+  '(satisfies %optional-protocol-p))
+
+(deftype port-number ()
+  '(integer 0 65535))
+
+(defconfig minimal-config
+  ((workspace :type non-empty-string :default ""
+              :documentation "The workspace root the deployment resolves against.")
+   (port :type port-number :default 0
+         :documentation "The ephemeral port the profile asks for, 0 when unstated.")
+   (provider :type non-empty-string :default ""
+             :documentation "The model provider route.")
+   (model :type non-empty-string :default ""
+          :documentation "The model route's model id.")
+   (api-key-env :type non-empty-string :default ""
+                :documentation "The credential reference the provider resolves.")
+   (base-url :type optional-string :default nil
+             :documentation "An explicit endpoint, or NIL for the provider default.")
+   (system-prompt :type optional-string :default nil
+                  :documentation "The deployment persona, or NIL for the profile default.")
+   (context-window :type optional-positive-integer :default nil
+                   :documentation "The context capacity override.")
+   (protocol :type optional-protocol :default nil
+             :documentation "The provider protocol, or NIL for the adapter default.")
+   (disable-tools :type :boolean :default nil
+                  :documentation "Whether the tool rows are omitted for this run.")))
+
+(defun %declared-config-plist (plist schema)
+  "PLIST restricted to SCHEMA's declared fields, in its key order."
+  (loop for (key value) on plist by #'cddr
+        when (find key (config-schema-fields schema)
+                   :key #'config-field-name
+                   :test (lambda (left right)
+                           (string-equal (string left) (string right))))
+          append (list key value)))
 
 (defun minimal-config-from-plist (plist)
-  "Read the wire PLIST into a MINIMAL-CONFIG."
-  (make-minimal-config
-   :workspace (getf plist :workspace)
-   :port (getf plist :port)
-   :provider (getf plist :provider)
-   :model (getf plist :model)
-   :api-key-env (getf plist :api-key-env)
-   :base-url (getf plist :base-url)
-   :system-prompt (getf plist :system-prompt)
-   :context-window (getf plist :context-window)
-   :protocol (getf plist :protocol)
-   :disable-tools (getf plist :disable-tools)))
+  "Read the wire PLIST into a validated MINIMAL-CONFIG."
+  (make-minimal-config (%declared-config-plist plist minimal-config-schema)))
 
 (defun ensure-minimal-config (config)
   "CONFIG as a MINIMAL-CONFIG, reading a wire plist when one is handed in."
-  (if (minimal-config-p config) config (minimal-config-from-plist config)))
+  (if (typep config 'minimal-config) config (minimal-config-from-plist config)))
 
 (defun %cwd-string ()
   "The working directory as a string without a trailing separator."
@@ -80,16 +116,6 @@ whole string has to be the number, which is what makes `1000000x' a refusal."
         (error 'driver-config-error :name :context-window))
       value)))
 
-(eikonal.harness.util.closed-set:define-closed-set +minimal-required-keys+
-    minimal-required-key-p
-  (:provider :model :api-key-env))
-
-(eikonal.harness.util.closed-set:define-closed-dispatch %minimal-required-value
-    (name view) +minimal-required-keys+
-  (:provider (minimal-config-provider view))
-  (:model (minimal-config-model view))
-  (:api-key-env (minimal-config-api-key-env view)))
-
 (defun resolve-config (options)
   "The resolved driver configuration for the START options plist OPTIONS.
 
@@ -108,34 +134,11 @@ to point llm-deepseek at a local endpoint, a `:BASE-URL'."
                        :base-url (uiop:getenv +base-url-env+)
                        :system-prompt (uiop:getenv +system-prompt-env+)
                        :context-window (%parse-context-window
-                                        (uiop:getenv +context-window-env+))))
+                                       (uiop:getenv +context-window-env+))))
          (config (%config-merge config (getf options :config-overrides))))
-    (let ((view (ensure-minimal-config config)))
-      (unless (and (stringp (minimal-config-workspace view))
-                   (plusp (length (minimal-config-workspace view))))
-        (error 'driver-config-error :name :workspace))
-      (unless (and (integerp (minimal-config-port view))
-                   (<= 0 (minimal-config-port view) 65535))
-        (error 'driver-config-error :name :port))
-      (dolist (name +minimal-required-keys+)
-        (let ((value (%minimal-required-value name view)))
-          (unless (and (stringp value) (plusp (length value)))
-            (error 'driver-config-error :name name))))
-      (when (minimal-config-base-url view)
-        (unless (stringp (minimal-config-base-url view))
-          (error 'driver-config-error :name :base-url)))
-      ;; The persona may be absent (the row supplies the original's sentence), but a
-      ;; stated one must be text: an empty string is a stated, empty persona.
-      (when (minimal-config-system-prompt view)
-        (unless (stringp (minimal-config-system-prompt view))
-          (error 'driver-config-error :name :system-prompt)))
-      (when (minimal-config-context-window view)
-        (unless (and (integerp (minimal-config-context-window view))
-                     (plusp (minimal-config-context-window view)))
-          (error 'driver-config-error :name :context-window)))
-      (when (minimal-config-protocol view)
-        (unless (member (minimal-config-protocol view) '(:messages :chat-completions))
-          (error 'driver-config-error :name :protocol))))
+    ;; The DEFCONFIG-generated view is what validates the resolved values; the
+    ;; public answer stays the composition plist until HN1.4 moves the boundary.
+    (ensure-minimal-config config)
     config))
 
 ;;; ---------------------------------------------------------------------------

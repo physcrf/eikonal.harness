@@ -160,12 +160,12 @@
                                host public :errorp nil))))))
         (dispose-tree host path)))))
 
-(test the-minimal-required-keys-are-closed
-  (fiveam:signals error
-    (macroexpand-1
-     '(eikonal.harness.util.closed-set:define-closed-dispatch %probe-key
-          (name view) eikonal.harness.boot.minimal::+minimal-required-keys+
-        (:provider nil)))))
+(test config-validation-comes-from-defconfig
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "")))
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :port -1)))
+  (is (listp (resolve-config (list :workspace "/tmp")))))
 
 (define-test-runner run-tests minimal-suite "Harness minimal profile"
   :cleanup #'cleanup-scratch)

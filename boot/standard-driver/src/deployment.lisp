@@ -28,47 +28,71 @@ The keyword is what the sandbox policy and the approval row take, so an
 unrecognized value is refused where it is read rather than at the row that
 validates it.")
 
-(defstruct (driver-config
-             (:constructor make-driver-config
-                 (&key workspace home (permission-mode :workspace-write)
-                       provider model api-key-env base-url persona-prefix
-                       extra-roots)))
-  "One resolved driver configuration, read by the tree as an object.
+(defun %non-empty-string-p (value)
+  "Whether VALUE is a string with at least one character."
+  (and (stringp value) (plusp (length value))))
 
-The plist remains the composition boundary (`RESOLVE-CONFIG' answers it); this
-view is what the rows read so a typo in a key fails at the accessor rather than
-silently yielding NIL.
+(deftype non-empty-string ()
+  '(and string (satisfies %non-empty-string-p)))
 
-EXTRA-ROOTS is an addition to the original: absolute directories the sandbox
-policy permits writes under besides the workspace root (see
-EIKONAL.HARNESS.SANDBOX.SANDBOX-POLICY).  `eikonal' passes its checkout directory
-so a session opened anywhere can still build the editor it is talking to."
-  (workspace "")
-  (home "")
-  (permission-mode :workspace-write)
-  (provider "deepseek-official")
-  (model "deepseek-flash")
-  (api-key-env "DEEPSEEK_API_KEY")
-  (base-url nil)
-  (persona-prefix nil)
-  (extra-roots '()))
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
+
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
+
+(defun %absolute-root-list-p (value)
+  "Whether VALUE is a list of non-empty absolute path strings."
+  (and (listp value)
+       (every (lambda (root)
+                (and (stringp root)
+                     (plusp (length root))
+                     (char= #\/ (char root 0))))
+              value)))
+
+(deftype absolute-root-list ()
+  '(satisfies %absolute-root-list-p))
+
+(deftype permission-mode ()
+  '(member :read-only :workspace-write :danger-full-access))
+
+(defconfig driver-config
+  ((workspace :type non-empty-string :default ""
+              :documentation "The workspace root the deployment resolves against.")
+   (home :type non-empty-string :default ""
+         :documentation "The `$DSH_HOME' the deployment resolves against.")
+   (permission-mode :type permission-mode :default :workspace-write
+                    :documentation "The deployment's permission mode.")
+   (provider :type non-empty-string :default "deepseek-official"
+             :documentation "The model provider route.")
+   (model :type non-empty-string :default "deepseek-flash"
+          :documentation "The model route's model id.")
+   (api-key-env :type non-empty-string :default "DEEPSEEK_API_KEY"
+                :documentation "The credential reference the provider resolves.")
+   (base-url :type optional-string :default nil
+             :documentation "An explicit endpoint, or NIL for the provider default.")
+   (persona-prefix :type optional-string :default nil
+                   :documentation "The persona prefix, or NIL for the driver default.")
+   (extra-roots :type absolute-root-list :default nil
+                :documentation "Extra absolute roots the sandbox policy permits.")))
+
+(defun %declared-config-plist (plist schema)
+  "PLIST restricted to SCHEMA's declared fields, in its key order."
+  (loop for (key value) on plist by #'cddr
+        when (find key (config-schema-fields schema)
+                   :key #'config-field-name
+                   :test (lambda (left right)
+                           (string-equal (string left) (string right))))
+          append (list key value)))
 
 (defun driver-config-from-plist (plist)
-  "Read the wire PLIST into a DRIVER-CONFIG."
-  (make-driver-config
-   :workspace (getf plist :workspace)
-   :home (getf plist :home)
-   :permission-mode (getf plist :permission-mode)
-   :provider (getf plist :provider)
-   :model (getf plist :model)
-   :api-key-env (getf plist :api-key-env)
-   :base-url (getf plist :base-url)
-   :persona-prefix (getf plist :persona-prefix)
-   :extra-roots (getf plist :extra-roots)))
+  "Read the wire PLIST into a validated DRIVER-CONFIG."
+  (make-driver-config (%declared-config-plist plist driver-config-schema)))
 
 (defun ensure-driver-config (config)
   "CONFIG as a DRIVER-CONFIG, reading a wire plist when one is handed in."
-  (if (driver-config-p config) config (driver-config-from-plist config)))
+  (if (typep config 'driver-config) config (driver-config-from-plist config)))
 
 (defun %cwd-string ()
   "The working directory as a string without a trailing separator."
@@ -91,16 +115,6 @@ an unset or blank variable takes upstream's `workspace-write' default."
         (error "standard-driver: permission mode ~s is not one of ~{~a~^, ~}"
                name (mapcar #'car +permission-modes+)))))
 
-(eikonal.harness.util.closed-set:define-closed-set +driver-required-keys+
-    driver-required-key-p
-  (:provider :model :api-key-env))
-
-(eikonal.harness.util.closed-set:define-closed-dispatch %driver-required-value
-    (key view) +driver-required-keys+
-  (:provider (driver-config-provider view))
-  (:model (driver-config-model view))
-  (:api-key-env (driver-config-api-key-env view)))
-
 (defun resolve-config (&optional options)
   "The resolved driver configuration for the OPTIONS plist.
 
@@ -122,27 +136,9 @@ there replaces the standard preset's persona text."
     (let ((overrides (getf options :config-overrides)))
       (loop for (key value) on overrides by #'cddr
             do (setf (getf config key) value)))
-    (let ((view (ensure-driver-config config)))
-      (unless (and (stringp (driver-config-workspace view))
-                   (plusp (length (driver-config-workspace view))))
-        (error "standard-driver: :workspace must be a non-empty string"))
-      (unless (and (stringp (driver-config-home view))
-                   (plusp (length (driver-config-home view))))
-        (error "standard-driver: :home must be a non-empty string"))
-      (dolist (key +driver-required-keys+)
-        (let ((value (%driver-required-value key view)))
-          (unless (and (stringp value) (plusp (length value)))
-            (error "standard-driver: ~s must be a non-empty string" key))))
-      (when (driver-config-base-url view)
-        (unless (stringp (driver-config-base-url view))
-          (error "standard-driver: :base-url must be a string when it is stated")))
-      (when (driver-config-persona-prefix view)
-        (unless (stringp (driver-config-persona-prefix view))
-          (error "standard-driver: :persona-prefix must be a string when it is stated")))
-      (dolist (root (driver-config-extra-roots view))
-        (unless (and (stringp root) (plusp (length root)) (char= #\/ (char root 0)))
-          (error "standard-driver: :extra-roots members must be absolute paths; got ~s"
-                 root))))
+    ;; The DEFCONFIG-generated view validates the resolved values; the public
+    ;; answer stays the composition plist until HN1.4 moves that boundary.
+    (ensure-driver-config config)
     config))
 
 ;;; ---------------------------------------------------------------------------
