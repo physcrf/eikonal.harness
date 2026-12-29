@@ -193,6 +193,22 @@ options; the returned list is what BOOT-TREE hands to MAKE-HOST-CONTEXT."
           :log-threshold threshold
           :log-buffer-size buffer-size)))
 
+(defun %metrics-sink (config)
+  "Validate and answer the metrics sink CONFIG's composition states.
+
+`:METRICS-SINK` is a function designator or NIL.  Reading it through CONFIG-OPTION
+keeps it a composition option; BOOT-TREE passes the answer to
+ATTACH-SESSION-METRICS."
+  (let ((sink (config-option config :metrics-sink)))
+    (when (and sink
+               (not (or (functionp sink)
+                        (and (symbolp sink)
+                             (fboundp sink)
+                             (null (macro-function sink))))))
+      (error 'config-type-error :field :metrics-sink :value sink
+               :expected "a function designator or NIL"))
+    sink))
+
 (defun resolve-config (&optional options)
   "The resolved driver configuration for OPTIONS, as a DRIVER-CONFIG object.
 
@@ -220,6 +236,7 @@ slot and are read with CONFIG-OPTION."
     ;; composition options stay in the instance's COMPOSITION slot.
     (let ((resolved (ensure-driver-config config)))
       (%log-options resolved)
+      (%metrics-sink resolved)
       resolved)))
 
 ;;; ---------------------------------------------------------------------------
@@ -332,6 +349,7 @@ A tree that fails to mount disposes the partial host before signalling, so a
 failed boot leaves no half-started host behind."
   (let* ((rows (append (tree-rows config) (copy-list extra-rows)))
          (log-options (%log-options config))
+         (metrics-sink (%metrics-sink config))
          (host nil))
     (handler-case
         (progn
@@ -342,6 +360,8 @@ failed boot leaves no half-started host behind."
                                          +log-debug+)
                       :log-buffer-size (or (getf log-options :log-buffer-size)
                                            1000)))
+          (when metrics-sink
+            (attach-session-metrics host metrics-sink))
           (eikonal.harness.native.host:mount-tree
            host rows :patches patches)
           (eikonal.harness.native.host:audit-startup-entries

@@ -30,6 +30,8 @@
                 #:+log-info+
                 #:+log-warn+
                 #:+log-debug+)
+  (:import-from #:eikonal.harness.native.metrics
+                #:attach-session-metrics)
   (:export
    ;; config.lisp
    #:+bin-name+

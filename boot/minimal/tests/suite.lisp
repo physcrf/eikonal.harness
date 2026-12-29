@@ -177,6 +177,9 @@
   (signals eikonal.harness.native.config:config-type-error
     (resolve-config (list :workspace "/tmp" :home "/tmp"
                           :config-overrides (list :log-buffer-size 0))))
+  (signals eikonal.harness.native.config:config-type-error
+    (resolve-config (list :workspace "/tmp" :home "/tmp"
+                          :config-overrides (list :metrics-sink 42))))
   (let ((messages '())
         (root (make-scratch-dir)))
     (ensure-directories-exist (merge-pathnames "skills/" root))
@@ -198,6 +201,31 @@
                  (is (not (member "info dropped" texts :test #'string=)))
                  (is (not (null (find "token [REDACTED]" texts
                                       :test #'string=))))))
+          (dispose-tree host path))))))
+
+(test the-metrics-sink-receives-derived-session-records
+  (let* ((records '())
+         (root (make-scratch-dir)))
+    (ensure-directories-exist (merge-pathnames "skills/" root))
+    (let ((config
+            (resolve-config
+             (list :workspace root :home root
+                   :config-overrides
+                   (list :metrics-sink (lambda (record) (push record records)))))))
+      (multiple-value-bind (host path) (boot-tree config)
+        (unwind-protect
+             (let ((session
+                     (eikonal.harness.native.session:session-create
+                      "minimal-metrics")))
+               (eikonal.harness.native.host:context-emit
+                host 'session/event session
+                (list :type :turn/start :seq 1 :time 100 :data (list :turn 1)))
+               (eikonal.harness.native.host:context-emit
+                host 'session/event session
+                (list :type :turn/end :seq 2 :time 160
+                      :data (list :turn 1 :reason (list :kind :completed))))
+               (is (= 1 (length records)))
+               (is (= 60 (getf (first records) :duration-ms))))
           (dispose-tree host path))))))
 
 (define-test-runner run-tests minimal-suite "Harness minimal profile"

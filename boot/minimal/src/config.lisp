@@ -191,6 +191,18 @@ whole string has to be the number, which is what makes `1000000x' a refusal."
           :log-threshold threshold
           :log-buffer-size buffer-size)))
 
+(defun %metrics-sink (config)
+  "Validate and answer the metrics sink CONFIG's composition states."
+  (let ((sink (config-option config :metrics-sink)))
+    (when (and sink
+               (not (or (functionp sink)
+                        (and (symbolp sink)
+                             (fboundp sink)
+                             (null (macro-function sink))))))
+      (error 'config-type-error :field :metrics-sink :value sink
+               :expected "a function designator or NIL"))
+    sink))
+
 (defun resolve-config (options)
   "The resolved driver configuration for OPTIONS, as a MINIMAL-CONFIG object.
 
@@ -217,6 +229,7 @@ slot and are read with CONFIG-OPTION."
     ;; composition options stay in the instance's COMPOSITION slot.
     (let ((resolved (ensure-minimal-config config)))
       (%log-options resolved)
+      (%metrics-sink resolved)
       resolved)))
 
 ;;; ---------------------------------------------------------------------------
@@ -265,6 +278,7 @@ signalling, so a failed boot leaves no half-started host behind."
   (install-debug-policy)
   (let* ((rows (append (tree-rows config) (copy-list extra-rows)))
          (log-options (%log-options config))
+         (metrics-sink (%metrics-sink config))
          (host nil))
     (handler-case
         (progn
@@ -275,6 +289,8 @@ signalling, so a failed boot leaves no half-started host behind."
                                          +log-debug+)
                       :log-buffer-size (or (getf log-options :log-buffer-size)
                                            1000)))
+          (when metrics-sink
+            (attach-session-metrics host metrics-sink))
           (mount-tree host rows :patches patches)
           (audit-startup-entries host +bin-name+
                                  :required +required-startup-entry-ids+)

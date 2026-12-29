@@ -132,7 +132,30 @@
                             (list :config-overrides (list key value)))))))
     (refuses :log-sink 42)
     (refuses :log-threshold 99)
-    (refuses :log-buffer-size 0)))
+    (refuses :log-buffer-size 0)
+    (refuses :metrics-sink 42)))
+
+(test the-metrics-sink-receives-derived-session-records
+  (let* ((records '())
+         (sink (lambda (record) (push record records)))
+         (config (append (test-config)
+                         (list :config-overrides (list :metrics-sink sink))))
+         (driver (start config)))
+    (unwind-protect
+         (let* ((ctx (getf driver :ctx))
+                (session
+                  (eikonal.harness.native.session:session-create "driver-metrics")))
+           (eikonal.harness.native.host:context-emit
+            ctx 'session/event session
+            (list :type :turn/start :seq 1 :time 100 :data (list :turn 1)))
+           (eikonal.harness.native.host:context-emit
+            ctx 'session/event session
+            (list :type :turn/end :seq 2 :time 150
+                  :data (list :turn 1 :reason (list :kind :completed))))
+           (is (= 1 (length records)))
+           (is (= 50 (getf (first records) :duration-ms)))
+           (is (eq :completed (getf (first records) :reason-kind))))
+      (funcall (getf driver :stop)))))
 
 (defun run-tests ()
   "Run the whole suite and report.

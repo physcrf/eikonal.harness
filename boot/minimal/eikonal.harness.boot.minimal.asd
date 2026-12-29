@@ -31,6 +31,7 @@ only."
                "eikonal.harness.native.agent-loop"
                "eikonal.harness.native.host"
                "eikonal.harness.native.session"
+               "eikonal.harness.native.metrics"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.tools"
                ;; TREE.LISP names these services' keys in its hosted rule and in
