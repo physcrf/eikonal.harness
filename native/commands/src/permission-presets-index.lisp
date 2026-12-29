@@ -196,23 +196,24 @@ rather than looked up by keyword."))
 ;;; The schema is this package's own shape, and the defaults are the shipped
 ;;; table the source suite asserts.
 
-(defparameter +sandbox-mode-schema+
-  (schema-union
-   (mapcar (lambda (mode) (schema-const mode)) +sandbox-modes+))
-  "The closed sandbox-mode vocabulary as a schema.")
+(defun %valid-preset-spec-p (spec)
+  "Whether SPEC names both knobs from their vocabularies and optional label strings."
+  (and (listp spec)
+       (member (getf spec :sandbox) +sandbox-modes+)
+       (member (getf spec :approval) +approval-policies+)
+       (or (not (member :name spec)) (stringp (getf spec :name)))
+       (or (not (member :description spec))
+           (stringp (getf spec :description)))))
 
-(defparameter +approval-policy-schema+
-  (schema-union
-   (mapcar (lambda (policy) (schema-const policy)) +approval-policies+))
-  "The closed approval-policy vocabulary as a schema.")
+(defun %preset-table-p (table)
+  "Whether TABLE is a flat name/spec plist of presets."
+  (and (listp table)
+       (evenp (length table))
+       (loop for (name spec) on table by #'cddr
+             always (and (stringp name) (%valid-preset-spec-p spec)))))
 
-(defparameter +preset-spec-schema+
-  (schema-object
-   (list :sandbox (schema-required +sandbox-mode-schema+)
-         :approval (schema-required +approval-policy-schema+)
-         :name (schema-string)
-         :description (schema-string)))
-  "One preset's configured shape: both knobs required, both labels optional.")
+(deftype preset-table ()
+  '(satisfies %preset-table-p))
 
 (alexandria:define-constant +default-presets+
     (list "workspace-write"
@@ -228,36 +229,28 @@ and `danger-full-access' (`danger-full-access' + `never').
 The names `custom' and `auto' are reserved for derived state and the Auto review
 integration respectively, and the constructor refuses a table that uses either.")
 
-(defparameter +presets-schema+
-  (schema-default
-   (schema-dict +preset-spec-schema+ (schema-is 'string))
-   +default-presets+)
-  "The preset table as a schema: a string-keyed map of preset specs, defaulted
-wholesale, because a deployment that says nothing gets the shipped pair.")
-
-(defparameter +config-schema+
-  (schema-object
-   (list :presets +presets-schema+
-         :default-preset (schema-string)))
-  "The plugin's configuration shape: the preset table and the new-session default.
-
-`:DEFAULT-PRESET' has no schema default on purpose: when it is absent the
-constructor infers one from the composed sandbox and approval defaults, and an
-absent member is dropped so the two cases stay distinct.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
-  (schema-validate +config-schema+ config))
+(defconfig permission-presets-config
+  ((presets
+    :type preset-table :default nil
+    :documentation
+    "The preset table as a flat name/spec plist; omitted takes the shipped pair.")
+   (default-preset
+    :type :string
+    :documentation
+    "The new-session default preset, or NIL to infer one from the defaults.")))
 
 (defun %resolve-configuration (configuration)
-  "Validate CONFIGURATION, signalling the framework's validation condition.
+  "Answer the deployment plist from validated CONFIGURATION.
 
 Construction calls this before any slot is written, so a refused table leaves no
-half-mounted service behind."
-  (multiple-value-bind (validated issues) (validate-config configuration)
-    (when issues
-      (error 'validation-error :issues issues))
-    validated))
+half-mounted service behind.  An omitted preset table takes the shipped pair; an
+omitted default preset stays NIL for the constructor to infer."
+  (let ((configuration
+          (or configuration (make-permission-presets-config '()))))
+    (list :presets (or (permission-presets-config-presets configuration)
+                       +default-presets+)
+          :default-preset
+          (permission-presets-config-default-preset configuration))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The `permissions' projection unit

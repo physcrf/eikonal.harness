@@ -427,7 +427,9 @@ degrade."
              host 'eikonal.harness.native.settings:settings)
   :commands (eikonal.harness.native.host:host-service
              host 'eikonal.harness.native.commands:+commands-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.permission-presets:make-permission-presets-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.token-meter:token-meter-service (host config)

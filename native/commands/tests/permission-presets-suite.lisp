@@ -165,7 +165,8 @@ resolves, which is the mapping a deployment row states."
                    :projections projections
                    :settings settings-service
                    :commands commands-service
-                   :configuration config))
+                   :configuration
+                   (make-permission-presets-config config)))
          (fiber
            (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service)
                   :provide (list (cons (service-name service)

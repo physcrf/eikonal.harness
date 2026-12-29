@@ -885,7 +885,9 @@ over them, then the tools and the loop.")
    :commands
    (eikonal.harness.native.host:host-service
     host 'eikonal.harness.native.commands:+commands-service-name+)
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.permission-presets:make-permission-presets-config
+    config)))
 
 (defun host-rows (config)
   "The host face's rows for CONFIG.

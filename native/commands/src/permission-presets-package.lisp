@@ -22,19 +22,15 @@
 (defpackage #:eikonal.harness.native.permission-presets
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-boolean
     #:schema-const
-    #:schema-default
     #:schema-description
-    #:schema-dict
-    #:schema-is
     #:schema-min
     #:schema-object
     #:schema-required
     #:schema-string
-    #:schema-union
-    #:schema-validate
-    #:validation-error)
+    #:schema-union)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:event-data
@@ -114,7 +110,10 @@
    #:permission-preset-service-register-auto
 
    ;; the configuration
-   #:validate-config
+   #:permission-presets-config
+   #:make-permission-presets-config
+   #:permission-presets-config-presets
+   #:permission-presets-config-default-preset
 
    ;; the refusals this module authors itself
    #:permission-presets-error
