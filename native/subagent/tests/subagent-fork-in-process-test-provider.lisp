@@ -70,16 +70,19 @@
                          (request-for fixture)))
            (child (agent-session (child-of run)))
            (events (session-events child 0 nil :decode nil)))
-      (is (eq :completed (subagent-result-stop-reason (run-result run))))
-      (is (= (length prefix) (session-inherited-event-count child)))
-      ;; The child's log begins with that prefix, event for event.
-      (is (>= (length events) (length prefix)))
-      (is (every (lambda (index)
-                   (and (eq (eikonal.harness.native.session:event-type (aref events index))
-                            (eikonal.harness.native.session:event-type (aref prefix index)))
-                        (= (eikonal.harness.native.session:event-seq (aref events index))
-                           (eikonal.harness.native.session:event-seq (aref prefix index)))))
-                 (loop for index from 0 below (length prefix) collect index))))))
+      (unwind-protect
+           (progn
+             (is (eq :completed (subagent-result-stop-reason (run-result run))))
+             (is (= (length prefix) (session-inherited-event-count child)))
+             ;; The child's log begins with that prefix, event for event.
+             (is (>= (length events) (length prefix)))
+             (is (every (lambda (index)
+                          (and (eq (eikonal.harness.native.session:event-type (aref events index))
+                                   (eikonal.harness.native.session:event-type (aref prefix index)))
+                               (= (eikonal.harness.native.session:event-seq (aref events index))
+                                  (eikonal.harness.native.session:event-seq (aref prefix index)))))
+                        (loop for index from 0 below (length prefix) collect index))))
+        (funcall (eikonal.harness.native.subagent:subagent-run-dispose run))))))
 
 (test a-fork-with-no-completed-turn-starts-fresh
   ;; An empty seed is equivalent to a fresh child, so the backend omits it and the
@@ -87,8 +90,11 @@
   (let* ((fixture (provider-fixture-for :script (list (text-response "child"))))
          (run (funcall (subagent-provider-start (fork-provider "fork"))
                        (request-for fixture))))
-    (is (= 0 (session-inherited-event-count (agent-session (child-of run)))))
-    (is (eq :completed (subagent-result-stop-reason (run-result run))))))
+    (unwind-protect
+         (progn
+           (is (= 0 (session-inherited-event-count (agent-session (child-of run)))))
+           (is (eq :completed (subagent-result-stop-reason (run-result run)))))
+      (funcall (eikonal.harness.native.subagent:subagent-run-dispose run)))))
 
 (test the-continuable-contribution-captures-the-prefix-once
   (let* ((fixture (provider-fixture-for :script '()))

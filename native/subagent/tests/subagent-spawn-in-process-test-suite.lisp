@@ -34,7 +34,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass scripted-adapter (llm-adapter)
-  ((script :initarg :script :accessor scripted-adapter-script))
+  ((script :initarg :script :accessor scripted-adapter-script)
+   (stream-thread :initform nil :accessor scripted-adapter-stream-thread))
   (:documentation "An adapter replaying one written-down script of chunk vectors."))
 
 (defmethod adapter-resolve-model ((adapter scripted-adapter) provider model
@@ -47,6 +48,10 @@
 
 (defmethod adapter-stream ((adapter scripted-adapter) options &key on-chunk)
   (declare (ignore options on-chunk))
+  ;; HN1.5.5: the one-shot child drives its turn on its own runner, so this is
+  ;; where a test can observe which thread answered the model call.
+  (setf (scripted-adapter-stream-thread adapter)
+        (eikonal.harness.threads:current-thread))
   (let ((entry (pop (scripted-adapter-script adapter))))
     (unless entry
       (error "scripted adapter: script exhausted"))

@@ -87,6 +87,14 @@
                 #:unimplemented-operation-error
                 #:unimplemented-operation-error-object-class
                 #:unimplemented-operation-error-operation)
+  (:import-from #:eikonal.harness.native.agent-loop
+                #:ensure-agent-runner
+                #:agent-register-turn-options
+                #:*turn-max-steps*
+                #:*turn-max-wall-ms*
+                #:*turn-max-tokens*
+                #:*turn-max-cost*
+                #:*turn-prices*)
   (:import-from #:eikonal.harness.native.llm
                 #:content-block-type
                 #:content-block-text

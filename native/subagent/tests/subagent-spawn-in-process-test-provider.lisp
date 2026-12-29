@@ -55,19 +55,57 @@
     (let* ((run (funcall (subagent-provider-start (spawn-provider "spawn"))
                          (request-for fixture)))
            (child (agent-session (child-of run))))
-      (is (eq :completed (subagent-result-stop-reason (run-result run))))
-      ;; Nothing inherited: the seed boundary is zero and no parent turn appears
-      ;; in the child's log.
-      (is (= 0 (session-inherited-event-count child)))
-      (is (notany (lambda (event)
-                    (eql 7 (getf (eikonal.harness.native.session:event-data event) :turn)))
-                  (session-events child 0 nil :decode nil))))))
+      (unwind-protect
+           (progn
+             (is (eq :completed (subagent-result-stop-reason (run-result run))))
+             ;; Nothing inherited: the seed boundary is zero and no parent turn appears
+             ;; in the child's log.
+             (is (= 0 (session-inherited-event-count child)))
+             (is (notany (lambda (event)
+                           (eql 7 (getf (eikonal.harness.native.session:event-data event) :turn)))
+                         (session-events child 0 nil :decode nil))))
+        (funcall (eikonal.harness.native.subagent:subagent-run-dispose run))))))
 
 (test the-continuable-contribution-carries-no-seed
   (let* ((fixture (provider-fixture-for :script '())))
     (seed-turn (provider-fixture-parent fixture))
     (is (null (funcall (subagent-provider-prepare-continuable (spawn-provider "spawn"))
                        (request-for fixture))))))
+
+(test a-one-shot-child-runs-its-turn-on-its-own-runner
+  (let* ((fixture (provider-fixture-for :script (list (text-response "child"))))
+         (run (funcall (subagent-provider-start (spawn-provider "spawn"))
+                       (request-for fixture)))
+         (child (child-of run))
+         (runner (eikonal.harness.native.agent-loop:find-agent-runner child)))
+    (unwind-protect
+         (progn
+           (is (eq :completed (subagent-result-stop-reason (run-result run))))
+           (is (not (null runner)))
+           (is (eq (scripted-adapter-stream-thread
+                    (provider-fixture-adapter fixture))
+                   (eikonal.harness.native.agent-loop:agent-runner-thread runner))))
+      (funcall (eikonal.harness.native.subagent:subagent-run-dispose run)))))
+
+(test carries-the-parents-turn-budget-to-the-one-shot-child
+  ;; The child's turn runs on another thread, so the parent's dynamic budget
+  ;; bindings would otherwise disappear.  It must arrive through the message's
+  ;; turn options instead.
+  (let* ((fixture (provider-fixture-for :script '()))
+         (run (let ((eikonal.harness.native.agent-loop:*turn-max-steps* 0))
+                (funcall (subagent-provider-start (spawn-provider "spawn"))
+                         (request-for fixture))))
+         (child (child-of run))
+         (ends (loop for event across (session-events (agent-session child) 0 nil :decode t)
+                     when (eq :turn/end
+                              (eikonal.harness.native.session:event-type event))
+                       collect (getf (eikonal.harness.native.session:event-data event)
+                                     :reason))))
+    (unwind-protect
+         (progn
+           (is (equal '((:kind :budget :budget :max-steps :limit 0)) ends))
+           (is (eq :error (subagent-result-stop-reason (run-result run)))))
+      (funcall (eikonal.harness.native.subagent:subagent-run-dispose run)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native service

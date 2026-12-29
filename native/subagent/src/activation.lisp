@@ -95,6 +95,11 @@ Every start appends its resolved descriptor inside the child's initial turn."
                                              parent (getf request :agent-options) child-depth)
                              :signal signal
                              :setup setup)))))
+        ;; HN1.5.5: a one-shot child runs its turn on its own agent thread, so
+        ;; its session and inbox have a single writer and a parent can reach it
+        ;; from elsewhere while it works.  The runner is created only after
+        ;; publication, so no command can observe a half-built agent.
+        (ensure-agent-runner (getf handle :agent))
         (drive-published-run handle signal (getf request :prompt)
                              child-id activation-boundary structured)))))
 
@@ -127,7 +132,19 @@ it to quiescence, which is what lets the run answer a settled result."
     (handler-case
         (progn
           (unless cancelled
-            (agent-followup child (create-user-message prompt (list :kind :user)))
+            (let ((message (create-user-message prompt (list :kind :user))))
+              ;; HN1.5.5: the child's turn now runs on its own runner, so the
+              ;; parent's dynamic turn-budget bindings are not visible there.
+              ;; Carry them with the message, as RUN-TURN does for a queued
+              ;; turn; recovery handlers deliberately stay with the parent.
+              (agent-register-turn-options
+               child message
+               (list :max-steps *turn-max-steps*
+                     :max-wall-ms *turn-max-wall-ms*
+                     :max-tokens *turn-max-tokens*
+                     :max-cost *turn-max-cost*
+                     :prices *turn-prices*))
+              (agent-followup child message))
             (agent-when-idle child))
           (job-completion-settle
            completion
