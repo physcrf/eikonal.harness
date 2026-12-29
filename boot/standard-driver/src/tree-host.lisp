@@ -394,18 +394,20 @@ over them, then the tools and the loop.")
                  :on (eikonal.harness.native.host:listener-capability host)))
 
 (defun %sandboxed-file-system (host config)
-  (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
-   :dependencies
-   (list eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-   :name eikonal.harness.native.fs:+fs-service-name+
-   :base (make-instance 'eikonal.harness.native.fs-local:local-file-system
-                        :name :fs-local-base
-                        :config (eikonal.harness.native.fs-local:validate-config config))
-   :sandbox-policy
-   (eikonal.harness.native.host:host-service
-    host
-    eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-   :configuration config))
+  (let ((config
+          (eikonal.harness.native.fs-local:make-local-file-system-config config)))
+    (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
+     :dependencies
+     (list eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+     :name eikonal.harness.native.fs:+fs-service-name+
+     :base (make-instance 'eikonal.harness.native.fs-local:local-file-system
+                          :name :fs-local-base
+                          :config config)
+     :sandbox-policy
+     (eikonal.harness.native.host:host-service
+      host
+      eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+     :configuration config)))
 
 (defun %working-directory-service (host config)
   (make-instance 'eikonal.harness.native.working-directory:working-directory-service

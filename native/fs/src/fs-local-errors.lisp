@@ -36,8 +36,9 @@
 ;;;;   The class is named for the option it refuses
 ;;;;     The original's one `if' folds four readings of one member into one
 ;;;;     refusal — not a safe integer, not positive, past the ceiling, and (through
-;;;;     the schema's default) absent.  It is still one member under one check, so
-;;;;     the class names that member rather than any one of the four readings.
+;;;;     the configuration's default) absent.  It is still one member under one
+;;;;     check, so the class names that member rather than any one of the four
+;;;;     readings.
 
 (in-package #:eikonal.harness.native.fs-local)
 
@@ -70,9 +71,9 @@ backend accepts.
 
 A non-integer, non-positive, or oversized limit all reach here, which is the
 original's `Number.isSafeInteger(x) || x <= 0 || x > MAX_DIFF_BASIS_BYTES'.  The
-schema declares the member as a bare number on purpose, so this constructor check
-is what refuses a value the schema admitted; MAX-BYTES is the ceiling it was
-compared against.")
+defconfig declares the member as a bare number on purpose, so this resolution
+check is what refuses a value the defconfig admitted; MAX-BYTES is the ceiling it
+was compared against.")
   (:report (lambda (condition stream)
              (format stream "fs-local: diff-basis-max-bytes must be a positive safe integer no greater than ~d"
                      (invalid-diff-basis-max-bytes-error-max-bytes condition)))))

@@ -294,7 +294,7 @@ provider under +FS-SERVICE-NAME+ — the native sandbox the adapter provides."
      ctx
      (make-local-file-system
       :name :fs-local-test-base
-      :configuration (validate-config (list :cwd workspace))))
+      :configuration (make-local-file-system-config (list :cwd workspace))))
     (host:host-service ctx +fs-service-name+)))
 
 (defun make-sandbox (base policy workspace)
@@ -302,7 +302,7 @@ provider under +FS-SERVICE-NAME+ — the native sandbox the adapter provides."
   (make-sandboxed-file-system
    :base base
    :policy policy
-   :configuration (list :cwd workspace)))
+   :configuration (make-local-file-system-config (list :cwd workspace))))
 
 (defun mount-sandbox (ctx base policy workspace)
   "Mount a fresh native sandbox over CTX and answer its compat fiber."

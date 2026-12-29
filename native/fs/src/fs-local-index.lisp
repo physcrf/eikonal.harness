@@ -12,10 +12,10 @@
 ;;;;     by the plugin channel.  Here the row's configuration is the service's
 ;;;;     `:CONFIGURATION' constructor argument (`:CONFIG' is accepted too, so the
 ;;;;     tree's existing hosted rule needs only the class and package renamed):
-;;;;     INITIALIZE-INSTANCE runs VALIDATE-CONFIG once, applies the schema's
-;;;;     defaults, and stores the result in the service's own slot.  Every entry
-;;;;     point reads that slot, so no body resolves a service or a configuration
-;;;;     through a context lookup.
+;;;;     INITIALIZE-INSTANCE runs RESOLVE-CONFIGURATION once on the composition's
+;;;;     LOCAL-FILE-SYSTEM-CONFIG, applies the defaults, and stores the result in
+;;;;     the service's own slot.  Every entry point reads that slot, so no body
+;;;;     resolves a service or a configuration through a context lookup.
 ;;;;
 ;;;;   There is no per-target lock
 ;;;;     The original serializes mutating operations per target key with a
@@ -68,37 +68,38 @@ which is far larger, so the JavaScript maximum exact integer is what remains as
 the meaningful ceiling.  A limit above it could not survive a round trip through
 the JavaScript reader that the original's configuration format implies.")
 
-(defparameter +config-schema+
-  (schema-object
-   (list :cwd (schema-default
-               (schema-string)
-               (%strip-trailing-slashes (namestring (uiop:getcwd))))
-         :diff-basis-max-bytes (schema-default
-                                (schema-number)
-                                +default-diff-basis-max-bytes+)))
-  "The plugin's configuration shape.
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
 
-`:CWD` defaults to the working directory and is a resolution base only — a
-containment boundary is a stricter backend's business, not this one's.
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
 
-`:DIFF-BASIS-MAX-BYTES` is declared as a bare number on purpose: the original's
-`z.number()` accepts anything, and the real check is the constructor's, so the
-schema must not reject a value the constructor reports with a named message.")
+(defconfig local-file-system-config
+  ((cwd
+    :type optional-string :default nil
+    :documentation
+    "The resolution base, or NIL for the process working directory.")
+   (diff-basis-max-bytes
+    :type :number :default 10485760
+    :documentation
+    "The exclusive UTF-8 byte limit on each overwrite-diff side.")))
 
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot.
+(defun resolve-configuration (configuration)
+  "Answer the resolved deployment plist from validated CONFIGURATION.
 
-A diff-basis limit that is not a positive safe integer no greater than
-+MAX-DIFF-BASIS-BYTES+ is refused here, which is the check the original's
-constructor runs."
-  (let* ((validated (schema-validate +config-schema+ config))
-         (limit (getf validated :diff-basis-max-bytes)))
+An omitted `:cwd' falls back to the process working directory.  A diff-basis
+limit that is not a positive safe integer no greater than +MAX-DIFF-BASIS-BYTES+
+is refused here, which is the check the original's constructor runs."
+  (let ((limit (local-file-system-config-diff-basis-max-bytes configuration)))
     (unless (and (%safe-integer-p limit)
                  (plusp limit)
                  (<= limit +max-diff-basis-bytes+))
       (error 'invalid-diff-basis-max-bytes-error
              :max-bytes +max-diff-basis-bytes+))
-    validated))
+    (list :cwd (or (local-file-system-config-cwd configuration)
+                   (%strip-trailing-slashes (namestring (uiop:getcwd))))
+          :diff-basis-max-bytes limit)))
 
 (defun %safe-integer-p (value)
   "Whether VALUE is an integer a JavaScript reader represents exactly.
@@ -192,13 +193,12 @@ Reads resolve relative paths from the configured cwd, which is a resolution
 default and NOT a containment boundary; containment is enforced by a stricter
 backend or a permission plugin.
 
-CONFIGURATION is the row's own configuration plist, validated by
-VALIDATE-CONFIG at construction so a bad `:DIFF-BASIS-MAX-BYTES' fails the
-composition before the service is mounted; `:CONFIG' is accepted as the same
-argument, which is the name the tree's hosted rules already spell.  The
-configuration is a constructor argument, not a context lookup: no body resolves
-a service through a context lookup.  INTERNALS carries the
-atomic-publication test seams; see MAKE-FSIO-INTERNALS."))
+CONFIGURATION is the composition's validated LOCAL-FILE-SYSTEM-CONFIG, resolved at
+construction so a bad `:DIFF-BASIS-MAX-BYTES' fails before the service is
+mounted; `:CONFIG' is accepted as the same argument, which is the name the
+tree's hosted rules already spell.  The configuration is a constructor argument,
+not a context lookup: no body resolves a service through a context lookup.
+INTERNALS carries the atomic-publication test seams; see MAKE-FSIO-INTERNALS."))
 
 (defun make-local-file-system (&rest initargs)
   "Construct the native local filesystem backend from INITARGS.
@@ -210,14 +210,16 @@ composition states the row's configuration in INITARGS (`:CONFIGURATION' or
 
 (defmethod initialize-instance :after ((filesystem local-file-system)
                                        &key &allow-other-keys)
-  "Validate the row's configuration once and store the resolved plist.
+  "Resolve the row's configuration once and store the resolved plist.
 
-The original's plugin channel applied the schema defaults before the service
-existed.  A native service has no channel, so construction is where the schema
-runs: an unusable `:DIFF-BASIS-MAX-BYTES' signals before the object can be
-mounted, and every entry point afterwards reads one resolved plist."
+The original's plugin channel applied the defaults before the service existed.
+A native service has no channel, so construction is where the resolution runs: an
+unusable `:DIFF-BASIS-MAX-BYTES' signals before the object can be mounted, and
+every entry point afterwards reads one resolved plist."
   (setf (local-file-system-configuration filesystem)
-        (validate-config (or (local-file-system-configuration filesystem) '()))))
+        (resolve-configuration
+         (or (local-file-system-configuration filesystem)
+             (make-local-file-system-config '())))))
 
 (defun %configured-cwd (filesystem)
   "The resolution base FILESYSTEM was constructed with, defaulted to the process cwd."

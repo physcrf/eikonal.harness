@@ -86,7 +86,9 @@ answers the compat fiber."
    (eikonal.harness.test-support.fs-testkit:mount-native-fs
     ctx
     (make-local-file-system :name :fs-local-test
-                            :configuration (list :cwd cwd)))))
+                            :configuration
+                            (eikonal.harness.native.fs-local:make-local-file-system-config
+                             (list :cwd cwd))))))
 
 (defun optional-host-service (ctx name)
   "The service NAME as CTX sees it, or NIL when this composition mounts none.

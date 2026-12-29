@@ -23,7 +23,8 @@
                 #:+fs-service-name+)
   (:import-from #:eikonal.harness.native.fs-local
                 #:local-file-system
-                #:make-local-file-system)
+                #:make-local-file-system
+                #:make-local-file-system-config)
   (:import-from #:eikonal.harness.native.system-prompt
                 #:+system-prompt-service-name+
                 #:render-context-snapshot

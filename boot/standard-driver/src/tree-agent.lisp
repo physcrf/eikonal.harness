@@ -514,14 +514,16 @@ degrade."
 is the base's, so the service resolves relative paths exactly as the ported
 provider did."
   (declare (ignore name))
-  (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
-   :base (make-instance 'eikonal.harness.native.fs-local:local-file-system
-                        :name :fs-local-base
-                        :config (eikonal.harness.native.fs-local:validate-config config))
-   :sandbox-policy (eikonal.harness.native.host:host-service
-                    host
-                    eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
-   :configuration config))
+  (let ((config
+          (eikonal.harness.native.fs-local:make-local-file-system-config config)))
+    (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
+     :base (make-instance 'eikonal.harness.native.fs-local:local-file-system
+                          :name :fs-local-base
+                          :config config)
+     :sandbox-policy (eikonal.harness.native.host:host-service
+                      host
+                      eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+     :configuration config)))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.bash-sandbox:sandbox-bash-executor (host config)

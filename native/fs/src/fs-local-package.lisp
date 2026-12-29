@@ -26,11 +26,7 @@
 (defpackage #:eikonal.harness.native.fs-local
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-string
-    #:schema-validate)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.fs
                 #:file-system
                 #:fs-error
@@ -75,8 +71,11 @@
    #:make-local-file-system
    #:local-file-system-configuration
    #:local-file-system-internals
-   #:+config-schema+
-   #:validate-config
+   #:local-file-system-config
+   #:make-local-file-system-config
+   #:local-file-system-config-cwd
+   #:local-file-system-config-diff-basis-max-bytes
+   #:resolve-configuration
    #:+default-diff-basis-max-bytes+
    #:+max-diff-basis-bytes+
    ;; path resolution and display spelling

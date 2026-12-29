@@ -9,11 +9,12 @@
 ;;;; closed sandbox-denied code, and every primitive generic), so a consumer
 ;;;; written against the native seam calls it with no adapter in between.
 ;;;;
-;;;; The local backend is imported for exactly one name, VALIDATE-CONFIG.  The
-;;;; source's DEFSERVICE subclass inherited LOCAL-FILE-SYSTEM's `Config'
-;;;; validator; a native service inherits nothing, so the row's configuration is
-;;;; validated by the same function the base backend uses and a bad
-;;;; `:diff-basis-max-bytes' is still refused with the same condition.
+;;;; The local backend is imported for the config maker, the explicit-cwd reader,
+;;;; and the resolver.  The source's DEFSERVICE subclass inherited
+;;;; LOCAL-FILE-SYSTEM's `Config'; a native service inherits nothing, so the row's
+;;;; configuration object is built and resolved by the same functions the base
+;;;; backend uses and a bad `:diff-basis-max-bytes' is still refused with the
+;;;; same condition.
 ;;;;
 ;;;; The sandbox package lends WRITABLE-ROOTS, the shared meaning of
 ;;;; `workspace-write', and the sandbox policy lends its two readers: the
@@ -57,7 +58,9 @@
                 #:file-system-edit-text
                 #:file-system-delete)
   (:import-from #:eikonal.harness.native.fs-local
-                #:validate-config)
+                #:make-local-file-system-config
+                #:local-file-system-config-cwd
+                #:resolve-configuration)
   (:import-from #:eikonal.harness.native.sandbox
                 #:writable-roots)
   (:import-from #:eikonal.harness.native.sandbox-policy

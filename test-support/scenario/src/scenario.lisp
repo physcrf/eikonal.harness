@@ -455,11 +455,15 @@ is the same code path a user hits, not a stub."
          (local (eikonal.harness.native.fs-local:make-local-file-system
                  :name :scenario-fs-local
                  :configuration
-                 (eikonal.harness.native.fs-local:validate-config (list :cwd root))))
+                 (eikonal.harness.native.fs-local:make-local-file-system-config
+                  (list :cwd root))))
          (policy (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
                   ctx (list :mode mode :workspace-root root)))
          (sandboxed (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
-                     :base local :policy policy :configuration (list :cwd root))))
+                     :base local :policy policy
+                     :configuration
+                     (eikonal.harness.native.fs-local:make-local-file-system-config
+                      (list :cwd root)))))
     (eikonal.harness.test-support.fs-testkit:mount-native-fs ctx sandboxed)
     (let* ((fs (eikonal.harness.native.host:host-service
                 ctx eikonal.harness.native.fs:+fs-service-name+))

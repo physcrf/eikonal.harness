@@ -35,12 +35,12 @@
 ;;;;     names no a context lookup.  The composition (a hosted rule, in a
 ;;;;     driver) supplies the base backend and the policy instance.
 ;;;;
-;;;;   The configuration validator is re-declared
+;;;;   The configuration object is the local backend's
 ;;;;     The original's `static Config' is inherited by a subclass, so
 ;;;;     `SandboxedFileSystem.Config' IS `LocalFileSystem.Config' and the subclass
 ;;;;     is constructed against the same defaults.  A native service class inherits
-;;;;     no schema, so INITIALIZE-INSTANCE calls the local backend's
-;;;;     VALIDATE-CONFIG directly.  Without that, an overwrite would read
+;;;;     no configuration, so INITIALIZE-INSTANCE calls the local backend's
+;;;;     RESOLVE-CONFIGURATION directly.  Without that, an overwrite would read
 ;;;;     `:diff-basis-max-bytes' as NIL and die in `(< byte-length nil)' before
 ;;;;     anything is staged (the base backend reads that limit from its own
 ;;;;     configuration).
@@ -82,9 +82,10 @@ BASE is the filesystem whose mechanics this service fences: resolution, metadata
 reads, listings, and the atomic mutations themselves.  POLICY is the sandbox
 policy instance the deployment injected; its default mode is the capability fact
 FILE-SYSTEM-SANDBOX-MODE exposes, and its per-call resolver is the fallback when a
-mutation states no policy of its own.  CONFIGURATION is the row's own
-configuration plist, validated with the base backend's schema and used only for
-the resolution default (`:cwd'); the base keeps its own configuration.
+mutation states no policy of its own.  CONFIGURATION is the composition's
+validated LOCAL-FILE-SYSTEM-CONFIG, resolved with the base backend's rules and
+used only for the resolution default (`:cwd'); the base keeps its own
+configuration.
 
 `read-only' denies every mutation, `workspace-write' allows a mutation only when
 the target canonicalizes under a writable root, and `danger-full-access'
@@ -103,25 +104,26 @@ nothing of its own today.")
                   :initarg :config
                   :initform nil
                   :accessor sandboxed-file-system-configuration)
-   ;; The configured `:cwd', kept separately because VALIDATE-CONFIG fills a
-   ;; process-working-directory default: an omitted configuration must not
+   ;; The configured `:cwd', kept separately because RESOLVE-CONFIGURATION fills
+   ;; a process-working-directory default: an omitted configuration must not
    ;; override the base backend's own resolution default.
    (%configuration-cwd :initform nil :accessor %configuration-cwd)
    (default-mode :initform nil
                  :accessor sandboxed-file-system-default-mode)))
 
 (defun %resolve-configuration (configuration)
-  "Validate CONFIGURATION with the base backend's schema, keeping its explicit :CWD.
+  "Resolve CONFIGURATION with the base backend's configuration, keeping its explicit :CWD.
 
 Answers (VALUES RESOLVED-CONFIGURATION CONFIGURED-CWD).  An omitted
-configuration is validated into the backend defaults but contributes no CWD, so
+configuration is resolved into the backend defaults but contributes no CWD, so
 FILE-SYSTEM-RESOLVE falls through to BASE's own default."
-  (values (validate-config (or configuration '()))
-          (and configuration (getf configuration :cwd))))
+  (let ((configuration (or configuration (make-local-file-system-config '()))))
+    (values (resolve-configuration configuration)
+            (local-file-system-config-cwd configuration))))
 
 (defmethod initialize-instance :after ((filesystem sandboxed-file-system)
                                        &key &allow-other-keys)
-  "Validate the configuration and capture the deployment default mode.
+  "Resolve the configuration and capture the deployment default mode.
 
 Both happen at construction, as the original's constructor and Cordis' config
 channel did: a tool layer reads the default mode from a live service, and an

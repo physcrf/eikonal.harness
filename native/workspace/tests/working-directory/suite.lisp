@@ -126,7 +126,9 @@ Answers the compat fiber."
    (eikonal.harness.test-support.fs-testkit:mount-native-fs
     ctx
     (make-local-file-system :name :fs-local-test
-                            :configuration (list :cwd cwd)))))
+                            :configuration
+                            (make-local-file-system-config
+                             (list :cwd cwd))))))
 
 (defun warn-capability (ctx)
   "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger.

@@ -31,7 +31,8 @@ adapter's `:PROVIDE' alist maps onto the consumer key."
       (eikonal.harness.test-support.fs-testkit:mount-native-fs
        ctx
        (make-local-file-system :name :fs-local-test
-                               :configuration configuration))
+                               :configuration
+                               (make-local-file-system-config configuration)))
     (declare (ignore instance))
     (values (host:host-service ctx +fs-service-name+)
             fiber)))
@@ -105,7 +106,9 @@ the schema defaults."
              (lambda ()
                (make-local-file-system
                 :name :fs-local-invalid
-                :configuration (list :diff-basis-max-bytes limit))))))
+                :configuration
+                (make-local-file-system-config
+                 (list :diff-basis-max-bytes limit)))))))
       (is (typep condition 'error))
       (is (search (format nil "fs-local: diff-basis-max-bytes must be a positive safe integer no greater than ~d"
                           +max-diff-basis-bytes+)
@@ -131,7 +134,7 @@ the schema defaults."
   (let* ((dir (make-scratch-dir))
          (fs (make-local-file-system
               :name :fs-local-config-spelling
-              :config (validate-config (list :cwd dir)))))
+              :config (make-local-file-system-config (list :cwd dir)))))
     (is (string= dir (getf (local-file-system-configuration fs) :cwd)))))
 
 ;;; ---------------------------------------------------------------------------

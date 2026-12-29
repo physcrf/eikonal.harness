@@ -114,7 +114,8 @@
                 #:+fs-not-observed-code+)
   (:import-from #:eikonal.harness.native.fs-local
                 #:local-file-system
-                #:make-local-file-system)
+                #:make-local-file-system
+                #:make-local-file-system-config)
   (:import-from #:eikonal.harness.native.sandbox
                 #:sandbox-denial-marker)
   (:import-from #:eikonal.harness.native.sandbox-policy

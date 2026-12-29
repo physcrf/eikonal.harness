@@ -144,7 +144,7 @@ probe; READ-BYTES-COUNT proves a declared file's contents were never read."))
 (defun mount-local-file-system (ctx root)
   "Mount a plain native local backend under the fs key."
   (host:context-mount-bundle ctx (list (eikonal.harness.native.fs-local:make-local-file-system
-                :configuration (eikonal.harness.native.fs-local:validate-config
+                :configuration (eikonal.harness.native.fs-local:make-local-file-system-config
                                 (list :cwd root)))) :provide (list (cons :local-file-system
                               eikonal.harness.native.fs:+fs-service-name+))))
 
@@ -152,7 +152,7 @@ probe; READ-BYTES-COUNT proves a declared file's contents were never read."))
   "Mount a recording backend under the fs key."
   (host:context-mount-bundle ctx (list (make-instance 'recording-file-system
                               :name :recording-file-system
-                              :config (eikonal.harness.native.fs-local:validate-config
+                              :config (eikonal.harness.native.fs-local:make-local-file-system-config
                                        (list :cwd root)))) :provide (list (cons :recording-file-system
                               eikonal.harness.native.fs:+fs-service-name+))))
 

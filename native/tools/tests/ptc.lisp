@@ -536,7 +536,9 @@ PROJECTION, so that is what a case about a flavor reads."
            (eikonal.harness.test-support.fs-testkit:mount-native-fs
              ctx
              (eikonal.harness.native.fs-local:make-local-file-system
-              :configuration (eikonal.harness.native.fs-local:validate-config (list :cwd root))))
+              :configuration
+              (eikonal.harness.native.fs-local:make-local-file-system-config
+               (list :cwd root))))
            ;; The working directory and the PTC runtime are constructor arguments
            ;; of the registry: construct them first, mount them through the
            ;; adapter afterwards, and the registry holds the same instances the

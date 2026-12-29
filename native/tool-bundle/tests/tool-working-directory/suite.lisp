@@ -92,7 +92,7 @@ CTX, and the native host publishes the instance under
 (defun mount-native-fs-local (ctx root)
   "Mount a native local backend under the fs key."
   (host:context-mount-bundle ctx (list (eikonal.harness.native.fs-local:make-local-file-system
-                :configuration (eikonal.harness.native.fs-local:validate-config
+                :configuration (eikonal.harness.native.fs-local:make-local-file-system-config
                                 (list :cwd root)))) :provide (list (cons :local-file-system
                               eikonal.harness.native.fs:+fs-service-name+))))
 

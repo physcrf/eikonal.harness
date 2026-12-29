@@ -239,9 +239,12 @@ compat fiber."
     (if recording
         (make-instance 'recording-file-system
                        :name :recording-file-system
-                       :configuration (list :cwd cwd))
+                       :configuration (make-local-file-system-config
+                                       (list :cwd cwd)))
         (make-local-file-system :name :fs-local-test
-                                :configuration (list :cwd cwd))))))
+                                :configuration
+                                (make-local-file-system-config
+                                 (list :cwd cwd)))))))
 
 (defun mount-native-approval (ctx)
   "Mount the native approval service over CTX under the consumer key.
