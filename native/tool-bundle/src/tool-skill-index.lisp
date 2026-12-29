@@ -76,41 +76,18 @@ declared agent registry alongside them.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :catalog-description-max-length
-         (schema-default (schema-number)
-                                     +default-catalog-description-max-length+)))
-  "The module's configuration shape: the catalog description bound.")
-
-(defun validate-config (config)
-  "Validate CONFIG against the module's schema.
-
-Answers `(VALUES OUTPUT NIL)' or `(VALUES NIL ISSUES)', the shape the original's
-exported validator answers and the shape a Cordis configuration channel consumes;
-RESOLVE-TOOL-SKILL-CONFIG is the native service's entry point."
-  (schema-validate +config-schema+ config))
+(defconfig tool-skill-config
+  ((catalog-description-max-length
+    :type :number :default 500
+    :documentation
+    "The catalog description bound.  The registration checks that it is a
+positive integer below three, which is what leaves room for the ellipsis.")))
 
 (defun %assert-positive-integer (name value &optional (minimum 1))
   "Refuse VALUE when it is not an integer at or above MINIMUM, naming NAME."
   (unless (and (integerp value) (>= value minimum))
     (error 'tool-skill-config-error :name name :minimum minimum :value value))
   value)
-
-(defun resolve-tool-skill-config (config)
-  "Validate CONFIG and answer the deployment plist the module registers under.
-
-A missing `catalog-description-max-length' takes the schema's default, and the
-cross-field check the schema cannot state — the bound must leave room for the
-ellipsis — refuses anything below three.  Configuration is resolved before a
-single registration, so a refused bound leaves the registries untouched."
-  (multiple-value-bind (value issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    (let ((max-length (or (getf value :catalog-description-max-length)
-                          +default-catalog-description-max-length+)))
-      (%assert-positive-integer "catalogDescriptionMaxLength" max-length 3)
-      (list :catalog-description-max-length max-length))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading what a tool call and a tool result carry
@@ -423,16 +400,16 @@ the tool registry, and the skill registry instances the composition supplies, so
 the module never looks a service up.  Answers the disposers, in registration
 order, that withdraw everything this call started.
 
-The configuration is resolved first, so a deployment with an unusable catalog
-description bound registers nothing at all."
+The description bound is checked before either registration, so a deployment
+with an unusable bound registers nothing at all."
   (dolist (key '(:agents :tools :skills))
     (unless (getf services key)
       (error "tool-skill: the ~a service was not supplied" key)))
-  (let* ((resolved (resolve-tool-skill-config config))
-         (max-length (getf resolved :catalog-description-max-length))
+  (let* ((max-length (tool-skill-config-catalog-description-max-length config))
          (tools (getf services :tools))
          (registry (getf services :skills))
          (tool (skill-tool-definition registry)))
+    (%assert-positive-integer "catalogDescriptionMaxLength" max-length 3)
     ;; The tool registers first, so reverse teardown removes the catalog and
     ;; gesture listeners before the registration they name.
     (list
@@ -455,9 +432,9 @@ invocation gesture.
 
 CONTEXT is the registration context; SERVICES is the plist of the agent registry,
 the tool registry, and the skill registry instances the composition supplies, so
-the module never looks a service up.  ACTIVATE resolves the configuration and
-keeps every registration's disposer; DEACTIVATE withdraws them in reverse
-order.")
+the module never looks a service up.  CONFIGURATION is the composition's validated
+TOOL-SKILL-CONFIG.  ACTIVATE registers and keeps every registration's disposer;
+DEACTIVATE withdraws them in reverse order.")
   ((context :initarg :context :reader tool-skill-service-context)
    (services :initarg :services :reader tool-skill-service-services)
    (configuration :initarg :configuration :initform nil
@@ -466,8 +443,8 @@ order.")
 (defmethod activate ((service tool-skill-service))
   "Register the `skill' tool, its session catalog, and the invocation gesture.
 
-The configuration is resolved first, so a deployment with an unusable
-description bound registers nothing at all."
+The description bound is checked first, so a deployment with an unusable bound
+registers nothing at all."
   (service-add-disposers
    service
    (register-tool-skill (tool-skill-service-context service)

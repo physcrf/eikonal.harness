@@ -70,7 +70,8 @@ fiber, whose disposal stops the service and withdraws the registrations."
   (host:context-mount-bundle ctx (list (make-tool-skill-service
                 :context ctx
                 :services (skill-services ctx)
-                :configuration config)) :provide nil))
+                :configuration (make-tool-skill-config config)))
+        :provide nil))
 
 (defun mounted (&optional config)
   "Mount the deployment the tool runs inside, answering the root context.

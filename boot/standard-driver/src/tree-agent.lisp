@@ -925,7 +925,8 @@ provider."
                           host eikonal.harness.native.tools:+tool-runtime-service-name+)
                   :skills (eikonal.harness.native.host:host-service
                            host eikonal.harness.native.skill:+skills-service-name+))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-skill:make-tool-skill-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-jobs:tool-jobs-service (host config)
@@ -1232,7 +1233,8 @@ configuration object."
                        :skills
                        (eikonal.harness.native.host:host-service
                         host eikonal.harness.native.skill:+skills-service-name+))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.tool-skill:make-tool-skill-config config)))
 
 (defun %command-goal-service (host config)
   (declare (ignore config))

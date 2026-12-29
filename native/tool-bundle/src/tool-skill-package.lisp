@@ -20,11 +20,7 @@
 (defpackage #:eikonal.harness.native.tool-skill
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-default
-    #:schema-number
-    #:schema-object
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:skill-name-p
@@ -93,10 +89,10 @@
    #:register-tool-skill
 
    ;; configuration
-   #:+config-schema+
    #:+default-catalog-description-max-length+
-   #:validate-config
-   #:resolve-tool-skill-config
+   #:tool-skill-config
+   #:make-tool-skill-config
+   #:tool-skill-config-catalog-description-max-length
 
    ;; the durable catalog vocabulary
    #:catalog-source-entries
