@@ -23,6 +23,7 @@
 (defpackage #:eikonal.harness.native.tool-subagent
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-array
     #:schema-boolean
     #:schema-const
@@ -137,8 +138,18 @@
   (:export
    ;; the config schema and its defaults
    #:+default-tool-name+
-   #:+config-schema+
-   #:validate-config
+   #:tool-subagent-config
+   #:make-tool-subagent-config
+   #:tool-subagent-config-provider
+   #:tool-subagent-config-tool-name
+   #:tool-subagent-config-model-selection
+   #:tool-subagent-config-enable-run-in-background
+   #:tool-subagent-config-background-mode
+   #:tool-subagent-config-agent-options
+   #:tool-subagent-config-agent-preset
+   #:tool-subagent-config-allowed-agent-presets
+   #:tool-subagent-config-max-depth
+   #:resolve-tool-subagent-config
 
    ;; model-selection.ts
    #:make-allowed-model-route

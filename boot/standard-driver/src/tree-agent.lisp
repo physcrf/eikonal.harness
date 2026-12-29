@@ -278,7 +278,8 @@ degrade."
             host eikonal.harness.native.system-prompt:+system-prompt-service-name+)
   :settings (eikonal.harness.native.host:host-service
              host eikonal.harness.native.tool-subagent:+subagent-model-selection-service-name+)
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.tool-subagent:make-tool-subagent-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.tool-subagent:subagent-model-selection-config (host config)

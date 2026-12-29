@@ -97,7 +97,9 @@ settings plist."
                                 (eikonal.harness.native.subagent:subagent-services-system-prompt services))
                    :settings (or settings
                                  (optional-host-service ctx +subagent-model-selection-service-name+))
-                   :configuration configuration)))
+                   :configuration
+                   (eikonal.harness.native.tool-subagent:make-tool-subagent-config
+                    configuration))))
     (values
      service
      (host:context-mount-bundle ctx (list service) :provide nil))))

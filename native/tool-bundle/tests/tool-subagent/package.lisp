@@ -95,7 +95,16 @@
                 #:subagent-preset-selection-validate
                 #:subagent-preset-selection-assert-provider
                 #:subagent-preset-selection-resolve
-                #:+config-schema+
+                #:make-tool-subagent-config
+                #:tool-subagent-config-provider
+                #:tool-subagent-config-tool-name
+                #:tool-subagent-config-model-selection
+                #:tool-subagent-config-enable-run-in-background
+                #:tool-subagent-config-background-mode
+                #:tool-subagent-config-agent-options
+                #:tool-subagent-config-agent-preset
+                #:tool-subagent-config-allowed-agent-presets
+                #:tool-subagent-config-max-depth
                 #:+default-tool-name+
                 #:+model-selection-policy-key+
                 #:allowed-model-route-model
@@ -120,8 +129,7 @@
                 #:subagent-model-selection-projection-definition
                 #:validate-subagent-model-selection
                 #:subagent-tool-definition
-                #:tool-name
-                #:validate-config)
+                #:tool-name)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies)
   (:import-from #:eikonal.harness.test-support.subagent-testkit

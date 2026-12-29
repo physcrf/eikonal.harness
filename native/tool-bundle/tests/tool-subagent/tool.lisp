@@ -14,35 +14,35 @@
   (loop for (key) on (definition-parameters definition) by #'cddr collect key))
 
 (defun unresolved (config)
-  "The issues VALIDATE-CONFIG reports for CONFIG, or NIL when it accepts it."
-  (nth-value 1 (validate-config config)))
+  "The condition CONFIG is refused with, or NIL when the defconfig accepts it."
+  (handler-case (progn (make-tool-subagent-config config) nil)
+    (error (condition) condition)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
 (test the-configuration-materializes-its-documented-defaults
-  (multiple-value-bind (config issues) (validate-config (list :provider "spawn"))
-    (is (null issues))
-    (is (equal "spawn" (getf config :provider)))
-    (is (equal +default-tool-name+ (tool-name config)))
-    (is (eq t (getf config :enable-run-in-background)))
-    (is (equal "one-shot" (getf config :background-mode)))
-    (is (null (getf config :model-selection)))
-    ;; An omitted member with no default stays omitted: a materialized
+  (let ((config (make-tool-subagent-config (list :provider "spawn"))))
+    (is (equal "spawn" (tool-subagent-config-provider config)))
+    (is (equal +default-tool-name+ (tool-subagent-config-tool-name config)))
+    (is (eq t (tool-subagent-config-enable-run-in-background config)))
+    (is (equal "one-shot" (tool-subagent-config-background-mode config)))
+    (is (null (tool-subagent-config-model-selection config)))
+    ;; An omitted member with no default stays NIL: a materialized
     ;; `agentOptions' or `toolFilter' would change what every delegation does.
-    (is (not (member :agent-options config)))
-    (is (not (member :persona config)))
-    (is (not (member :tool-filter config)))
-    (is (not (member :max-depth config))))
+    (is (null (tool-subagent-config-agent-options config)))
+    (is (null (tool-subagent-config-agent-preset config)))
+    (is (null (tool-subagent-config-allowed-agent-presets config)))
+    (is (null (tool-subagent-config-max-depth config))))
   ;; The tool name follows the configuration, and the depth marker round-trips.
-  (multiple-value-bind (config issues)
-      (validate-config (list :provider "spawn" :tool-name "delegate"
-                             :max-depth "provider-managed" :background-mode "continuable"))
-    (is (null issues))
-    (is (equal "delegate" (tool-name config)))
-    (is (equal "provider-managed" (getf config :max-depth)))
-    (is (equal "continuable" (getf config :background-mode)))))
+  (let ((config
+          (make-tool-subagent-config
+           (list :provider "spawn" :tool-name "delegate"
+                 :max-depth "provider-managed" :background-mode "continuable"))))
+    (is (equal "delegate" (tool-subagent-config-tool-name config)))
+    (is (equal "provider-managed" (tool-subagent-config-max-depth config)))
+    (is (equal "continuable" (tool-subagent-config-background-mode config)))))
 
 (test the-configuration-refuses-what-it-cannot-honour
   (is (not (null (unresolved '()))))
@@ -69,9 +69,11 @@ not a request this helper can read."
 
 (test persona-and-tool-filter-are-refused-now-that-presets-select-composition
   ;; Both moved into an Agent Preset; the configuration refuses them by name.
-  (signals error (validate-config (list :provider "spawn" :persona "x")))
-  (signals error (validate-config (list :provider "spawn"
-                                        :tool-filter (list :allow (vector "read")))))
+  (signals error (make-tool-subagent-config
+                  (list :provider "spawn" :persona "x")))
+  (signals error (make-tool-subagent-config
+                  (list :provider "spawn"
+                        :tool-filter (list :allow (vector "read")))))
   ;; A preset id is accepted and reaches the child request.
   (with-tool-fixture (fixture :config (list :provider "spawn" :agent-preset "p1"))
     (execute-tool fixture (list "description" "look" "prompt" "go"))
@@ -82,8 +84,8 @@ not a request this helper can read."
     (is (null (getf (request-of fixture) :agent-preset)))))
   ;; A preset list is accepted when its ids are non-empty strings; validation
   ;; answers the resolved configuration rather than a violation list.
-  (validate-config (list :provider "spawn"
-                         :allowed-agent-presets (vector "p1" "p2")))
+  (make-tool-subagent-config (list :provider "spawn"
+                                   :allowed-agent-presets (vector "p1" "p2")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The model-facing definition

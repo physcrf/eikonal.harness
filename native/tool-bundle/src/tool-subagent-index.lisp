@@ -64,62 +64,110 @@
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :provider (schema-required
-                    (schema-min (schema-string) 1))
-         :tool-name (schema-default (schema-string)
-                                                +default-tool-name+)
-         :model-selection (schema-default
-                                    (schema-boolean) nil)
-         :enable-run-in-background (schema-default
-                                    (schema-boolean) t)
-         :background-mode (schema-default
-                           (schema-union
-                            (list (schema-const "one-shot")
-                                  (schema-const "continuable")))
-                           +default-background-mode+)
-         ;; Omission is preserved: an omitted member of this object stays absent
-         ;; rather than resolving to an empty object, because every member here
-         ;; resolves to nothing on its own and the object walk drops what is
-         ;; nullable and unstated.
-         :agent-options
-         (schema-object
-          (list :provider (schema-string)
-                :model (schema-string)
-                :reasoning-effort (schema-min
-                                   (schema-string) 1)
-                :max-tokens (schema-max
-                             (schema-min
-                              (schema-step
-                               (schema-number) 1)
-                              1)
-                             +max-safe-integer+)))
-         ;; Agent composition is selected as a preset now: persona and tool-filter
-         ;; moved into preset rows, which `agentPreset' names.
-         :agent-preset (schema-min (schema-string) 1)
-         :allowed-agent-presets (schema-array
-                                 (schema-min (schema-string) 1))
-         :max-depth (schema-union
-                     (list (schema-natural)
-                           (schema-const "provider-managed")))))
-  "The plugin's configuration shape: the provider to delegate to, plus child defaults.
+(defun %non-empty-string-p (value)
+  "Whether VALUE is a string with at least one character."
+  (and (stringp value) (plusp (length value))))
 
-`:PROVIDER' is the one required member; every other member has either a stated
-default or the omission-preserving shape above, and `:MAX-DEPTH' is a
-non-negative integer or the `provider-managed' marker that leaves the recursion
-budget to an out-of-process provider.")
+(deftype non-empty-string ()
+  '(satisfies %non-empty-string-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot.
+(defun %optional-non-empty-string-p (value)
+  "Whether VALUE is NIL or a non-empty string."
+  (or (null value) (%non-empty-string-p value)))
 
-A `persona' or `toolFilter' member is refused with the wording the original uses:
-both moved into an Agent Preset, which `agentPreset' selects."
-  (dolist (field '(:persona :tool-filter))
-    (when (member field config)
-      (error "tool-subagent: ~(~a~) is no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (spawn only)"
-             field)))
-  (schema-validate +config-schema+ config))
+(deftype optional-non-empty-string ()
+  '(satisfies %optional-non-empty-string-p))
+
+(defun %optional-non-empty-string-roots-p (value)
+  "Whether VALUE is NIL or a list or vector of non-empty strings."
+  (or (null value)
+      (and (or (listp value) (vectorp value))
+           (every #'%non-empty-string-p value))))
+
+(deftype optional-non-empty-string-roots ()
+  '(satisfies %optional-non-empty-string-roots-p))
+
+(defun %optional-agent-options-p (value)
+  "Whether VALUE is NIL or a child-option plist of adapter-scalar members."
+  (or (null value)
+      (and (listp value)
+           (or (not (member :provider value)) (stringp (getf value :provider)))
+           (or (not (member :model value)) (stringp (getf value :model)))
+           (or (not (member :reasoning-effort value))
+               (%non-empty-string-p (getf value :reasoning-effort)))
+           (or (not (member :max-tokens value))
+               (let ((tokens (getf value :max-tokens)))
+                 (and (integerp tokens)
+                      (<= 1 tokens)
+                      (<= tokens +max-safe-integer+)))))))
+
+(deftype optional-agent-options ()
+  '(satisfies %optional-agent-options-p))
+
+(defun %optional-max-depth-p (value)
+  "Whether VALUE is NIL, a non-negative integer, or `provider-managed'."
+  (or (null value)
+      (and (integerp value) (not (minusp value)))
+      (equal value "provider-managed")))
+
+(deftype optional-max-depth ()
+  '(satisfies %optional-max-depth-p))
+
+(defconfig tool-subagent-config
+  ((provider
+    :type non-empty-string :required t
+    :documentation "The subagent provider the tool delegates to.")
+   (tool-name
+    :type :string :default "subagent"
+    :documentation "The model-facing tool name a definition uses.")
+   (model-selection
+    :type :boolean :default nil
+    :documentation "Whether the delegation offers model selection.")
+   (enable-run-in-background
+    :type :boolean :default t
+    :documentation "Whether the `run_in_background' parameter is advertised.")
+   (background-mode
+    :type (:member "one-shot" "continuable") :default "one-shot"
+    :documentation "The shipped background policy.")
+   ;; Agent composition is selected as a preset now: persona and tool-filter
+   ;; moved into preset rows, which `agentPreset' names.
+   (agent-options
+    :type optional-agent-options :default nil
+    :documentation "The child's default adapter options, or NIL for none.")
+   (agent-preset
+    :type optional-non-empty-string :default nil
+    :documentation "The Agent Preset the child composes, or NIL to inherit.")
+   (allowed-agent-presets
+    :type optional-non-empty-string-roots :default nil
+    :documentation "The Advertised Agent Preset choices, or NIL for none.")
+   (max-depth
+    :type optional-max-depth :default nil
+    :documentation
+    "The recursion budget: a non-negative integer, `provider-managed', or NIL.")))
+
+(defun resolve-tool-subagent-config (configuration)
+  "Answer the deployment plist the delegation entry points read from CONFIGURATION.
+
+The defconfig has already applied the defaults and refused the removed
+`persona' and `toolFilter' fields.  The optional members are omitted when the
+deployment states none, which is the shape the readers inspect."
+  (let ((agent-options (tool-subagent-config-agent-options configuration))
+        (agent-preset (tool-subagent-config-agent-preset configuration))
+        (allowed (tool-subagent-config-allowed-agent-presets configuration))
+        (max-depth (tool-subagent-config-max-depth configuration)))
+    (append
+     (list :provider (tool-subagent-config-provider configuration)
+           :tool-name (tool-subagent-config-tool-name configuration)
+           :model-selection
+           (tool-subagent-config-model-selection configuration)
+           :enable-run-in-background
+           (tool-subagent-config-enable-run-in-background configuration)
+           :background-mode
+           (tool-subagent-config-background-mode configuration))
+     (when agent-options (list :agent-options agent-options))
+     (when agent-preset (list :agent-preset agent-preset))
+     (when allowed (list :allowed-agent-presets allowed))
+     (when max-depth (list :max-depth max-depth)))))
 
 (defun tool-name (config)
   "The model-facing tool name CONFIG states, or the default."
@@ -1077,7 +1125,9 @@ runs them in reverse.")
   (multiple-value-bind (installed disposers)
       (apply-tool-subagent
        (tool-subagent-service-context service)
-       (or (tool-subagent-service-configuration service) '())
+       (resolve-tool-subagent-config
+        (or (tool-subagent-service-configuration service)
+            (make-tool-subagent-config '())))
        :tools (tool-subagent-service-tools service)
        :subagents (tool-subagent-service-subagents service)
        :prompts (tool-subagent-service-prompts service)
