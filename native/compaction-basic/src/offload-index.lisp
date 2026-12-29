@@ -151,7 +151,10 @@ omit.  An already-aborted signal is rethrown before anything is recorded."
 ;;; ---------------------------------------------------------------------------
 
 (define-service compaction-image-offload-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.agent:+agents-service-name+
+           eikonal.harness.native.session:+sessions-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The image-offload recovery service: one projection and two waterfalls.
 

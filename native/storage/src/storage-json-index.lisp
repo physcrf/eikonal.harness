@@ -142,7 +142,9 @@ is nothing to drain, so the units are the whole story."
 ;;; ---------------------------------------------------------------------------
 
 (define-service storage-json-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.storage-protocol:+storage-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The JSON file-tree backend as a native service.
 

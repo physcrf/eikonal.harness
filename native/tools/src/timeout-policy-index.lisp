@@ -32,7 +32,9 @@ B3：每次 dispatch 都要有预算，不能因为工具没声明就无限等�
                        :info (list :name "ToolTimeoutError" :code +tool-timeout+)))))
 
 (define-service timeout-policy
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The timeout wrapper: REGISTRY resolves a tool's declared budget, ON registers
 the `tools/execute' waterfall listener, and DEACTIVATE withdraws it.

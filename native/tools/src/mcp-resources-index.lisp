@@ -124,7 +124,9 @@ server; NIL means no provider was ever registered here."
 ;;; ---------------------------------------------------------------------------
 
 (define-service mcp-resource-runtime-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "Scoped resource access plus the three tools shared by configured MCP servers.
 

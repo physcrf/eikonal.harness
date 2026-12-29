@@ -187,7 +187,9 @@ An agentless assembly contributes the empty string rather than omitting the entr
 ;;; ---------------------------------------------------------------------------
 
 (define-service sandbox-policy
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The sandbox-policy service, registered as the `sandbox-policy' service.
 

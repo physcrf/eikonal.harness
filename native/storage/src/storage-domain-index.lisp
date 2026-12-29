@@ -292,7 +292,11 @@ first because each close removes its own entry from it."
 ;;; ---------------------------------------------------------------------------
 
 (define-service storage-domain-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.storage-protocol:+storage-service-name+
+           (eikonal.harness.native.storage-protocol:storage-backend-service-key
+            "json"))
+     :mixins disposable-service-mixin
      :documentation
      "The storage domain data form as a native service.
 

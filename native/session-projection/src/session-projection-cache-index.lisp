@@ -433,7 +433,11 @@ without leaving a handler naming a dead cache."
 ;;; ---------------------------------------------------------------------------
 
 (define-service session-projection-cache-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.storage-domain:+storage-domain-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+
+           eikonal.harness.native.session:+sessions-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The persisted projection cache: durable per-session projection checkpoints.
 

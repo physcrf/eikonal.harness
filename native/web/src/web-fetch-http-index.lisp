@@ -192,7 +192,9 @@ before the provider is built, so an unusable configuration registers nothing."
               (list (web-runtime-register-fetch-provider web context provider))))))
 
 (define-service web-fetch-http-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.web:+web-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The anonymous public HTTP(S) fetch provider, registered with the web seam.
 

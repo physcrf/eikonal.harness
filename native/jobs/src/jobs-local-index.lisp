@@ -174,6 +174,11 @@ one preset's job controls do not hold START open for an agent whose own
 composition loads none, and one settlement does not reach every preset's notice
 listener."))
 
+(defmethod eikonal.harness.native.service:service-dependency-names
+    ((service-class (eql 'local-job-registry)))
+  (declare (ignore service-class))
+  (list eikonal.harness.native.agent:+agents-service-name+))
+
 (defun make-local-job-registry (&rest initargs)
   "Construct the native process-local job registry from INITARGS.
 

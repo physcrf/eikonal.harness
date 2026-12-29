@@ -84,6 +84,10 @@ over them, then the tools and the loop.")
 ;;; The agent face keeps its keyword rules for now; the two faces are different
 ;;; host trees and migrate independently.
 
+(defun service-class-dependencies (service-class)
+  "The service names SERVICE-CLASS requires, from its class metadata."
+  (eikonal.harness.native.service:service-dependency-names service-class))
+
 (defun %timer-service (host config)
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.timer:timer-service
@@ -114,7 +118,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.agent:agent-registry
                  :name eikonal.harness.native.agent:+agents-service-name+
                  :dependencies
-                 (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.agent:agent-registry)
                  :context host
                  :projections
                  (eikonal.harness.native.host:host-service
@@ -148,7 +152,7 @@ over them, then the tools and the loop.")
 (defun %storage-json-service (host config)
   (make-instance 'eikonal.harness.native.storage-json:storage-json-service
                  :dependencies
-                 (list eikonal.harness.native.storage-protocol:+storage-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.storage-json:storage-json-service)
                  :hub
                  (eikonal.harness.native.host:host-service
                   host
@@ -163,9 +167,7 @@ over them, then the tools and the loop.")
 (defun %storage-domain-service (host config)
   (make-instance 'eikonal.harness.native.storage-domain:storage-domain-service
                  :dependencies
-                 (list eikonal.harness.native.storage-protocol:+storage-service-name+
-                       (eikonal.harness.native.storage-protocol:storage-backend-service-key
-                        "json"))
+                 (service-class-dependencies 'eikonal.harness.native.storage-domain:storage-domain-service)
                  :hub
                  (eikonal.harness.native.host:host-service
                   host
@@ -201,7 +203,7 @@ over them, then the tools and the loop.")
                  :name
                  eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
                  :dependencies
-                 (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.sandbox-policy:sandbox-policy)
                  :context host
                  :projections
                  (eikonal.harness.native.host:host-service
@@ -219,9 +221,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.bash-sandbox:sandbox-bash-executor
                  :name eikonal.harness.native.shell:+shell-service-name+
                  :dependencies
-                 (list eikonal.harness.native.subprocess:+subprocess-service-name+
-                       eikonal.harness.native.sandbox:+sandbox-service-name+
-                       eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.bash-sandbox:sandbox-bash-executor)
                  :subprocess
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.subprocess:+subprocess-service-name+)
@@ -240,8 +240,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.user-approval:approval-service
                  :name eikonal.harness.native.user-approval:+approval-service-name+
                  :dependencies
-                 (list eikonal.harness.native.session-projection:+session-projections-service-name+
-                       eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.user-approval:approval-service)
                  :context host
                  :projections
                  (eikonal.harness.native.host:host-service
@@ -291,8 +290,7 @@ over them, then the tools and the loop.")
   (make-instance
    'eikonal.harness.native.session-log-deepseek:session-log-deepseek-service
    :dependencies
-   (list 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions
-         eikonal.harness.native.session:+sessions-service-name+)
+   (service-class-dependencies 'eikonal.harness.native.session-log-deepseek:session-log-deepseek-service)
    :context host
    :store
    (eikonal.harness.native.host:host-service
@@ -306,7 +304,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.user-questions:user-question-service
                  :name eikonal.harness.native.user-questions:+user-questions-service-name+
                  :dependencies
-                 (list eikonal.harness.native.agent:+agents-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.user-questions:user-question-service)
                  :context host
                  :agents
                  (eikonal.harness.native.host:host-service
@@ -316,7 +314,7 @@ over them, then the tools and the loop.")
   (make-instance
    'eikonal.harness.native.agent-default-model:agent-default-model-service
    :dependencies
-   (list 'eikonal.harness.native.settings:settings)
+   (service-class-dependencies 'eikonal.harness.native.agent-default-model:agent-default-model-service)
    :name eikonal.harness.native.agent-default-model:+default-model-service-name+
    :context host
    :settings
@@ -329,7 +327,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.jobs-local:local-job-registry
                  :name eikonal.harness.native.jobs:+jobs-service-name+
                  :dependencies
-                 (list eikonal.harness.native.agent:+agents-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.jobs-local:local-job-registry)
                  :configuration
                  (eikonal.harness.native.jobs-local:make-jobs-local-config config)
                  :agents
@@ -345,9 +343,7 @@ over them, then the tools and the loop.")
   (make-instance
    'eikonal.harness.native.session-title-first-prompt-llm:first-prompt-service
    :dependencies
-   (list eikonal.harness.native.session-title:+session-title-service-name+
-         'eikonal.harness.native.llm:llm
-         eikonal.harness.native.session:+sessions-service-name+)
+   (service-class-dependencies 'eikonal.harness.native.session-title-first-prompt-llm:first-prompt-service)
    :context host
    :configuration
    (eikonal.harness.native.session-title-first-prompt-llm:make-first-prompt-config
@@ -357,8 +353,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.llm-retry:llm-retry-service
                  :context host
                  :dependencies
-                 (list eikonal.harness.native.agent:+agents-service-name+
-                       eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.llm-retry:llm-retry-service)
                  :registry
                  (eikonal.harness.native.host:host-service
                   host
@@ -370,9 +365,7 @@ over them, then the tools and the loop.")
   (make-instance
    'eikonal.harness.native.session-projection-cache:session-projection-cache-service
    :dependencies
-   (list eikonal.harness.native.storage-domain:+storage-domain-service-name+
-         eikonal.harness.native.session-projection:+session-projections-service-name+
-         eikonal.harness.native.session:+sessions-service-name+)
+   (service-class-dependencies 'eikonal.harness.native.session-projection-cache:session-projection-cache-service)
    :name
    eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+
    :store
@@ -404,7 +397,7 @@ over them, then the tools and the loop.")
           (eikonal.harness.native.fs-local:make-local-file-system-config config)))
     (eikonal.harness.native.fs-sandbox:make-sandboxed-file-system
      :dependencies
-     (list eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+     (service-class-dependencies 'eikonal.harness.native.fs-sandbox:sandboxed-file-system)
      :name eikonal.harness.native.fs:+fs-service-name+
      :base (make-instance 'eikonal.harness.native.fs-local:local-file-system
                           :name :fs-local-base
@@ -418,9 +411,7 @@ over them, then the tools and the loop.")
 (defun %working-directory-service (host config)
   (make-instance 'eikonal.harness.native.working-directory:working-directory-service
                  :dependencies
-                 (list eikonal.harness.native.fs:+fs-service-name+
-                       eikonal.harness.native.session-projection:+session-projections-service-name+
-                       eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.working-directory:working-directory-service)
                  :name
                  eikonal.harness.native.working-directory:+working-directory-service-name+
                  :context host
@@ -447,8 +438,7 @@ over them, then the tools and the loop.")
 (defun %working-directory-tool (host config)
   (make-instance 'eikonal.harness.native.tool-working-directory:working-directory-tool
                  :dependencies
-                 (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.working-directory:+working-directory-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.tool-working-directory:working-directory-tool)
                  :registry
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.tools:+tool-runtime-service-name+)
@@ -493,8 +483,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.goal:goal-service
                  :name eikonal.harness.native.goal:+goal-service-name+
                  :dependencies
-                 (list eikonal.harness.native.agent:+agents-service-name+
-                       eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.goal:goal-service)
                  :context host
                  :agents
                  (eikonal.harness.native.host:host-service
@@ -511,9 +500,7 @@ over them, then the tools and the loop.")
 (defun %goal-round-driver-service (host config)
   (make-instance 'eikonal.harness.native.goal-round-driver:goal-round-driver-service
                  :dependencies
-                 (list eikonal.harness.native.agent:+agents-service-name+
-                       eikonal.harness.native.goal:+goal-service-name+
-                       eikonal.harness.native.session:+sessions-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.goal-round-driver:goal-round-driver-service)
                  :agents
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.agent:+agents-service-name+)
@@ -531,7 +518,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.token-meter:token-meter-service
                  :name eikonal.harness.native.token-meter:+token-meter-service-name+
                  :dependencies
-                 (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.token-meter:token-meter-service)
                  :context host
                  :registry
                  (eikonal.harness.native.host:host-service
@@ -546,10 +533,7 @@ over them, then the tools and the loop.")
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.checkpoint-policy:checkpoint-policy
                  :dependencies
-                 (list 'eikonal.harness.native.llm:llm
-                       eikonal.harness.native.session-persistence:+session-persistence-service-name+
-                       eikonal.harness.native.session:+sessions-service-name+
-                       eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.checkpoint-policy:checkpoint-policy)
                  :store
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.session:+sessions-service-name+)
@@ -571,7 +555,7 @@ over them, then the tools and the loop.")
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.timeout-policy:timeout-policy
                  :dependencies
-                 (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.timeout-policy:timeout-policy)
                  :registry
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.tools:+tool-runtime-service-name+)
@@ -586,9 +570,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.session-title:session-title-service
                  :name eikonal.harness.native.session-title:+session-title-service-name+
                  :dependencies
-                 (list eikonal.harness.native.session:+sessions-service-name+
-                       eikonal.harness.native.session-projection:+session-projections-service-name+
-                       eikonal.harness.native.agent:+agents-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.session-title:session-title-service)
                  :context host
                  :store
                  (eikonal.harness.native.host:host-service
@@ -618,7 +600,7 @@ over them, then the tools and the loop.")
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.command-feedback:session-feedback-service
                  :dependencies
-                 (list eikonal.harness.native.session:+sessions-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.command-feedback:session-feedback-service)
                  :store
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.session:+sessions-service-name+)))
@@ -627,7 +609,7 @@ over them, then the tools and the loop.")
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.command-feedback:command-feedback-service
                  :dependencies
-                 (list eikonal.harness.native.commands:+commands-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.command-feedback:command-feedback-service)
                  :context host
                  :runtime
                  (eikonal.harness.native.host:host-service
@@ -638,8 +620,7 @@ over them, then the tools and the loop.")
   (make-instance
    'eikonal.harness.native.compaction-image-offload:compaction-image-offload-service
    :dependencies
-   (list eikonal.harness.native.agent:+agents-service-name+
-         eikonal.harness.native.session:+sessions-service-name+)
+   (service-class-dependencies 'eikonal.harness.native.compaction-image-offload:compaction-image-offload-service)
    :sessions
    (eikonal.harness.native.host:host-service
     host eikonal.harness.native.session:+sessions-service-name+)
@@ -652,7 +633,7 @@ over them, then the tools and the loop.")
 (defun %spill-policy-service (host config)
   (make-instance 'eikonal.harness.native.spill-policy:spill-policy-service
                  :dependencies
-                 (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.spill-policy:spill-policy-service)
                  :services
                  (list :tools
                        (eikonal.harness.native.host:host-service
@@ -698,8 +679,7 @@ over them, then the tools and the loop.")
 (defun %web-search-deepseek-service (host config)
   (make-instance 'eikonal.harness.native.web-search-deepseek:web-search-deepseek-service
                  :dependencies
-                 (list eikonal.harness.native.web:+web-service-name+
-                       eikonal.harness.native.agent:+agents-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.web-search-deepseek:web-search-deepseek-service)
                  :context host
                  :web
                  (eikonal.harness.native.host:host-service
@@ -717,7 +697,7 @@ over them, then the tools and the loop.")
 (defun %web-fetch-http-service (host config)
   (make-instance 'eikonal.harness.native.web-fetch-http:web-fetch-http-service
                  :dependencies
-                 (list eikonal.harness.native.web:+web-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.web-fetch-http:web-fetch-http-service)
                  :context host
                  :web
                  (eikonal.harness.native.host:host-service
@@ -730,11 +710,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.tools:tool-runtime-service
                  :name eikonal.harness.native.tools:+tool-runtime-service-name+
                  :dependencies
-                 (list eikonal.harness.native.system-prompt:+system-prompt-service-name+
-                       eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+
-                       eikonal.harness.native.user-approval:+approval-service-name+
-                       eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
-                       eikonal.harness.native.working-directory:+working-directory-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.tools:tool-runtime-service)
                  :context host
                  :system-prompt
                  (eikonal.harness.native.host:host-service
@@ -766,7 +742,7 @@ over them, then the tools and the loop.")
   (declare (ignore config))
   (make-instance 'eikonal.harness.native.tool-executor:native-executor
                  :dependencies
-                 (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.tool-executor:native-executor)
                  :registry
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.tools:+tool-runtime-service-name+)))
@@ -782,7 +758,7 @@ over them, then the tools and the loop.")
 (defun %llm-deepseek-service (host config)
   (make-instance 'eikonal.harness.native.llm-deepseek:llm-deepseek-service
                  :dependencies
-                 (list 'eikonal.harness.native.llm:llm)
+                 (service-class-dependencies 'eikonal.harness.native.llm-deepseek:llm-deepseek-service)
                  :context host
                  :configuration
                  (eikonal.harness.native.llm-deepseek:make-llm-deepseek-config config)
@@ -808,11 +784,7 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.agent-loop:agent-loop-service
                  :name eikonal.harness.native.agent-loop:+agent-loop-service-name+
                  :dependencies
-                 (list eikonal.harness.native.agent:+agents-service-name+
-                       eikonal.harness.native.session:+sessions-service-name+
-                       eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.system-prompt:+system-prompt-service-name+
-                       eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.agent-loop:agent-loop-service)
                  :context host
                  :configuration
                  (eikonal.harness.native.agent-loop:make-agent-loop-settings config)
@@ -844,7 +816,7 @@ over them, then the tools and the loop.")
 (defun %agent-presets-service (host config)
   (make-instance 'eikonal.harness.native.agent-preset-registry:agent-presets-service
                  :dependencies
-                 (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.agent-preset-registry:agent-presets-service)
                  :name
                  eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                  :context host
@@ -859,7 +831,7 @@ over them, then the tools and the loop.")
 (defun %mcp-resource-runtime-service (host config)
   (make-instance 'eikonal.harness.native.mcp-resources:mcp-resource-runtime-service
                  :dependencies
-                 (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+                 (service-class-dependencies 'eikonal.harness.native.mcp-resources:mcp-resource-runtime-service)
                  :context host
                  :services
                  (list :tools
@@ -875,10 +847,7 @@ over them, then the tools and the loop.")
   (make-instance
    'eikonal.harness.native.permission-presets:permission-preset-service
    :dependencies
-   (list eikonal.harness.native.shell:+shell-service-name+
-         eikonal.harness.native.user-approval:+approval-service-name+
-         eikonal.harness.native.session:+sessions-service-name+
-         eikonal.harness.native.session-projection:+session-projections-service-name+)
+   (service-class-dependencies 'eikonal.harness.native.permission-presets:permission-preset-service)
    :name eikonal.harness.native.permission-presets:+permission-presets-service-name+
    :context host
    :shell

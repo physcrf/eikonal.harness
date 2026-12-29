@@ -305,7 +305,10 @@ plist holding the one resolved field."
 ;;; ---------------------------------------------------------------------------
 
 (define-service goal-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.agent:+agents-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The goal service, registered as the `goals' service.
 

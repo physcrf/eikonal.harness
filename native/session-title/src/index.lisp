@@ -461,7 +461,11 @@ snapshot, or NIL when no `session/title' event has landed."
 ;;; ---------------------------------------------------------------------------
 
 (define-service session-title-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.session:+sessions-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+
+           eikonal.harness.native.agent:+agents-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The log-backed title service, as a native service.
 

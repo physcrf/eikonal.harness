@@ -54,7 +54,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (define-service sandbox-bash-executor
-    (:documentation
+    (:requires
+     (list eikonal.harness.native.subprocess:+subprocess-service-name+
+           eikonal.harness.native.sandbox:+sandbox-service-name+
+           eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+     :documentation
      "Sandbox-consuming bash executor, provided to the surrounding tree as `shell'.
 
 It wraps the exact local bash argv through SANDBOX-CONFINE and reports the selected

@@ -116,7 +116,11 @@ model-facing text and the stored value carry."
 ;;; ---------------------------------------------------------------------------
 
 (define-service working-directory-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.fs:+fs-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+
+           eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "One owner for each Session's effective directory, registered as `working-directory'.
 

@@ -349,7 +349,10 @@ SESSION-LOG-DEEPSEEK-CONFIG whose `enabled' defaults to true."
      (lambda (request) (%prepare-session-log store request)))))
 
 (define-service session-log-deepseek-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list 'eikonal.harness.native.deepseek-llm-api-extensions:deepseek-llm-api-extensions
+           eikonal.harness.native.session:+sessions-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The incremental canonical session log as one official DeepSeek request field.
 

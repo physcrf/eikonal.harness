@@ -107,8 +107,48 @@ whole face from 0.2.1.")
                 eikonal.harness.native.system-prompt:+system-prompt-service-name+
                 (eikonal.harness.native.service:service-dependencies
                  (eikonal.harness.native.host:context-get
-                  ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))))
+                 ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))))
       (funcall (getf driver :stop)))))
+
+(test host-face-services-schedule-on-service-class-metadata
+  (let* ((driver (start (test-config))))
+    (unwind-protect
+         (let ((ctx (getf driver :ctx))
+               (checked 0))
+           (dolist (name (eikonal.harness.native.host:context-service-names ctx))
+             (let* ((service
+                      (eikonal.harness.native.host:context-service ctx name))
+                    (class (class-name (class-of service)))
+                    (declared
+                      (eikonal.harness.native.service:service-dependency-names
+                       class)))
+               (when declared
+                 (incf checked)
+                 (is (equal
+                      (eikonal.harness.native.service:service-dependencies
+                       service)
+                      declared)
+                     (format nil "service ~a dependencies ~s differ from ~a metadata ~s"
+                             name
+                             (eikonal.harness.native.service:service-dependencies
+                              service)
+                             class declared)))))
+           (is (plusp checked)))
+      (funcall (getf driver :stop)))))
+
+(test host-service-class-metadata-covers-defclass-and-string-names
+  (is (equal (list eikonal.harness.native.agent:+agents-service-name+)
+             (eikonal.harness.native.service:service-dependency-names
+              'eikonal.harness.native.jobs-local:local-job-registry)))
+  (is (equal
+       (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+       (eikonal.harness.native.service:service-dependency-names
+        'eikonal.harness.native.agent-preset-registry:agent-presets-service)))
+  (is (member
+       "fs"
+       (eikonal.harness.native.service:service-dependency-names
+        'eikonal.harness.native.working-directory:working-directory-service)
+       :test #'equal)))
 
 (test agent-face-rows-schedule-on-service-dependencies
   (labels ((check (rows)

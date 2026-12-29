@@ -74,7 +74,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (define-service sandboxed-file-system
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "Sandbox-enforcing filesystem backend as a native service.
 

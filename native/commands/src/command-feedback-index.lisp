@@ -172,7 +172,9 @@ whitespace, and nothing here parses command-like content."
 ;;; ---------------------------------------------------------------------------
 
 (define-service session-feedback-service
-    (:documentation
+    (:requires
+     (list eikonal.harness.native.session:+sessions-service-name+)
+     :documentation
      "The Host Remote a product surface records a session-level remark through.
 
 STORE is the live session store a request's `:SESSION-ID' resolves through; it is
@@ -225,7 +227,9 @@ authoritative `feedback/record' payload."
          "handler" #'execute-feedback-command)))
 
 (define-service command-feedback-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.commands:+commands-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The human-facing `/feedback' command as a native service.
 

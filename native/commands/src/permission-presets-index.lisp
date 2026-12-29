@@ -316,7 +316,12 @@ downstream work; a knob event replaces exactly one member and keeps the rest."
 ;;; ---------------------------------------------------------------------------
 
 (define-service permission-preset-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.shell:+shell-service-name+
+           eikonal.harness.native.user-approval:+approval-service-name+
+           eikonal.harness.native.session:+sessions-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "Owns the deployment's configured permission presets, the fixed Auto
 integration hook, and their one write path.

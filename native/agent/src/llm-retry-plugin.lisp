@@ -246,7 +246,10 @@ host's RESOLVE-CONFIG runs."
 ;;; ---------------------------------------------------------------------------
 
 (define-service llm-retry-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.agent:+agents-service-name+
+           eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "Provider-routed model-request recovery.
 

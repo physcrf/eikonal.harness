@@ -594,7 +594,11 @@ agents never inherits hidden automatic authority from an earlier producer."
     service))
 
 (define-service goal-round-driver-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.agent:+agents-service-name+
+           eikonal.harness.native.goal:+goal-service-name+
+           eikonal.harness.native.session:+sessions-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The same-session goal-round lifecycle driver.
 

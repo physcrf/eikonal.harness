@@ -7,7 +7,9 @@
 (in-package #:eikonal.harness.native.tool-executor)
 
 (define-service native-executor
-    (:documentation
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+     :documentation
      "Select native function calling for the deployment this service mounts in.
 
 The registry is injected; activating replaces whatever executor the composition

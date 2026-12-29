@@ -98,7 +98,12 @@ intentional no-op there."
             (lambda (payload next) (%checkpoint-pre-step store payload next)))))
 
 (define-service checkpoint-policy
-    (:mixins disposable-service-mixin
+    (:requires
+     (list 'eikonal.harness.native.llm:llm
+           eikonal.harness.native.session-persistence:+session-persistence-service-name+
+           eikonal.harness.native.session:+sessions-service-name+
+           eikonal.harness.native.tools:+tool-runtime-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The semantic durability checkpoints: request, tool dispatch, and step.
 

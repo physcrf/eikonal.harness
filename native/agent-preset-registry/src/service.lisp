@@ -131,6 +131,11 @@ ACTIVATE registers the unit and the listener and stores every disposer;
 DEACTIVATE runs them in reverse.  The class subclasses the registry, so its
 object is what a consumer's registry-specialized method sees."))
 
+(defmethod eikonal.harness.native.service:service-dependency-names
+    ((service-class (eql 'agent-presets-service)))
+  (declare (ignore service-class))
+  (list eikonal.harness.native.session-projection:+session-projections-service-name+))
+
 (defun make-agent-presets-service (&rest initargs)
   "Construct the native agent-presets service from INITARGS."
   (apply #'make-instance 'agent-presets-service initargs))

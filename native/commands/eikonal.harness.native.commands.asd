@@ -40,7 +40,10 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.native.sandbox"
                "eikonal.harness.native.shell"
                "eikonal.harness.native.settings"
-               "eikonal.harness.native.user-approval")
+               "eikonal.harness.native.user-approval"
+               ;; CHECKPOINT-POLICY names the session-persistence service in
+               ;; its class dependency metadata.
+               "eikonal.harness.native.session-persistence")
   :serial t
   :components ((:module "src"
                 :serial t

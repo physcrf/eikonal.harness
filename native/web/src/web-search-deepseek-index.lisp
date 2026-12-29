@@ -219,7 +219,10 @@ is validated before the provider is built, so an unusable row registers nothing.
             (list (web-runtime-register-search-provider web context provider)))))
 
 (define-service web-search-deepseek-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.web:+web-service-name+
+           eikonal.harness.native.agent:+agents-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The DeepSeek-backed web search provider, registered with the web seam.
 

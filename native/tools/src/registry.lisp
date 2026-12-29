@@ -16,7 +16,13 @@
 ;;; ---------------------------------------------------------------------------
 
 (define-service tool-runtime-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.system-prompt:+system-prompt-service-name+
+           eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+
+           eikonal.harness.native.user-approval:+approval-service-name+
+           eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
+           eikonal.harness.native.working-directory:+working-directory-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "Tool registry and execution pipeline, provided as the `tools' service.
 

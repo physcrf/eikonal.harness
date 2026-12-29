@@ -179,7 +179,9 @@ the composition entry return when the provider detaches."
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-default-model-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list 'eikonal.harness.native.settings:settings)
+     :mixins disposable-service-mixin
      :documentation
      "Owns the default model selection independently of any Host or transport.
 

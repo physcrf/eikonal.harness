@@ -111,7 +111,11 @@ rather than by the shared call policy."
    #'session-title-first-prompt-select-messages))
 
 (define-service first-prompt-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.session-title:+session-title-service-name+
+           'eikonal.harness.native.llm:llm
+           eikonal.harness.native.session:+sessions-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The first-human-message model-backed session-title provider.
 

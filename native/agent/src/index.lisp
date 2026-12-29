@@ -137,7 +137,9 @@ entry at all: the answer is the inherited agent, and clearing means there is non
 ;;; ---------------------------------------------------------------------------
 
 (define-service agent-registry
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "Live agents, their publication lifecycle, the initiating Agent, and the
 turn and step boundaries they publish.

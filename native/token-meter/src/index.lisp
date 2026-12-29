@@ -302,7 +302,9 @@ complete envelope and surface are repriced.  Answers the seam's measurement plis
 ;;; ---------------------------------------------------------------------------
 
 (define-service token-meter-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The replay-aware token meter, as a native service.
 

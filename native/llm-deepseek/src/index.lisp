@@ -108,7 +108,9 @@ VALIDATION-ERROR shape before any registration."
     config))
 
 (define-service llm-deepseek-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list 'eikonal.harness.native.llm:llm)
+     :mixins disposable-service-mixin
      :documentation
      "The DeepSeek provider, registered with the `llm' seam.
 

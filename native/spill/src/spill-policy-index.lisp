@@ -337,7 +337,9 @@ started."
 ;;; ---------------------------------------------------------------------------
 
 (define-service spill-policy-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "Token-budgeted tool results with a recoverable spill address.
 

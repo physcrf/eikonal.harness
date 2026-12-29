@@ -65,7 +65,10 @@
          :execute (lambda (args exec) (%execute service args exec)))))
 
 (define-service working-directory-tool
-    (:documentation
+    (:requires
+     (list eikonal.harness.native.tools:+tool-runtime-service-name+
+           eikonal.harness.native.working-directory:+working-directory-service-name+)
+     :documentation
      "The working-directory tool: registry, registration context, and the service it
 reads or changes, all injected by the composition root.")
   ((registry :initarg :registry :reader working-directory-tool-registry)

@@ -224,7 +224,9 @@ the service's context.  The innermost continuation is the no-answerer refusal."
 ;;; ---------------------------------------------------------------------------
 
 (define-service user-question-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.agent:+agents-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The user-questions service, registered as the `user-questions' service.
 

@@ -309,7 +309,10 @@ entry, which is what the original's `?? \'\'' does."
 ;;; ---------------------------------------------------------------------------
 
 (define-service approval-service
-    (:mixins disposable-service-mixin
+    (:requires
+     (list eikonal.harness.native.session-projection:+session-projections-service-name+
+           eikonal.harness.native.system-prompt:+system-prompt-service-name+)
+     :mixins disposable-service-mixin
      :documentation
      "The approval service, registered as the `approval' service.
 
