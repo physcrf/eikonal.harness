@@ -48,6 +48,27 @@
 (test a-positive-integer-field-refuses-zero
   (signals config-type-error (make-sample-config '(:label "ops" :max-items 0))))
 
+(test error-reports-name-the-offending-field
+  (handler-case (make-sample-config '(:label 42))
+    (config-type-error (condition)
+      (is (search "label" (princ-to-string condition)))
+      (is (search "42" (princ-to-string condition))))
+    (:no-error (&rest values)
+      (declare (ignore values))
+      (fail "expected a config-type-error")))
+  (handler-case (make-sample-config '(:max-items 1))
+    (config-missing-field (condition)
+      (is (search "label" (princ-to-string condition))))
+    (:no-error (&rest values)
+      (declare (ignore values))
+      (fail "expected a config-missing-field")))
+  (handler-case (make-sample-config '(:label "ops" :nope 1))
+    (config-unknown-field (condition)
+      (is (search "nope" (princ-to-string condition))))
+    (:no-error (&rest values)
+      (declare (ignore values))
+      (fail "expected a config-unknown-field"))))
+
 (test the-schema-object-is-inspectable
   (let* ((schema sample-config-schema)
          (fields (config-schema-fields schema)))

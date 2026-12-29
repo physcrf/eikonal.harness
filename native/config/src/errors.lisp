@@ -25,15 +25,27 @@
   ((name :initarg :name :reader config-missing-field-name))
   (:default-initargs :message "a required configuration field is absent"))
 
-(defmethod initialize-instance :after ((condition config-unknown-field) &key name)
-  (setf (slot-value condition 'message)
-        (format nil "unknown configuration field ~s" name)))
+(defun %field-label (name)
+  "NAME as the lowercase field label configuration reports use."
+  (string-downcase (symbol-name name)))
 
-(defmethod initialize-instance :after ((condition config-type-error) &key field value expected)
-  (setf (slot-value condition 'message)
-        (format nil "configuration field ~s expects ~a, got ~s"
-                field expected value)))
+(defmethod config-error-message ((condition config-unknown-field))
+  "The report for CONDITION, naming the field it does not declare.
 
-(defmethod initialize-instance :after ((condition config-missing-field) &key name)
-  (setf (slot-value condition 'message)
-        (format nil "required configuration field ~s is absent" name)))
+Conditions made through MAKE-CONDITION do not run INITIALIZE-INSTANCE methods,
+so the field-aware message is computed by the reader rather than stored on the
+default-initargs slot."
+  (format nil "unknown configuration field ~a"
+          (%field-label (config-unknown-field-name condition))))
+
+(defmethod config-error-message ((condition config-type-error))
+  "The report for CONDITION, naming the field, its expected type, and its value."
+  (format nil "configuration field ~a expects ~a, got ~s"
+          (%field-label (config-type-error-field condition))
+          (config-type-error-expected condition)
+          (config-type-error-value condition)))
+
+(defmethod config-error-message ((condition config-missing-field))
+  "The report for CONDITION, naming the required field that is absent."
+  (format nil "required configuration field ~a is absent"
+          (%field-label (config-missing-field-name condition))))
