@@ -41,6 +41,20 @@ whole face from 0.2.1.")
     ;; Nothing is both mounted and omitted.
     (is (null (intersection +host-face-ids+ omitted :test #'equal)))))
 
+(test the-shipped-llm-route-is-deepseek-only
+  ;; HA1.3: DeepSeek-only is the provider strategy.  The shipped host face mounts
+  ;; the DeepSeek adapter and deliberately omits the upstream SDK adapter; any
+  ;; other adapter would need the review recorded in docs/provider-policy.md.
+  (is (member "llm-deepseek" +host-face-ids+ :test #'equal))
+  (is (member "llm-pi-ai" (mapcar #'car +omitted-host-rows+) :test #'equal))
+  ;; llm-retry is the retry policy, not an adapter.  Pinning both llm-* rows
+  ;; makes a second adapter row fail here until the policy review happens.
+  (is (equal '("llm-deepseek" "llm-retry")
+             (sort (remove-if-not (lambda (id)
+                                    (uiop:string-prefix-p "llm-" id))
+                                  +host-face-ids+)
+                   #'string<))))
+
 (test every-agent-row-is-carried-or-deliberately-omitted
   (let* ((mounted (agent-rows (test-config)))
          (ids (row-ids mounted))
