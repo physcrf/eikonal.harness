@@ -327,7 +327,8 @@ over them, then the tools and the loop.")
                  :name eikonal.harness.native.jobs:+jobs-service-name+
                  :dependencies
                  (list eikonal.harness.native.agent:+agents-service-name+)
-                 :configuration config
+                 :configuration
+                 (eikonal.harness.native.jobs-local:make-jobs-local-config config)
                  :agents
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.agent:+agents-service-name+)

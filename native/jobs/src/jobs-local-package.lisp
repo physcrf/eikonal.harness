@@ -68,15 +68,12 @@
                 #:scoped-layers-chain-layers
                 #:scoped-layers-effect)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view
-                #:schema-const
+                #:defconfig
                 #:schema-default
                 #:schema-max
                 #:schema-min
                 #:schema-number
                 #:schema-step
-                #:schema-union
-                #:schema-validate
                 #:validation-error)
   (:import-from #:eikonal.harness.native.agent
                 #:agent-session
@@ -111,8 +108,10 @@
    #:+task-wait-timeout+
    #:+default-max-concurrent-jobs-per-owner+
    #:+max-safe-integer+
-   #:+config-schema+
-   #:validate-config
+   #:jobs-local-config
+   #:make-jobs-local-config
+   #:jobs-local-config-id-mode
+   #:jobs-local-config-max-concurrent-jobs-per-owner
    #:resolve-configuration
    #:max-concurrent-jobs-per-owner
    #:id-mode-of

@@ -158,7 +158,7 @@ fiber, whose disposal drains and stops the registry."
                      config
                      (list* :id-mode "sequential" config)))
          (registry (eikonal.harness.native.jobs-local:make-local-job-registry
-                    :configuration config
+                    :configuration (make-jobs-local-config config)
                     :agents (optional-host-service ctx +agents-service-name+)
                     :warn (lambda (control &rest arguments)
                             (apply #'host:logger-warn

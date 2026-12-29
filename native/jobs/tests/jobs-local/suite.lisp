@@ -61,7 +61,7 @@ rather than a failed mount, which is what the no-registry case asserts."
   (host:host-service ctx name))
 
 (host:define-hosted-service local-job-registry (host config)
-  :configuration config
+  :configuration (make-jobs-local-config config)
   :agents (optional-host-service host +agents-service-name+))
 
 (defun mount-local-jobs (ctx &optional config)
@@ -76,7 +76,7 @@ adapter's fiber, whose disposal drains and stops the registry."
                      config
                      (list* :id-mode "sequential" config)))
          (registry (make-local-job-registry
-                    :configuration config
+                    :configuration (make-jobs-local-config config)
                     :agents (optional-host-service ctx +agents-service-name+)
                     ;; The source's contained failures went to the context
                     ;; logger; injecting that sink keeps the suite's output

@@ -133,7 +133,8 @@
                 #:job-completion-settle
                 #:job-completion-await)
   (:import-from #:eikonal.harness.native.jobs-local
-                #:make-local-job-registry)
+                #:make-local-job-registry
+                #:make-jobs-local-config)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort

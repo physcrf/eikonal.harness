@@ -544,7 +544,8 @@ provider did."
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.jobs-local:local-job-registry (host config)
-  :configuration config
+  :configuration
+  (eikonal.harness.native.jobs-local:make-jobs-local-config config)
   :agents (eikonal.harness.native.host:host-service
            host eikonal.harness.native.agent:+agents-service-name+)
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))

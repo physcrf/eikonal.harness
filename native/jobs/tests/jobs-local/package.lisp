@@ -28,7 +28,7 @@
                 #:+task-wait-timeout+
                 #:+default-max-concurrent-jobs-per-owner+
                 #:+max-safe-integer+
-                #:validate-config
+                #:make-jobs-local-config
                 #:max-concurrent-jobs-per-owner
                 #:job-registry-append-output
                 #:job-registry-read-output

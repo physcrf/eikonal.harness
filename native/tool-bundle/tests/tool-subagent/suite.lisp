@@ -133,7 +133,9 @@ it."
                 `((eikonal.harness.test-support.jobs-testkit:mount-native-jobs
                    (tool-fixture-ctx ,fixture)
                    (eikonal.harness.native.jobs-local:make-local-job-registry
-                    :configuration (list :id-mode "sequential")
+                    :configuration
+                    (eikonal.harness.native.jobs-local:make-jobs-local-config
+                     (list :id-mode "sequential"))
                     :agents (host:host-service
                              (tool-fixture-ctx ,fixture)
                              eikonal.harness.native.agent:+agents-service-name+)))
