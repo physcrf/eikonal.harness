@@ -515,9 +515,13 @@ neither and a fixture that only needs the registration need not mount them."
 
 This is the raw mount: a refused configuration leaves the fiber in `:failed' state
 instead of re-signalling, which is what the refusal cases assert on."
-  (host:context-mount-bundle ctx (list (apply #'make-terminal-bash-service
-                      (append (terminal-bash-services ctx)
-                              (list :configuration config)))) :provide nil))
+  (host:context-mount-bundle
+   ctx
+   (list (apply #'make-terminal-bash-service
+                (append (terminal-bash-services ctx)
+                        (list :configuration
+                              (make-terminal-bash-config (or config '()))))))
+   :provide nil))
 
 (defun mount-terminal-bash (ctx &optional config)
   "Mount the native shell service over CTX's instances, as a row does.

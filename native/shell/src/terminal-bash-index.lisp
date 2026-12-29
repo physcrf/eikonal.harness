@@ -186,7 +186,7 @@ is signalled in that case."
 Answers the configured shell verbatim under `:DANGER-FULL-ACCESS', and the
 sandbox's wrapped argv under every other mode — failing closed rather than
 spawning unconfined when the execution world has no `sandbox' provider."
-  (let* ((config (make-terminal-bash-config (backend-config backend)))
+  (let* ((config (%as-config (backend-config backend)))
          (argv (concatenate 'vector
                             (vector (terminal-bash-config-shell-path config))
                             (terminal-bash-config-shell-args config))))
@@ -263,7 +263,7 @@ stand-in, which is how the original's constructor argument is spelled here."))
         (%throw-if-aborted signal)
         (when (or (null argv) (zerop (length argv)) (null (aref argv 0)))
           (error 'pty-empty-argv-error))
-        (let* ((config (make-terminal-bash-config (backend-config backend)))
+        (let* ((config (%as-config (backend-config backend)))
                (terminal (backend-spawn-terminal
                           backend
                           (list :argv argv
@@ -295,7 +295,7 @@ stand-in, which is how the original's constructor argument is spelled here."))
   "One backend over CONFIG, using the providers it is constructed with.
 
 CONFIG is a resolved configuration plist or a TERMINAL-BASH-CONFIG view."
-  (let ((config (make-terminal-bash-config config)))
+  (let ((config (%as-config config)))
     (make-instance 'bash-terminal-backend
                    :type (terminal-bash-config-backend-type config)
                    :terminals terminals

@@ -317,7 +317,7 @@ appended.  Every other member is guarded by LOCK."))
 
 (defun make-local-pty-session (terminal config)
   "A session over an already-spawned TERMINAL, running CONFIG's bounds."
-  (let ((config (make-terminal-bash-config config)))
+  (let ((config (%as-config config)))
     (make-instance 'local-pty-session
                    :terminal terminal
                    :config config

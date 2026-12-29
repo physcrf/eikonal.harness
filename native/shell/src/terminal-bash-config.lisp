@@ -58,38 +58,93 @@ straight into it.")
   :test #'equalp
   :documentation "Every resolved field the positive-safe-integer rule covers, in schema order.")
 
-(defconfig-view terminal-bash-config
-    (:documentation
-     "The local PTY backend's resolved configuration, as an object.
+(defconfig terminal-bash-config
+  ((backend-type
+    :type :string
+    :default "shell"
+    :documentation "The registry type a spawn request selects.")
+   (shell-dialect
+    :type (:member :bash)
+    :default :bash
+    :schema (schema-default
+             (schema-const +bash-dialect+)
+             +bash-dialect+)
+    :documentation "The one interactive shell dialect this port supports.")
+   (shell-path
+    :type :string
+    :documentation "The shell executable, or NIL for the dialect default.")
+   (shell-args
+    :type t
+    :default #()
+    :schema (schema-array (schema-string))
+    :documentation "The shell arguments, or NIL for the dialect default.")
+   (rows :type :number :default 40
+         :documentation "The PTY row count.")
+   (cols :type :number :default 160
+         :documentation "The PTY column count.")
+   (scrollback-lines :type :number :default 10000
+                     :documentation "The bounded scrollback line count.")
+   (scrollback-max-bytes :type :number :default 4194304
+                         :documentation "The bounded scrollback byte cap.")
+   (max-read-bytes :type :number :default 262144
+                   :documentation "The per-read byte cap.")
+   (poll-interval-ms :type :number :default 50
+                     :documentation "The readiness polling interval.")
+   (exact-probe-after-ms :type :number :default 150
+                         :documentation "When the exact readiness probe begins.")
+   (idle-silence-ms :type :number :default 3000
+                    :documentation "The idle-silence settle threshold.")
+   (handoff-grace-ms :type :number :default 500
+                     :documentation "The handoff grace period.")
+   (timeout-ms :type :number :default 30000
+               :documentation "The session timeout in milliseconds.")
+   (dispose-grace-ms :type :number :default 3000
+                     :documentation "The SIGTERM-to-SIGKILL grace period.")))
 
-The row's :CONFIG and RESOLVE-CONFIG both speak the wire plist; this view
-is what the backend, its sessions, and the bounds check read, so a field is named
-rather than looked up by keyword."
-     :schema +config-schema+
-     :schema-documentation
-     "The provider's configuration shape.
+(defun %config-plist (configuration)
+  "Answer CONFIGURATION's fields as the plist the schema and resolver read.
 
-Every numeric default is the original's.  `:SHELL-PATH' and `:SHELL-ARGS' have no
-schema default because the dialect decides them, and `:BACKEND-TYPE' is the
-registry type a spawn request selects.")
-  (backend-type :type :string :schema-default "shell")
-  (shell-dialect
-   :schema (schema-default
-            (schema-const +bash-dialect+)
-            +bash-dialect+))
-  (shell-path :type :string)
-  (shell-args :schema (schema-array (schema-string)))
-  (rows :type :number :schema-default 40)
-  (cols :type :number :schema-default 160)
-  (scrollback-lines :type :number :schema-default 10000)
-  (scrollback-max-bytes :type :number :schema-default 4194304)
-  (max-read-bytes :type :number :schema-default 262144)
-  (poll-interval-ms :type :number :schema-default 50)
-  (exact-probe-after-ms :type :number :schema-default 150)
-  (idle-silence-ms :type :number :schema-default 3000)
-  (handoff-grace-ms :type :number :schema-default 500)
-  (timeout-ms :type :number :schema-default 30000)
-  (dispose-grace-ms :type :number :schema-default 3000))
+CONFIGURATION is a TERMINAL-BASH-CONFIG built by the composition entry; a raw
+plist passes through.  A NIL-valued optional shell specification is omitted, so
+an absent shell path stays absent rather than becoming a stated null."
+  (if (not (typep configuration 'terminal-bash-config))
+      configuration
+      (let ((view configuration)
+            (path (terminal-bash-config-shell-path configuration))
+            (args (terminal-bash-config-shell-args configuration)))
+        (append
+         (list :backend-type (terminal-bash-config-backend-type view)
+               :shell-dialect (terminal-bash-config-shell-dialect view))
+         (when path (list :shell-path path))
+         (when args (list :shell-args args))
+         (list :rows (terminal-bash-config-rows view)
+               :cols (terminal-bash-config-cols view)
+               :scrollback-lines (terminal-bash-config-scrollback-lines view)
+               :scrollback-max-bytes (terminal-bash-config-scrollback-max-bytes view)
+               :max-read-bytes (terminal-bash-config-max-read-bytes view)
+               :poll-interval-ms (terminal-bash-config-poll-interval-ms view)
+               :exact-probe-after-ms (terminal-bash-config-exact-probe-after-ms view)
+               :idle-silence-ms (terminal-bash-config-idle-silence-ms view)
+               :handoff-grace-ms (terminal-bash-config-handoff-grace-ms view)
+               :timeout-ms (terminal-bash-config-timeout-ms view)
+               :dispose-grace-ms (terminal-bash-config-dispose-grace-ms view))))))
+
+(defun %as-config (configuration)
+  "Answer CONFIGURATION as a TERMINAL-BASH-CONFIG instance.
+
+A raw plist may carry fields this backend does not own (a merged row); only the
+fields TERMINAL-BASH-CONFIG declares are kept, which is the tolerance the former
+view's JSON-OBJECT-FIELD reads had."
+  (if (typep configuration 'terminal-bash-config)
+      configuration
+      (let ((known (mapcar
+                    (lambda (field)
+                      (intern (symbol-name (config-field-name field)) :keyword))
+                    (config-schema-fields terminal-bash-config-schema))))
+        (make-terminal-bash-config
+         (loop for (key value) on (or configuration '()) by #'cddr
+               when (member key known :test #'eq)
+                 append (list key value))))))
 
 (defun safe-integer-p (value)
   "Whether VALUE is an integer a double-float could carry without loss.
@@ -105,7 +160,7 @@ actually about: a count some later float arithmetic can still hold exactly."
 
 Answers the schema-resolved configuration, so a deployment that states nothing
 still gets every numeric default."
-  (schema-validate +config-schema+ config))
+  (schema-validate terminal-bash-config-native-schema (%config-plist config)))
 
 (defun resolve-config (config)
   "Resolve CONFIG's per-dialect shell specification.
@@ -118,7 +173,7 @@ default', exactly as the original's comment says of the materialized `[]'.
 Answers a fresh plist in schema order, whose `:SHELL-PATH' is a string and whose
 `:SHELL-ARGS' is a vector of strings.  Consumers that read fields repeatedly wrap
 it with MAKE-TERMINAL-BASH-CONFIG."
-  (let* ((view (make-terminal-bash-config config))
+  (let* ((view (%as-config config))
          (path (terminal-bash-config-shell-path view))
          (args (terminal-bash-config-shell-args view))
          (explicit-path (and (stringp path) (plusp (length path))))
@@ -146,7 +201,7 @@ ACTIVATE runs this over RESOLVE-CONFIG's answer, so the shell
 specification is always present and always a string.  Signals
 EMPTY-BACKEND-TYPE-ERROR, EMPTY-SHELL-PATH-ERROR, INVALID-CONFIG-NUMBER-ERROR,
 READ-CAP-EXCEEDS-RETENTION-ERROR, or HANDOFF-GRACE-BELOW-POLL-ERROR."
-  (let ((config (make-terminal-bash-config config)))
+  (let ((config (%as-config config)))
     (unless (and (stringp (terminal-bash-config-backend-type config))
                  (plusp (length (terminal-bash-config-backend-type config))))
       (error 'empty-backend-type-error))

@@ -17,7 +17,9 @@
 (defpackage #:eikonal.harness.native.terminal-bash
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-                #:defconfig-view
+                #:config-field-name
+                #:config-schema-fields
+                #:defconfig
                 #:schema-array
                 #:schema-const
                 #:schema-default
@@ -119,7 +121,23 @@
    #:+bash-dialect+
    #:+default-bash-shell+
    #:+default-bash-args+
-   #:+config-schema+
+   #:terminal-bash-config
+   #:make-terminal-bash-config
+   #:terminal-bash-config-backend-type
+   #:terminal-bash-config-shell-dialect
+   #:terminal-bash-config-shell-path
+   #:terminal-bash-config-shell-args
+   #:terminal-bash-config-rows
+   #:terminal-bash-config-cols
+   #:terminal-bash-config-scrollback-lines
+   #:terminal-bash-config-scrollback-max-bytes
+   #:terminal-bash-config-max-read-bytes
+   #:terminal-bash-config-poll-interval-ms
+   #:terminal-bash-config-exact-probe-after-ms
+   #:terminal-bash-config-idle-silence-ms
+   #:terminal-bash-config-handoff-grace-ms
+   #:terminal-bash-config-timeout-ms
+   #:terminal-bash-config-dispose-grace-ms
    #:+numeric-config-fields+
    #:safe-integer-p
    #:check-config

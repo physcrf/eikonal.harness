@@ -130,7 +130,9 @@
                  :subprocess
                  (eikonal.harness.native.host:host-service
                   host eikonal.harness.native.subprocess:+subprocess-service-name+)
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.terminal-bash:make-terminal-bash-config
+                  config)))
 
 (defun %timer-service (host config)
   (declare (ignore config))

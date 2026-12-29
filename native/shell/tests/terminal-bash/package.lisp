@@ -16,7 +16,7 @@
                 #:+bash-dialect+
                 #:+default-bash-shell+
                 #:+default-bash-args+
-                #:+config-schema+
+                #:make-terminal-bash-config
                 #:+numeric-config-fields+
                 #:safe-integer-p
                 #:check-config
