@@ -112,6 +112,15 @@
    #:instruction-truncation-display-path
    #:instruction-truncation-original-bytes
    #:instruction-truncation-included-bytes
+   #:instruction-render-item
+   #:make-instruction-render-item
+   #:instruction-render-item-change
+   #:instruction-render-item-file
+   #:instruction-baseline-set
+   #:make-instruction-baseline-set
+   #:instruction-baseline-set-rendered
+   #:instruction-baseline-set-observed
+   #:instruction-baseline-set-included
    #:discover-baseline-instruction-files
    #:load-baseline-instructions
    #:load-baseline-instruction-set

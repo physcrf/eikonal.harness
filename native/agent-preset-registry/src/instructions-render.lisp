@@ -163,9 +163,9 @@
             :section #'%section-text)))
 
 (defun %changed-section-text (item)
-  "The section for one change render ITEM `(:change … :file …)'."
-  (let ((change (%as-instruction-change (getf item :change)))
-        (file (getf item :file)))
+  "The section for one INSTRUCTION-RENDER-ITEM."
+  (let ((change (instruction-render-item-change item))
+        (file (instruction-render-item-file item)))
     (case (instruction-change-action change)
       (:set (%additional-section-text file))
       (:remove (format nil "Instructions removed: ~a~%~%The previously loaded instructions from this file no longer apply."
@@ -173,6 +173,14 @@
       (t (format nil "Updated instructions from: ~a~%~%This file changed after it was loaded. Use the following content instead of the previously loaded instructions from this file.~%~%~a"
                  (instruction-change-path change)
                  (submitted-file-content file))))))
+
+(defun %as-instruction-render-item (item)
+  "ITEM as an INSTRUCTION-RENDER-ITEM, decoding the plist form when needed."
+  (if (typep item 'instruction-render-item)
+      item
+      (make-instruction-render-item
+       :change (%as-instruction-change (getf item :change))
+       :file (getf item :file))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Building the framed text
@@ -392,35 +400,35 @@ drop the operator's own file because the repository happened to be verbose."
 (defun render-instruction-changes (items max-bytes)
   "Render one reconciliation batch and retain only transitions that fit.
 
-ITEMS is a list of `(:CHANGE … :FILE …)' records; a change may be an
-INSTRUCTION-CHANGE or its wire plist.  Answers `(:TEXT … :CHANGES …)', the
-changes back in the wire plist form a message source carries."
-  (let* ((items (mapcar (lambda (item)
-                          (list :change (%as-instruction-change (getf item :change))
-                                :file (getf item :file)))
-                        items))
+ITEMS is a list of INSTRUCTION-RENDER-ITEM objects or their
+`(:CHANGE … :FILE …)' plist form; a change may be an INSTRUCTION-CHANGE or its
+wire plist.  Answers `(:TEXT … :CHANGES …)', the changes back in the wire plist
+form a message source carries."
+  (let* ((items (mapcar #'%as-instruction-render-item items))
          (by-absolute-path
            (loop for item in items
                  collect (cons (instruction-file-absolute-path
-                                (getf item :file))
+                                (instruction-render-item-file item))
                                item)))
-         (files (mapcar (lambda (item) (getf item :file)) items)))
+         (files (mapcar #'instruction-render-item-file items)))
     (let ((style (list :intro ""
                        :section (lambda (file)
                                   (let ((item (cdr (assoc (instruction-file-absolute-path
                                                            file)
                                                           by-absolute-path :test #'equal))))
                                     (if item
-                                        (%changed-section-text (list :change (getf item :change)
-                                                                     :file file))
+                                        (%changed-section-text
+                                         (make-instruction-render-item
+                                          :change (instruction-render-item-change item)
+                                          :file file))
                                         ""))))))
       (let ((context (%render-instruction-context files max-bytes style)))
         (list :text (getf context :text)
               :changes (loop for item in items
                              when (member (instruction-file-absolute-path
-                                           (getf item :file))
+                                           (instruction-render-item-file item))
                                           (getf context :represented)
                                           :key #'instruction-file-absolute-path
                                           :test #'equal)
                                collect (instruction-change-plist
-                                        (getf item :change))))))))
+                                        (instruction-render-item-change item))))))))

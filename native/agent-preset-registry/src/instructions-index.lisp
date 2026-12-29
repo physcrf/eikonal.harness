@@ -177,10 +177,16 @@ and TOUCHED-PATHS the directories a file touch crossed."
                                         (list :replace-previous-baseline t))
                                       (when signal (list :signal signal)))
                               file-system))
+               (included (and instructions
+                              (instruction-baseline-set-included instructions)))
+               (observed (and instructions
+                              (instruction-baseline-set-observed instructions)))
+               (rendered (and instructions
+                              (instruction-baseline-set-rendered instructions)))
                (baseline (baseline-instruction-state
-                          (getf instructions :included)))
+                          included))
                (observed-baseline (baseline-instruction-state
-                                   (getf instructions :observed)))
+                                   observed))
                (excluded-scopes (make-hash-table :test #'equal)))
           (dolist (scope (instruction-baseline-state-changes-order observed-baseline))
             (setf (gethash scope excluded-scopes) t))
@@ -201,10 +207,10 @@ and TOUCHED-PATHS the directories a file touch crossed."
                                (instruction-baseline-state-versions baseline))))))
           (when (and (not keep-visible-baseline)
                      instructions
-                     (plusp (length (getf (getf instructions :rendered) :text))))
+                     (plusp (length (getf rendered :text))))
             (let* ((baseline-content (message-content
                                       (agent-instructions-message
-                                       (getf (getf instructions :rendered) :text))))
+                                       (getf rendered :text))))
                    (replacement-scopes (make-hash-table :test #'equal))
                    (replacement-removals '()))
               (dolist (scope (instruction-baseline-state-changes-order baseline))
@@ -232,7 +238,7 @@ and TOUCHED-PATHS the directories a file touch crossed."
                 (setf authority-messages
                       (append authority-messages
                               (list (%with-baseline-source
-                                     (getf (getf instructions :rendered) :text)
+                                     (getf rendered :text)
                                      baseline-changes identity t))))
                 (setf desired-baseline t))))))
       (let* ((update (reconcile-instruction-context

@@ -272,12 +272,13 @@ unchanged or unavailable."
                    (let ((change (make-instruction-change
                                   :action :remove :scope scope :path path)))
                      (setf items (append items
-                                         (list (list :change change
-                                                     :file (make-loaded-instruction-file
-                                                            :absolute-path
-                                                            (format nil "removed:~a" scope)
-                                                            :display-path path
-                                                            :content "")))))
+                                         (list (make-instruction-render-item
+                                                :change change
+                                                :file (make-loaded-instruction-file
+                                                       :absolute-path
+                                                       (format nil "removed:~a" scope)
+                                                       :display-path path
+                                                       :content "")))))
                      (setf version-updates
                            (append version-updates
                                    (list (make-instruction-version-update
@@ -402,7 +403,10 @@ unchanged or unavailable."
                                                    :action action :scope scope
                                                    :path (instruction-file-display-path file)
                                                    :digest current-digest)))
-                                      (setf items (append items (list (list :change change :file file))))
+                                      (setf items
+                                            (append items
+                                                    (list (make-instruction-render-item
+                                                           :change change :file file))))
                                       (setf version-updates
                                             (append version-updates
                                                     (list (make-instruction-version-update

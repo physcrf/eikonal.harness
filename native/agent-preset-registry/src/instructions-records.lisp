@@ -9,7 +9,8 @@
 ;;;;
 ;;;;   Records are classes, wire shapes are plists
 ;;;;     `InstructionFile', `LoadedInstructionFile', and `InstructionTruncation'
-;;;;     are classes; a render result still carries the plist envelope.
+;;;;     are classes; `InstructionRenderItem' and `InstructionBaselineSet' too,
+;;;;     while a render result still carries the plist envelope.
 ;;;;     `InstructionChange' is a class; a message source still carries
 ;;;;     `(:ACTION … :SCOPE … :PATH … [:DIGEST …])' plists, encoded and decoded at
 ;;;;     that boundary.  `InstructionVersionState', `InstructionVersionUpdate',
@@ -81,6 +82,31 @@ budget; discovered files carry it, a bare render input need not."))
                  :display-path display-path
                  :original-bytes original-bytes
                  :included-bytes included-bytes))
+
+(defclass instruction-render-item ()
+  ((change :initarg :change :initform nil :reader instruction-render-item-change)
+   (file :initarg :file :initform nil :reader instruction-render-item-file))
+  (:documentation
+   "One reconciliation render item: CHANGE with the loaded FILE it applies to."))
+
+(defun make-instruction-render-item (&key change file)
+  "Build one reconciliation render item."
+  (make-instance 'instruction-render-item :change change :file file))
+
+(defclass instruction-baseline-set ()
+  ((rendered :initarg :rendered :initform nil
+             :reader instruction-baseline-set-rendered)
+   (observed :initarg :observed :initform nil
+             :reader instruction-baseline-set-observed)
+   (included :initarg :included :initform nil
+             :reader instruction-baseline-set-included))
+  (:documentation
+   "A loaded baseline: its rendered envelope, observed files, and included files."))
+
+(defun make-instruction-baseline-set (&key rendered observed included)
+  "Build one loaded baseline set."
+  (make-instance 'instruction-baseline-set
+                 :rendered rendered :observed observed :included included))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Instruction changes

@@ -264,9 +264,10 @@ in discovery order is kept."
   "The explicit empty replacement set for a baseline with no loaded file."
   (let ((rendered (render-agent-instruction-set '() (list :max-bytes (getf config :max-bytes)
                                                           :replace-previous-baseline t))))
-    (list :rendered (getf rendered :rendered)
-          :observed '()
-          :included (getf rendered :included))))
+    (make-instruction-baseline-set
+     :rendered (getf rendered :rendered)
+     :observed '()
+     :included (getf rendered :included))))
 
 (defun load-baseline-instruction-set (options file-system)
   "Load a baseline together with the files retained after rendering."
@@ -305,13 +306,15 @@ in discovery order is kept."
                                     (when (getf options :replace-previous-baseline)
                                       (list :replace-previous-baseline
                                             (getf options :replace-previous-baseline)))))))
-              (list :rendered (getf rendered :rendered)
-                    :observed loaded
-                    :included (getf rendered :included))))))))
+              (make-instruction-baseline-set
+               :rendered (getf rendered :rendered)
+               :observed loaded
+               :included (getf rendered :included))))))))
 
 (defun load-baseline-instructions (options file-system)
   "Discover, read, and render the baseline instruction chain."
-  (getf (load-baseline-instruction-set options file-system) :rendered))
+  (let ((loaded (load-baseline-instruction-set options file-system)))
+    (and loaded (instruction-baseline-set-rendered loaded))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Per-scope probing and reading
