@@ -163,7 +163,7 @@ whose disposal runs the service's DEACTIVATE."
                   :on (listener-capability ctx)
                   :on-prepend (prepend-listener-capability ctx)
                   :warn (warn-capability ctx)
-                  :configuration config)))
+                  :configuration (make-session-title-config (or config '())))))
     (setf (gethash ctx *title-services*) service)
     (let ((fiber (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list service) :provide nil))))
       (when (eq :failed (fiber-state fiber))
@@ -417,6 +417,15 @@ the adapter's own failure is contained here because it is not what the cases tes
                                   (list :fallback-max-words 1
                                         :fallback-max-bytes 30
                                         :max-title-bytes 20))))))
+
+(test config-object-requires-the-three-limits
+  (let ((config (make-session-title-config (default-config))))
+    (is (= 5 (session-title-config-fallback-max-words config)))
+    (is (= 40 (session-title-config-fallback-max-bytes config)))
+    (is (= 80 (session-title-config-max-title-bytes config))))
+  (is (signals-p (lambda ()
+                   (make-session-title-config
+                    (list :fallback-max-words 5))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Rename

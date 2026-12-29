@@ -51,7 +51,7 @@
   "Mount the native first-prompt provider over CTX, as the tree's row does."
   (host:context-mount-bundle ctx (list (make-first-prompt-service
                 :context ctx
-                :configuration config)) :provide nil))
+                :configuration (make-first-prompt-config (or config '())))) :provide nil))
 
 (defun plug (ctx plugin &optional config)
   "Mount PLUGIN under CTX through the native host, answering its scope fiber."
@@ -82,7 +82,7 @@ keep the instance in a table because it never looks it up by key."
                   :warn (let ((logger (context-logger ctx)))
                           (lambda (control &rest arguments)
                             (apply #'logger-warn logger control arguments)))
-                  :configuration config)))
+                  :configuration (make-session-title-config (or config '())))))
     (host:context-mount-bundle ctx (list service) :provide (list (cons :session-title-service
                                 +session-title-service-name+)))))
 
@@ -145,8 +145,10 @@ keep the instance in a table because it never looks it up by key."
 ;;; ---------------------------------------------------------------------------
 
 (test validates-config-and-refuses-a-partial-one
-  (is (null (nth-value 1 (validate-first-prompt-config (llm-config)))))
-  (is (not (null (nth-value 1 (validate-first-prompt-config (list :target-words 5)))))))
+  (is (string= "title-route"
+               (first-prompt-config-provider
+                (make-first-prompt-config (llm-config)))))
+  (is (signals-p (lambda () (make-first-prompt-config (list :target-words 5))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The selector

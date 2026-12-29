@@ -18,7 +18,7 @@
 ;;;; The package is the native port's own, and the native service protocol is USEd
 ;;;; because this module defines one service whose ACTIVATE and DEACTIVATE are
 ;;;; specializations.  The service key, the projection keys, the conditions, the
-;;;; configuration schema, and every operation live here; nothing is imported
+;;;; configuration, and every operation live here; nothing is imported
 ;;;; from another session-title module.
 ;;;;
 ;;;; HOST is imported for one facility only
@@ -30,6 +30,7 @@
 (defpackage #:eikonal.harness.native.session-title
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-const
     #:schema-min
     #:schema-natural
@@ -89,8 +90,12 @@
    #:+all-prompts-mode+
    #:+max-safe-integer+
 
-   ;; the projection declarations and the config schema
-   #:+session-title-config-schema+
+   ;; the projection declarations and the configuration
+   #:session-title-config
+   #:make-session-title-config
+   #:session-title-config-fallback-max-words
+   #:session-title-config-fallback-max-bytes
+   #:session-title-config-max-title-bytes
    #:+title-projection-schema+
    #:+title-input-state-schema+
    #:+title-projection-definition+

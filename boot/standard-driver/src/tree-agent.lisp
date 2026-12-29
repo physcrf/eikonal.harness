@@ -844,7 +844,8 @@ provider."
   :warn (let ((logger (eikonal.harness.native.host:context-logger host)))
           (lambda (control &rest arguments)
             (apply #'eikonal.harness.native.host:logger-warn logger control arguments)))
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.session-title:make-session-title-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.compaction-image-offload:compaction-image-offload-service (host config)
@@ -983,7 +984,9 @@ provider."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.session-title-first-prompt-llm:first-prompt-service (host config)
   :context host
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.session-title-first-prompt-llm:make-first-prompt-config
+   config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.llm-retry:llm-retry-service (host config)

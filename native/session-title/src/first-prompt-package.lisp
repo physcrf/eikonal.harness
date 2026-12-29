@@ -3,7 +3,7 @@
 ;;;; Upstream is one npm package with one source file that exports `name',
 ;;;; `inject', `Config', and `apply'.  A Common Lisp plugin is one DEFPLUGIN, so
 ;;;; the four are the plugin's declaration and the installer it names; the
-;;;; package re-exports the name, the inject list, the schema, and the installer
+;;;; package re-exports the name, the inject list, the configuration, and the installer
 ;;;; for the suite and for a host that composes the plugin by hand.
 ;;;;
 ;;;; This package also owns the shared model-backed title policy that used to be
@@ -22,13 +22,13 @@
 (defpackage #:eikonal.harness.native.session-title-first-prompt-llm
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
+    #:defconfig
     #:schema-min
     #:schema-number
     #:schema-object
     #:schema-required
     #:schema-step
-    #:schema-string
-    #:schema-validate)
+    #:schema-string)
   (:import-from #:eikonal.harness.native.session
                 #:+sessions-service-name+
                 #:session-append
@@ -69,8 +69,15 @@
    ;; this plugin
    #:+first-prompt-plugin-name+
    #:+first-prompt-inject+
-   #:+first-prompt-config-schema+
-   #:validate-first-prompt-config
+   #:first-prompt-config
+   #:make-first-prompt-config
+   #:first-prompt-config-target-words
+   #:first-prompt-config-target-cjk-characters
+   #:first-prompt-config-max-input-bytes
+   #:first-prompt-config-max-output-tokens
+   #:first-prompt-config-timeout-ms
+   #:first-prompt-config-provider
+   #:first-prompt-config-model
    #:session-title-first-prompt-select-messages
    #:apply-session-title-first-prompt-llm
    #:first-prompt-service #:make-first-prompt-service

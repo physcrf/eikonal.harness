@@ -345,7 +345,9 @@ over them, then the tools and the loop.")
          'eikonal.harness.native.llm:llm
          eikonal.harness.native.session:+sessions-service-name+)
    :context host
-   :configuration config))
+   :configuration
+   (eikonal.harness.native.session-title-first-prompt-llm:make-first-prompt-config
+    config)))
 
 (defun %llm-retry-service (host config)
   (make-instance 'eikonal.harness.native.llm-retry:llm-retry-service
@@ -603,7 +605,9 @@ over them, then the tools and the loop.")
                    (lambda (control &rest arguments)
                      (apply #'eikonal.harness.native.host:logger-warn
                             logger control arguments)))
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.session-title:make-session-title-config
+                  config)))
 
 (defun %session-feedback-service (host config)
   (declare (ignore config))

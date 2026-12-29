@@ -10,8 +10,8 @@
   (:import-from #:eikonal.harness.native.session-title-first-prompt-llm
                 #:+first-prompt-plugin-name+
                 #:+first-prompt-inject+
-                #:+first-prompt-config-schema+
-                #:validate-first-prompt-config
+                #:make-first-prompt-config
+                #:first-prompt-config-provider
                 #:session-title-first-prompt-select-messages
                 #:apply-session-title-first-prompt-llm
                 #:first-prompt-service #:make-first-prompt-service
@@ -51,6 +51,7 @@
   (:import-from #:eikonal.harness.native.session-title
                 #:+session-title-service-name+
                 #:make-session-title-service
+                #:make-session-title-config
                 #:session-title-get
                 #:session-title-refresh
                 #:session-title-snapshot-message-seqs

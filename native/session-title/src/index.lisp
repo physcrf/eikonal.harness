@@ -104,20 +104,33 @@ named here either.")
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defun %positive-integer-schema ()
-  "A schema accepting integers of one or more."
-  (schema-min (schema-step (schema-number) 1) 1))
+(defconfig session-title-config
+  ((fallback-max-words
+    :type :positive-integer
+    :required t
+    :documentation "The fallback title length in words.")
+   (fallback-max-bytes
+    :type :positive-integer
+    :required t
+    :documentation "The fallback title byte budget.")
+   (max-title-bytes
+    :type :positive-integer
+    :required t
+    :documentation "The accepted-title byte budget.")))
 
-(defparameter +session-title-config-schema+
-  (schema-object
-   (list :fallback-max-words (%positive-integer-schema)
-         :fallback-max-bytes (%positive-integer-schema)
-         :max-title-bytes (%positive-integer-schema)))
-  "The deployment configuration a title service accepts.
+(defun %config-plist (configuration)
+  "Answer the plist the resolver reads from CONFIGURATION.
 
-All three limits are required, as upstream's `.required()' fields are; the
-cross-field rule that the fallback budget may not exceed the accepted-title budget
-is checked by RESOLVE-SESSION-TITLE-CONFIG, which owns the sentence a caller sees.")
+CONFIGURATION is a SESSION-TITLE-CONFIG built by the composition entry; a raw
+plist passes through for a direct caller."
+  (if (not (typep configuration 'session-title-config))
+      configuration
+      (list :fallback-max-words
+            (session-title-config-fallback-max-words configuration)
+            :fallback-max-bytes
+            (session-title-config-fallback-max-bytes configuration)
+            :max-title-bytes
+            (session-title-config-max-title-bytes configuration))))
 
 (defun %config-positive-integer (name value)
   "Refuse VALUE unless it is a configuration integer of one or more, naming NAME."
@@ -126,23 +139,24 @@ is checked by RESOLVE-SESSION-TITLE-CONFIG, which owns the sentence a caller see
            :message (format nil "session-title: ~a must be a positive integer" name)))
   value)
 
-(defun resolve-session-title-config (config)
-  "Validate one deployment CONFIG and answer a detached resolved plist.
+(defun resolve-session-title-config (configuration)
+  "Validate one deployment CONFIGURATION and answer a detached resolved plist.
 
 Missing configuration, a non-positive or fractional limit, and a fallback budget
 larger than the accepted-title budget are each refused with the same sentence the
 original throws."
-  (unless (consp config)
-    (error 'session-title-error :message "session-title: configuration is required"))
-  (let ((words (%config-positive-integer "fallbackMaxWords" (getf config :fallback-max-words)))
-        (bytes (%config-positive-integer "fallbackMaxBytes" (getf config :fallback-max-bytes)))
-        (max-bytes (%config-positive-integer "maxTitleBytes" (getf config :max-title-bytes))))
-    (when (> bytes max-bytes)
-      (error 'session-title-error
-             :message "session-title: fallbackMaxBytes must not exceed maxTitleBytes"))
-    (deep-freeze (list :fallback-max-words words
-                       :fallback-max-bytes bytes
-                       :max-title-bytes max-bytes))))
+  (let ((config (%config-plist configuration)))
+    (unless (consp config)
+      (error 'session-title-error :message "session-title: configuration is required"))
+    (let ((words (%config-positive-integer "fallbackMaxWords" (getf config :fallback-max-words)))
+          (bytes (%config-positive-integer "fallbackMaxBytes" (getf config :fallback-max-bytes)))
+          (max-bytes (%config-positive-integer "maxTitleBytes" (getf config :max-title-bytes))))
+      (when (> bytes max-bytes)
+        (error 'session-title-error
+               :message "session-title: fallbackMaxBytes must not exceed maxTitleBytes"))
+      (deep-freeze (list :fallback-max-words words
+                         :fallback-max-bytes bytes
+                         :max-title-bytes max-bytes)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The provider registration vocabulary

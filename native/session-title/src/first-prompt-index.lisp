@@ -37,17 +37,52 @@ that can actually generate a title.")
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +first-prompt-config-schema+
-  (schema-object (session-title-llm-config-fields))
-  "This plugin's own Loader schema over the shared fields.
+(defconfig first-prompt-config
+  ((target-words
+    :type :positive-integer
+    :required t
+    :documentation "The fallback title length in words.")
+   (target-cjk-characters
+    :type :positive-integer
+    :required t
+    :documentation "The fallback title length in CJK characters.")
+   (max-input-bytes
+    :type :positive-integer
+    :required t
+    :documentation "The input byte budget for the title call.")
+   (max-output-tokens
+    :type :positive-integer
+    :required t
+    :documentation "The output token budget for the title call.")
+   (timeout-ms
+    :type :positive-integer
+    :required t
+    :documentation "The title call deadline in milliseconds.")
+   (provider
+    :type :string
+    :documentation "The model route provider, or NIL for the configured default.")
+   (model
+    :type :string
+    :documentation "The model id, or NIL for the configured default.")))
 
-The original repeats the field object per plugin because the Loader walks each
-plugin's schema statically; sharing the object would make one plugin's schema the
-other's.")
+(defun %config-plist (configuration)
+  "Answer the plist the shared title policy reads from CONFIGURATION.
 
-(defun validate-first-prompt-config (config)
-  "Validate CONFIG against this plugin's schema, for the plugin's CONFIG slot."
-  (schema-validate +first-prompt-config-schema+ config))
+CONFIGURATION is a FIRST-PROMPT-CONFIG built by the composition entry; a raw
+plist passes through for a direct caller."
+  (if (not (typep configuration 'first-prompt-config))
+      configuration
+      (let ((provider (first-prompt-config-provider configuration))
+            (model (first-prompt-config-model configuration)))
+        (append
+         (list :target-words (first-prompt-config-target-words configuration)
+               :target-cjk-characters
+               (first-prompt-config-target-cjk-characters configuration)
+               :max-input-bytes (first-prompt-config-max-input-bytes configuration)
+               :max-output-tokens (first-prompt-config-max-output-tokens configuration)
+               :timeout-ms (first-prompt-config-timeout-ms configuration))
+         (when provider (list :provider provider))
+         (when model (list :model model))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The selector
@@ -72,7 +107,7 @@ rather than by the shared call policy."
 (defun apply-session-title-first-prompt-llm (ctx config)
   "Register the first-prompt model provider through CTX and answer NIL."
   (register-session-title-llm-provider
-   ctx config +first-prompt-plugin-name+ :first-prompt
+   ctx (%config-plist config) +first-prompt-plugin-name+ :first-prompt
    #'session-title-first-prompt-select-messages))
 
 (define-service first-prompt-service

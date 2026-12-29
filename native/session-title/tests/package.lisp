@@ -20,7 +20,10 @@
                 #:+title-input-projection-key+
                 #:+first-prompt-mode+
                 #:+all-prompts-mode+
-                #:+session-title-config-schema+
+                #:make-session-title-config
+                #:session-title-config-fallback-max-words
+                #:session-title-config-fallback-max-bytes
+                #:session-title-config-max-title-bytes
                 #:+title-projection-schema+
                 #:+title-input-state-schema+
                 #:+title-projection-definition+
