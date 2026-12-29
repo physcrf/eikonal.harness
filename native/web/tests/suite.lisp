@@ -110,7 +110,9 @@ The service is constructed with the registration context and the row's
 configuration, then provided to the surrounding tree under +WEB-SERVICE-NAME+,
 which is the native package's own service key.  Answers (VALUES CTX WEB)."
   (let* ((ctx (make-context))
-         (web (make-web-runtime :context ctx :configuration config)))
+         (web (make-web-runtime
+               :context ctx
+               :configuration (make-web-config config))))
     (eikonal.harness.util.test-support:mount-test-plugin ctx 'native-context-plugin (list :services (list web)
            :provide (list (cons :web-runtime +web-service-name+))))
     (values ctx (context-get ctx +web-service-name+))))

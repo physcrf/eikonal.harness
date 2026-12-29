@@ -22,10 +22,7 @@
 (defpackage #:eikonal.harness.native.web
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.config
-    #:schema-object
-    #:schema-string
-    #:schema-validate
-    #:validation-error)
+    #:defconfig)
   (:import-from #:eikonal.harness.native.llm
                 #:harness.error
                 #:harness.error.code
@@ -47,6 +44,10 @@
    #:web-runtime-context
    #:web-runtime-configuration
    #:web-runtime-environment
+   #:web-config
+   #:make-web-config
+   #:web-config-search-provider
+   #:web-config-fetch-provider
 
    ;; request and result vocabulary
    #:web-search-request

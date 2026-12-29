@@ -664,7 +664,8 @@ over them, then the tools and the loop.")
   (make-instance 'eikonal.harness.native.web:web-runtime
                  :name eikonal.harness.native.web:+web-service-name+
                  :context host
-                 :configuration config))
+                 :configuration
+                 (eikonal.harness.native.web:make-web-config config)))
 
 (defun %web-search-deepseek-service (host config)
   (make-instance 'eikonal.harness.native.web-search-deepseek:web-search-deepseek-service

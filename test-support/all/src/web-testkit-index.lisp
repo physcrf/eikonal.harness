@@ -15,7 +15,8 @@ code.  A test that previously mounted the ported `web-runtime' plugin calls this
 instead."
   (let ((web (eikonal.harness.native.web:make-web-runtime
               :context ctx
-              :configuration configuration)))
+              :configuration
+              (eikonal.harness.native.web:make-web-config configuration))))
     (values web
             (host:context-mount-bundle ctx (list web) :provide (list (cons :web-runtime
                                         eikonal.harness.native.web:+web-service-name+))))))

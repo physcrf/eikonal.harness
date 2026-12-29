@@ -51,16 +51,15 @@
 ;;;;     upstream's `defservice' with `:config' and `:provide' becomes WEB-RUNTIME, a
 ;;;;     plain DEFINE-SERVICE class; the composition provides the instance under
 ;;;;     the consumer-visible key.
-;;;;     CONTEXT (the registration context), CONFIGURATION (the row's own plist),
-;;;;     and ENVIRONMENT (the launch environment capability) are constructor
-;;;;     arguments.
-;;;;     ACTIVATE validates the configuration and resolves the two provider pins;
-;;;;     the registries exist from construction, so a provider that activates
-;;;;     before this service still lands in the same table.  The service owns no
-;;;;     registration of its own — every provider registration is an effect on
-;;;;     the caller's context — so its disposer list is empty, and DEACTIVATE
-;;;;     runs it reversed all the same, the contract every native service keeps
-;;;;     for the effects it does own.
+;;;;     CONTEXT (the registration context), CONFIGURATION (the composition's
+;;;;     validated WEB-CONFIG), and ENVIRONMENT (the launch environment capability)
+;;;;     are constructor arguments.  ACTIVATE resolves the two provider pins; the
+;;;;     registries exist from construction, so a provider that activates before
+;;;;     this service still lands in the same table.  The service owns no
+;;;;     registration of its own — every provider registration is an effect on the
+;;;;     caller's context — so its disposer list is empty, and DEACTIVATE runs it
+;;;;     reversed all the same, the contract every native service keeps for the
+;;;;     effects it does own.
 
 (in-package #:eikonal.harness.native.web)
 
@@ -235,29 +234,20 @@ provider without an opinion counts as ready.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schema-object
-   (list :search-provider (schema-string)
-         :fetch-provider (schema-string)))
-  "The plugin's configuration shape: the two provider pins, both optional.
+(defun %optional-string-p (value)
+  "Whether VALUE is a string or states nothing."
+  (or (null value) (stringp value)))
 
-The same fields the environment overrides feed, so there is no hidden priority
-chain.  Values outside the shape are refused by the schema.")
+(deftype optional-string ()
+  '(satisfies %optional-string-p))
 
-(defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIGURATION slot.
-
-Answers `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)' when the schema refuses
-an entry.  The plugin's `:config' slot ran this before activation; ACTIVATE calls
-it at the same point, so an unusable composition row registers nothing."
-  (schema-validate +config-schema+ config))
-
-(defun %resolve-config (config)
-  "Validate CONFIG, re-signalling every issue as the framework's config refusal."
-  (multiple-value-bind (value issues) (validate-config config)
-    (when issues
-      (error 'validation-error :issues issues))
-    value))
+(defconfig web-config
+  ((search-provider
+    :type optional-string :default nil
+    :documentation "The pinned search provider id, or NIL for environment selection.")
+   (fetch-provider
+    :type optional-string :default nil
+    :documentation "The pinned fetch provider id, or NIL for environment selection.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -277,12 +267,11 @@ WEB_PROVIDER_AMBIGUOUS; no id configured with none is WEB_PROVIDER_UNAVAILABLE.
 
 CONTEXT is the registration context a consumer passes with a provider, and the
 context the launch environment falls back through.  CONFIGURATION is the row's
-own configuration plist; ACTIVATE validates it and resolves the two pins.
-ENVIRONMENT is the launch environment capability the operational overrides are
-read from, NIL when the composition supplies none — the inherited process
-environment then fills it, as `process.env' would upstream.  The class is a plain
-CLOS object; the composition provides the instance under the consumer-visible
-key.")
+validated WEB-CONFIG; ACTIVATE resolves the two pins from it.  ENVIRONMENT is the
+launch environment capability the operational overrides are read from, NIL when
+the composition supplies none — the inherited process environment then fills it,
+as `process.env' would upstream.  The class is a plain CLOS object; the
+composition provides the instance under the consumer-visible key.")
   ((search-providers :initform (make-hash-table :test #'equal)
                      :accessor %search-providers)
    (fetch-providers :initform (make-hash-table :test #'equal)
@@ -302,23 +291,22 @@ key.")
       (and entry (launch-environment-entry-value entry)))))
 
 (defmethod activate ((runtime web-runtime))
-  "Validate the configuration, then resolve the two provider pins.
+  "Resolve the two provider pins from the configuration and environment.
 
 The registries are built by the class's initforms rather than here, so a provider
 whose own service activates before this one still registers into the same table
 and the start order cannot silently drop it.  The service owns no registration of
 its own; every provider registration is an effect on the caller's context, so the
 disposer list starts empty and DEACTIVATE keeps the same contract."
-  (let* ((configuration (%resolve-config
-                         (web-runtime-configuration runtime)))
+  (let* ((configuration (web-runtime-configuration runtime))
          (environment (or (web-runtime-environment runtime)
                           (let ((context (web-runtime-context runtime)))
                             (when context (launch-environment-of context))))))
     (setf (%search-provider-id runtime)
-          (or (getf configuration :search-provider)
+          (or (web-config-search-provider configuration)
               (%environment-value environment +search-provider-env+))
           (%fetch-provider-id runtime)
-          (or (getf configuration :fetch-provider)
+          (or (web-config-fetch-provider configuration)
               (%environment-value environment +fetch-provider-env+)))
     runtime))
 

@@ -567,7 +567,8 @@ provider."
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.web:web-runtime (host config)
   :context host
-  :configuration config)
+  :configuration
+  (eikonal.harness.native.web:make-web-config config))
 
 (eikonal.harness.native.host:define-hosted-service
     eikonal.harness.native.agent-instructions:agent-instructions-service (host config)
