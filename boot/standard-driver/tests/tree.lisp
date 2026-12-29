@@ -89,15 +89,17 @@ whole face from 0.2.1.")
     (when (getf entry :group)
       (is (listp (getf entry :config))))))
 
-(test some-host-rows-schedule-on-service-dependencies
+(test host-face-rows-schedule-on-service-dependencies
   (let ((rows (host-rows (test-config))))
-    (dolist (id '("agent" "sandbox-policy" "llm-retry" "tools"
-                  "tool-executor-native" "llm-deepseek" "agent-loop"))
-      (let ((row (find id rows :key (lambda (entry) (getf entry :id))
-                       :test #'string=)))
-        (is (not (null row)))
-        (is (null (getf row :inject))
-            (format nil "row ~a still declares :inject" id)))))
+    (dolist (row rows)
+      ;; PERMISSION-PRESET-SERVICE validates mandatory constructor arguments in
+      ;; its constructor, so that row keeps :inject until that check moves to
+      ;; activation (or the loader learns the dependency before construction).
+      (if (equal "permission" (getf row :id))
+          (is (not (null (getf row :inject)))
+              "the permission row keeps :inject for construction-time checks")
+          (is (null (getf row :inject))
+              (format nil "row ~a still declares :inject" (getf row :id))))))
   (let* ((config (test-config))
          (driver (start config)))
     (unwind-protect
