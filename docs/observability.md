@@ -1,6 +1,7 @@
 # 可观测性（HA1.6）
 
-> 状态：第四段（2026-12-29）。host logger 的可插拔 sink 与文本脱敏（第一段）、
+> 状态：第四段（2026-12-29）；2026-12-30 校正构造入口来源。host logger 的可插拔
+> sink 与文本脱敏（第一段）、
 > `native.metrics` 的派生指标（第二段）、`:request/versions` 版本标签（第三段）
 > 之上，新增 `:tool/timing` 事件记录工具体 dispatch→settle 的真实墙钟；metrics
 > 把它合并为 `:body-duration-ms`。OTel 等服务化后端留待后续。
@@ -12,10 +13,11 @@
 
 ## 1. 日志 sink
 
-- [`logger.lisp`](../native/host/src/logger.lisp) 的 `make-host-context` 接受
+- [`context.lisp`](../native/host/src/context.lisp) 的 `make-host-context` 接受
   `:log-sink`（一个接收 `message` 的函数）、`:log-threshold`（四个 level 常量
-  之一）与 `:log-buffer-size`（正整数）。这些本来就在 host 层可插拔，只是标准树
-  与 minimal 树以前总是用默认值。
+  之一）与 `:log-buffer-size`（正整数）；它把这三个值交给
+  [`logger.lisp`](../native/host/src/logger.lisp) 的 `make-logger-service`。这些本来
+  就在 host 层可插拔，只是标准树与 minimal 树以前总是用默认值。
 - standard/minimal driver 现在从 `:config-overrides` 读取这三个值，验证后传给
   `make-host-context`；未声明选项仍走 composition 通道。一个 standard 例子：
 

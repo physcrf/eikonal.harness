@@ -1,6 +1,6 @@
 # reload / live 语义矩阵（P8.4）
 
-> 2026-12-09。协议：`RELOAD-SERVICE` = `DEACTIVATE` → `MIGRATE-STATE` → `ACTIVATE`，
+> 2026-12-09；2026-12-30 复核 sessions 行。协议：`RELOAD-SERVICE` = `DEACTIVATE` → `MIGRATE-STATE` → `ACTIVATE`，
 > 在**同一个实例**上执行（[`native/service/src/service.lisp`](../native/service/src/service.lisp)）。
 > 槽位里的状态天然保留；活状态若在槽位之外（全局注册表、OS 句柄、外部监听器），必须由
 > `DEACTIVATE` 撤销、`ACTIVATE` 重建，或提供 `MIGRATE-STATE`。失败的 reload 会把实例
@@ -17,7 +17,7 @@
 
 | 服务 | 状态所在 | 重载结果 |
 |---|---|---|
-| `sessions`（session store） | 槽位：事件向量、序号、订阅者 | 身份保持；订阅者由 ACTIVATE 重建 |
+| `sessions`（session store） | 槽位：entries（live 表）、counter、projections；事件向量在 session 对象上 | 身份保持；store 自身不安装订阅或注册（live 表与 projections 由调用方 context/fiber 管理），ACTIVATE 只重置空的 disposer 列表，DEACTIVATE 不碰 live 表与 projections |
 | `session-persistence`（JSONL） | 槽位：root、编码、live 路由表 | 身份保持；live 监听器撤销后重建 |
 | `session-title` | 槽位：store/projections/agents；投影注册 | 身份保持；投影单元与监听器撤销后重建 |
 | `goals` | 槽位：durable projection handle、activation 标志 | 身份保持；projection unit 与监听器撤销后重建 |

@@ -1,6 +1,6 @@
 # 架构一页纸
 
-> 状态：2026-12-03 按 P7 形态重写；2026-12-17 清理历史指向；2026-12-20 对齐文档检查说明。目标读者是新维护者：
+> 状态：2026-12-03 按 P7 形态重写；2026-12-17 清理历史指向；2026-12-20 对齐文档检查说明；2026-12-30 对齐 agent runner 写归属与回合提交模型。目标读者是新维护者：
 > 先读这一页，再按需进入 [`native-architecture.md`](native-architecture.md)（七不变量）、
 > [`image-deployment.md`](image-deployment.md) 与各系统文件头。数字以
 > [`../tools/stats.py`](../tools/stats.py) 与 [`../tools/audit-native.py`](../tools/audit-native.py) 为准。
@@ -41,9 +41,10 @@ step（system-prompt assemble → 同步 LLM 往返 → tool-call batch → sess
 `turn/end`。`boot.standard-driver:start` 挂 host face + preset 行；`boot.minimal:boot-tree`
 挂最小档；进程宿主（socket/terminal）在 minimal 驱动/宿主层，不在核心。
 
-同系统的 `start-turn` 是**加性**非阻塞包装：新线程驱动同一回合，返回 `turn-job`，
-`turn-job-wait` 给出与 `run-turn` 相同的三个值并重抛回合内失败，`turn-job-cancel`
-转调 `agent-cancel`。一个 agent 仍由调用方串行化。
+同系统的 `start-turn` 是**加性**非阻塞入口：把回合提交到该 agent 自己的 runner 线程
+（没有 runner 时先建一个并复用），返回 `turn-job`；`turn-job-wait` 给出与 `run-turn`
+相同的三个值并重抛回合内失败，`turn-job-cancel` 转调 `agent-cancel`。同一 agent 的
+回合由 runner 的命令邮箱串行化，不需要调用方串行化；`run-turn` 是同一路径的同步等待。
 
 ## 3. 工具调用
 
@@ -76,12 +77,13 @@ waterfall → tool body → `tools/post-execute` waterfall → `tools/result` /
 
 ## 5. 并发
 
-**单写者**：context 树、服务激活、工具注册、session 日志写由 boot/driver 线程拥有；
-工具 body 可在线程池并行，扇入端单线程、按模型序提交结果；事件监听器表按 host context
-的 fiber 所有权管理。取消是 `util/timeout` 的可轮询 signal，不是 `AbortSignal`；流式
-HTTP 在每个 mailbox 等待点检查，中止时关闭响应流、回收 reader 线程并抛
-`HTTP_REQUEST_ABORTED`。规则与已知不支持项见
-[`concurrency-contract.md`](concurrency-contract.md)。
+**单写者**：context 树、服务激活、工具注册由 boot/driver 线程拥有；每个 agent 的
+session 日志写由该 agent 的 runner 线程拥有（回合经该线程的命令邮箱串行提交，见
+[`agent-thread.md`](agent-thread.md)）；工具 body 可在线程池并行，扇入端单线程、按
+模型序提交结果；事件监听器表按 host context 的 fiber 所有权管理。取消是
+`util/timeout` 的可轮询 signal，不是 `AbortSignal`；流式 HTTP 在每个 mailbox 等待点
+检查，中止时关闭响应流、回收 reader 线程并抛 `HTTP_REQUEST_ABORTED`。规则与已知
+不支持项见 [`concurrency-contract.md`](concurrency-contract.md)。
 
 ## 6. 服务、配置与生命周期
 
@@ -104,7 +106,7 @@ debug + hold。配置优先级：命令行 > `--config` 单个 plist > 环境变
 契约见 [`image-deployment.md`](image-deployment.md)。
 
 ```sh
-HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + image 探针
+HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + warnings + doc-drift + image 探针
 HOME=/home/crf ./tools/nightly.sh           # 全量：/tests + scenario + audit + bench + 生成物检查
 python3 tools/check-doc-drift.py            # 文档链接、源码路径与生成计数
 HOME=/home/crf ./check-warnings.sh          # 生产 WARNING=0

@@ -1,6 +1,6 @@
 # Image 部署与热更新（P6）
 
-> 状态：P6 已交付（2026-12-03），P7 已完成；2026-12-04 把“门禁”措辞改为探针。
+> 状态：P6 已交付（2026-12-03），P7 已完成；2026-12-04 把“门禁”措辞改为探针；2026-12-30 复核 `:config-overrides` 措辞。
 > 对应 [`native-architecture.md`](native-architecture.md) 的 I6 与
 > [`native-roadmap.md`](native-roadmap.md) 的 P6；先读
 > [`architecture.md`](architecture.md) §1。目标：prod image 用 `save-lisp-and-die` 生成，
@@ -69,7 +69,7 @@ eikonal-harness [options]
 优先级：**命令行 > 配置文件 > 环境变量**（`config-options` 把命令行 plist 放在文件
 plist 之前，`RESOLVE-CONFIG` 读第一个出现者）。
 
-两个程序内部部署策略键放在 `:config-overrides`（不写进配置文件）：
+两个程序内部部署策略键不作为配置文件顶层键，而是放在 `:config-overrides` 下（配置文件本身允许该键）：
 `:compaction-policy` 与 `:tool-result-pruner-policy`。标准驱动的 `agent-rows` 把它们
 交给 `compaction-basic` 与 `tool-result-pruner` 两行的 `:config`；键缺失时仍用服务
 默认值。agent face 是独立的 preset 树，按 id 的 patch 到不了里面，所以部署要调这两行
@@ -126,9 +126,10 @@ SERVICE → activate SERVICE`。对象身份保持不变（`service` 实例不�
 是 host 的入口，服务未激活时拒绝，失败时把服务标记为 inactive、把 condition 记录在
 scope fiber 上并原样重抛。
 
-- **session store 不需要 migrate-state**：`native/session/src/store.lisp` 的 `activate` /
-  `deactivate` 刻意不清 live table 与 projection 列表；reload `:sessions` 后 session
-  对象、事件、agent 的 `agent-session` 链接都还在。
+- **session store 不需要 migrate-state**：`native/session/src/store.lisp` 的
+  `session-store` 继承 `disposable-service-mixin`，没有自建的 `activate`/`deactivate`
+  方法；继承的实现只重置/清空空的 disposer 列表，不碰 live table 与 projection 列表。
+  reload `:sessions` 后 session 对象、事件、agent 的 `agent-session` 链接都还在。
 - **需要迁移的新服务**实现
   `(defmethod eikonal.harness.native.host:migrate-state ((service my-service)) ...)`；它在
   `deactivate` 与 `activate` 之间调用，只搬“活状态”（计数、缓存、未落盘队列），不要

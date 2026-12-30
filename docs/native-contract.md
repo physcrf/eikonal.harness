@@ -1,6 +1,6 @@
 # 原生契约（HN1.0）
 
-> 状态：2026-12-29 作者确认；HN1 的起点契约。相关任务页见 eikonal 的
+> 状态：2026-12-29 作者确认；HN1 的起点契约（2026-12-30 对齐公开 API 入口与依赖清单）。相关任务页见 eikonal 的
 > [`documentation/tasks/HN1-harness-native-lisp.md`](../../eikonal/documentation/tasks/HN1-harness-native-lisp.md)。
 > 本文记录“哪些形状是原生决定、由谁做决定、哪些格式仍需互操作”，不是新的实现
 > 规格。现有架构见 [`architecture.md`](architecture.md)，硬不变量见
@@ -17,7 +17,7 @@
 
 | 域对象 | 归属 | 边界 |
 |---|---|---|
-| agent / turn-job | `native/agent`、`native/agent-loop`、`boot/turn` | 一个 agent 由调用方串行化；turn-job 是可等待、可取消的回合句柄 |
+| agent / turn-job | `native/agent`、`native/agent-loop`、`boot/turn` | 回合提交到 agent 自己的 runner 线程，同一 agent 的回合由命令邮箱串行化；turn-job 是可等待、可取消的回合句柄 |
 | session | `native/session` | 会话事件是 typed event 对象；JSONL 只是 codec 出口 |
 | event | `native/session` | `handle-event` 是 listener 的 decode 边界；typed reader 只读 decode 后的对象；raw plist 只在 decode/encode 边界，不再进入内部表示 |
 | execution | `native/tools` | scheduler、pipeline、tool body 共用的唯一调用形状 |
@@ -71,15 +71,25 @@ agent（one-shot 与 continuable）在发布后各自建立 runner，回合在�
 
 ## 5. 公开 API
 
-`eikonal.harness.api` 是 eikonal 唯一依赖的接入面；HTTP host、CLI、桌面入口都是
-适配层。入口集是原有的 session 打开/run-turn/工具事件/审批/持久化 flush/context
-provider 十个，加上 HN1.1 的 driver 与回合入口（`resolve-config`、`boot-tree`、
-`dispose-tree`、`resume-agent`、`turn-transcript`、`default-recovery-policy`）。
+`eikonal.harness.api` 是 eikonal 唯一依赖的 API 接入面；HTTP host、CLI、桌面入口都是
+适配层。当前入口（以 [`api/src/package.lisp`](../api/src/package.lisp) 的 `:export`
+为完整清单，共 25 个）：
+
+- 原有十个：`open-session`、`run-turn`、`register-tool`、`on-event`、
+  `set-approval-policy`、`flush-session-store`、`define-context-provider`、
+  `context-sections`、`context-prompt`、`define-tool`。
+- HN1.1 driver / 回合入口：`resolve-config`、`configuration-option`、`boot-tree`、
+  `dispose-tree`、`resume-agent`、`turn-transcript`、`default-recovery-policy`。
+- HN1.5 非阻塞回合句柄：`start-turn`、`turn-job`、`turn-job-p`、`turn-job-agent`、
+  `turn-job-thread`、`turn-job-done-p`、`turn-job-wait`、`turn-job-cancel`。
+
 宿主持有的值、服务名、条件类、请求事件符号，以及 goal/plan/compaction/subagent
 等对象上的操作在 `eikonal.harness.api.values`；两个系统合起来是公开 API 层。
-eikonal 聊天后端只依赖这两个系统（不依赖 boot/native）。API 不暴露临时 plist，也不
-要求调用方知道 boot/native 系统名。内部系统可以重构，公开 API 的调用方不需要跟着改
-依赖。
+eikonal 聊天后端只依赖公开 API（`eikonal.harness.api` / `api.values`）与公开工具库
+（`eikonal.harness.util.json` / `eikonal.harness.util.timeout`），不依赖 boot/native；
+依赖清单见 eikonal 的 `code/chat/harness/eikonal.chat.harness.asd`。API 不暴露临时
+plist，也不要求调用方知道 boot/native 系统名。内部系统可以重构，公开 API 的调用方
+不需要跟着改依赖。
 
 HN1.2 的恢复控制平面同样经 `api.values` 暴露：`provider-request-failed` /
 `turn-budget-exhausted` 条件及其槽、`retry-model-request` / `use-fallback-chunks` /

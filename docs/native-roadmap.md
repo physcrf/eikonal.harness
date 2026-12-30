@@ -1,6 +1,6 @@
 # 原生路线图：从移植终态到 Lisp 原生系统
 
-> 状态：**P0–P7 已完成（2026-12-03）；P8「语义加固」是现行计划**。本文只保留
+> 状态：**P0–P7 已完成（2026-12-03）；P8「语义加固」是现行计划**。2026-12-30 复核 P7 的 I3 计数。本文只保留
 > P0–P7 阶段结论与 P8 计划；带日期的过程快照已删除，历史记录见
 > [`history/`](history/README.md)。当前形态以 [`../README.md`](../README.md)、
 > [`native-architecture.md`](native-architecture.md) 为准。
@@ -44,8 +44,8 @@
   身份与事件。
 - **P7 收尾**：`Port of` 头改写、文档刷新、死代码清理、七不变量逐条打勾；
   `context-get` 的 `native/*/src` 计数收窄到 2 处边界例外（command-goal /
-  session-title；`audit-native.py` I3 的全生产计数为 9，含 boot/turn、boot/standard-driver
-  与 api 转发，见
+  session-title；`audit-native.py` I3 的全生产计数 P7 阶段记录为 9，2026-12-30 复跑为
+  11：native 边界 2 + boot/turn 4 + boot/standard-driver 3 + api 转发 1 + eval 1，见
   [`native-architecture.md`](native-architecture.md) §1.1）；`bench-native` 探针接入
   `ci-test.sh`。
 - **P7.5 语义收口**：`host-service` 的 optional 契约（absence 与 lookup failure 分开）；

@@ -1,7 +1,7 @@
 # 失败与结果：condition / tool-result / outcome 三层
 
 > 状态：2026-11-06 建立；2026-12-04 复核 code 表；2026-12-21 修正关键字 code 归属与
-> capabilities 说明。把「仓内给 condition + restarts，
+> capabilities 说明；2026-12-30 标注 code 计数为历史快照。把「仓内给 condition + restarts，
 > 跨界给 outcome」写成一张投影表，避免长出第三套错误语义。相关：
 > [`condition-protocol.md`](condition-protocol.md)（写法规则）、
 > [`platform-contract.md`](platform-contract.md)（跨仓词汇）、
@@ -21,7 +21,8 @@
   `(:name <类名小写> :code <code>)`；`name` 是字符串，因为它要进 JSON。
 - code 不是散落的字符串：`define-harness-error` 的注册表加 `:default-initargs` 里的
   字面量，2026-12-04 实测去重后 **110 个唯一字符串 code**（`FS_*`、`GOAL_*`、`WEB_*`、`SESSION_*`
-  等族）。生产代码有 **12 个 `restart-case` 形式、27 个 clause / 22 条唯一 restart**；
+  等族）。该数字是 2026-12-04 的盘点快照，原盘点口径未入库，2026-12-30 未按同一口径复现，
+  待复核。生产代码有 **12 个 `restart-case` 形式、27 个 clause / 22 条唯一 restart**；
   `tool-call-failed`、`compaction-failed`、`entry-mount-failed` 等用 `signal` 而不是
   `error` 抛出，正是为了让 restart 可见。
 
@@ -45,7 +46,8 @@
 
 ## 4. condition → code 投影
 
-2026-12-04 表已有 110 个 code，不逐条列（真源是代码里的 `defparameter` 与 `:default-initargs`）。
+2026-12-04 表盘点为 110 个 code（原盘点口径未入库，2026-12-30 未按同一口径复现，待复核），
+不逐条列（真源是代码里的 `define-constant`/`defparameter` 与 `:default-initargs`）。
 需要记住的是**族**：
 
 | 族 | 代表 | 兜底 |

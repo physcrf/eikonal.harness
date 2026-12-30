@@ -1,6 +1,6 @@
 # Type and performance conventions (P5)
 
-> Status: P5 complete (2026-12-03). Implements invariant I7 of
+> Status: P5 complete (2026-12-03; system name corrected 2026-12-30). Implements invariant I7 of
 > [`native-architecture.md`](native-architecture.md) — domain types, boundary checks,
 > public `ftype`s, typed hot loops, and a benchmark that can fail.
 > The benchmark is [`tools/bench-native.lisp`](../tools/bench-native.lisp); numbers
@@ -167,6 +167,7 @@ check cost about 5 ns, and seq assignment is already inside `session-append+seq`
 
 `EXECUTION-FROM-PLIST` was rewritten as one pass over the plist (2026-12-09);
 `tool-call-conversion` fell from 0.3011 to 0.1947 µs median (−35.3%). The `format-catalog`
-encode path is in the pure `eikonal.harness.session.session-format` system, which does
-not depend on `native/session`; declaring its event argument as `EVENT` would add a
-dependency cycle, so its contract stays `event-line`'s.
+encode path is in the pure `eikonal.harness.session.session-format-v3-to-v4` system
+(`eikonal.harness.session.session-format` package), which does not depend on
+`native/session`; declaring its event argument as `EVENT` would add a dependency cycle,
+so its contract stays `event-line`'s.

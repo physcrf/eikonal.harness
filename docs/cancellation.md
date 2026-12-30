@@ -1,6 +1,6 @@
 # 取消协议（C2）
 
-> 状态：current（2026-12-04；2026-12-21 重跑可数审计）。实现已在 native 移植中落地。
+> 状态：current（2026-12-04；2026-12-21、2026-12-30 重跑可数审计）。实现已在 native 移植中落地。
 
 ## 0. 一句话
 
@@ -31,7 +31,8 @@ reason（可能为 NIL）；`abort-signal-listen` 已 abort 立即回调并返�
   creation/resume 之前；一次回合的取消是 fuse 后的一向 token。
 - **workflow**：`native/workflow/src/engine.lisp` 在节点间检查，abort → `CANCELLED`；
   已跑节点不回收，后续不再开始。
-- **其它**：jobs/skills/attachments 等用 `abort-signal-listen` 注册清理回调。
+- **其它**：jobs / skills 等用 `abort-signal-listen` 注册清理回调；attachments 不注册
+  listener，在检查点轮询 `abort-signal-aborted-p`。
 
 ## 3. 合作式边界（明确不承诺）
 
@@ -43,9 +44,9 @@ NIL**：分类优先看 `aborted-p`。**abort 后不可复用**：需要新 toke
 
 ## 4. 可数审计与相关
 
-`tools/audit-cancellation.py` 只报告。2026-12-21 快照：**157 处 `aborted-p`、201 处
-`abort`、19 处 `listen`、16 处 `fuse`，分布在 25 个顶层层**（测试不计）。数字不是
-覆盖率证明，只用来发现完全没接 token 的层。
+`tools/audit-cancellation.py` 只报告。2026-12-30 按该脚本逐层输出汇总：**157 处
+`aborted-p`、202 处 `abort`、19 处 `listen`、16 处 `fuse`，分布在 25 个顶层层**
+（测试不计）。数字不是覆盖率证明，只用来发现完全没接 token 的层。
 
 强杀/Stop 见 [`eikonal/documentation/permissions.md`](../../eikonal/documentation/permissions.md)；
 并发见 [`concurrency-contract.md`](concurrency-contract.md)；条件/结果投影见

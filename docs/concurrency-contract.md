@@ -1,11 +1,12 @@
 # 并发契约：单写者、叶子锁、快照读
 
-> 状态：contract（2026-11-07 建立；2026-12-04 复核锁持有者清单）。
+> 状态：contract（2026-11-07 建立；2026-12-04 复核锁持有者清单；2026-12-30 复核 session 日志写归属与并发验证入口）。
 
 ## 0. 一句话
 
 harness 是**单写者**模型：注册表与插件状态只由拥有上下文的那个线程（boot/driver）
-写；其它线程只做只读访问或提交消息。锁走 `util/threads` 的 `make-mutex`
+写，每个 agent 的会话日志与 inbox 由该 agent 的 runner 线程写；其它线程只做只读访问
+或提交消息。锁走 `util/threads` 的 `make-mutex`
 （`native/host` 的 event bus / logger 直接用 `sb-thread:make-mutex`），锁彼此不嵌套，
 **持锁期间不调用用户代码**。
 
@@ -13,7 +14,7 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 
 | 角色 | 拥有什么 | 允许做什么 |
 | --- | --- | --- |
-| boot / driver 线程 | context 树、服务激活、工具注册表、会话日志写 | 所有写操作 |
+| boot / driver 线程 | context 树、服务激活、工具注册表 | 除 agent 会话日志/inbox 外的所有写操作 |
 | agent 线程（`native/agent-loop` runner） | 一个 agent 的 inbox 与会话日志写、turn 推进 | 处理 call/steer/inject 命令；替其它线程写 inbox；经 `store-lock` 登记/注销 live agent |
 | 工具工作线程（`lparallel`） | 一次工具调用的 body | 只读注册表、返回结果；不激活/卸载服务 |
 | 观察者 / 回调线程 | 无 | 只读快照；要改状态就投递回 driver |
@@ -48,15 +49,20 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 ## 4. 怎么验证
 
 - **静态**：无；静态守卫已撤销，结构与边界靠评审与运行用例。
-- **并发压力**：eikonal 侧 `check-chat-log` 用 8 线程 × 50 条追加，断言消息不丢、
-  事件序号连续；同一形状搬到 harness 服务注册表尚未做。
+- **并发追加**：eikonal 侧原 `check-chat-log` 审计（8 线程 × 50 条追加）已删除
+  （eikonal 提交 `e771c7a7`，2026-11-23），当前 checkout 没有等价的多线程追加压测；
+  现行 eikonal 并发探针是 `dev/probes/check-chat-concurrent.lisp`，覆盖多会话并发
+  （会话注册表与共享 source-checkpoint 计数），不做日志追加压力。harness 侧由
+  `native/session/tests/store.lisp` 的 `serializes-appends-from-a-second-thread`
+  覆盖两线程追加的串行化（用信号量固定交错）；8×50 形状搬到 harness 尚未做。
 - **运行**：`./run-tests.sh` 的 `/tests` 全量必须绿；本地重试入口见 `tools/ci-test.sh`。
 
 ## 5. 压力测试
 
 会话日志由 `handle-parallel-drains-persist-each-routed-event-exactly-once`
 （`native/session-persistence-jsonl/tests/storage.lisp`）覆盖存储层的受支持并发（2
-drainer × 12 轮 × 20,000 条、每个 seq 落一次）；`session-append` 仍是单写者。工具
-注册表没有并发写测试（R1 是单写者）；并行 dispatch 由
+drainer × 12 轮 × 20,000 条、每个 seq 落一次）；`session-append` 仍是单写者（写入
+者是 §1 的 agent runner 线程）。工具注册表没有并发写测试（R1 是单写者）；并行
+dispatch 由
 `native/agent-loop/tests/tool-calls.lisp` 的 32 调用 / cap 8 用例断言模型序与无遗留
 worker。持锁不回调仍未做成静态检查。§3 的三项仍是真正的未支持项。

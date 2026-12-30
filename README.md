@@ -49,7 +49,7 @@ loader 与事件都跑在本仓的 `native/host` 上；文档入口是
 
 ```sh
 HOME=/home/crf ./run-tests.sh              # 120 个 /tests 套件
-HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + image 探针
+HOME=/home/crf ./tools/ci-test.sh           # /tests + wire fixtures + bench-native + warnings + doc-drift + image 探针
 HOME=/home/crf ./check-warnings.sh          # 空缓存构建两把伞；生产 WARNING 目标为 0
 python3 tools/check-doc-drift.py            # 文档链接、源码路径与生成计数必须一致
 python3 tools/audit-native.py               # 七不变量的可数观察面（只报告）
@@ -57,8 +57,8 @@ python3 tools/audit-native.py               # 七不变量的可数观察面（�
 
 本地全量包装器是 [`tools/ci-test.sh`](tools/ci-test.sh)：只对已知的 `terminal-bash`
 PTY flake 重试一次；全绿后回放 `fixtures/wire/`、跑 `tools/bench-native.lisp`（超预算
-exit 1），再跑 prod image 探针（受限机器用 `CI_SKIP_IMAGE=1` 跳过）。没有托管 CI，也
-不设行数预算。
+exit 1）、`check-warnings.sh` 与 `tools/check-doc-drift.py`，再跑 prod image 探针
+（受限机器用 `CI_SKIP_IMAGE=1` 跳过）。没有托管 CI，也不设行数预算。
 
 **验证哲学**：harness 是库，全量套件是**证据/探针**，不是提交/合并门禁；红了先修、
 记账或删，不要为了绿放宽断言。编辑器一侧更严格：
@@ -69,9 +69,11 @@ exit 1），再跑 prod image 探针（受限机器用 `CI_SKIP_IMAGE=1` 跳过�
 
 ## 非目标
 
-**事件循环 / 异步回合**：没有事件循环，`run-turn` 同步跑到回合结束。provider 的 SSE
+**事件循环 / 并行会话**：没有宿主事件循环，`run-turn` 同步跑到回合结束；非阻塞回合
+句柄已有（`start-turn` 返回可等待/取消的 `turn-job`，回合提交到 agent 自己的 runner
+线程，同一 agent 的回合由命令邮箱串行化），缺的是事件循环与并行会话。provider 的 SSE
 分片经 adapter 的 `:on-chunk` 变成 `:agent/assistant-stream` 事件，宿主可在回合进行中
-重绘；缺的是非阻塞回合句柄与并行会话，取消/并发仍由宿主线程自己管。**跨 Lisp 实现 /
+重绘。**跨 Lisp 实现 /
 跨操作系统**：见上。**兼容上游**：不追 dsh 的会话/工具结果格式，也不拿它做 golden
 fixture；上游只作语义参考。
 

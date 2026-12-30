@@ -1,8 +1,10 @@
-# getf 边界：剩余 4,556 处在哪里（RH3.2 现状）
+# getf 边界：剩余 4,362 处在哪里（RH3.2 现状）
 
-> 2026-12-09；2026-12-20 复核。白名单（[`tools/getf-allowlist.txt`](../tools/getf-allowlist.txt)）已收
-> wire codec 与历史落盘格式；`audit-native.py` 的 I1 报 **4,556 处 / 691 文件**
-> 在 allowlist 之外。本文按模块说明这些 getf 的性质，避免把“设计选择”误当成“待修 bug”。
+> 2026-12-09；2026-12-20 复核；2026-12-30 按 `python3 tools/audit-native.py` 复核。
+> 白名单（[`tools/getf-allowlist.txt`](../tools/getf-allowlist.txt)）已收 wire codec 与
+> 历史落盘格式；`audit-native.py` 的 I1 当前报 **4,362 处 / 703 文件** 在 allowlist
+> 之外（以该命令输出为准）。本文按模块说明这些 getf 的性质，避免把“设计选择”误当成
+> “待修 bug”。
 
 ## 1. 已归入 wire 的
 

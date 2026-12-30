@@ -1,6 +1,7 @@
 # PORT-DIFF：与上游不同的地方，以及为什么
 
-> 状态：2026-12-09，RH3.4 收口；2026-12-21 复核系统数与驱动行数。上游 TypeScript
+> 状态：2026-12-09，RH3.4 收口；2026-12-21 复核系统数与驱动行数；2026-12-30 按
+> `docs/facts.sexp` 更新源系统数。上游 TypeScript
 > `deepseek-harness` 已冻结；
 > 本文件是维护 divergence 叙述的历史位置，每模块 ≤10 行，只写“为什么不同”。
 > 文件头只保留契约与这一行的指针；`Port of` 头是语义出处，不是对齐目标。
@@ -22,12 +23,14 @@
   `:read-only` / `:workspace-write` / `:danger-full-access`，typo 在配置期失败。
 - **服务 key 是消费者 API**：`+…-service-name+` 常量是公开注册键；RH3.1 后组合根用
   构造函数构造服务并以该键发布，`:provide` 映射只保留给 extra-rows 等一个 row 两个
-  服务的场景。源系统已从 82 收到 61（RH3.4；`docs/facts.sexp`），包名保留为 API。
+  服务的场景。源系统已从 82 收口到 62（RH3.4 起；当前值以 `docs/facts.sexp` 为
+  准），包名保留为 API。
 - **wire 契约**：`fixtures/wire/` 的 8 条冻结字节是唯一字节契约，由
   `tools/wire-fixtures.lisp` 回放；其余内部协议传对象。失败边界遵循五类合法
   `handler-case`；`ignore-errors` 尚未归零（2026-12-21 的 `audit-native.py` 报 7 处）。
-- **非目标**：事件循环/异步回合句柄、跨 Lisp 实现、跨 OS、上游 wire 兼容、GUI。逐字
-  增量已存在（adapter `:on-chunk` → `:agent/assistant-stream`），缺的是宿主侧非阻塞驱动。
+- **非目标**：事件循环与并行会话、跨 Lisp 实现、跨 OS、上游 wire 兼容、GUI。非阻塞
+  回合句柄已有（`start-turn` / `turn-job`，提交到 agent 自己的 runner 线程）；逐字
+  增量已存在（adapter `:on-chunk` → `:agent/assistant-stream`），仍缺宿主侧事件循环。
 
 ## 1. boot.minimal
 
@@ -56,7 +59,8 @@ persona 文本属于 preset。组合根用构造函数（RH3.1）；host face 55
   JSON-RPC answer 只有一个真相。
 - agent 由 `CREATE-AGENT` 显式创建并返回 dispose 函数；上游 bundle 让 agent 活到进程
   结束，而本 port 的宿主需要在保留身份用于 resume 的同时释放树。
-- `START-TURN` 是本 port 的加性非阻塞入口（一个线程一个 `TURN-JOB`），上游没有对应物。
+- `START-TURN` 是本 port 的加性非阻塞入口：回合提交到 agent 自己的 runner 线程并返回
+  一个 `TURN-JOB`（可等待/取消），同一 agent 的回合由 runner 邮箱串行化；上游没有对应物。
 
 ## 4. 其它模块（详看文件头）
 
